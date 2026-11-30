@@ -335,12 +335,15 @@ const BudgetSunburst: React.FC<BudgetSunburstProps> = ({
           .style('opacity', 1)
           .style('left', `${event.clientX + 10}px`)
           .style('top', `${event.clientY - 10}px`)
-          .html(`
-            <div class="tooltip-name">${d.data.name}</div>
-            <div class="tooltip-amount">${formatMoneyCompact(d.value || 0)}</div>
-            <div class="tooltip-percentage">${formatPercentage(d.value || 0, totalBudget)} of total budget</div>
-            ${hasChildren ? '<div class="tooltip-hint">Click to explore</div>' : ''}
-          `);
+          .html('');
+        // ⚠ Built with `.text()`, never `.html()`: the category name is data
+        // (audit F6-06). Interpolating it into an HTML string parsed any markup
+        // in it as elements, which could run script on this page.
+        tooltip.append('div').attr('class', 'tooltip-name').text(d.data.name);
+        tooltip.append('div').attr('class', 'tooltip-amount').text(formatMoneyCompact(d.value || 0));
+        tooltip.append('div').attr('class', 'tooltip-percentage')
+          .text(`${formatPercentage(d.value || 0, totalBudget)} of total budget`);
+        if (hasChildren) tooltip.append('div').attr('class', 'tooltip-hint').text('Click to explore');
       })
       .on('mousemove', function(event) {
         d3.select('#sunburst-tooltip')
