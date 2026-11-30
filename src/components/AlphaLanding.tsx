@@ -22,7 +22,8 @@ interface AlphaLandingProps {
   reason: LandingReason;
   municipalities: Municipality[];
   onNavigateToCity: (city: Municipality) => void;
-  profileMenu?: { label: string; items: { label: string; onClick: () => void }[] };
+  /** null = the session check has not finished: show no account menu yet (no "Sign in" flash). */
+  profileMenu?: { label: string; items: { label: string; onClick: () => void }[] } | null;
   // True while the lean index is in flight. Suppresses the "isn't in our
   // Alpha yet" not-found message — see CitySearch's `noMatch`, which cannot
   // otherwise tell an empty-so-far index from a genuine zero-result search.
@@ -197,7 +198,7 @@ export default function AlphaLanding({ reason, municipalities, onNavigateToCity,
   return (
     <div className="min-h-screen bg-[#F7F7F8] dark:bg-ev-gray-950 font-manrope">
       <AppHeader
-        profileMenu={profileMenu ?? defaultProfileMenu}
+        profileMenu={profileMenu === null ? undefined : (profileMenu ?? defaultProfileMenu)}
         style={darkHeaderStyle}
         onNavigate={(href) => { window.location.href = href; }}
       />

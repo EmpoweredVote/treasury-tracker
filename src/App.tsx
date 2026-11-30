@@ -25,7 +25,7 @@ import { loadBudgetData, SeriesAbsentError, loadFederalContext, loadOrgFinancial
 import EntitySwitcher from './components/EntitySwitcher';
 import AlphaLanding from './components/AlphaLanding';
 import type { LandingReason } from './components/AlphaLanding';
-import { resolveToken, fetchUserSession, getLoginUrl, signOut } from './utils/auth';
+import { initAuth, getToken, resolveToken, fetchUserSession, getLoginUrl, signOut, watchForSessionReturn } from './utils/auth';
 import { identify, pageview, track } from '@empoweredvote/analytics';
 import { useTheme } from './hooks/useTheme';
 import DatasetTabs from './components/datasets/DatasetTabs';
@@ -243,6 +243,10 @@ function App() {
   // costs nothing to the 99.99% of links that were never renamed.
   const [aliasNotice, setAliasNotice] = useState<{ requested: string; currentName: string } | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  // False until the start-up session check finishes (utils/auth.ts initAuth).
+  // Until then the header shows no account menu at all, so a signed-in
+  // visitor never sees "Sign in" flash (security audit F6-04).
+  const [authChecked, setAuthChecked] = useState(false);
 
   // Entity state
   // The lean index (id, name, state, entity_type, county_id, has_data) that
@@ -688,8 +692,13 @@ function App() {
     const params = new URLSearchParams(window.location.search);
     const entityParam = params.get('entity') ?? (isFinancialsHost ? 'empowered-vote-ca' : null);
 
-    // If a URL entity param is present, bypass auth routing entirely (shared/bookmarked link)
+    // If a URL entity param is present, bypass auth routing entirely (shared/bookmarked link).
+    // The session check still runs, in parallel, only to fill in the account menu.
     if (entityParam) {
+      initAuth()
+        .then(() => setIsAuthenticated(Boolean(getToken())))
+        .catch(() => {})
+        .finally(() => setAuthChecked(true));
       const seq = ++routeSeq.current;
       routeToEntityParam(params, entityParam, () => routeSeq.current === seq)
         .catch(() => setAppView('budget'));
@@ -706,6 +715,7 @@ function App() {
     // Empowered reader with a jurisdiction on file — and even then it is
     // narrowed to their own state.
     resolveToken().then(async (token) => {
+      setAuthChecked(true);
       // Unauthenticated — full access, manual city search
       if (!token) {
         setLandingReason({ type: 'guest' });
@@ -715,8 +725,11 @@ function App() {
 
       const session = await fetchUserSession(token);
 
-      // Token invalid or expired — treat as guest
+      // Profile unreadable — route as a guest. Still signed in if the token
+      // survived: a 5xx or network failure never signs anyone out; a token the
+      // cookie could not renew has already been cleared.
       if (!session) {
+        setIsAuthenticated(Boolean(getToken()));
         setLandingReason({ type: 'guest' });
         setAppView('landing');
         return;
@@ -780,10 +793,23 @@ function App() {
       }
     }).catch(() => {
       // On any error, fall through to guest landing rather than a broken state
+      setAuthChecked(true);
       setLandingReason({ type: 'guest' });
       setAppView('landing');
     });
   }, [navigateToEntity, routeToEntityParam]);
+
+  // The start-up session check could not reach the accounts API: nobody was
+  // signed out, we just could not ask. Ask again when the tab comes back or
+  // the network returns, and show the signed-in state if the cookie answers.
+  // No re-routing: the reader may already be on a city.
+  useEffect(() => watchForSessionReturn((token) => {
+    setIsAuthenticated(true);
+    setAuthChecked(true);
+    fetchUserSession(token)
+      .then((s) => { if (s?.accountId) identify(s.accountId); })
+      .catch(() => {});
+  }), []);
 
   // Back and Forward (#281). Every view change is a history.pushState (see
   // syncURL), so without this listener Back changed the address bar and left
@@ -1362,11 +1388,13 @@ function App() {
     };
   }, [budgetData, federalScale, selectedEntity, federalDenominators]);
 
-  const profileMenu = isAuthenticated
+  const profileMenu = !authChecked
+    ? null
+    : isAuthenticated
     ? { label: 'Account', items: [
         { label: 'Profile', onClick: () => { window.location.href = 'https://login.empowered.vote/profile'; } },
         { label: 'EV Financials', onClick: () => { window.location.href = 'https://financials.empowered.vote'; } },
-        { label: 'Sign out', onClick: signOut },
+        { label: 'Sign out', onClick: () => { void signOut(); } },
       ]}
     : { label: 'Account', items: [{ label: 'Sign in', onClick: () => { window.location.href = getLoginUrl(); } }] };
 
@@ -1478,7 +1506,7 @@ function App() {
   return (
     <div className="min-h-screen bg-[#F7F7F8] dark:bg-ev-gray-950 font-manrope">
       <AppHeader
-        profileMenu={profileMenu}
+        profileMenu={profileMenu ?? undefined}
         style={darkHeaderStyle}
         onNavigate={(href) => { window.location.href = href === '/' ? 'https://alpha.empowered.vote' : href; }}
       />

@@ -74,6 +74,9 @@ vi.mock('@empoweredvote/analytics', () => ({
 }));
 vi.mock('./utils/auth', () => ({
   resolveToken: (...a: any[]) => h.impl.resolveToken(...a),
+  initAuth: (...a: any[]) => h.impl.initAuth(...a),
+  getToken: (...a: any[]) => h.impl.getToken(...a),
+  watchForSessionReturn: (...a: any[]) => h.impl.watchForSessionReturn(...a),
   fetchUserSession: async () => null,
   getLoginUrl: () => '/login',
   signOut: () => {},
@@ -182,6 +185,9 @@ function deferred<T>() {
 
 function defaultImpls() {
   h.impl.resolveToken = async () => null;
+  h.impl.initAuth = async () => 'signed_out';
+  h.impl.getToken = () => null;
+  h.impl.watchForSessionReturn = () => () => {};
   h.impl.getHeroImage = async (e: any) => ({ url: `https://img.test/${e.id}.jpg`, credit: null });
   h.impl.fetchEntities = async (q: any) => {
     if (q.entityTypes?.includes('federal')) return [USA, INDIANA];
@@ -608,5 +614,54 @@ describe('a publisher outage reaches the reader', () => {
     await mountAt('?entity=alpha-city-in');
     expect(h.props.PublisherOutageNotice).toBeFalsy();
     expect(h.props.SourceChip).toBeTruthy();
+  });
+});
+
+// Security audit F6-04: the token lives in memory and is restored by a session
+// check on start-up. Until that check finishes the header must show no account
+// menu at all, so a signed-in visitor never sees "Sign in" flash.
+describe('account menu waits for the session check (F6-04)', () => {
+  const menuLabels = () => (h.props.AppHeader?.profileMenu?.items ?? []).map((i: any) => i.label);
+
+  it('on a shared link: no menu until the check finishes, then the signed-in menu', async () => {
+    const check = deferred<string>();
+    let token: string | null = null;
+    h.impl.initAuth = () => check.promise;
+    h.impl.getToken = () => token;
+    await mountAt('?entity=alpha-city-in');
+    expect(h.props.AppHeader).toBeDefined();
+    expect(h.props.AppHeader.profileMenu).toBeUndefined();
+    token = 'held-in-memory';
+    await run(() => check.resolve('authenticated'));
+    expect(menuLabels()).toContain('Sign out');
+    expect(menuLabels()).not.toContain('Sign in');
+  });
+
+  it('on a shared link, signed out: "Sign in" appears only after the check', async () => {
+    const check = deferred<string>();
+    h.impl.initAuth = () => check.promise;
+    await mountAt('?entity=alpha-city-in');
+    expect(h.props.AppHeader.profileMenu).toBeUndefined();
+    await run(() => check.resolve('signed_out'));
+    expect(menuLabels()).toEqual(['Sign in']);
+  });
+
+  it('the session coming back after an unavailable first check shows the signed-in menu', async () => {
+    let onSignedIn: ((t: string) => void) | null = null;
+    h.impl.watchForSessionReturn = (cb: (t: string) => void) => { onSignedIn = cb; return () => {}; };
+    await mountAt('');
+    expect((h.props.AlphaLanding.profileMenu?.items ?? []).map((i: any) => i.label)).toEqual(['Sign in']);
+    expect(onSignedIn).not.toBeNull();
+    await run(() => onSignedIn!('back-from-cookie'));
+    expect((h.props.AlphaLanding.profileMenu?.items ?? []).map((i: any) => i.label)).toContain('Sign out');
+  });
+
+  it('a profile the server could not read keeps a held token signed in', async () => {
+    h.impl.resolveToken = async () => 'held-in-memory';
+    h.impl.getToken = () => 'held-in-memory';
+    await mountAt('');
+    expect(h.props.AlphaLanding).toBeDefined();
+    const labels = (h.props.AlphaLanding.profileMenu?.items ?? []).map((i: any) => i.label);
+    expect(labels).toContain('Sign out');
   });
 });

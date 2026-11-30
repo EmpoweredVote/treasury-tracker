@@ -24,7 +24,17 @@ init({
   capturePageview: true,
 })
 
-createRoot(document.getElementById('root')!).render(
+const root = createRoot(document.getElementById('root')!)
+
+// Local development only: the local copy of the sign-in page (security audit
+// F6-04). The real sign-in page never sends anyone back to localhost, so in dev
+// "Sign in" opens this page instead (utils/auth.ts getLoginUrl). `import.meta.env.DEV`
+// is false in a build, so the build drops this branch and never contains the page.
+if (import.meta.env.DEV && window.location.pathname === '/dev-sign-in') {
+  import('@empoweredvote/ev-ui/dev-sign-in').then(({ DevSignIn }) => {
+    root.render(<DevSignIn />)
+  })
+} else root.render(
   <StrictMode>
     <PostHogProvider client={getClient()}>
       <AppErrorBoundary>

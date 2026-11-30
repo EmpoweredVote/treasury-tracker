@@ -1,21 +1,48 @@
 /**
  * Auth utilities for Empowered Vote SSO integration.
  *
- * Flow:
- * 1. Check URL hash for access_token (post-SSO redirect)
- * 2. Fall back to localStorage
- * 3. Fall back to silent session renewal via ev_session cookie
+ * ⚠ THE ACCESS TOKEN IS KEPT IN MEMORY ONLY (security audit F6-04).
+ *
+ * It used to live in localStorage as `ev_token`, where any script on the page
+ * could copy it. The accounts API keeps the session in an httpOnly cookie that
+ * no script can read, and `/api/auth/session` trades it for a fresh token. So
+ * this page asks the cookie on load and on a 401, and stores nothing.
+ *
+ * Start-up (once per page, shared by every caller — `initAuth`):
+ * 1. Delete what older builds stored (`ev_token`, both storage areas).
+ * 2. Take a `#access_token=` hand-off from the sign-in page, if present.
+ * 3. Otherwise ask the cookie.
+ *
+ * Only a 401 from the session check signs the visitor out. A server or network
+ * failure keeps whatever token is held.
+ *
+ * Local dev: the `/api` proxy in vite.config.ts stores that cookie for
+ * localhost, and "Sign in" opens the local copy of the sign-in page
+ * (`/dev-sign-in`, src/main.tsx). No setup.
  *
  * See: EV-Accounts/docs/INTEGRATION-GUIDE-v2.md §3.3
  */
 
 import { reset } from '@empoweredvote/analytics';
+import {
+  accountsApiBase,
+  createAccessTokenHolder,
+  purgeStoredTokens,
+  takeHashToken,
+  signOutSession,
+} from '@empoweredvote/ev-ui/session';
 
-const TOKEN_KEY = 'ev_token';
+/** Keys older builds stored the token under. Deleted on every start-up. */
+export const LEGACY_TOKEN_KEYS = ['ev_token'];
 
 const AUTH_BASE = import.meta.env.PROD && import.meta.env.VITE_API_URL
   ? `${import.meta.env.VITE_API_URL}/api`
   : '/api';
+
+const SESSION_API_BASE = accountsApiBase(import.meta.env.DEV);
+export const session = createAccessTokenHolder({ apiBase: SESSION_API_BASE });
+
+export type AuthStatus = 'authenticated' | 'signed_out' | 'unavailable';
 
 export interface UserSession {
   /** Connected Account UUID — used to stitch this person across every EV app. */
@@ -27,78 +54,101 @@ export interface UserSession {
   } | null;
 }
 
-function storeToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token);
-}
-
-function getStoredToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
-}
+let ready: Promise<AuthStatus> | null = null;
 
 /**
- * Extract access_token from URL hash after SSO redirect.
- * Cleans the hash from the URL so it isn't bookmarked or shared.
+ * Start-up, once per page: delete what older builds stored, take a
+ * `#access_token=` hand-off from the sign-in page, otherwise ask the cookie.
+ * Every caller shares the one check.
  */
-function extractHashToken(): string | null {
-  if (!window.location.hash) return null;
-  const hash = new URLSearchParams(window.location.hash.slice(1));
-  const token = hash.get('access_token');
-  if (token) {
-    storeToken(token);
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  }
-  return token;
-}
-
-/**
- * Attempt silent session renewal using the ev_session httpOnly cookie.
- * This works when the user is already logged in on another EV app.
- * Silently returns null if no session exists or the request fails.
- */
-async function silentSessionRenewal(): Promise<string | null> {
-  try {
-    const res = await fetch(`${AUTH_BASE}/auth/session`, { credentials: 'include' });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data.access_token) {
-      storeToken(data.access_token);
-      return data.access_token;
+export function initAuth(): Promise<AuthStatus> {
+  ready ??= (async () => {
+    purgeStoredTokens(LEGACY_TOKEN_KEYS);
+    const handed = takeHashToken();
+    if (handed) {
+      session.set(handed);
+      return 'authenticated';
     }
-    return null;
-  } catch {
-    return null;
-  }
+    return (await session.refresh()).status;
+  })();
+  return ready;
 }
 
 /**
- * Resolve the current access token, trying sources in priority order:
- * hash fragment → localStorage → silent cookie renewal
+ * When the start-up check could not reach the accounts API (`unavailable`) and
+ * no token is held, nothing is signed out — the cookie is untouched, we just
+ * could not ask. Ask again when the tab becomes visible or the network comes
+ * back, and stop once the answer is anything but `unavailable`. On
+ * `authenticated`, `onSignedIn` runs with the new token.
+ *
+ * Returns a function that stops listening (call it on unmount).
+ */
+export function watchForSessionReturn(onSignedIn: (token: string) => void): () => void {
+  let stopped = false;
+  let detach = () => {};
+  const stop = () => {
+    stopped = true;
+    detach();
+  };
+  void initAuth().then((status) => {
+    if (stopped || status !== 'unavailable' || session.get()) return;
+    const retry = async () => {
+      if (stopped || document.visibilityState !== 'visible') return;
+      const result = await session.refresh();
+      if (stopped || result.status === 'unavailable') return;
+      stop();
+      if (result.status === 'authenticated') onSignedIn(result.accessToken);
+    };
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', retry);
+    detach = () => {
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
+  });
+  return stop;
+}
+
+/** For tests: forget the start-up check. */
+export function resetAuthForTests(): void {
+  ready = null;
+  session.clear();
+}
+
+/** The access token held in memory, or null. */
+export function getToken(): string | null {
+  return session.get();
+}
+
+/**
+ * The current access token once the start-up check has finished
+ * (hash hand-off → cookie session). Never reads or writes browser storage.
  */
 export async function resolveToken(): Promise<string | null> {
-  const hashToken = extractHashToken();
-  if (hashToken) return hashToken;
-
-  const stored = getStoredToken();
-  if (stored) return stored;
-
-  return silentSessionRenewal();
+  await initAuth();
+  return session.get();
 }
+
+const getMe = (token: string) =>
+  fetch(`${AUTH_BASE}/account/me`, { headers: { Authorization: `Bearer ${token}` } });
 
 /**
  * Fetch the current user's tier and jurisdiction from /api/account/me.
- * Clears the stored token if it is expired or invalid.
- * Returns null if the request fails or the user is unauthenticated.
+ *
+ * A 401 asks the cookie for a fresh token and retries once. Only a session
+ * check that answers "signed out" clears the token; a 5xx or network failure
+ * keeps it (the visitor stays signed in, we just could not ask).
+ * Returns null when the profile could not be read.
  */
 export async function fetchUserSession(token: string): Promise<UserSession | null> {
   try {
-    const res = await fetch(`${AUTH_BASE}/account/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) {
-      // Expired or revoked — clear so we don't retry with a bad token
-      localStorage.removeItem(TOKEN_KEY);
-      return null;
+    let res = await getMe(token);
+    if (res.status === 401) {
+      const refreshed = await session.refresh();
+      if (refreshed.status !== 'authenticated') return null;
+      res = await getMe(refreshed.accessToken);
     }
+    if (!res.ok) return null;
     const data = await res.json();
     return {
       accountId: data.id ?? null,
@@ -113,18 +163,25 @@ export async function fetchUserSession(token: string): Promise<UserSession | nul
 }
 
 /**
- * Build the SSO login redirect URL that returns the user to Treasury Tracker.
+ * The sign-in page that returns the user to Treasury Tracker: the real one in
+ * production, the local copy (`/dev-sign-in`) in dev.
  */
 export function getLoginUrl(): string {
   const returnUrl = window.location.origin + '/';
-  return `https://accounts.empowered.vote/login?redirect=${encodeURIComponent(returnUrl)}`;
+  return import.meta.env.DEV
+    ? `/dev-sign-in?redirect=${encodeURIComponent(returnUrl)}`
+    : `https://accounts.empowered.vote/login?redirect=${encodeURIComponent(returnUrl)}`;
 }
 
 /**
- * Sign the user out: clear stored token and reload so auth routing sends them to landing.
+ * Sign the user out: end the cookie session (so the next load does not sign
+ * them straight back in), forget the token, and reload so auth routing sends
+ * them to landing.
  */
-export function signOut(): void {
-  localStorage.removeItem(TOKEN_KEY);
+export async function signOut(): Promise<void> {
+  // Never throws: offline, the cookie stays until it expires.
+  await signOutSession({ apiBase: SESSION_API_BASE, accessToken: session.get() });
+  session.clear();
   // Drop the PostHog identity so a shared device doesn't blend two people.
   reset();
   window.location.href = '/';
