@@ -212,3 +212,29 @@ describe('BudgetSunburst at the root', () => {
     expect(opacities().every((o) => o === '1')).toBe(true);
   });
 });
+
+describe('the hover tooltip treats a category name as text (audit F6-06)', () => {
+  // ⚠ Category names come from government data EV loads, not from visitors,
+  // but the tooltip wrote them with d3 `.html()`. A name holding markup would
+  // have been parsed as HTML and could run script on this page. The name must
+  // be shown as the literal characters, and no element may come out of it.
+  const HOSTILE = '<img src=x onerror="window.__f606=1">Parks & Rec';
+
+  it('shows markup in a name as characters, and builds no element from it', async () => {
+    const hostile = { ...NYC_DEBT_SERVICE, name: HOSTILE };
+    act(() => {
+      root.render(createElement(BudgetSunburst, {
+        categories: [currentOps, hostile],
+        navigationPath: [currentOps],
+        totalBudget: TOTAL,
+        onPathClick: () => {},
+      } as never));
+    });
+    await fire(arcs()[1], 'mouseenter');
+    const tip = host.querySelector('#sunburst-tooltip')!;
+    expect(tip.querySelector('img')).toBeNull();
+    expect(tip.querySelector('.tooltip-name')!.textContent).toBe(HOSTILE);
+    // The rest of the tooltip is still drawn.
+    expect(tip.querySelector('.tooltip-amount')!.textContent).not.toBe('');
+  });
+});
