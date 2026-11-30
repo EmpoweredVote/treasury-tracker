@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * cookie (`/api/auth/session`).
  *
  * Each test plants a recognisable token in every place the old code could get
- * one (storage, the sign-in hand-off, the session reply) and then reads every
+ * one (storage, the address, the session reply) and then reads every
  * value in both storage areas. The first assertion of the first test is the
  * positive control: the scan does see a planted value.
  */
@@ -100,12 +100,20 @@ describe('Treasury Tracker keeps the access token out of browser storage (audit 
     expect(sessionStorage.getItem('ev_token')).toBeNull();
   });
 
-  it('takes the sign-in hand-off from the address, clears it, and stores nothing', async () => {
+  it('refuses a token in the address (audit F6-05)', async () => {
+    // A link holding someone else's token must not sign the visitor into that
+    // account. The cookie check answers 401: the visitor is not signed in.
     window.history.replaceState(null, '', `/#access_token=${SECRET}`);
     routes.unshift((url) => (url.endsWith('/auth/session') ? new Response(null, { status: 401 }) : undefined));
     const auth = await load();
-    expect(await auth.resolveToken()).toBe(SECRET);
+    expect(await auth.initAuth()).toBe('signed_out');
+    expect(await auth.resolveToken()).toBeNull();
+    expect(auth.getToken()).toBeNull();
     expect(window.location.hash).toBe('');
+    const sentSecret = vi.mocked(fetch).mock.calls.some(
+      ([, init]) => (init?.headers as Record<string, string> | undefined)?.Authorization === `Bearer ${SECRET}`,
+    );
+    expect(sentSecret).toBe(false);
     expect(holdsSecret()).toBe(false);
   });
 
