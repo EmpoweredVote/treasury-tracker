@@ -1,6 +1,7 @@
-import { defineConfig, loadEnv, type PluginOption, type ProxyOptions } from 'vite'
+import { defineConfig, loadEnv, type PluginOption } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { liveApiProxy } from '@empoweredvote/ev-ui/dev'
 
 // PostHog source-map upload. Inert unless POSTHOG_API_KEY and POSTHOG_PROJECT_ID
 // are set at build time (CI / Render build env). See ERROR_TRACKING.md.
@@ -15,18 +16,12 @@ export default defineConfig(async ({ mode }) => {
   // no .env shows real budgets. In dev the browser always calls same-origin
   // `/api` (src/data/dataLoader.ts); this proxy forwards it. Set VITE_API_URL
   // to aim it at a local ev-accounts (e.g. http://localhost:5050).
-  const apiTarget = env.VITE_API_URL || 'https://accounts-api.empowered.vote'
-
-  const apiProxy: ProxyOptions = {
-    target: apiTarget,
-    changeOrigin: true,
-    secure: false,
-    // The live API's CORS allow-list excludes localhost and rejects a
-    // disallowed Origin, so drop it (same as essentials). Dev only.
-    configure: (proxy) => {
-      proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('origin'))
-    },
-  }
+  //
+  // ev-ui's liveApiProxy drops the Origin header (the live API's CORS
+  // allow-list excludes localhost) and stores the live sign-in cookie for
+  // localhost, so the local sign-in page (/dev-sign-in) and the cookie session
+  // check work with no setup (security audit F6-04). Dev only.
+  const apiProxy = liveApiProxy({ target: env.VITE_API_URL || undefined })
 
   const plugins: PluginOption[] = [react(), tailwindcss()]
   if (posthogSourcemapsEnabled) {
@@ -45,9 +40,7 @@ export default defineConfig(async ({ mode }) => {
     plugins,
     base: '/', // Root-level deploy (standalone repo)
     server: {
-      proxy: {
-        '/api': apiProxy,
-      },
+      proxy: apiProxy,
     },
     // 'hidden' emits maps for upload without a sourceMappingURL comment in the
     // shipped bundles; the plugin deletes them after upload by default.
