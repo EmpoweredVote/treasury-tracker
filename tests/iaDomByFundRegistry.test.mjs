@@ -120,4 +120,29 @@ describe('the by-fund families do not claim family A', () => {
     }
     expect(scopeOf(familyA)).toBe('all_funds');
   });
+
+  it('classifies family A FY2023 — the gap fill — as actual / all_funds', () => {
+    // ⭐ 923 has no usable FY2023 expenditure detail, so 925's flat FY2023
+    // fills the hole. The pattern must claim it or the rows land `unknown`.
+    const fy2023 = 'Iowa DOM City Budget and Actual Expenditures — Expenditure by Function '
+      + '(FY2023 actual, all funds, excl. transfers and financing sources)';
+
+    expect(scopeOf(fy2023)).toBe('all_funds');
+    expect(basisOf(fy2023)).toBe('actual');
+  });
+
+  it('does NOT claim family A FY2019-FY2022 — those are family B\'s', () => {
+    // Loading them under family A too would publish identical numbers twice.
+    for (const fy of [2019, 2020, 2021, 2022]) {
+      const s = 'Iowa DOM City Budget and Actual Expenditures — Expenditure by Function '
+        + `(FY${fy} actual, all funds, excl. transfers and financing sources)`;
+      expect(scopeOf(s), `FY${fy}`).toBe('unknown');
+    }
+  });
+
+  it('does NOT claim family A REVENUE FY2023 — only expenditure has a hole', () => {
+    const s = 'Iowa DOM City Budget and Actual Revenue — Revenue by Source '
+      + '(FY2023 actual, all funds, excl. transfers and financing sources)';
+    expect(scopeOf(s)).toBe('unknown');
+  });
 });

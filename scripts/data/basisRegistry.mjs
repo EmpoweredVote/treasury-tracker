@@ -44,7 +44,7 @@ export const BASIS_REGISTRY = [
     // shared alternation looks tidier and silently drops 3,776 revenue rows to
     // `unknown` on all three axes while the partition gate fails.
     id: 'ia-dom-city-flat',
-    match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function \(FY20(?:0[7-9]|1[0-2]|1[78])|Revenue — Revenue by Source \(FY20(?:0[7-9]|1[0-8])) actual, all funds, excl\. transfers and financing sources\)$/,
+    match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function \(FY20(?:0[7-9]|1[0-2]|1[78]|23)|Revenue — Revenue by Source \(FY20(?:0[7-9]|1[0-8])) actual, all funds, excl\. transfers and financing sources\)$/,
     value: BASIS.ACTUAL,
     evidence: {
       document: 'Iowa Department of Management, City Budget and Actual Expenditures '

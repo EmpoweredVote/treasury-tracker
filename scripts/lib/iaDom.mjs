@@ -227,15 +227,36 @@ export function checkTree(tree, dataset) {
  * spending FLAT at +2.8% across FY2012-FY2017 — no collapse, no rebound.
  * See the spec, sections 7.2.2 and 8.1.
  *
- * ⚠ BOTH stop at FY2018. FY2019+ is served by datasets 923/924, which are a
- * DIFFERENT MEASUREMENT — FY2023 differs 4.5% statewide and only 2 of 939 cities
- * tie. Extending either window here would splice two instruments into one series
- * and put a 3-4% step at FY2019 that is an artifact, not Iowa's finances.
+ * ⚠⚠⚠ CORRECTED 2026-12-01 — THE CLAIM THIS COMMENT USED TO MAKE WAS WRONG.
+ * It said 923/924 are "a DIFFERENT MEASUREMENT — FY2023 differs 4.5% statewide
+ * and only 2 of 939 cities tie", and that extending this window would put an
+ * artificial 3-4% step at FY2019. That was measured on FY2023 ALONE, which is
+ * the one corrupted year in 923 (its slot holds FY2024's dollars). The actuals
+ * overlap is FY2019-FY2023, five years, and the other four tie:
  *
- * ⚠ Neither includes FY2024/FY2025: `actual` is blank on 100% of rows there.
+ *   FY2019  940/941 cities exact   FY2021  940/940 exact
+ *   FY2020  939/941 exact          FY2022  937/940 exact
+ *
+ * — statewide to within 0.06%. **923 is the SAME filings at finer granularity.**
+ * There is no step at FY2019.
+ *
+ * ⚠⚠ FY2019-FY2022 STILL BELONG TO FAMILY B, for the opposite reason to the one
+ * this comment used to give: loading them here as well would publish IDENTICAL
+ * numbers under two `data_source` strings — a FORK, not a splice.
+ *
+ * ⭐ FY2023 IS THE ONE EXCEPTION, added 2026-12-01. Family B has no usable
+ * FY2023 expenditure detail, so 925's clean flat FY2023 ($7,924,602,718 excl.
+ * transfers) fills the hole at lower granularity. ⚠ It must NOT become a
+ * precedent for FY2019-2022.
+ *
+ * ⚠ The REVENUE window does not take FY2023: only the expenditure side has a
+ * hole, and 924's FY2023 revenue is loaded by family B at three scopes.
+ *
+ * ⚠ Neither includes FY2024/FY2025: `actual` is blank on 100% of rows in 925
+ * and 928 there. (923/924 DO carry those years, and family B loads them.)
  */
 export const FY_WINDOW = Object.freeze({
-  operating: Object.freeze([2007, 2008, 2009, 2010, 2011, 2012, 2017, 2018]),
+  operating: Object.freeze([2007, 2008, 2009, 2010, 2011, 2012, 2017, 2018, 2023]),
   revenue: Object.freeze([
     2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018,
   ]),
