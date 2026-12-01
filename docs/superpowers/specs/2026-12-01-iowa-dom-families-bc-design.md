@@ -153,6 +153,12 @@ FY2019-FY2023, five years, not the single year it was measured on:
 | 2022 | 937 / 940 | $7.607945B | $7.607991B | −0.00% |
 | 2023 | **2 / 939** | $8.284248B | $7.924603B | +4.54% |
 
+⚠ **This table compares cities present in BOTH files.** 923 FY2021 carries 941
+cities and 925 carries 940; the extra one is **CLUTIER ($225,924)**, which is
+why the loader's own FY2021 total is $7,344,112,810 — that figure less CLUTIER
+is $7,343,886,886, inside the rounding of the $7.343887B above. The two numbers
+have different populations, not a discrepancy.
+
 923 **is** the same filings at finer granularity, and the 4.5% was measured on
 the one corrupted year. Consequences:
 

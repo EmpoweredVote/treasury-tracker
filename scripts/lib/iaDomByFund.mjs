@@ -289,7 +289,7 @@ export function fundInScope(fund, scope) {
  * @param {string} raw
  * @returns {number}
  */
-function money(raw) {
+export function money(raw) {
   const v = String(raw ?? '').trim();
   if (v === '') return 0;
   const n = Number(v);
@@ -309,11 +309,25 @@ function money(raw) {
  * (program → line item), because at that scope the root already IS the fund
  * and a single node above everything would be a click carrying no information.
  *
- * ⭐ `total` is re-derived from the ROWS — every in-scope, non-financing cell,
+ * `total` is re-derived from the ROWS — every in-scope, non-financing cell,
  * before any grouping or pruning — while the children are grouped, pruned and
- * summed. The two therefore arrive by DIFFERENT PATHS, which is what lets
- * `checkFundTree`'s tie actually fail. A database-side `total = Σ items` check
- * is fully tautological and proves nothing.
+ * summed, so the tie can genuinely fail. A database-side `total = Σ items`
+ * check is fully tautological and proves nothing.
+ *
+ * ⚠⚠ BE PRECISE ABOUT WHAT THE TIE COVERS, because the two sides share their
+ * upstream filters and an earlier version of this comment overstated it.
+ *
+ *   IT CATCHES  a grouping or pruning regression — notably pruning on a
+ *               program's NET sum instead of each leaf's own amount, which
+ *               would silently drop a program holding +100 and −100.
+ *   IT CANNOT   a wrong `finCategory` or `fundInScope`. Both the root and the
+ *               children apply the same two filters, so a mis-set financing
+ *               category inflates BOTH by the same ~30% and ties perfectly.
+ *               `checkFundTree` cannot see it either: it compares node names
+ *               against that same wrong string.
+ *
+ * ⭐ That hole is closed OUTSIDE the tie, by `gateReport` refusing a file in
+ * which the descriptor's financing category matches no row at all.
  *
  * @param {string[][]} rows   rows for one city-year
  * @param {{fund: number, mid: number, leaf: number, money: number}} ix

@@ -24,7 +24,7 @@ import { parseArgs } from 'node:util';
 import { streamParts } from './lib/iaDomZip.mjs';
 import {
   BY_FUND, SCOPES, FY_WINDOW_BY_FUND, inWindowByFund,
-  buildFundTree, checkFundTree, fundInScope,
+  buildFundTree, checkFundTree, fundInScope, money,
   duplicateYearGate, fundPresenceGate,
 } from './lib/iaDomByFund.mjs';
 import { iaEntityByCityCode, IA_STATE } from './data/iaDomEntities.mjs';
@@ -147,20 +147,27 @@ export function gateReport(dir, id) {
 
   const totalsByFy = new Map();
   const nonZeroByFy = new Map();
+  let financingRows = 0;
 
   for (const part of streamParts(path.join(dir, `${id}.zip`))) {
     const ix = indicesFor(part.header, descriptor);
     for (const r of part.records) {
       const fy = Number(r[ix.fy]);
-      const fund = r[ix.fund];
-      const raw = String(r[ix.money] ?? '').trim();
-      const amt = raw === '' ? 0 : Number(raw) || 0;
+      const fund = String(r[ix.fund] ?? '').trim();
+      // ⚠⚠ `money()` THROWS on a cell it cannot parse; it must not be a
+      // coercion to zero. If a future vintage changes the format ("1,234",
+      // "$1,234"), every cell would read zero, fundPresenceGate would find no
+      // non-zero neighbours, duplicateYearGate would skip every city as
+      // zero-on-both-sides, and the run would print a CONFIDENT CLEAN BILL OF
+      // HEALTH over a file it could not read — on the one check that can see
+      // the FY2027 shape.
+      const amt = money(r[ix.money]);
 
       if (!nonZeroByFy.has(fy)) nonZeroByFy.set(fy, new Map());
       const fm = nonZeroByFy.get(fy);
       fm.set(fund, (fm.get(fund) ?? 0) + (amt !== 0 ? 1 : 0));
 
-      if (r[ix.mid] === descriptor.finCategory) continue;
+      if (String(r[ix.mid] ?? '').trim() === descriptor.finCategory) { financingRows += 1; continue; }
       if (!totalsByFy.has(fy)) totalsByFy.set(fy, new Map());
       const cm = totalsByFy.get(fy);
       const city = r[ix.code];
@@ -168,7 +175,79 @@ export function gateReport(dir, id) {
     }
   }
 
+  // ⚠⚠ THE TIE CANNOT CATCH A WRONG FINANCING CATEGORY. A mis-set string
+  // inflates the root and the children by the same ~30% and ties perfectly,
+  // and checkFundTree compares node names against that same wrong string. The
+  // only evidence available is that the category exists in the file at all.
+  if (financingRows === 0) {
+    throw new Error(
+      `Iowa DOM: dataset ${id}'s financing category "${descriptor.finCategory}" matches no row `
+      + 'in the file. Either the publisher renamed it or the descriptor is wrong — and a wrong '
+      + 'one leaves every internal transfer in the totals while every tree still ties.',
+    );
+  }
+
   return { duplicates: duplicateYearGate(totalsByFy), fundPresence: fundPresenceGate(nonZeroByFy) };
+}
+
+/**
+ * The one pair whose duplication has been RESOLVED by evidence, so it must not
+ * block the genuine year beside it.
+ *
+ * 923's FY2023 slot holds FY2024's dollars, corroborated three ways (spec
+ * §8.1): an anchor regression on the raw files, dataset 925 as a third
+ * instrument, and ten audited ACFRs putting FY2023→FY2024 growth at +7.29%
+ * where the two slots show ~0%. FY2023 is out of the window; FY2024 is genuine
+ * and loads.
+ *
+ * ⚠ Entries here are per-pair, never per-dataset — a NEW duplicate anywhere in
+ * 923 still blocks.
+ */
+export const DECIDED_DUPLICATE_PAIRS = Object.freeze({ 923: Object.freeze([[2023, 2024]]) });
+
+/**
+ * Narrow a gate report to the hits that must stop a load.
+ *
+ * ⚠⚠ A DUPLICATE BLOCKS WHEN **EITHER** YEAR IS IN THE WINDOW, not both. The
+ * gate names a PAIR and cannot say which side is wrong — that took three
+ * independent channels for 923. Requiring both would drop precisely the shape
+ * the next defect of this class will take: both documented defects sit in the
+ * NEWEST year of their extract, and the excluded year is by construction the
+ * newest, so "in-window year duplicated against an out-of-window one" is the
+ * modal case. A both-in-window rule would publish the in-window year carrying
+ * its partner's dollars — anti-goal §4, reached by rule.
+ *
+ * ⚠ `fundPresenceGate` is different and filters on its single year: a presence
+ * hit names one year, and that year either loads or does not.
+ *
+ * @param {number} id
+ * @param {{duplicates: object[], fundPresence: object[]}} report
+ */
+export function blockingHits(id, report) {
+  const decided = DECIDED_DUPLICATE_PAIRS[id] ?? [];
+  const isDecided = (a, b) => decided.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+
+  return {
+    duplicates: report.duplicates.filter((h) => !isDecided(h.fy, h.against)
+      && (inWindowByFund(id, h.fy) || inWindowByFund(id, h.against))),
+    fundPresence: report.fundPresence.filter((h) => inWindowByFund(id, h.fy)),
+  };
+}
+
+/** One message for both callers, so the printed verdict and the enforced one cannot diverge. */
+function gateRefusal(id, blocking) {
+  const dup = blocking.duplicates
+    .map((h) => `FY${h.fy} and FY${h.against} are ${(h.share * 100).toFixed(1)}% identical `
+      + `across ${h.shared} cities`)
+    .join('; ');
+  const zero = blocking.fundPresence
+    .map((h) => `FY${h.fy} "${h.fund}" has rows but no money, beside FY${h.against}`)
+    .join('; ');
+  return `Iowa DOM: dataset ${id} failed a fleet gate — refusing to write. `
+    + `${dup}${dup && zero ? '; ' : ''}${zero}. `
+    + '⚠ A duplicate names BOTH years; which one is wrong is a question for the evidence, not '
+    + 'for this message. Resolve it, then record the pair in DECIDED_DUPLICATE_PAIRS and exclude '
+    + 'the bad year from FY_WINDOW_BY_FUND.';
 }
 
 /**
@@ -209,7 +288,12 @@ export async function planByFund(dir, id, fy, scope, opts = {}) {
       if (only && !only.has(code)) continue;
       // Scope filtering happens again inside buildFundTree; doing it here too
       // keeps the retained set small on a 3.8M-row file.
-      if (!fundInScope(r[ix.fund], scope)) continue;
+      // ⚠⚠ TRIM, exactly as buildFundTree does. Untrimmed, a padded
+      // "General Fund " survives into all_funds and total_governmental — the
+      // trim inside buildFundTree rescues those — but vanishes from
+      // general_fund with NO error and NO `skipped` entry, because a lower
+      // city count at that scope is also the normal outcome.
+      if (!fundInScope(String(r[ix.fund] ?? '').trim(), scope)) continue;
       if (!byCity.has(code)) byCity.set(code, []);
       byCity.get(code).push([r[ix.fund], r[ix.mid], r[ix.leaf], r[ix.money]]);
     }
@@ -274,32 +358,9 @@ export async function commitByFund(db, dir, id, fy, scope, deps = {}) {
   const ensure = deps.ensure ?? ensureMunicipality;
 
   if (!deps.gatesAlreadyChecked) {
-    const report = gateReport(dir, id);
-    // ⚠⚠ ONLY HITS INSIDE THE WINDOW BLOCK. Both known defects are already
-    // excluded by FY_WINDOW_BY_FUND, and refusing on them would block all 18
-    // loadable years of 926 for a defect in FY2027, which nobody is loading.
-    // The gate's job is to catch a NEW defect, not to re-litigate a decided one.
-    //
-    // ⚠ A duplicate names a PAIR, and it blocks only when BOTH years are in
-    // the window. 923's pair is FY2023/FY2024: FY2023 is excluded, so the
-    // decision has been made and FY2024 — the genuine year — still loads.
-    const duplicates = report.duplicates
-      .filter((h) => inWindowByFund(id, h.fy) && inWindowByFund(id, h.against));
-    const fundPresence = report.fundPresence.filter((h) => inWindowByFund(id, h.fy));
-
-    if (duplicates.length || fundPresence.length) {
-      const dup = duplicates
-        .map((h) => `FY${h.fy} and FY${h.against} are ${(h.share * 100).toFixed(1)}% identical `
-          + `across ${h.shared} cities`)
-        .join('; ');
-      const zero = fundPresence
-        .map((h) => `FY${h.fy} "${h.fund}" has rows but no money, beside FY${h.against}`)
-        .join('; ');
-      throw new Error(
-        `Iowa DOM: dataset ${id} failed a fleet gate — refusing to write. ${dup}${dup && zero ? '; ' : ''}${zero}. `
-        + '⚠ A duplicate names BOTH years; which one is wrong is a question for the evidence, '
-        + 'not for this message — FY_WINDOW_BY_FUND already encodes the decision.',
-      );
+    const blocking = blockingHits(id, gateReport(dir, id));
+    if (blocking.duplicates.length || blocking.fundPresence.length) {
+      throw new Error(gateRefusal(id, blocking));
     }
   }
 
@@ -415,23 +476,29 @@ async function main() {
   const years = values.fy ? [Number(values.fy)] : [...FY_WINDOW_BY_FUND[id]];
 
   const gates = gateReport(values.dir, id);
+  // ⚠⚠⚠ ONE SOURCE OF TRUTH FOR THE VERDICT. An earlier version computed the
+  // blocking set here for PRINTING and then passed `gatesAlreadyChecked: true`
+  // to every commit, so the gate enforced nothing on the one path that writes
+  // — while printing "BLOCKING" at the operator. Both the message and the
+  // refusal now come from `blocking`.
+  const blocking = blockingHits(id, gates);
+  const isBlocking = (hit) => blocking.duplicates.includes(hit) || blocking.fundPresence.includes(hit);
+  const mark = (hit) => (isBlocking(hit) ? 'BLOCKING' : 'already answered by the window');
+
   process.stdout.write(
-    `gates: ${gates.duplicates.length} duplicate-year, ${gates.fundPresence.length} zeroed-fund hit(s)\n`,
+    `gates: ${gates.duplicates.length} duplicate-year, ${gates.fundPresence.length} zeroed-fund hit(s)`
+    + `, ${blocking.duplicates.length + blocking.fundPresence.length} blocking\n`,
   );
-  // A hit on an excluded year is already answered by the window; one inside it
-  // is new and stops the run.
-  const mark = (inWindow) => (inWindow ? 'BLOCKING — in window' : 'already excluded by the window');
   for (const h of gates.duplicates) {
-    const blocking = inWindowByFund(id, h.fy) && inWindowByFund(id, h.against);
     process.stdout.write(
-      `   FY${h.fy} vs FY${h.against}: ${(h.share * 100).toFixed(1)}% of ${h.shared} cities `
-      + `[${mark(blocking)}]\n`,
+      `   FY${h.fy} vs FY${h.against}: ${(h.share * 100).toFixed(1)}% of ${h.shared} cities [${mark(h)}]\n`,
     );
   }
   for (const h of gates.fundPresence) {
-    process.stdout.write(
-      `   FY${h.fy} "${h.fund}" zero beside FY${h.against} [${mark(inWindowByFund(id, h.fy))}]\n`,
-    );
+    process.stdout.write(`   FY${h.fy} "${h.fund}" zero beside FY${h.against} [${mark(h)}]\n`);
+  }
+  if (blocking.duplicates.length || blocking.fundPresence.length) {
+    throw new Error(gateRefusal(id, blocking));
   }
 
   if (!values.commit) {

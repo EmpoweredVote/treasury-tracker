@@ -5,6 +5,7 @@ import path from 'node:path';
 import { BY_FUND } from '../scripts/lib/iaDomByFund.mjs';
 import {
   dataSourceString, axesFor, sourceDateForByFund, planByFund, commitByFund, SOURCE_PREFIX_BY_FUND,
+  blockingHits, gateReport,
 } from '../scripts/loadIaDomByFund.mjs';
 import { storedZip } from './helpers/storedZip.mjs';
 
@@ -111,6 +112,21 @@ describe('planByFund', () => {
     await expect(planByFund(dir, 926, 2027, 'all_funds')).rejects.toThrow(/2027/);
   });
 
+  it('writes a city present in this dataset but absent from its counterpart', async () => {
+    // ⚠ Review Focus 3, stated precisely. Rosters drift 938-946 ACROSS the four
+    // files, so a city can have expenditure rows and no revenue rows. That is
+    // NOT a half-written row: each dataset writes its own `dataset_type`, so
+    // the expenditure row stands alone and is correct. The thing that would be
+    // a defect — an entity created for a city that is then skipped — is covered
+    // by the ensure() test below.
+    const dir = fixtureDir(cleanRows());
+    const { rows, skipped } = await planByFund(dir, 926, 2014, 'all_funds');
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].datasetType).toBe('operating');
+    expect(skipped).toEqual([]);
+  });
+
   it('skips a city the entity registry does not know', async () => {
     // ⚠ Review Focus 3. Rosters drift 938-946 across the four files.
     const dir = fixtureDir([
@@ -149,12 +165,102 @@ describe('planByFund', () => {
     expect(skipped[0].reason).toBe('all_zero');
   });
 
+  it('trims the fund cell before scoping, so general_fund loses nothing', async () => {
+    // ⚠⚠ planByFund pre-filters on the RAW cell while buildFundTree trims
+    // before the same test. A padded "General Fund " therefore survives into
+    // all_funds and total_governmental (the trim inside buildFundTree rescues
+    // them) but vanishes from general_fund — with no error and no `skipped`
+    // entry, because a lower city count at that scope is also the normal
+    // outcome. 01G003 is FONTANELLE.
+    const dir = fixtureDir([
+      line('a1', '01G001', 'ADAIR', 2013, 'Police', 'Public Safety', 'General Fund', 100),
+      line('b1', '01G003', 'FONTANELLE', 2013, 'Police', 'Public Safety', 'General Fund ', 250),
+    ]);
+
+    for (const scope of ['all_funds', 'general_fund', 'total_governmental']) {
+      const { rows } = await planByFund(dir, 926, 2013, scope);
+      expect(rows.map((r) => r.cityCode).sort(), scope).toEqual(['01G001', '01G003']);
+    }
+  });
+
   it('carries the landing page and the publisher date onto every row', async () => {
     const dir = fixtureDir(cleanRows());
     const { rows } = await planByFund(dir, 926, 2013, 'all_funds');
 
     expect(rows[0].sourceUrl).toBe('https://data.iowa.gov/catalog/dataset/926');
     expect(rows[0].sourceDate).toBe('2026-08-04');
+  });
+});
+
+describe('gateReport', () => {
+  it('THROWS on a money cell it cannot parse, rather than reading it as zero', async () => {
+    // ⚠⚠ Coercing to 0 gives a CONFIDENT CLEAN BILL OF HEALTH over a file the
+    // gate could not read: every cell reads zero, so fundPresenceGate finds no
+    // non-zero neighbours and duplicateYearGate skips every city as
+    // zero-on-both-sides. The load would still fail closed later, but the gate
+    // verdict — the only check that can see the FY2027 shape — would be a lie.
+    const dir = fixtureDir([
+      line('a1', '01G001', 'ADAIR', 2013, 'Police', 'Public Safety', 'General Fund', '"1,234"'),
+    ]);
+
+    expect(() => gateReport(dir, 926)).toThrow(/not a number|shape/i);
+  });
+
+  it('THROWS when the financing category matches no row in the file', async () => {
+    // ⚠⚠ The tie CANNOT catch a wrong finCategory: a mis-set category inflates
+    // the root and the children by the same amount and ties perfectly. Nothing
+    // else stands between that and publication, so the category is checked to
+    // exist. Here 926's rows use 923's string, so 926's "Transfers" matches
+    // nothing and ~30% of internal transfers would stay in every city.
+    const dir = fixtureDir([
+      line('a1', '01G001', 'ADAIR', 2013, 'Police', 'Public Safety', 'General Fund', 100),
+      line('a2', '01G001', 'ADAIR', 2013, 'Out', 'Other Financing Uses', 'General Fund', 70),
+    ]);
+
+    expect(() => gateReport(dir, 926)).toThrow(/Transfers/);
+  });
+
+  it('accepts a file whose financing category is present', async () => {
+    const dir = fixtureDir(cleanRows());
+    expect(() => gateReport(dir, 926)).not.toThrow();
+  });
+});
+
+describe('blockingHits', () => {
+  const dup = (fy, against) => ({ fy, against, share: 0.997, shared: 937 });
+
+  it('blocks a duplicate when EITHER year is in the window', () => {
+    // 926's window ends at FY2026, so FY2027 is out — but FY2026 is in.
+    const out = blockingHits(926, { duplicates: [dup(2027, 2026)], fundPresence: [] });
+    expect(out.duplicates).toHaveLength(1);
+  });
+
+  it('does NOT block the one DECIDED pair — 923 FY2023/FY2024', () => {
+    // Corroborated three ways: FY2023 holds FY2024's dollars, FY2024 is
+    // genuine, and the window already drops FY2023. Blocking here would cost
+    // a good year.
+    const out = blockingHits(923, { duplicates: [dup(2024, 2023)], fundPresence: [] });
+    expect(out.duplicates).toEqual([]);
+  });
+
+  it('blocks a NEW duplicate in 923 even though that dataset has a decided pair', () => {
+    const out = blockingHits(923, { duplicates: [dup(2022, 2021)], fundPresence: [] });
+    expect(out.duplicates).toHaveLength(1);
+  });
+
+  it('blocks a zeroed fund inside the window and not outside it', () => {
+    const inside = blockingHits(926, { duplicates: [], fundPresence: [{ fy: 2016, fund: 'Proprietary Fund', against: 2015 }] });
+    const outside = blockingHits(926, { duplicates: [], fundPresence: [{ fy: 2027, fund: 'Proprietary Fund', against: 2026 }] });
+    expect(inside.fundPresence).toHaveLength(1);
+    expect(outside.fundPresence).toEqual([]);
+  });
+
+  it('reports the real files as blocking NOTHING', () => {
+    // Both documented defects are already excluded by their windows, so a
+    // clean run today must have an empty blocking set — otherwise the sweep
+    // could never start.
+    expect(blockingHits(923, { duplicates: [dup(2024, 2023)], fundPresence: [] }))
+      .toEqual({ duplicates: [], fundPresence: [] });
   });
 });
 
@@ -181,6 +287,7 @@ describe('commitByFund', () => {
     // filtered quietly out of it.
     const dir = fixtureDir([
       line('a1', '01G001', 'ADAIR', 2013, 'Police', 'Public Safety', 'General Fund', 100),
+      line('a9', '01G001', 'ADAIR', 2013, 'Regular Transfers Out', 'Transfers', 'General Fund', 5),
       line('b1', '01G001', 'ADAIR', 2014, 'Police', 'Public Safety', 'General Fund', 100),
     ]);
     const calls = [];
@@ -188,6 +295,26 @@ describe('commitByFund', () => {
     await expect(
       commitByFund(fakeDb(calls), dir, 926, 2013, 'all_funds', { ensure: async () => ({ id: 1 }) }),
     ).rejects.toThrow(/duplicate|identical/i);
+
+    expect(calls).toHaveLength(0);
+  });
+
+  it('REFUSES when only the PARTNER year of a duplicate is out of window', async () => {
+    // ⚠⚠⚠ The shape the next defect of this class will take. Both documented
+    // defects sit in the NEWEST year of their extract, and the excluded year is
+    // by construction the newest — so "in-window year duplicated against an
+    // out-of-window one" is the modal case, and a both-in-window filter drops
+    // precisely it. The gate names a PAIR; which year is wrong takes evidence.
+    const dir = fixtureDir([
+      ...cleanRows(),
+      line('y1', '01G001', 'ADAIR', 2026, 'Police', 'Public Safety', 'General Fund', 777),
+      line('z1', '01G001', 'ADAIR', 2027, 'Police', 'Public Safety', 'General Fund', 777),
+    ]);
+    const calls = [];
+
+    await expect(
+      commitByFund(fakeDb(calls), dir, 926, 2026, 'all_funds', { ensure: async () => ({ id: 1 }) }),
+    ).rejects.toThrow(/2026|2027/);
 
     expect(calls).toHaveLength(0);
   });
@@ -216,6 +343,7 @@ describe('commitByFund', () => {
     const dir = fixtureDir([
       line('a1', '01G001', 'ADAIR', 2013, 'Sewer', 'Business Type/Enterprise', 'Proprietary Fund', 0),
       line('a2', '01G001', 'ADAIR', 2013, 'Police', 'Public Safety', 'General Fund', 100),
+      line('a9', '01G001', 'ADAIR', 2013, 'Regular Transfers Out', 'Transfers', 'General Fund', 5),
       line('b1', '01G001', 'ADAIR', 2014, 'Sewer', 'Business Type/Enterprise', 'Proprietary Fund', 500),
       line('b2', '01G001', 'ADAIR', 2014, 'Police', 'Public Safety', 'General Fund', 222),
     ]);
