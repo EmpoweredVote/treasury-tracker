@@ -4,7 +4,7 @@
 
 **Goal:** Load 947 Iowa cities' actual revenue and expenditure from Iowa DOM datasets 925/928 — flat, all-funds, FY2007–2012 and FY2017–2018 — with every row cited and dated.
 
-**Architecture:** A pure parsing/tree module (`lib/iaDom.mjs`) that every gate and test exercises offline; a fetcher that caches the publisher's ZIPs; a generated entity registry keyed on the publisher's `city_code`; and a loader that writes through `treasury_sync_budget_tree` and stamps provenance. Mirrors `loadPaStatewide.mjs`, which solves the same shape.
+**Architecture:** A pure parsing/tree module (`lib/iaDom.mjs`) that every gate and test exercises offline; a fetcher that caches the publisher's ZIPs; a generated entity registry keyed on the publisher's `city_code`; and a loader that writes through `treasury_sync_city_budget`, which takes the citation as parameters. Mirrors `loadPaStatewide.mjs`, which solves the same shape.
 
 **Tech Stack:** Node ESM (`.mjs`), vitest, `@supabase/supabase-js`, Node's built-in `fetch` and `node:zlib`.
 
@@ -303,7 +303,7 @@ git commit -m "feat(ia): separate fiscal-year windows per dataset"
   - `LANDING_URL = { operating: 'https://data.iowa.gov/catalog/dataset/925', revenue: 'https://data.iowa.gov/catalog/dataset/928' }`
   - `downloadUrl(id: number) -> string`
   - `assertSingleCsvZip(buf: Buffer) -> string` — throws unless `buf` is a ZIP containing exactly one `.csv`; returns that entry name.
-  - `fetchDatasetMeta(id: number) -> { lastUpdated: string }` — reads the catalogue entry at `https://idh-be.iowa.gov/api/v1/datasets?limit=2000` and writes `_acfr-work/ia/<id>.meta.json`. This is where Task 7's `sourceDate` comes from; the loader must never call `new Date()` for it.
+  - `fetchDatasetMeta(id: number) -> { lastUpdated: string }` — reads the catalogue entry at `https://idh-be.iowa.gov/api/v1/datasets?limit=2000` and writes `_acfr-work/ia-dom/<id>.meta.json`. This is where Task 7's `sourceDate` comes from; the loader must never call `new Date()` for it.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -338,7 +338,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Implement the fetcher**
 
-No shebang. `main()` follows redirects, writes `_acfr-work/ia/<id>.zip`, and calls `assertSingleCsvZip`. Detect the ZIP by the `PK\x03\x04` magic bytes — the endpoint serves `application/zip` under a `.csv` path and has been observed answering both with a 303 and with the bytes directly, so handle both.
+No shebang. `main()` follows redirects, writes `_acfr-work/ia-dom/<id>.zip`, and calls `assertSingleCsvZip`. Detect the ZIP by the `PK\x03\x04` magic bytes — the endpoint serves `application/zip` under a `.csv` path and has been observed answering both with a 303 and with the bytes directly, so handle both.
 
 - [ ] **Step 4: Run to verify it passes**
 
@@ -427,7 +427,7 @@ git commit -m "feat(ia): entity registry keyed on the publisher's city_code"
   - `planYear(dir: string, year: number, dataset: string) -> { rows: PlannedRow[], skipped: {cityCode, reason}[], checksRun: number }`
   - `PlannedRow = { cityCode, municipalityName, fiscalYear, datasetType, total, children, sourceName, sourceUrl, sourceDate, axes }`
   - `AXES = { basis: 'actual', fund_scope: 'all_funds', derivation: 'derived', fiscal_year_start_month: 7, reporting_entity: 'unknown', accounting_basis: 'unknown', audit_grade: 'unknown' }`
-  - `sourceDate` is the publisher's `lastUpdated` for the dataset, captured by the fetcher into `_acfr-work/ia/<id>.meta.json` — never `new Date()`, which would re-date every row on each run.
+  - `sourceDate` is the publisher's `lastUpdated` for the dataset, captured by the fetcher into `_acfr-work/ia-dom/<id>.meta.json` — never `new Date()`, which would re-date every row on each run.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -550,7 +550,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Implement `commitYear`**
 
-Calls `ensureMunicipality(db, { name, state: 'IA', entityType: 'city', source: 'Iowa DOM', sourceEntityKey: cityCode })`, writes via `treasury_sync_budget_tree`, then stamps `source_url` and `source_date` in the same run — the RPC takes no `source_url` parameter. Throws when `checksRun === 0`. Register both `data_source` families before the first write, or the registry-refusal gate rejects it.
+Calls `ensureMunicipality(db, { name, state: 'IA', entityType: 'city', source: 'Iowa DOM', sourceEntityKey: cityCode })`, writes via `treasury_sync_city_budget`, passing `p_source_url` and `p_source_date` as parameters (no separate stamp step), and `p_fund_scope`/`p_basis` because they are in the RPC's target key. Throws when `checksRun === 0`. Register both `data_source` families before the first write, or the registry-refusal gate rejects it.
 
 - [ ] **Step 4: Run to verify it passes, and the family mirror is in step**
 
@@ -561,7 +561,7 @@ Expected: PASS, and the mirror check reports no drift.
 
 ```bash
 git add scripts/loadIaStatewide.mjs tests/iaStatewide.test.mjs scripts/data
-git commit -m "feat(ia): commit a year with insert-then-stamp and a no-op refusal"
+git commit -m "feat(ia): commit a year via treasury_sync_city_budget, with a no-op refusal"
 ```
 
 ---

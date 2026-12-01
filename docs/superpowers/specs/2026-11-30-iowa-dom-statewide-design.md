@@ -233,7 +233,25 @@ with every database-side gate green. A figure can be cited and still be uncited 
 the reader. The pilot's acceptance test asks the **live API** what it serves, not
 the database what it stores.
 
-### 6.7 Write path: `treasury_sync_budget_tree`, insert-then-stamp
+### 6.7 ⛔ CORRECTED — write path is `treasury_sync_city_budget`
+
+⚠⚠ **THIS SECTION WAS WRONG AS APPROVED AND IS CORRECTED HERE.** It named
+`treasury_sync_budget_tree`. Every statewide loader in the repo — PA, MI, GA and
+FL — uses **`treasury_sync_city_budget`**, which was verified against
+`pg_proc` during execution. It matters in two directions:
+
+* It takes **`p_source_url` and `p_source_date` as PARAMETERS**, so there is no
+  insert-then-stamp step and no window in which a row exists uncited. The
+  stamping hazard this section worried about does not arise on this path.
+* ⚠⚠ Its target key is `(municipality, fiscal_year, dataset_type, **fund_scope**,
+  **basis**)`. Omitting either axis defaults it to `unknown`, matches nothing,
+  and INSERTS A DUPLICATE of every row on each re-run. That same key is what
+  keeps families A, B and C beside one another rather than over one another.
+
+The original text follows, struck through in effect — read it as history, not
+instruction.
+
+#### ~~Write path: `treasury_sync_budget_tree`, insert-then-stamp~~ (superseded)
 
 The majority path (262 files vs 65), matching PA and MI. It RAISEs on refusal and
 writes `sync_logs` and `data_sources.sync_status`. It takes **no `source_url`
@@ -282,10 +300,10 @@ them at write time:
 - **Register the family first.** The registry-refusal gate (#317) refuses a write
   whose `data_source` family is unregistered. The two Iowa families must exist in
   `treasury.registered_source_families` before the pilot writes a row.
-- **Tree payload shape.** Copy `toRpcTree` from `scripts/loadPaStatewide.mjs` —
-  it already emits the shape `treasury_sync_budget_tree` expects. Do not
-  re-derive it from `salaries`, which is a different (2-level, no `i` array)
-  shape.
+- **Tree payload shape.** Iowa's tree is flat, so `p_tree` is simply
+  `[{n, a}, …]` — one entry per leaf, no `c` array. `toRpcTree` in
+  `scripts/loadPaStatewide.mjs` shows the nested form for sources that have
+  one. Do not re-derive it from `salaries`, which is a different shape again.
 
 ### 7.1 Gates — what must pass before a row is written
 
@@ -639,7 +657,10 @@ When it is picked up:
   the nine service areas. Loading one as a service area doubles the county. A
   publisher total row loaded as data doubled three Frisco years by $2.52B and no
   gate saw it.
-- It is **budget-only**. Either load it as `basis='adopted'` and say so, or find
+- ⛔ **"Budget-only" applies to dataset 939 ALONE.** See §8A: datasets **936 and
+  938 carry county ACTUALS back to FY2010**, which this section predates. The
+  choice below is therefore narrower than it reads.
+- Dataset 939 is **budget-only**. Either load it as `basis='adopted'` and say so, or find
   county actuals first. The Local Government Valuation & Finance System
   (`https://dom-localgov.iowa.gov/home`) is the place to look; bulk availability
   is **unverified**.
