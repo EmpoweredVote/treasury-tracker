@@ -730,11 +730,14 @@ export const EXPECTED_ROWS = Object.freeze({
   // recovered this number moves for a stated reason.
   'nv-local-acfr-gf': 22,
 
-  // ⚠ ZERO BECAUSE IT IS NOT LOADED YET, not because it is unmeasured. The
-  // registry entry, the loader and its gates landed before the first write, so
-  // the honest claim today is that this family holds no rows. It becomes
-  // 18,884 (7,556 operating FY2007-2012+FY2017-2018, 11,328 revenue
-  // FY2007-2018) when the sweep runs, and that change must arrive WITH the
-  // load, in the same PR, or this gate is the thing that catches the drift.
-  'ia-dom-city-flat': 0,
+  // Iowa DOM family A. ⚠ PARTIAL LOAD, DELIBERATELY — this is what is LIVE,
+  // not what the family will eventually hold.
+  //     revenue    FY2007-2018  11,328 rows / 947 cities   COMPLETE
+  //     operating  FY2018 only     940 rows / 940 cities   7 years still to load
+  // The remaining operating years (FY2007-2012, FY2017) add ~6,616 rows and
+  // this number must move WITH them. ⚠ The revenue count is 11,328 rather than
+  // 11,353 because 25 city-years are all-zero and are skipped rather than
+  // written as $0; operating is 940 not 941 for the same reason.
+  // ⚠ FY2013-2016 operating is excluded for cause — see the spec, section 8.1.
+  'ia-dom-city-flat': 12268,
 });
