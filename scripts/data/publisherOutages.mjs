@@ -57,7 +57,7 @@ export const PUBLISHER_OUTAGES = [
     // ⭐ RECHECKED 2026-11-13 (day 19) — STILL DOWN, and the measurement is
     // below. `observedOn` is the last date a person confirmed it, not the date
     // it was first believed.
-    observedOn: '2026-11-13',
+    observedOn: '2026-12-01',
     // ⚠ A month from the FIRST observation. Long enough not to churn on a
     // recovery that is plainly not imminent — no stated return date — and
     // short enough that nobody inherits this as settled fact. ⛔ Do NOT extend
@@ -70,20 +70,37 @@ export const PUBLISHER_OUTAGES = [
     // the argument a fence exists to refuse. The date stands; a person looks
     // on 2026-12-10.
     recheckAfter: '2026-12-10',
-    // ── ⭐⭐ WHAT THE 2026-11-13 RECHECK MEASURED ─────────────────────────
+    // ── ⛔⛔ WHAT THE 2026-12-01 RECHECK MEASURED — THE SHAPE CHANGED ─────
     //
     //   ohioauditor.gov                        curl exit 6 — does not resolve
-    //   www.ohioauditor.gov/                   200  8,566 B maintenance page
-    //                                          Last-Modified Thu 12 Nov 2026
-    //   www.ohioauditor.gov/AuditReleases/     200  4,481 B  ⭐ NEW since Nov 5
-    //   …/references/SummarizedAnnualFinancialReports      404   (landing)
-    //   …/financialreporting/default.html                  404   (filing page)
-    //   all 60 stored citations                            404   60 of 60
+    //   www.ohioauditor.gov/                   206  serving
+    //   www.ohioauditor.gov/AuditReleases/     403  ⬅ was 200 on Nov 13
+    //   …/references/SummarizedAnnualFinancialReports/     200  28,206 B ⬅ was 404
+    //   stored .XLSX citations                 200  28,206 B  text/html  ⬅ was 404
     //
-    // ⚠⚠ THE LAST LINE IS FENCE 2 AND IT HOLDS: not one of the sixty resolves,
-    // so the declaration still describes reality. ⭐ Probed with RANGED CURL,
-    // never node's fetch — #394 measured hosts that refuse node outright while
-    // serving curl, and a node 403 would be a fact about node.
+    // ⛔⛔⛔ **THE FILES ARE STILL GONE, BUT THEY NOW ANSWER 200.** Every stored
+    // citation returns the SECTION LANDING PAGE — byte-identical, 28,206 B of
+    // `text/html` beginning `<!DOCTYPE HTML>`, not the `PK\x03\x04` of an XLSX —
+    // and that page's own text contains "Cyber", "incident" and "Not Found".
+    // The publisher has moved from a HARD 404 to a SOFT one.
+    //
+    // ⚠⚠⚠ SO THE OLD EVIDENCE LINE — "all 60 → 404, not one of the sixty
+    // resolves" — IS NO LONGER TRUE AS WRITTEN, while the fact it stood for is
+    // unchanged. Anyone checking STATUS CODES alone on 2026-12-10 would read
+    // 60 × 200 as recovery, lift the fence, and leave 6,616 budgets pointing at
+    // an HTML page that says the document is not found.
+    //
+    // ⭐⭐ THE GATE IS NOT FOOLED, AND THAT IS NOT LUCK. `judgeProbe` →
+    // `typeSatisfies` in scripts/lib/sourceUrlProbe.mjs refuses a `.xlsx` URL
+    // served `text/html` with exactly this reasoning, and a scoped run on
+    // 2026-12-01 (`--host www.ohioauditor.gov`) FAILED on every sampled
+    // citation for that reason. **A status-only recheck is the trap; ask what
+    // was SERVED.**
+    //
+    // ⭐ Probed with RANGED CURL, never node's fetch — #394 measured hosts that
+    // refuse node outright while serving curl, and a node 403 would be a fact
+    // about node. ⚠ Probe `www.`; the apex does not resolve, and a resolver
+    // that NXDOMAIN-hijacks will hand you a LAN address instead of an error.
     //
     // ⭐⭐⭐ AND THE SHAPE IS SHARPER THAN "THE PUBLISHER IS DOWN". The web
     // server answers fine; what is missing is the whole financial-reporting

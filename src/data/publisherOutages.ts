@@ -75,19 +75,25 @@ export const PUBLISHER_OUTAGES: PublisherOutage[] = [
     host: 'www.ohioauditor.gov',
     publisherName: 'Ohio Auditor of State',
     began: '2026-10-25',
-    observedOn: '2026-11-15',
+    observedOn: '2026-12-01',
     // ⚠ No verdict word, no alarm, and no accusation: the publisher is the
     // victim here, not the culprit. "Offline" is what their own page says.
     headline: 'The Ohio Auditor of State’s website is offline',
     // ⚠ Each clause is a fact: their stated date, the status their server
     // returns, the date a person last checked, and what it means for the
     // figure. Nothing about when it will come back.
-    detail: 'This figure’s source document cannot be opened while the publisher’s '
-      + 'site is down. The Auditor of State reported that its web server was attacked '
-      + 'on 25 October 2026, and its financial-reporting section has returned “not '
-      + 'found” ever since — last checked 15 November 2026. The figure shown here is '
-      + 'unchanged: it was read from this document before the outage, and the link '
-      + 'should work again when the publisher restores the section.',
+    // ⚠⚠ UPDATED 2026-12-01: the earlier wording said the section "has returned
+    // 'not found' ever since", which stopped being true when the landing page
+    // came back. The DOCUMENTS are still unavailable — the file links now serve
+    // that landing page instead — so the figure's situation is unchanged, but
+    // the sentence describing it had drifted from fact and is replaced.
+    detail: 'This figure’s source document cannot be opened. The Auditor of State '
+      + 'reported that its web server was attacked on 25 October 2026. Its '
+      + 'financial-reporting pages are back online, but the data files themselves '
+      + 'are not yet being served — opening this link returns that section’s page '
+      + 'rather than the document — last checked 1 December 2026. The figure shown '
+      + 'here is unchanged: it was read from this document before the outage, and '
+      + 'the link should work again when the publisher restores the files.',
     evidence: 'On Sunday Oct. 25, the web server of the Ohio Auditor of State’s office '
       + 'was attacked by overseas cybercriminals',
     evidenceUrl: 'https://www.ohioauditor.gov/',
