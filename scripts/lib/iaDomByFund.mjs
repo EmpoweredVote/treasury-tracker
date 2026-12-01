@@ -138,6 +138,218 @@ export const FY_WINDOW_BY_FUND = Object.freeze({
   ]),
 });
 
+/** The three fund scopes these datasets can support. */
+export const SCOPES = Object.freeze(['all_funds', 'general_fund', 'total_governmental']);
+
+export const GENERAL_FUND = 'General Fund';
+export const PROPRIETARY_FUND = 'Proprietary Fund';
+
+/**
+ * The seven funds the publisher uses.
+ *
+ * ⭐ They split cleanly into SIX governmental plus Proprietary, which is what
+ * makes `total_governmental` exactly derivable here — something family A could
+ * not offer, because 925/928 carry no fund column at all.
+ */
+export const KNOWN_FUNDS = Object.freeze(new Set([
+  GENERAL_FUND,
+  'Special Revenue Fund',
+  'TIF Special Revenue Fund',
+  'Debt Service Fund',
+  'Capital Projects Fund',
+  'Permanent Fund',
+  PROPRIETARY_FUND,
+]));
+
+/**
+ * Shown in place of a blank line-item label.
+ *
+ * ⚠ 923 and 924 carry blank `line_item` strings holding $277M and $314M
+ * OUTSIDE the excluded categories. Dropping them would lose real money; the
+ * label is descriptive and states no verdict about the filing.
+ */
+export const BLANK_LEAF_LABEL = '(no line item given)';
+
+/** Dollars of slack allowed in a tie. */
+const TIE_TOLERANCE = 0.5;
+
+/**
+ * @param {string} fund
+ * @param {string} scope
+ * @returns {boolean}
+ * @throws {Error} on an unknown scope
+ */
+export function fundInScope(fund, scope) {
+  if (!SCOPES.includes(scope)) {
+    throw new Error(
+      `Iowa DOM: unknown fund scope "${scope}" (expected one of ${SCOPES.join(', ')}). `
+      + 'These datasets do not separate operating from capital within a fund, so '
+      + '`governmental_operating` is NOT derivable and must not be asserted.',
+    );
+  }
+  if (scope === 'all_funds') return true;
+  if (scope === 'general_fund') return fund === GENERAL_FUND;
+  return fund !== PROPRIETARY_FUND;
+}
+
+/**
+ * Parse a publisher money cell.
+ *
+ * ⚠ Blank and explicit `0` BOTH mean "no money", and the publisher flips
+ * between them by year in both directions (923/924 switch blank→0 at FY2023;
+ * 926 goes the other way at FY2025 with 152,372 blanks). Measured, not assumed.
+ *
+ * @param {string} raw
+ * @returns {number}
+ */
+function money(raw) {
+  const v = String(raw ?? '').trim();
+  if (v === '') return 0;
+  const n = Number(v);
+  if (!Number.isFinite(n)) {
+    throw new Error(
+      `Iowa DOM: money cell ${JSON.stringify(raw)} is not a number. The file's shape has changed.`,
+    );
+  }
+  return n;
+}
+
+/**
+ * Build the tree for ONE (city, fiscal year) at one scope.
+ *
+ * Depth is **three** for `all_funds` and `total_governmental`
+ * (fund → program → line item) and **two** for `general_fund`
+ * (program → line item), because at that scope the root already IS the fund
+ * and a single node above everything would be a click carrying no information.
+ *
+ * ⭐ `total` is re-derived from the ROWS — every in-scope, non-financing cell,
+ * before any grouping or pruning — while the children are grouped, pruned and
+ * summed. The two therefore arrive by DIFFERENT PATHS, which is what lets
+ * `checkFundTree`'s tie actually fail. A database-side `total = Σ items` check
+ * is fully tautological and proves nothing.
+ *
+ * @param {string[][]} rows   rows for one city-year
+ * @param {{fund: number, mid: number, leaf: number, money: number}} ix
+ * @param {typeof BY_FUND[923]} descriptor
+ * @param {string} scope
+ * @returns {{total: number, children: {name: string, amount: number, children: object[]}[]}}
+ */
+export function buildFundTree(rows, ix, descriptor, scope) {
+  let total = 0;
+  /** @type {Map<string, Map<string, Map<string, number>>>} */
+  const grouped = new Map();
+
+  for (const r of rows) {
+    const fund = String(r[ix.fund] ?? '').trim();
+    const mid = String(r[ix.mid] ?? '').trim();
+    if (mid === descriptor.finCategory) continue;      // transfers / financing
+    if (!fundInScope(fund, scope)) continue;
+
+    const amount = money(r[ix.money]);
+    total += amount;
+
+    const leafRaw = String(r[ix.leaf] ?? '').trim();
+    const leaf = leafRaw === '' ? BLANK_LEAF_LABEL : leafRaw;
+
+    if (!grouped.has(fund)) grouped.set(fund, new Map());
+    const byMid = grouped.get(fund);
+    if (!byMid.has(mid)) byMid.set(mid, new Map());
+    const byLeaf = byMid.get(mid);
+    byLeaf.set(leaf, (byLeaf.get(leaf) ?? 0) + amount);
+  }
+
+  const byName = (a, b) => a.name.localeCompare(b.name);
+
+  /** Programs → line items, with zero leaves pruned. */
+  const midNodes = (byMid) => [...byMid.entries()]
+    .map(([name, byLeaf]) => {
+      // ⚠ Pruning is on the LEAF'S OWN amount, never on the parent's sum: a
+      // program holding +100 and -100 nets to zero but both leaves are real.
+      const children = [...byLeaf.entries()]
+        .filter(([, amount]) => amount !== 0)
+        .map(([leafName, amount]) => ({ name: leafName, amount, children: [] }))
+        .sort(byName);
+      return { name, amount: children.reduce((s, c) => s + c.amount, 0), children };
+    })
+    .filter((node) => node.children.length > 0)
+    .sort(byName);
+
+  let children;
+  if (scope === 'general_fund') {
+    children = midNodes(grouped.get(GENERAL_FUND) ?? new Map());
+  } else {
+    children = [...grouped.entries()]
+      .map(([name, byMid]) => {
+        const kids = midNodes(byMid);
+        return { name, amount: kids.reduce((s, c) => s + c.amount, 0), children: kids };
+      })
+      .filter((node) => node.children.length > 0)
+      .sort(byName);
+  }
+
+  return { total, children };
+}
+
+/**
+ * Refuse a tree that must not be written.
+ *
+ * @param {{total: number, children: object[]}} tree
+ * @param {typeof BY_FUND[923]} descriptor
+ * @param {string} scope
+ * @throws {Error}
+ */
+export function checkFundTree(tree, descriptor, scope) {
+  if (!SCOPES.includes(scope)) throw new Error(`Iowa DOM: unknown fund scope "${scope}".`);
+
+  // ⚠⚠ Only funds that SURVIVED pruning are checked. 929 carries a phantom
+  // "Debt Service" (distinct from "Debt Service Fund") across 946 rows in
+  // FY2009-10, every one of them $0 — refusing on its mere presence would
+  // throw away two legitimate years. A fund carrying MONEY that the publisher
+  // has newly introduced is a different thing and must stop the load, because
+  // `total_governmental` is defined as "not Proprietary" and would otherwise
+  // absorb it silently.
+  if (scope !== 'general_fund') {
+    for (const fund of tree.children) {
+      if (!KNOWN_FUNDS.has(fund.name)) {
+        throw new Error(
+          `Iowa DOM: unrecognised fund "${fund.name}" carrying ${fund.amount}. `
+          + `Known funds are ${[...KNOWN_FUNDS].join(', ')}. A new fund must be classified `
+          + 'deliberately — "not Proprietary" would sweep it into total_governmental.',
+        );
+      }
+    }
+  }
+
+  const walk = (node) => {
+    if (node.name === descriptor.finCategory) {
+      throw new Error(
+        `Iowa DOM: tree carries the excluded category "${node.name}". Transfers and financing `
+        + 'flows are a wash between funds; writing one inflates this city by roughly 30%.',
+      );
+    }
+    if (node.children.length > 0) {
+      const sum = node.children.reduce((s, c) => s + c.amount, 0);
+      if (Math.abs(sum - node.amount) > TIE_TOLERANCE) {
+        throw new Error(
+          `Iowa DOM: node "${node.name}" does not tie — it is ${node.amount} but its children `
+          + `sum to ${sum} (difference ${node.amount - sum}).`,
+        );
+      }
+      node.children.forEach(walk);
+    }
+  };
+  tree.children.forEach(walk);
+
+  const sum = tree.children.reduce((s, c) => s + c.amount, 0);
+  if (Math.abs(sum - tree.total) > TIE_TOLERANCE) {
+    throw new Error(
+      `Iowa DOM: root ${tree.total} does not tie to the sum of its children ${sum} `
+      + `(difference ${tree.total - sum}). The root is re-derived from the publisher's rows, `
+      + 'so this check can genuinely fail.',
+    );
+  }
+}
+
 /**
  * @param {number} id  a by-fund dataset id
  * @param {number} fy
