@@ -200,3 +200,44 @@ export function checkTree(tree, dataset) {
     );
   }
 }
+
+/**
+ * The fiscal years each dataset may load — DELIBERATELY TWO SEPARATE ARRAYS.
+ *
+ * ⚠⚠ DO NOT COLLAPSE THESE INTO ONE CONSTANT. They differ on purpose, and a
+ * shared window would quietly re-admit FY2013-FY2016 expenditure, which is the
+ * single defect this loader exists to keep out.
+ *
+ * `operating` omits FY2013-FY2016: the publisher's expenditure export is missing
+ * up to 6 of 9 functions for up to 940 of 946 cities there — about $6.4B. Two
+ * independent legs corroborated it. The raw-files leg ran the reappearance check
+ * four ways (another function, an adjacent year, the other file, the transfers
+ * identity) and found the money absent, not relocated; the external leg, from the
+ * U.S. Census of Governments and never touching Iowa DOM, has Iowa municipal
+ * spending FLAT at +2.8% across FY2012-FY2017 — no collapse, no rebound.
+ * See the spec, sections 7.2.2 and 8.1.
+ *
+ * ⚠ BOTH stop at FY2018. FY2019+ is served by datasets 923/924, which are a
+ * DIFFERENT MEASUREMENT — FY2023 differs 4.5% statewide and only 2 of 939 cities
+ * tie. Extending either window here would splice two instruments into one series
+ * and put a 3-4% step at FY2019 that is an artifact, not Iowa's finances.
+ *
+ * ⚠ Neither includes FY2024/FY2025: `actual` is blank on 100% of rows there.
+ */
+export const FY_WINDOW = Object.freeze({
+  operating: Object.freeze([2007, 2008, 2009, 2010, 2011, 2012, 2017, 2018]),
+  revenue: Object.freeze([
+    2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018,
+  ]),
+});
+
+/**
+ * @param {number} fy
+ * @param {'operating'|'revenue'} dataset
+ * @returns {boolean}
+ */
+export function inWindow(fy, dataset) {
+  const window = FY_WINDOW[dataset];
+  if (!window) throw new Error(`Iowa DOM: unknown dataset ${dataset}`);
+  return window.includes(Number(fy));
+}

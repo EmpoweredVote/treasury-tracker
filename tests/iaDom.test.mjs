@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  dedupRows, EXCLUDED_LEAVES, LEAF_COUNT, classifyCityYear, buildTree, checkTree,
+  dedupRows, EXCLUDED_LEAVES, LEAF_COUNT, classifyCityYear, buildTree, checkTree, FY_WINDOW, inWindow,
 } from '../scripts/lib/iaDom.mjs';
 
 const row = (id, budget, actual) => ({ record_id: id, budget, actual });
@@ -98,5 +98,37 @@ describe('buildTree / checkTree', () => {
   it('accepts a tree whose leaves include a negative amount', () => {
     const tree = buildTree(okLeaves([-18264, 0, 0, 7218, 1, 1, 1, 1, 1]), 'operating');
     expect(() => checkTree(tree, 'operating')).not.toThrow();
+  });
+});
+
+describe('FY_WINDOW', () => {
+  it('admits FY2007-2012 and FY2017-2018 for operating', () => {
+    for (const fy of [2007, 2012, 2017, 2018]) expect(inWindow(fy, 'operating')).toBe(true);
+  });
+
+  it('REFUSES FY2013-2016 for operating — the incomplete vintage', () => {
+    // 940 of 946 cities short a median of 3 of 9 functions; ~$6.4B absent.
+    for (const fy of [2013, 2014, 2015, 2016]) expect(inWindow(fy, 'operating')).toBe(false);
+  });
+
+  it('admits FY2013-2016 for revenue — that file is sound', () => {
+    for (const fy of [2013, 2014, 2015, 2016]) expect(inWindow(fy, 'revenue')).toBe(true);
+  });
+
+  it('REFUSES FY2024 and FY2025 on both — they carry no actuals at all', () => {
+    for (const ds of ['operating', 'revenue']) {
+      expect(inWindow(2024, ds)).toBe(false);
+      expect(inWindow(2025, ds)).toBe(false);
+    }
+  });
+
+  it('REFUSES FY2019+ on both — those years belong to family B, never spliced', () => {
+    for (const ds of ['operating', 'revenue']) expect(inWindow(2019, ds)).toBe(false);
+  });
+
+  it('declares the two windows as SEPARATE arrays, not one shared constant', () => {
+    expect(FY_WINDOW.operating).not.toBe(FY_WINDOW.revenue);
+    expect(FY_WINDOW.operating).not.toContain(2014);
+    expect(FY_WINDOW.revenue).toContain(2014);
   });
 });
