@@ -24,6 +24,9 @@
  * publisher ships a real restatement.
  */
 
+import { readFileSync } from 'node:fs';
+import { inflateRawSync } from 'node:zlib';
+
 /**
  * Collapse rows sharing a `record_id`.
  *
@@ -240,4 +243,90 @@ export function inWindow(fy, dataset) {
   const window = FY_WINDOW[dataset];
   if (!window) throw new Error(`Iowa DOM: unknown dataset ${dataset}`);
   return window.includes(Number(fy));
+}
+
+/**
+ * Minimal RFC-4180 CSV reader.
+ *
+ * ⚠ The repo carries no CSV dependency, and a bare `split(',')` is wrong here:
+ * publisher city and county strings may contain a comma inside quotes, which
+ * would shift every later column by one and file a city's money under the wrong
+ * heading. Quoted fields and doubled quotes are handled; everything else is a
+ * plain scan.
+ *
+ * @param {string} text
+ * @returns {object[]}
+ */
+export function parseCsv(text) {
+  const rows = [];
+  let field = '';
+  let record = [];
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i += 1; } else { inQuotes = false; }
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+    if (ch === '"') { inQuotes = true; continue; }
+    if (ch === ',') { record.push(field); field = ''; continue; }
+    if (ch === '\r') continue;
+    if (ch === '\n') { record.push(field); rows.push(record); field = ''; record = []; continue; }
+    field += ch;
+  }
+  if (field !== '' || record.length > 0) { record.push(field); rows.push(record); }
+
+  const [header, ...body] = rows;
+  if (!header) return [];
+  return body
+    .filter((r) => r.length > 1 || (r.length === 1 && r[0] !== ''))
+    .map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ''])));
+}
+
+/**
+ * Read the single CSV out of a publisher ZIP.
+ *
+ * ⚠ Entry sizes are read from the CENTRAL DIRECTORY, never the local header:
+ * the publisher streams these files, so the local header carries 0xFFFFFFFF
+ * placeholders and the real sizes live in a trailing data descriptor.
+ *
+ * ⚠ Today every entry is STORED (method 0), but deflate is handled too rather
+ * than assumed away.
+ *
+ * @param {string} zipPath
+ * @returns {object[]} parsed rows
+ */
+export function readZippedCsv(zipPath) {
+  const buf = readFileSync(zipPath);
+  let found = null;
+  for (let i = 0; i + 46 <= buf.length; i += 1) {
+    if (buf.readUInt32LE(i) !== 0x02014b50) continue;
+    const method = buf.readUInt16LE(i + 10);
+    const compressedSize = buf.readUInt32LE(i + 20);
+    const nameLen = buf.readUInt16LE(i + 28);
+    const extraLen = buf.readUInt16LE(i + 30);
+    const commentLen = buf.readUInt16LE(i + 32);
+    const localOffset = buf.readUInt32LE(i + 42);
+    const name = buf.toString('utf8', i + 46, i + 46 + nameLen);
+    if (name.toLowerCase().endsWith('.csv')) {
+      if (found) throw new Error(`Iowa DOM: ${zipPath} holds more than one CSV`);
+      found = { method, compressedSize, localOffset, name };
+    }
+    i += 46 + nameLen + extraLen + commentLen - 1;
+  }
+  if (!found) throw new Error(`Iowa DOM: ${zipPath} holds no CSV`);
+
+  const lhNameLen = buf.readUInt16LE(found.localOffset + 26);
+  const lhExtraLen = buf.readUInt16LE(found.localOffset + 28);
+  const start = found.localOffset + 30 + lhNameLen + lhExtraLen;
+  const raw = buf.subarray(start, start + found.compressedSize);
+  const text = found.method === 0
+    ? raw.toString('utf8')
+    : inflateRawSync(raw).toString('utf8');
+  return parseCsv(text.replace(/^﻿/, ''));
 }

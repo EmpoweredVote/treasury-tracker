@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  dedupRows, EXCLUDED_LEAVES, LEAF_COUNT, classifyCityYear, buildTree, checkTree, FY_WINDOW, inWindow,
+  dedupRows, EXCLUDED_LEAVES, LEAF_COUNT, classifyCityYear, buildTree, checkTree, FY_WINDOW, inWindow, parseCsv,
 } from '../scripts/lib/iaDom.mjs';
 
 const row = (id, budget, actual) => ({ record_id: id, budget, actual });
@@ -130,5 +130,32 @@ describe('FY_WINDOW', () => {
     expect(FY_WINDOW.operating).not.toBe(FY_WINDOW.revenue);
     expect(FY_WINDOW.operating).not.toContain(2014);
     expect(FY_WINDOW.revenue).toContain(2014);
+  });
+});
+
+describe('parseCsv', () => {
+  it('reads a header row into object keys', () => {
+    const rows = parseCsv('a,b\n1,2\n');
+    expect(rows).toEqual([{ a: '1', b: '2' }]);
+  });
+
+  it('keeps a quoted field containing a comma intact', () => {
+    // County and city names are publisher strings; a split on bare commas
+    // would shift every later column by one.
+    const rows = parseCsv('city_name,county\n"GRAND MOUND, WEST",CLINTON\n');
+    expect(rows[0].city_name).toBe('GRAND MOUND, WEST');
+    expect(rows[0].county).toBe('CLINTON');
+  });
+
+  it('unescapes a doubled quote inside a quoted field', () => {
+    expect(parseCsv('n\n"O""BRIEN"\n')[0].n).toBe('O"BRIEN');
+  });
+
+  it('tolerates CRLF line endings', () => {
+    expect(parseCsv('a,b\r\n1,2\r\n')).toEqual([{ a: '1', b: '2' }]);
+  });
+
+  it('ignores a trailing blank line rather than emitting an empty row', () => {
+    expect(parseCsv('a\n1\n\n')).toHaveLength(1);
   });
 });
