@@ -25,12 +25,18 @@ download. Details in `reference_iowa_dom_local_budgets`.
 
 ## 2. Goals
 
-1. **947 Iowa cities, FY2007–FY2023, actual figures**, as two dataset types:
-   `operating` (expenditure by function) and `revenue` (revenue by source).
-2. **32,110 budget rows** — 16,050 operating + 16,060 revenue — carrying
-   **281,196 line items** (136,657 + 144,539), every one of them sourced.
-   *(Subject to §8.1: excluding FY2013–16 from `operating` would make it
-   12,269 operating budget rows / 110,417 line items.)*
+1. **947 Iowa cities, actual figures**, as two dataset types: `operating`
+   (expenditure by function, **FY2007–2012 and FY2017–2023**) and `revenue`
+   (revenue by source, **FY2007–2023**). The operating gap is §8.1.
+2. **28,324 budget rows** — **12,265 operating** (FY2007–12 + FY2017–23, per §8.1)
+   + **16,059 revenue** (FY2007–23) — carrying **254,916 line items**
+   (110,385 + 144,531), every one of them sourced.
+
+   These are the counts *after* every gate: dedup, the §8.1 year exclusion, and
+   the completeness gate, which skips **4 operating** city-years (the FY2020
+   cities) and **1 revenue** city-year. The revenue file is otherwise exactly
+   9.00 leaves per row across all 17 years — that single short row is the only
+   one in 16,060, and it is skipped rather than written short.
 3. **Every row cited to a resolving URL with a `source_date`**, so the source
    chip actually renders for a reader.
 4. **No entity forked**, using the publisher's own stable id.
@@ -285,8 +291,16 @@ them at write time:
 
 1. **ACTUAL PRESENT** — a city-FY with a blank `actual` is **skipped, never
    written as $0**. 18,810 expenditure and 22,561 revenue source rows are blank.
-2. **FISCAL YEAR WINDOW** — FY2007–FY2023 only. A row outside it is refused, so a
-   later FY2024 refresh cannot silently publish budgets as actuals.
+2. **FISCAL YEAR WINDOW, per dataset** — `revenue` FY2007–2023; `operating`
+   FY2007–2012 and FY2017–2023 (§8.1). A row outside its dataset's window is
+   refused, so neither a later FY2024 refresh can silently publish budgets as
+   actuals, nor can the excluded operating years creep back in through a re-run.
+   The two windows are **declared separately and asserted separately** — a single
+   shared window constant would quietly re-admit FY2013–16.
+2b. **TREE COMPLETE** — an `operating` city-year must carry all **9** functions
+   and a `revenue` city-year all **9** types, after dedup. A short tree is
+   skipped and counted, never written. This runs on every year, not only the
+   excluded ones (§8.1): FY2020 has 4 cities that fail it.
 3. **TREE TIES** — the sum of written leaves equals the declared root total
    exactly. Not tautological here: the root is computed by a different path
    (published rows less the transfer row) than the leaf insert.
@@ -372,7 +386,7 @@ The decision that follows from it (§8.1) is Chris's.
 |---|---|---|
 | city-FY where every leaf is `0` | 24 operating, 31 revenue | Write? A zero filing and a non-filing are indistinguishable here. **Builder decides and documents**; default is to skip and report, following PA's "never written as $0". |
 | duplicate `record_id` | 8,661, all FY2018 expenditure | Dedup; assert zero value conflicts (§7.2.1). |
-| city-year missing a function row | FY2013–16, up to 6 of 9 | See §7.2.2 / §8.1 — pending corroboration. |
+| city-year missing a function row | FY2013–16, up to 6 of 9 | Those years are excluded from `operating` (§8.1). The gate must still **fire on any other year** — FY2020 has 4 such cities, and a silent 8-of-9 tree elsewhere is the same defect at smaller scale. |
 | city-FY with a **negative** leaf | 18 operating, 51 revenue | Keep as published — a negative refund is real — but assert the root still ties and flag any city whose root goes negative. |
 | city-FY present on one side only | 3 expenditure-only, 13 revenue-only | Load the side that exists. Do not synthesise the other. |
 
@@ -392,24 +406,69 @@ The decision that follows from it (§8.1) is Chris's.
 
 ## 8. Open questions
 
-### 8.1 ⏳ FY2013–FY2016 expenditure — Chris's call, once corroboration lands
+### 8.1 ✅ FY2013–FY2016 expenditure — EXCLUDED (Chris, 2026-11-30)
 
-Given §7.2.2, the operating dataset for those four years is one of:
+**Decision: FY2013–FY2016 is excluded from the `operating` dataset.**
 
-- **Exclude FY2013–FY2016 from `operating`**, load revenue for those years (it is
-  clean), and record the gap. Argument: the Milledgeville rule protects a *real
-  published figure that looks odd*. A row that omits 3 of 9 functions is not that
-  — it is closer to the Dallas $0 rollup, where TT would be asserting a total the
-  source never stated. Refusal is right for structurally wrong figures.
-- **Load and flag all four years.** Argument: the figures are what the publisher
-  serves, and suppression is invisible to the reader. Needs a `figureFlags` entry
-  per city-year — roughly **3,033 city-years** — which is far beyond anything the
-  banner has carried, and the flag would be identical on every one of them.
+The reasoning that supports it: the Milledgeville rule protects a *real published
+figure that looks odd*, and my judgement about plausibility has no standing
+against one. A row that omits 3 of 9 functions is not that — TT would be asserting
+a total the source never stated, which is the Dallas $0 rollup case, where refusal
+is right.
 
-My recommendation is the first, with the second's concern answered by a
-**source-level** note rather than 3,033 per-figure flags. But this is exactly the
-decision Chris reversed me on in Georgia, so it goes to him, with the
-corroboration in hand rather than without it.
+**Revenue keeps all 17 years.** The revenue file is complete and clean for
+FY2013–16 — exactly 12 rows per city, no duplicates — and the project's own rule
+is not to drop good data. My call, stated so it can be corrected: a reader will
+see Iowa Money In continuous across FY2007–2023 and Money Out with a four-year
+hole. That asymmetry is honest (one file is sound and the other is not) but it is
+visible, and the source-level note has to explain it rather than leave a reader to
+infer that cities took in money and spent none.
+
+⚠ **This decision was taken before the corroboration legs reported.** That is
+Chris's call to make and it is recorded as made. But the legs are still running,
+and if either contradicts the §7.2.2 measurement — in particular if the missing
+money turns out to **reappear** under another category or in an adjacent year, the
+reappearance check the Milledgeville rule makes mandatory — this decision should
+be revisited rather than treated as closed. Findings get appended here either way,
+including a null result.
+
+⚠ **Excluding is the destructive direction here.** Four years × ~940 cities of
+publisher data will be absent from TT with no reader-visible trace unless the
+source-level note carries it. Whatever note ships must say which years are missing
+from Money Out and why, in plain prose — not only in this document.
+
+#### The rule is a year exclusion AND a per-city completeness gate
+
+Both, because neither alone is right.
+
+A **per-city completeness gate** (skip any city-year not carrying all 9 functions)
+is the data-driven form, and it is self-maintaining: it would catch a future
+FY2026 with the same defect without anyone editing a year list. It also catches
+**4 cities in FY2020** that the year rule misses entirely.
+
+But it cannot replace the year exclusion, because of what it would leave behind:
+
+| FY | complete city-years it would keep | statewide total of those |
+|---|---|---|
+| 2013 | 435 of 947 | $3,700,983,454 |
+| **2014** | **6 of 946** | **$498,861,274** |
+| **2015** | **6 of 946** | **$4,805,630** |
+| 2016 | 301 of 942 | $1,389,289,162 |
+
+Six cities is not a fiscal year. Publishing FY2015 Iowa as **$4.8M** — against a
+true figure near $6B — would be far more misleading than publishing nothing, and
+TT does render cross-city and state-level views that would pick it up.
+
+**So: FY2013–16 is excluded by year for `operating`, and the completeness gate
+runs on every remaining year.** The gate is not merely belt-and-braces; FY2020's
+4 cities are a live instance of the same defect at small scale.
+
+⚠ The cost is **748 complete city-years** in FY2013 and FY2016 that are provably
+sound and will not be loaded. If that is worth recovering, FY2013 and FY2016 could
+be admitted under the completeness gate alone while FY2014–15 stay excluded —
+reader-facing copy would then have to explain a year where some cities have Money
+Out and others do not. Not recommended, but it is a real option and the decision
+belongs to Chris, not to this document.
 
 ### 8.2 ✅ Debt proceeds — RESOLVED, excluded (Chris, 2026-11-30)
 
