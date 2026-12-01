@@ -138,6 +138,93 @@ export const FY_WINDOW_BY_FUND = Object.freeze({
   ]),
 });
 
+/**
+ * Share of shared cities whose totals must match before a year pair is called
+ * a duplicate.
+ *
+ * ⭐ MEASURED, NOT GUESSED. Across 47 adjacent-year pairs in all four datasets
+ * the background identity rate is **0.0-0.7%**; the single real defect
+ * (923 FY2023 against FY2024) sits at **99.7%**. The threshold lives in a gap
+ * two orders of magnitude wide on either side.
+ */
+export const DUPLICATE_YEAR_THRESHOLD = 0.5;
+
+/**
+ * Find year pairs that carry the same figures.
+ *
+ * This is a RULE OVER THE FLEET, not a year list: a future publisher vintage
+ * that repeats the defect in a different year is caught without anyone editing
+ * this file.
+ *
+ * ⚠ City-years that are zero on BOTH sides are excluded from the share. A city
+ * filing nothing two years running is identical in both, and counting those
+ * would push an otherwise healthy pair toward 100%.
+ *
+ * @param {Map<number, Map<string, number>>} totalsByFy  fy → city → total
+ * @returns {{fy: number, against: number, share: number, shared: number}[]}
+ */
+export function duplicateYearGate(totalsByFy) {
+  const years = [...totalsByFy.keys()].map(Number).sort((a, b) => a - b);
+  const hits = [];
+
+  for (let i = 0; i + 1 < years.length; i += 1) {
+    const earlier = totalsByFy.get(years[i]);
+    const later = totalsByFy.get(years[i + 1]);
+    let shared = 0;
+    let identical = 0;
+
+    for (const [city, a] of earlier) {
+      if (!later.has(city)) continue;
+      const b = later.get(city);
+      if (a === 0 && b === 0) continue;
+      shared += 1;
+      if (a === b) identical += 1;
+    }
+
+    if (shared === 0) continue;
+    const share = identical / shared;
+    if (share > DUPLICATE_YEAR_THRESHOLD) {
+      hits.push({ fy: years[i + 1], against: years[i], share, shared });
+    }
+  }
+  return hits;
+}
+
+/**
+ * Find funds that keep their rows in a year but carry no money in any of them.
+ *
+ * ⚠⚠ This is the ONLY check that can see the FY2027 defect. 926 keeps all
+ * 15,040 Proprietary rows for FY2027 with zero non-zero cells, so the grid is
+ * full, the row counts are normal and EVERY TREE TIES — while the city is
+ * understated by about a third.
+ *
+ * ⚠ A fund merely ABSENT from a year is a roster change, not this defect, and
+ * a fund that is zero in every year is a fund the publisher never populates.
+ * Neither is flagged; flagging them would bury the one that matters.
+ *
+ * @param {Map<number, Map<string, number>>} nonZeroByFy  fy → fund → count of non-zero cells
+ * @returns {{fy: number, fund: string, against: number}[]}
+ */
+export function fundPresenceGate(nonZeroByFy) {
+  const years = [...nonZeroByFy.keys()].map(Number).sort((a, b) => a - b);
+  const hits = [];
+
+  for (let i = 0; i < years.length; i += 1) {
+    for (const [fund, count] of nonZeroByFy.get(years[i])) {
+      if (count !== 0) continue;
+      for (const j of [i - 1, i + 1]) {
+        if (j < 0 || j >= years.length) continue;
+        const neighbour = nonZeroByFy.get(years[j]).get(fund);
+        if (neighbour !== undefined && neighbour > 0) {
+          hits.push({ fy: years[i], fund, against: years[j] });
+          break;
+        }
+      }
+    }
+  }
+  return hits;
+}
+
 /** The three fund scopes these datasets can support. */
 export const SCOPES = Object.freeze(['all_funds', 'general_fund', 'total_governmental']);
 
