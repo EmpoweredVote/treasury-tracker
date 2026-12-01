@@ -307,6 +307,41 @@ it('classifies the FY2023 family-A source string as actual / all_funds', () => {
 - [ ] **Step 4: Verify the written rows** — confirm ~940 budgets, 0 uncited, 0 wrong axes, trees tie, and the live API returns non-null `data_source_info` for two cities. **Ask the API what it serves, not the DB what it stores.**
 - [ ] **Step 5: Set the day-split** from the measurement and write it into this task before proceeding. **Stop and report to Chris if the projection exceeds the daily IO budget** — that is a scope decision, not an execution one.
 
+#### Measurement (2026-12-01, 926 FY2016 `all_funds`, 944 rows written in 3m23s)
+
+Window 22:56:14→22:59:45 UTC. Statement `-7609420310654380442`
+(`treasury_sync_city_budget` via PostgREST), baseline taken at 22:50.
+
+| | ours (944 rows) | family A (18,884 rows, same statement) | ratio |
+|---|---|---|---|
+| `shared_blks_read` | 55,331 → **58.6/row** | 359,322 → 19.0/row | **3.08x** |
+| `shared_blks_dirtied` | 53,509 → **56.7/row** | 237,383 → 12.6/row | **4.51x** |
+| `shared_blks_hit` | 898,361 → 951.7/row | 7,904,685 → 418/row | 2.28x |
+| `temp_blks_written` | **0** | 0 | — |
+
+Whole-instance diff over the same window was 58,531 read / 55,021 dirtied, so
+the loader's own lookups and all background traffic together add ~3,200 blocks:
+**the RPC is essentially the whole cost.**
+
+**0.901 MB/row** (read + dirtied, at 8 KB/block). The spec's "about three times
+larger" is right for reads and **low for writes**.
+
+- Full sweep (138,300 rows): **~122 GB** of measured block traffic.
+- Family A's own footprint on this instrument was **4.55 GB** — and it was
+  reported as **17.5 GB** of billed Disk IO, a 3.85x gap (WAL, index
+  maintenance, checkpointer). On that ratio the sweep is **~470 GB billed**.
+- **5,175 of our rows cost what all 18,884 of family A's did.** This number is
+  instrument-independent: the billed/measured gap cancels out of the ratio.
+
+**⛔ The spec's 12-day split (one family+scope per day) puts 16,992 rows —
+~15 GB measured, ~3.3x family A's entire load — into a single day.** Referred
+to Chris under Step 5's own instruction; the day-split below is a recommendation,
+not yet an approved schedule.
+
+Recommended: cap a day at **~5,200 rows** (one family-A footprint), giving
+923 and 924 one day per scope and splitting 926/929 into three day-parts of six
+fiscal years each → **~27 days**. At 2x family A per day, ~14 days.
+
 ---
 
 ### Task 10: The staged sweep

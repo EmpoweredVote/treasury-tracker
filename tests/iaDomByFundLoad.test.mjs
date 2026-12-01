@@ -5,7 +5,7 @@ import path from 'node:path';
 import { BY_FUND } from '../scripts/lib/iaDomByFund.mjs';
 import {
   dataSourceString, axesFor, sourceDateForByFund, planByFund, commitByFund, SOURCE_PREFIX_BY_FUND,
-  blockingHits, gateReport,
+  blockingHits, gateReport, toDbNode,
 } from '../scripts/loadIaDomByFund.mjs';
 import { storedZip } from './helpers/storedZip.mjs';
 
@@ -389,5 +389,58 @@ describe('commitByFund', () => {
       p_fund_scope: 'general_fund', p_basis: 'adopted', p_fiscal_year: 2013,
     });
     expect(calls[0].args.p_source_url).toBe('https://data.iowa.gov/catalog/dataset/926');
+  });
+});
+
+describe('toDbNode — the database tree shape', () => {
+  // ⚠⚠ `_treasury_insert_tree` reads TWO DIFFERENT KEYS. `c` holds child
+  // CATEGORIES and recurses; `i` holds LINE ITEMS and inserts straight into
+  // treasury.budget_line_items, reading the label from `d` — NOT from `n`.
+  // Emitting `i` at every level sends the programs in as line items with a
+  // null description, which is a NOT NULL violation on the first city.
+  // nyOsc.mjs builds the same fund -> program -> line item shape; follow it.
+  const fund = {
+    name: 'General Fund',
+    amount: 300,
+    children: [{
+      name: 'Public Safety',
+      amount: 300,
+      children: [
+        { name: 'Police', amount: 200, children: [] },
+        { name: 'Fire', amount: 100, children: [] },
+      ],
+    }],
+  };
+
+  it('puts child categories under `c`, never under `i`', () => {
+    const node = toDbNode(fund);
+    expect(node).toEqual({
+      n: 'General Fund',
+      a: 300,
+      c: [{
+        n: 'Public Safety',
+        a: 300,
+        i: [{ d: 'Police', a: 200 }, { d: 'Fire', a: 100 }],
+      }],
+    });
+  });
+
+  it('gives every line item a `d`, because description is NOT NULL', () => {
+    const items = toDbNode(fund).c[0].i;
+    expect(items.every((i) => typeof i.d === 'string' && i.d.length > 0)).toBe(true);
+  });
+
+  it('emits the two-level general_fund shape with items at the top node', () => {
+    const program = fund.children[0];
+    expect(toDbNode(program)).toEqual({
+      n: 'Public Safety',
+      a: 300,
+      i: [{ d: 'Police', a: 200 }, { d: 'Fire', a: 100 }],
+    });
+  });
+
+  it('emits a childless node bare, with neither `c` nor `i`', () => {
+    expect(toDbNode({ name: 'Orphan', amount: 5, children: [] }))
+      .toEqual({ n: 'Orphan', a: 5 });
   });
 });

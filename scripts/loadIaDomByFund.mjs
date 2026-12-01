@@ -336,10 +336,35 @@ export async function planByFund(dir, id, fy, scope, opts = {}) {
   return { rows, skipped, checksRun };
 }
 
-/** Convert a tree node to the database's `{n, a, i}` shape, recursively. */
-function toDbNode(node) {
+/**
+ * Convert a tree node to the database's node shape, recursively.
+ *
+ * ⚠⚠ `_treasury_insert_tree` READS TWO DIFFERENT KEYS, and they are not
+ * interchangeable:
+ *
+ *   `c` — child CATEGORIES. The function recurses into them, inserting one
+ *         treasury.budget_categories row per node.
+ *   `i` — LINE ITEMS. These do NOT recurse. Each is inserted straight into
+ *         treasury.budget_line_items as
+ *         `(description, approved_amount, actual_amount) = (i->>'d', i->>'aa', i->>'a')`.
+ *
+ * So a line item's label lives under `d`, NOT under `n`. Emitting `i` at
+ * every level writes the inner nodes in as line items whose description is
+ * NULL — a NOT NULL violation that fires on the first city, which is how
+ * this was found. nyOsc.mjs builds the same fund → program → line item
+ * shape; this follows it.
+ */
+export function toDbNode(node) {
   const out = { n: node.name, a: node.amount };
-  if (node.children.length > 0) out.i = node.children.map(toDbNode);
+  if (node.children.length === 0) return out;
+
+  // A node whose children are themselves parents is a category; a node whose
+  // children are all leaves carries them as line items.
+  if (node.children.some((c) => c.children.length > 0)) {
+    out.c = node.children.map(toDbNode);
+  } else {
+    out.i = node.children.map((c) => ({ d: c.name, a: c.amount }));
+  }
   return out;
 }
 
