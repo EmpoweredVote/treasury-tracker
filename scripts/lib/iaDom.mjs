@@ -51,3 +51,80 @@ export function dedupRows(rows) {
   }
   return [...byId.values()];
 }
+
+/**
+ * The leaf column each dataset keys its categories on.
+ *
+ * ⚠ They differ: the expenditure file names it `function`, the revenue file
+ * `revenue_type`. A shared constant here would silently classify every revenue
+ * row as unlabelled.
+ */
+export const LEAF_KEY = Object.freeze({
+  operating: 'function',
+  revenue: 'revenue_type',
+});
+
+/**
+ * Leaves dropped before a tree is built — internal transfers on both sides, and
+ * financing INFLOWS on the revenue side.
+ *
+ * ⭐ WHY, measured 2026-11-30:
+ *
+ * * Transfers are an internal wash. `Transfers Out Total` equals
+ *   `Total Transfers In` TO THE DOLLAR in 908 of 940 cities (Des Moines FY2023:
+ *   $275,206,974 both ways, 30% of its apparent $917.5M spend).
+ * * Debt and asset-sale proceeds are financing, which PA and MI already exclude
+ *   as "financing sources and uses". FY2023 statewide they are $1,043,814,729 of
+ *   $8,456,197,145 — 12.3% of Money In — and dropping them moves
+ *   revenue ÷ expenditure from 1.082 to 1.023 across 938 cities. Money In and
+ *   Money Out balancing to 2.3% is evidence the two files describe the same
+ *   operating activity, not merely consistency with Pennsylvania.
+ *
+ * ⚠ `Capital Projects` and `Debt Service` STAY on the expenditure side. They are
+ * real outflows, not financing uses.
+ */
+export const EXCLUDED_LEAVES = Object.freeze({
+  operating: new Set(['Transfers Out Total']),
+  revenue: new Set([
+    'Total Transfers In',
+    'Proceeds of Debt',
+    'Proceeds of Capital Asset Sales',
+  ]),
+});
+
+/**
+ * Leaves a complete city-year carries, after the exclusions above.
+ *
+ * ⭐ It is 9 on BOTH sides — 10 functions less 1, and 12 revenue types less 3 —
+ * and that symmetry is itself a check: the revenue file measures exactly 9.00
+ * leaves per budget row across all 17 years, the expenditure file 8.51, and the
+ * whole shortfall is the FY2013-16 vintage this loader refuses.
+ */
+export const LEAF_COUNT = 9;
+
+/**
+ * Decide whether a city-year is loadable, and return the leaves that would be
+ * written.
+ *
+ * ⚠⚠ A SHORT TREE IS NEVER WRITTEN. In FY2013-FY2016 the publisher omits up to 6
+ * of 9 functions for up to 940 of 946 cities — about $6.4B — and a tree built
+ * from what survives TIES PERFECTLY while understating the city by a third. Two
+ * independent corroboration legs confirmed the money is absent, not relocated.
+ *
+ * ⚠ An ALL-ZERO city-year is skipped too. A zero filing and a non-filing are
+ * indistinguishable here, and PA's rule applies: neither is ever written as $0.
+ *
+ * @param {object[]} rows     deduped rows for ONE (city, fiscal year)
+ * @param {'operating'|'revenue'} dataset
+ * @returns {{status: 'ok'|'short'|'all_zero', leaves: object[]}}
+ */
+export function classifyCityYear(rows, dataset) {
+  const key = LEAF_KEY[dataset];
+  if (!key) throw new Error(`Iowa DOM: unknown dataset ${dataset}`);
+  const excluded = EXCLUDED_LEAVES[dataset];
+
+  const leaves = rows.filter((r) => !excluded.has(r[key]));
+  if (leaves.length !== LEAF_COUNT) return { status: 'short', leaves };
+  if (leaves.every((r) => Number(r.actual) === 0)) return { status: 'all_zero', leaves };
+  return { status: 'ok', leaves };
+}

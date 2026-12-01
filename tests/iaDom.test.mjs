@@ -1,7 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { dedupRows } from '../scripts/lib/iaDom.mjs';
+import {
+  dedupRows, EXCLUDED_LEAVES, LEAF_COUNT, classifyCityYear,
+} from '../scripts/lib/iaDom.mjs';
 
 const row = (id, budget, actual) => ({ record_id: id, budget, actual });
+
+/** The 9 operating leaves that survive the transfer exclusion. */
+const OP = [
+  'General Government', 'Public Safety', 'Public Works', 'Health and Social Services',
+  'Culture and Recreation', 'Community and Economic Development', 'Debt Service',
+  'Capital Projects', 'Business Type / Enterprise',
+];
+const opRows = (vals = []) => OP.map((f, i) => ({ function: f, actual: String(vals[i] ?? 1) }));
 
 describe('dedupRows', () => {
   it('collapses byte-identical copies — the FY2018 export shape', () => {
@@ -20,5 +30,39 @@ describe('dedupRows', () => {
 
   it('treats a differing budget as a conflict too, not only actual', () => {
     expect(() => dedupRows([row('a', '1', '2'), row('a', '99', '2')])).toThrow();
+  });
+});
+
+describe('classifyCityYear', () => {
+  it('excludes Transfers Out Total and keeps 9 operating leaves', () => {
+    // Transfers tie to the dollar with Total Transfers In in 908 of 940
+    // cities: they are an internal wash, 30% of Des Moines' apparent spend.
+    const rows = [...opRows(), { function: 'Transfers Out Total', actual: '500' }];
+    const { status, leaves } = classifyCityYear(rows, 'operating');
+    expect(status).toBe('ok');
+    expect(leaves).toHaveLength(LEAF_COUNT);
+    expect(leaves.some((l) => l.function === 'Transfers Out Total')).toBe(false);
+  });
+
+  it('excludes BOTH financing inflows and transfers on the revenue side', () => {
+    expect(EXCLUDED_LEAVES.revenue.has('Total Transfers In')).toBe(true);
+    expect(EXCLUDED_LEAVES.revenue.has('Proceeds of Debt')).toBe(true);
+    expect(EXCLUDED_LEAVES.revenue.has('Proceeds of Capital Asset Sales')).toBe(true);
+  });
+
+  it('reports SHORT when a function row is absent — the FY2020 four', () => {
+    // CARBON, JEWELL, DICKENS (Debt Service) and COLO (Public Works).
+    expect(classifyCityYear(opRows().slice(0, 8), 'operating').status).toBe('short');
+  });
+
+  it('reports ALL_ZERO when every leaf is zero, so it is skipped not written as $0', () => {
+    expect(classifyCityYear(opRows(new Array(9).fill(0)), 'operating').status).toBe('all_zero');
+  });
+
+  it('keeps a negative leaf — a refund is real money', () => {
+    const { status, leaves } = classifyCityYear(
+      opRows([-18264, 1, 1, 1, 1, 1, 1, 1, 1]), 'operating');
+    expect(status).toBe('ok');
+    expect(leaves.some((l) => Number(l.actual) < 0)).toBe(true);
   });
 });
