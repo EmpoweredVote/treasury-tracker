@@ -3,63 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { streamParts, csvRecords } from '../scripts/lib/iaDomZip.mjs';
-
-/**
- * Build a STORED ZIP in memory, so the ZIP64 sentinel case can be constructed
- * exactly rather than hunted for in a real 637 MB publisher file.
- *
- * `sentinel: true` writes 0xFFFFFFFF as the central-directory compressed size
- * with NO 0x0001 extra field — the shape that makes a naive reader clamp
- * `subarray` to the end of the buffer and append the archive's own trailer to
- * the CSV.
- */
-function storedZip(entries) {
-  const locals = [];
-  const centrals = [];
-  let offset = 0;
-
-  for (const e of entries) {
-    const name = Buffer.from(e.name, 'utf8');
-    const data = Buffer.from(e.content, 'utf8');
-
-    const lh = Buffer.alloc(30);
-    lh.writeUInt32LE(0x04034b50, 0);
-    lh.writeUInt16LE(20, 4);
-    lh.writeUInt16LE(0, 8);               // method: STORED
-    lh.writeUInt32LE(data.length, 18);    // compressed size
-    lh.writeUInt32LE(data.length, 22);    // uncompressed size
-    lh.writeUInt16LE(name.length, 26);
-    lh.writeUInt16LE(0, 28);              // extra length
-    locals.push(lh, name, data);
-
-    const ch = Buffer.alloc(46);
-    ch.writeUInt32LE(0x02014b50, 0);
-    ch.writeUInt16LE(20, 4);
-    ch.writeUInt16LE(20, 6);
-    ch.writeUInt16LE(0, 10);              // method: STORED
-    ch.writeUInt32LE(e.sentinel ? 0xFFFFFFFF : data.length, 20);
-    ch.writeUInt32LE(data.length, 24);
-    ch.writeUInt16LE(name.length, 28);
-    ch.writeUInt16LE(0, 30);              // extra length
-    ch.writeUInt16LE(0, 32);              // comment length
-    ch.writeUInt32LE(offset, 42);         // local header offset
-    centrals.push(ch, name);
-
-    offset += 30 + name.length + data.length;
-  }
-
-  const localBuf = Buffer.concat(locals);
-  const centralBuf = Buffer.concat(centrals);
-
-  const eocd = Buffer.alloc(22);
-  eocd.writeUInt32LE(0x06054b50, 0);
-  eocd.writeUInt16LE(entries.length, 8);
-  eocd.writeUInt16LE(entries.length, 10);
-  eocd.writeUInt32LE(centralBuf.length, 12);
-  eocd.writeUInt32LE(localBuf.length, 16);
-
-  return Buffer.concat([localBuf, centralBuf, eocd]);
-}
+import { storedZip } from './helpers/storedZip.mjs';
 
 /** Write a built ZIP to a temp file and return its path. */
 function zipFile(entries) {

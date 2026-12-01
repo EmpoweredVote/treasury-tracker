@@ -81,17 +81,7 @@ function readCentralDirectory(fd, size) {
   const tailLen = Math.min(size, EOCD_MAX);
   const tail = readAt(fd, size - tailLen, tailLen);
 
-  let eocd = -1;
-  for (let i = tail.length - 22; i >= 0; i -= 1) {
-    if (tail.readUInt32LE(i) === SIG_EOCD) { eocd = i; break; }
-  }
-  if (eocd < 0) {
-    throw new Error(
-      'Iowa DOM ZIP: no end of central directory record — this payload is not a ZIP. '
-      + 'The endpoint serves application/zip under a .csv path; do not trust the extension.',
-    );
-  }
-
+  const eocd = findEocd(tail);
   const cdSize = tail.readUInt32LE(eocd + 12);
   const cdOffset = tail.readUInt32LE(eocd + 16);
   if (cdOffset === ZIP64_SENTINEL || cdSize === ZIP64_SENTINEL) {
@@ -160,6 +150,42 @@ function csvEntries(cd) {
   // `..._part_0001.csv` onward and must be read in that order.
   out.sort((a, b) => a.name.localeCompare(b.name));
   return out;
+}
+
+/**
+ * Locate the EOCD record within a buffer that ends the archive.
+ *
+ * @param {Buffer} buf
+ * @returns {number} offset of the EOCD signature
+ * @throws {Error} when there is none
+ */
+function findEocd(buf) {
+  for (let i = buf.length - 22; i >= 0; i -= 1) {
+    if (buf.readUInt32LE(i) === SIG_EOCD) return i;
+  }
+  throw new Error(
+    'Iowa DOM ZIP: no end of central directory record — this payload is not a ZIP. '
+    + 'The endpoint serves application/zip under a .csv path; do not trust the extension.',
+  );
+}
+
+/**
+ * List the CSV entry names in an in-memory archive, in part order.
+ *
+ * Shares the central-directory walk with the streaming path, so there is only
+ * one ZIP parser in this repo to keep correct.
+ *
+ * @param {Buffer} buf  the whole archive
+ * @returns {string[]}
+ */
+export function csvEntryNames(buf) {
+  const eocd = findEocd(buf);
+  const cdSize = buf.readUInt32LE(eocd + 12);
+  const cdOffset = buf.readUInt32LE(eocd + 16);
+  if (cdOffset === ZIP64_SENTINEL || cdSize === ZIP64_SENTINEL) {
+    throw new Error('Iowa DOM ZIP: the archive uses a ZIP64 end of central directory.');
+  }
+  return csvEntries(buf.subarray(cdOffset, cdOffset + cdSize)).map((e) => e.name);
 }
 
 /**
