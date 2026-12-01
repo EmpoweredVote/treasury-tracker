@@ -6,6 +6,9 @@ import { sourceNameFor, planYear, AXES } from '../scripts/loadIaStatewide.mjs';
 const FIXTURE_DIR = path.join(
   path.dirname(fileURLToPath(import.meta.url)), 'fixtures/ia',
 );
+const EMPTY_DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)), 'fixtures/ia-empty',
+);
 
 describe('sourceNameFor', () => {
   it('names the scope and both exclusions, as PA and MI do', () => {
@@ -133,5 +136,67 @@ describe('the tie oracle can actually fail', () => {
     const rows = [{ function: 'Public Safety', actual: '10' },
       { function: 'Transfers Out Total', actual: '999' }];
     expect(oracleTotal(rows, 'operating')).toBe(10);
+  });
+});
+
+describe('commitYear', () => {
+  const fakeDb = (existing = []) => {
+    const calls = { rpc: [], ensure: [], selected: 0 };
+    return {
+      calls,
+      from() {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          async maybeSingle() { calls.selected += 1; return { data: existing.shift() ?? null }; },
+        };
+      },
+      async rpc(name, args) { calls.rpc.push({ name, args }); return { data: { id: 'x' }, error: null }; },
+    };
+  };
+  const ensure = (calls) => async (_db, arg) => { calls.push(arg); return { id: `m-${arg.sourceEntityKey}` }; };
+
+  it('REFUSES a year in which zero checks ran', async () => {
+    const { commitYear } = await import('../scripts/loadIaStatewide.mjs');
+    const db = fakeDb();
+    await expect(commitYear(db, EMPTY_DIR, 2018, 'operating', { ensure: ensure(db.calls.ensure) }))
+      .rejects.toThrow(/no checks|zero checks/i);
+  });
+
+  it('stamps every written row with BOTH source_url and source_date', async () => {
+    const { commitYear } = await import('../scripts/loadIaStatewide.mjs');
+    const db = fakeDb();
+    const { written } = await commitYear(db, FIXTURE_DIR, 2018, 'operating', { ensure: ensure(db.calls.ensure) });
+    expect(written).toBeGreaterThan(0);
+    expect(db.calls.rpc).toHaveLength(written);
+    expect(db.calls.rpc.every((c) => c.args.p_source_url && c.args.p_source_date)).toBe(true);
+  });
+
+  it('passes the publisher city_code as sourceEntityKey so a rename cannot fork', async () => {
+    const { commitYear } = await import('../scripts/loadIaStatewide.mjs');
+    const db = fakeDb();
+    await commitYear(db, FIXTURE_DIR, 2018, 'operating', { ensure: ensure(db.calls.ensure) });
+    expect(db.calls.ensure.length).toBeGreaterThan(0);
+    expect(db.calls.ensure.every((c) => c.sourceEntityKey && c.state === 'IA')).toBe(true);
+  });
+
+  it('passes fund_scope and basis — they are part of the RPC target key', async () => {
+    // Omitting them defaults both to 'unknown', so a re-run matches nothing and
+    // INSERTS a duplicate of every row instead of updating it.
+    const { commitYear } = await import('../scripts/loadIaStatewide.mjs');
+    const db = fakeDb();
+    await commitYear(db, FIXTURE_DIR, 2018, 'operating', { ensure: ensure(db.calls.ensure) });
+    expect(db.calls.rpc.every((c) => c.args.p_fund_scope === 'all_funds'
+      && c.args.p_basis === 'actual'
+      && c.args.p_derivation === 'derived'
+      && c.args.p_fiscal_year_start_month === 7)).toBe(true);
+  });
+
+  it('never overwrites a budget belonging to another publisher', async () => {
+    const { commitYear } = await import('../scripts/loadIaStatewide.mjs');
+    const db = fakeDb([{ data_source: 'City of Des Moines Open Data' }]);
+    const { written, conflicts } = await commitYear(db, FIXTURE_DIR, 2018, 'operating', { ensure: ensure(db.calls.ensure) });
+    expect(conflicts).toBe(1);
+    expect(db.calls.rpc).toHaveLength(written);
   });
 });

@@ -36,6 +36,7 @@ import {
 } from './lib/iaDom.mjs';
 import { DATASET_IDS, LANDING_URL, DEFAULT_DIR } from './fetchIowaDom.mjs';
 import { iaEntityByCityCode, IA_STATE } from './data/iaDomEntities.mjs';
+import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 void ROOT;
@@ -221,6 +222,105 @@ export async function planYear(dir, year, dataset) {
   }
 
   return { rows, skipped, checksRun };
+}
+
+/** Every family-A source name starts with this, for the never-overwrite guard. */
+export const SOURCE_PREFIX = 'Iowa DOM City Budget and Actual';
+
+/**
+ * Write one (year, dataset) to the database.
+ *
+ * ⚠⚠ THE WRITE PATH IS `treasury_sync_city_budget`, matching PA, MI, GA and FL.
+ * An earlier draft of the spec said `treasury_sync_budget_tree`; that was wrong,
+ * and it matters, because this RPC takes `p_source_url` and `p_source_date` as
+ * PARAMETERS. There is no insert-then-stamp step and no window in which a row
+ * exists uncited.
+ *
+ * ⚠⚠ `p_fund_scope` and `p_basis` are LOAD-BEARING: they are part of the RPC's
+ * target key `(municipality, fiscal_year, dataset_type, fund_scope, basis)`.
+ * Omitting them defaults both to `unknown`, so a re-run matches nothing and
+ * INSERTS A DUPLICATE of every row instead of updating it.
+ *
+ * ⭐ That same key is why family A, B and C cannot collide: A owns FY2007-2018
+ * `actual`, B owns FY2019+ `actual`, C owns `adopted`.
+ *
+ * ⚠ NEVER-OVERWRITE: a budget already carrying some other publisher's label is
+ * left alone and counted as a conflict. We do not relabel another source's row.
+ *
+ * @param {object} db                supabase client
+ * @param {string} dir
+ * @param {number} year
+ * @param {'operating'|'revenue'} dataset
+ * @param {{ensure?: Function}} [deps]
+ * @returns {Promise<{written: number, stamped: number, conflicts: number, skipped: number}>}
+ */
+export async function commitYear(db, dir, year, dataset, deps = {}) {
+  const ensure = deps.ensure ?? ensureMunicipality;
+  const { rows, skipped, checksRun } = await planYear(dir, year, dataset);
+
+  if (checksRun === 0) {
+    throw new Error(
+      `Iowa DOM: FY${year} ${dataset} ran zero checks — refusing. `
+      + 'A gate that measured nothing must FAIL, not pass.',
+    );
+  }
+
+  let written = 0;
+  let conflicts = 0;
+  for (const row of rows) {
+    const { id: municipalityId } = await ensure(db, {
+      name: row.municipalityName,
+      state: row.state,
+      entityType: 'city',
+      source: 'Iowa DOM',
+      // ⭐ The publisher's own id survives a re-spelling, so the 9 cities that
+      // change spelling mid-series are a non-event rather than 9 forks.
+      sourceEntityKey: row.cityCode,
+    });
+
+    const { data: existing } = await db
+      .from('budgets')
+      .select('data_source')
+      .eq('municipality_id', municipalityId)
+      .eq('fiscal_year', row.fiscalYear)
+      .eq('dataset_type', row.datasetType)
+      .eq('fund_scope', AXES.fund_scope)
+      .eq('basis', AXES.basis)
+      .maybeSingle();
+
+    if (existing && !String(existing.data_source ?? '').startsWith(SOURCE_PREFIX)) {
+      conflicts += 1;
+      process.stdout.write(
+        `   SKIP ${row.municipalityName} FY${row.fiscalYear} ${row.datasetType} — `
+        + `"${existing.data_source}" preserved (never-overwrite)\n`,
+      );
+      continue;
+    }
+
+    const tree = row.children.map((c) => ({ n: c.name, a: c.amount }));
+    const { error } = await db.rpc('treasury_sync_city_budget', {
+      p_municipality_id: municipalityId,
+      p_fiscal_year: row.fiscalYear,
+      p_dataset_type: row.datasetType,
+      p_total: row.total,
+      p_tree: tree,
+      p_row_count: tree.length,
+      p_data_source_name: row.sourceName,
+      p_source_url: row.sourceUrl,
+      p_source_date: row.sourceDate,
+      p_fund_scope: AXES.fund_scope,
+      p_basis: AXES.basis,
+      p_derivation: AXES.derivation,
+      p_fiscal_year_start_month: AXES.fiscal_year_start_month,
+    });
+    if (error) throw new Error(`Iowa DOM: ${row.municipalityName} FY${row.fiscalYear}: ${error.message}`);
+    written += 1;
+  }
+
+  // Every written row carried source_url and source_date as RPC parameters, so
+  // written and stamped cannot diverge. Returned separately so a future change
+  // of write path has to keep proving it.
+  return { written, stamped: written, conflicts, skipped: skipped.length };
 }
 
 async function main() {

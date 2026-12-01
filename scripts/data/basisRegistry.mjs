@@ -18,6 +18,18 @@ import { BASIS } from '../lib/budgetAxes.mjs';
 /** @type {import('../lib/budgetAxes.mjs').AxisEntry[]} */
 export const BASIS_REGISTRY = [
   {
+    // ⭐ IOWA DOM — family A. The publisher serves `budget` and `actual` as two
+    // columns of the same row; this family loads the ACTUAL column only.
+    // ⚠ FY2024/FY2025 are deliberately outside the pattern: `actual` is blank
+    // on 100% of rows there, and loading them would publish a budget as an
+    // actual — the first thing this source could get wrong.
+    // ⚠⚠ BYTE-IDENTICAL to this id's pattern in the fund-scope and audit-grade
+    // registries.
+    id: 'ia-dom-city-flat',
+    match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function|Revenue — Revenue by Source) \(FY20(?:0[7-9]|1[0-2]|1[78]) actual, all funds, excl\. transfers and financing sources\)$/,
+    value: BASIS.ACTUAL,
+  },
+  {
     // ⭐ CITY OF LOS ANGELES — the AUDITED series, added 2026-10-31 as piece 2
     // of the audit-grade milestone. It exists so the reader has something to
     // switch TO: TT already holds this city's unaudited all-funds series from

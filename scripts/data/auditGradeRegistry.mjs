@@ -156,6 +156,32 @@ const NYC_ACFR_EVIDENCE = {
 
 export const AUDIT_GRADE_REGISTRY = [
   {
+    // ⭐⭐ IOWA DOM — family A. A CONSIDERED `unknown`, which is why it is
+    // REGISTERED rather than absent. Added 2026-11-30.
+    //
+    // ⚠⚠ IOWA'S AUDIT RULE DOES NOT ATTACH TO THIS DOCUMENT. Iowa Code ch. 11
+    // does split assurance by population — an annual audit for cities of 2,000+,
+    // examinations below, with a required fiscal-year examination at $1M+
+    // budgeted gross expenditures — which looks like Minnesota's branching case.
+    // It is not. Minnesota's branch works because the OSA Reporting Form must be
+    // ACCOMPANIED by the audit, and the OSA report names its own exceptions
+    // per entity-year. Iowa's filing goes to the DEPARTMENT OF MANAGEMENT; the
+    // audit goes to the AUDITOR OF STATE, a different agency. Nothing yet shows
+    // DOM compiles from, or reconciles against, the audit.
+    //
+    // ⚠ The population needed to resolve such a branch is NOT in the DOM file
+    // either (unlike MN, which publishes it), so it would come from TT's own
+    // census figure — weaker than the publisher's own classification.
+    //
+    // ⭐ An entry is created when its evidence is, never before. `unknown` means
+    // nobody has looked, and here somebody has looked and found the link absent.
+    // Grading these rows `self_reported_unaudited` would assert DOM disclaims an
+    // audit, which it does not say either.
+    id: 'ia-dom-city-flat',
+    match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function|Revenue — Revenue by Source) \(FY20(?:0[7-9]|1[0-2]|1[78]) actual, all funds, excl\. transfers and financing sources\)$/,
+    value: AUDIT_GRADE.UNKNOWN,
+  },
+  {
     // ⭐ CITY OF LOS ANGELES — the AUDITED series, added 2026-10-31 as piece 2
     // of the audit-grade milestone. It exists so the reader has something to
     // switch TO: TT already holds this city's unaudited all-funds series from

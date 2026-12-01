@@ -37,6 +37,39 @@ import { SCOPE } from '../lib/fundScope.mjs';
 /** @type {import('../lib/fundScope.mjs').RegistryEntry[]} */
 export const FUND_SCOPE_REGISTRY = [
   {
+    // ⭐ IOWA DOM — family A, the flat all-funds ACTUAL series, FY2007-2012 and
+    // FY2017-2018. Added 2026-11-30.
+    //
+    // ⚠⚠ `all_funds` IS MEASURED, NOT ASSUMED. The publisher's revenue file
+    // INCLUDES enterprise revenue, folded into `Charges for Service` and its
+    // neighbours, with no removable subtotal. Across 938 cities, FY2023 actual:
+    // revenue ÷ expenditure is 1.082 INCLUDING the `Business Type / Enterprise`
+    // function and 1.669 EXCLUDING it. A `total_governmental` scope could be
+    // derived on the expenditure side and CANNOT be on the revenue side, and
+    // shipping a governmental Money Out against an all-funds Money In would be
+    // two incomparable scopes in one city. This is PA DCED's municipal finding.
+    // ⚠⚠ BYTE-IDENTICAL to this id's pattern in the basis and audit-grade
+    // registries, so the three axes cannot disagree about who is in the family.
+    // ⚠⚠ YEARS ENUMERATED, never `FY\d{4}`: FY2013-2016 expenditure is a
+    // defective vintage and FY2019+ belongs to the by-fund datasets, which are
+    // a DIFFERENT measurement. A bare year pattern would adopt both.
+    id: 'ia-dom-city-flat',
+    match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function|Revenue — Revenue by Source) \(FY20(?:0[7-9]|1[0-2]|1[78]) actual, all funds, excl\. transfers and financing sources\)$/,
+    scope: SCOPE.ALL_FUNDS,
+    evidence: {
+      document: 'Iowa Department of Management, City Budget and Actual Expenditures '
+        + '(dataset 925) and City Budget and Actual Revenue (dataset 928), '
+        + 'https://data.iowa.gov/catalog/dataset/925 and /928.',
+      figures: 'FY2023 statewide, 938 cities: revenue ÷ expenditure median 1.082 with the '
+        + '`Business Type / Enterprise` function included, 1.669 with it excluded — so the '
+        + 'revenue file covers enterprise activity and the two files describe the same funds. '
+        + 'Des Moines FY2023 expenditure rows sum 917,524,920 and revenue types 997,629,897. '
+        + 'Transfers and financing inflows are excluded from both sides: `Transfers Out Total` '
+        + 'equals `Total Transfers In` to the dollar in 908 of 940 cities, and dropping debt '
+        + 'and asset-sale proceeds moves the ratio from 1.082 to 1.023.',
+    },
+  },
+  {
     // ⭐ CITY OF LOS ANGELES — the AUDITED series, added 2026-10-31 as piece 2
     // of the audit-grade milestone. It exists so the reader has something to
     // switch TO: TT already holds this city's unaudited all-funds series from
