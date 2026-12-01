@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  dedupRows, EXCLUDED_LEAVES, LEAF_COUNT, classifyCityYear,
+  dedupRows, EXCLUDED_LEAVES, LEAF_COUNT, classifyCityYear, buildTree, checkTree,
 } from '../scripts/lib/iaDom.mjs';
 
 const row = (id, budget, actual) => ({ record_id: id, budget, actual });
@@ -64,5 +64,39 @@ describe('classifyCityYear', () => {
       opRows([-18264, 1, 1, 1, 1, 1, 1, 1, 1]), 'operating');
     expect(status).toBe('ok');
     expect(leaves.some((l) => Number(l.actual) < 0)).toBe(true);
+  });
+});
+
+describe('buildTree / checkTree', () => {
+  const okLeaves = (vals) => classifyCityYear(opRows(vals), 'operating').leaves;
+
+  it('sums leaves into the root and preserves publisher labels verbatim', () => {
+    const { total, children } = buildTree(okLeaves([1, 2, 3, 4, 5, 6, 7, 8, 9]), 'operating');
+    expect(total).toBe(45);
+    expect(children.map((c) => c.name)).toContain('Business Type / Enterprise');
+  });
+
+  it('REFUSES a tree containing an excluded leaf', () => {
+    // A regression here inflates every Iowa city by ~30%.
+    const tree = { total: 500, children: [{ name: 'Transfers Out Total', amount: 500 }] };
+    expect(() => checkTree(tree, 'operating')).toThrow(/Transfers Out Total/);
+  });
+
+  it('REFUSES a root that does not equal the sum of its children', () => {
+    const tree = buildTree(okLeaves([]), 'operating');
+    tree.total += 1000;
+    expect(() => checkTree(tree, 'operating')).toThrow(/tie/i);
+  });
+
+  it('REFUSES a tree that does not carry exactly 9 leaves', () => {
+    const tree = buildTree(okLeaves([]), 'operating');
+    tree.children.pop();
+    tree.total = tree.children.reduce((a, c) => a + c.amount, 0);
+    expect(() => checkTree(tree, 'operating')).toThrow(/9/);
+  });
+
+  it('accepts a tree whose leaves include a negative amount', () => {
+    const tree = buildTree(okLeaves([-18264, 0, 0, 7218, 1, 1, 1, 1, 1]), 'operating');
+    expect(() => checkTree(tree, 'operating')).not.toThrow();
   });
 });

@@ -128,3 +128,75 @@ export function classifyCityYear(rows, dataset) {
   if (leaves.every((r) => Number(r.actual) === 0)) return { status: 'all_zero', leaves };
   return { status: 'ok', leaves };
 }
+
+/** Tolerance for the root-vs-leaves tie, in dollars. */
+const TIE_TOLERANCE = 0.5;
+
+/**
+ * Build the flat one-level tree TT writes for an Iowa city-year.
+ *
+ * ⚠ Iowa publishes 9 sibling categories and no hierarchy. Grouping them under
+ * invented parents ("Public Services" over Public Safety + Public Works) would
+ * be structure the publisher does not publish, so the tree stays flat and a leaf
+ * click dims to empty, as with Ohio AOS. That is a known limitation of the
+ * source, not a defect to design around.
+ *
+ * Labels are the publisher's own strings, verbatim, sorted for a stable reading
+ * order. They are never re-titled.
+ *
+ * @param {object[]} leaves  the `leaves` from classifyCityYear
+ * @param {'operating'|'revenue'} dataset
+ * @returns {{total: number, children: {name: string, amount: number}[]}}
+ */
+export function buildTree(leaves, dataset) {
+  const key = LEAF_KEY[dataset];
+  if (!key) throw new Error(`Iowa DOM: unknown dataset ${dataset}`);
+  const children = leaves
+    .map((r) => ({ name: r[key], amount: Number(r.actual) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const total = children.reduce((sum, c) => sum + c.amount, 0);
+  return { total, children };
+}
+
+/**
+ * Refuse a tree that must not be written.
+ *
+ * ⭐ The tie is NOT tautological here. `buildTree` sums the leaves, but the
+ * caller re-derives the root from the publisher's rows LESS the excluded leaves,
+ * so the two arrive by different paths. A DB-side `total = Σ items` check would
+ * prove nothing; this one can fail.
+ *
+ * @param {{total: number, children: {name: string, amount: number}[]}} tree
+ * @param {'operating'|'revenue'} dataset
+ * @throws {Error} when an excluded leaf is present, the leaf count is wrong, or
+ *                 the root does not equal the sum of its children
+ */
+export function checkTree(tree, dataset) {
+  const excluded = EXCLUDED_LEAVES[dataset];
+  if (!excluded) throw new Error(`Iowa DOM: unknown dataset ${dataset}`);
+
+  for (const child of tree.children) {
+    if (excluded.has(child.name)) {
+      throw new Error(
+        `Iowa DOM: tree carries the excluded leaf "${child.name}". `
+        + 'Transfers and financing inflows are a wash between funds; writing one '
+        + 'inflates this city by roughly 30% against every other state.',
+      );
+    }
+  }
+
+  if (tree.children.length !== LEAF_COUNT) {
+    throw new Error(
+      `Iowa DOM: tree carries ${tree.children.length} leaves, expected ${LEAF_COUNT}. `
+      + 'A short tree ties perfectly while understating the city.',
+    );
+  }
+
+  const sum = tree.children.reduce((acc, c) => acc + c.amount, 0);
+  if (Math.abs(sum - tree.total) > TIE_TOLERANCE) {
+    throw new Error(
+      `Iowa DOM: root ${tree.total} does not tie to the sum of its leaves ${sum} `
+      + `(difference ${tree.total - sum}).`,
+    );
+  }
+}
