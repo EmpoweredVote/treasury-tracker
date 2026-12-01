@@ -174,7 +174,6 @@ export async function planYear(dir, year, dataset) {
     );
   }
 
-  const key = LEAF_KEY[dataset];
   const sourceName = sourceNameFor({ dataset, fiscalYear: fy });
   const sourceUrl = LANDING_URL[dataset];
   const sourceDate = sourceDateFor(dir, dataset);
@@ -278,7 +277,12 @@ export async function commitYear(db, dir, year, dataset, deps = {}) {
       sourceEntityKey: row.cityCode,
     });
 
+    // ⚠⚠ `.schema('treasury')` IS LOAD-BEARING. `budgets` lives in the treasury
+    // schema; querying the default schema finds nothing, so the guard below
+    // never fires and this loader would overwrite another publisher's rows
+    // while reporting complete success.
     const { data: existing } = await db
+      .schema('treasury')
       .from('budgets')
       .select('data_source')
       .eq('municipality_id', municipalityId)

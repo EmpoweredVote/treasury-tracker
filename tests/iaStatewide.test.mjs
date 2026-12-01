@@ -141,9 +141,10 @@ describe('the tie oracle can actually fail', () => {
 
 describe('commitYear', () => {
   const fakeDb = (existing = []) => {
-    const calls = { rpc: [], ensure: [], selected: 0 };
+    const calls = { rpc: [], ensure: [], selected: 0, schemas: [] };
     return {
       calls,
+      schema(name) { calls.schemas.push(name); return this; },
       from() {
         return {
           select() { return this; },
@@ -198,5 +199,31 @@ describe('commitYear', () => {
     const { written, conflicts } = await commitYear(db, FIXTURE_DIR, 2018, 'operating', { ensure: ensure(db.calls.ensure) });
     expect(conflicts).toBe(1);
     expect(db.calls.rpc).toHaveLength(written);
+  });
+});
+
+describe('the never-overwrite guard reaches the right schema', () => {
+  it('queries treasury.budgets, not the default schema', async () => {
+    // budgets lives in the `treasury` schema. Querying the default schema
+    // finds nothing, so the guard never fires and the loader would overwrite
+    // another publisher's rows while looking entirely successful.
+    const { commitYear } = await import('../scripts/loadIaStatewide.mjs');
+    const calls = { rpc: [], ensure: [], selected: 0, schemas: [] };
+    const db = {
+      calls,
+      schema(name) { calls.schemas.push(name); return this; },
+      from() {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          async maybeSingle() { calls.selected += 1; return { data: null }; },
+        };
+      },
+      async rpc(name, args) { calls.rpc.push({ name, args }); return { data: {}, error: null }; },
+    };
+    const ensure = async (_d, a) => ({ id: `m-${a.sourceEntityKey}` });
+    const FIX = new URL('fixtures/ia', import.meta.url).pathname.replace(/^\//, '');
+    await commitYear(db, FIX, 2018, 'operating', { ensure });
+    expect(calls.schemas).toContain('treasury');
   });
 });
