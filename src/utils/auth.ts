@@ -10,8 +10,8 @@
  *
  * Start-up (once per page, shared by every caller — `initAuth`):
  * 1. Delete what older builds stored (`ev_token`, both storage areas).
- * 2. Take a `#access_token=` hand-off from the sign-in page, if present.
- * 3. Otherwise ask the cookie.
+ * 2. Strip any `#access_token=` from the address without using it (audit F6-05).
+ * 3. Ask the cookie.
  *
  * Only a 401 from the session check signs the visitor out. A server or network
  * failure keeps whatever token is held.
@@ -57,18 +57,18 @@ export interface UserSession {
 let ready: Promise<AuthStatus> | null = null;
 
 /**
- * Start-up, once per page: delete what older builds stored, take a
- * `#access_token=` hand-off from the sign-in page, otherwise ask the cookie.
+ * Start-up, once per page: delete what older builds stored, strip any
+ * `#access_token=` from the address without using it, and ask the cookie.
  * Every caller shares the one check.
  */
 export function initAuth(): Promise<AuthStatus> {
   ready ??= (async () => {
     purgeStoredTokens(LEGACY_TOKEN_KEYS);
-    const handed = takeHashToken();
-    if (handed) {
-      session.set(handed);
-      return 'authenticated';
-    }
+    // Audit F6-05: never accept a token from the address. A fragment carries no proof of who
+    // put it there, so a link holding someone else's token would sign the visitor into that
+    // account. Strip it (so it does not stay in the address bar, history or analytics) and
+    // sign in from the cookie only.
+    takeHashToken();
     return (await session.refresh()).status;
   })();
   return ready;
@@ -122,7 +122,7 @@ export function getToken(): string | null {
 
 /**
  * The current access token once the start-up check has finished
- * (hash hand-off → cookie session). Never reads or writes browser storage.
+ * (cookie session only). Never reads or writes browser storage.
  */
 export async function resolveToken(): Promise<string | null> {
   await initAuth();
