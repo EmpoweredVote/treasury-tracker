@@ -19,9 +19,27 @@ function year(n, bump = 0) {
 describe('duplicateYearGate', () => {
   it('sets the threshold in the gap between the measured spread', () => {
     // Background across 47 adjacent-year pairs in all four datasets: 0.0-0.7%.
-    // The single real hit: 99.7%. The threshold sits two orders of magnitude
-    // from either side, so it is not a guess.
-    expect(DUPLICATE_YEAR_THRESHOLD).toBe(0.5);
+    // The single real hit: 99.7%. Tightened from 0.5 to 0.05 on 2026-12-01
+    // (Chris's call): 0.5 sat ~71x above the measured background ceiling and
+    // bought nothing for it, while 0.05 still clears that ceiling 7x.
+    expect(DUPLICATE_YEAR_THRESHOLD).toBe(0.05);
+  });
+
+  it('catches a PARTIAL duplication that the old 0.5 threshold let through', () => {
+    // ⚠⚠ The real defects were wholesale — one year carrying another's figures
+    // for every city. A partial off-by-one (a publisher re-stating a subset,
+    // or one fund's rows repeated) lands between the 0.7% background and 50%,
+    // and 0.5 would have called it clean. 20% identical is not background.
+    const a = year(1000);
+    const b = year(1000, 13);                 // all different...
+    const keys = [...a.keys()];
+    for (const k of keys.slice(0, Math.round(keys.length * 0.2))) {
+      b.set(k, a.get(k));                     // ...except a fifth, copied over
+    }
+
+    const hits = duplicateYearGate(new Map([[2025, a], [2026, b]]));
+    expect(hits).toHaveLength(1);
+    expect(hits[0].share).toBeCloseTo(0.2, 2);
   });
 
   it('flags a year whose per-city totals are >50% identical to a neighbour', () => {

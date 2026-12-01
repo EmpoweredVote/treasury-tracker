@@ -146,8 +146,17 @@ export const FY_WINDOW_BY_FUND = Object.freeze({
  * the background identity rate is **0.0-0.7%**; the single real defect
  * (923 FY2023 against FY2024) sits at **99.7%**. The threshold lives in a gap
  * two orders of magnitude wide on either side.
+ *
+ * ⚠⚠ TIGHTENED 0.5 → 0.05 on 2026-12-01 (Chris's call, after the final
+ * review). Both defects we have SEEN are wholesale — one year carrying
+ * another's figures for every city — and 0.5 catches those. But it sat ~71x
+ * above the measured background ceiling, and that headroom bought nothing: a
+ * PARTIAL duplication (a publisher re-stating a subset, one fund's rows
+ * repeated) lands between 0.7% and 50% and would have been called clean.
+ * 0.05 still clears the worst real background pair 7x over, so the gate does
+ * not get noisier — it only stops being blind in the middle of its range.
  */
-export const DUPLICATE_YEAR_THRESHOLD = 0.5;
+export const DUPLICATE_YEAR_THRESHOLD = 0.05;
 
 /**
  * Find year pairs that carry the same figures.
