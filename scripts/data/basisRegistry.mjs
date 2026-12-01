@@ -18,6 +18,34 @@ import { BASIS } from '../lib/budgetAxes.mjs';
 /** @type {import('../lib/budgetAxes.mjs').AxisEntry[]} */
 export const BASIS_REGISTRY = [
   {
+    // ⭐ IOWA DOM — family A. The publisher serves `budget` and `actual` as two
+    // columns of the same row; this family loads the ACTUAL column only.
+    // ⚠ FY2024/FY2025 are deliberately outside the pattern: `actual` is blank
+    // on 100% of rows there, and loading them would publish a budget as an
+    // actual — the first thing this source could get wrong.
+    // ⚠⚠ BYTE-IDENTICAL to this id's pattern in the fund-scope and audit-grade
+    // registries.
+    // ⚠⚠⚠ THE TWO DATASETS CARRY DIFFERENT YEAR RANGES AND THE PATTERN SAYS SO.
+    // Expenditure is FY2007-2012 + FY2017-2018; revenue is FY2007-2018 UNBROKEN.
+    // Only the expenditure file is defective in FY2013-2016 — the revenue file
+    // is complete there (exactly 12 rows per city, no duplicates). A single
+    // shared alternation looks tidier and silently drops 3,776 revenue rows to
+    // `unknown` on all three axes while the partition gate fails.
+    id: 'ia-dom-city-flat',
+    match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function \(FY20(?:0[7-9]|1[0-2]|1[78])|Revenue — Revenue by Source \(FY20(?:0[7-9]|1[0-8])) actual, all funds, excl\. transfers and financing sources\)$/,
+    value: BASIS.ACTUAL,
+    evidence: {
+      document: 'Iowa Department of Management, City Budget and Actual Expenditures '
+        + '(dataset 925) and City Budget and Actual Revenue (dataset 928), '
+        + 'https://data.iowa.gov/catalog/dataset/925 and /928. Both carry a `budget` and an '
+        + '`actual` column per (city, fiscal year, category); this family loads `actual`.',
+      figures: 'FY2024 and FY2025 are outside the pattern because `actual` is blank on 100% '
+        + 'of rows in both files in both years (9,400/9,410 expenditure rows, 11,280/11,280 '
+        + 'revenue rows), while `budget` is fully populated — loading them would publish a '
+        + 'budget as an actual. FY2023 is the newest year carrying actuals.',
+    },
+  },
+  {
     // ⭐ CITY OF LOS ANGELES — the AUDITED series, added 2026-10-31 as piece 2
     // of the audit-grade milestone. It exists so the reader has something to
     // switch TO: TT already holds this city's unaudited all-funds series from

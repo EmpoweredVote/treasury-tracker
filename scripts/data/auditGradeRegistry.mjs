@@ -156,6 +156,54 @@ const NYC_ACFR_EVIDENCE = {
 
 export const AUDIT_GRADE_REGISTRY = [
   {
+    // ⭐⭐ IOWA DOM — family A. A CONSIDERED `unknown`, which is why it is
+    // REGISTERED rather than absent. Added 2026-11-30.
+    //
+    // ⚠⚠ IOWA'S AUDIT RULE DOES NOT ATTACH TO THIS DOCUMENT. Iowa Code ch. 11
+    // does split assurance by population — an annual audit for cities of 2,000+,
+    // examinations below, with a required fiscal-year examination at $1M+
+    // budgeted gross expenditures — which looks like Minnesota's branching case.
+    // It is not. Minnesota's branch works because the OSA Reporting Form must be
+    // ACCOMPANIED by the audit, and the OSA report names its own exceptions
+    // per entity-year. Iowa's filing goes to the DEPARTMENT OF MANAGEMENT; the
+    // audit goes to the AUDITOR OF STATE, a different agency. Nothing yet shows
+    // DOM compiles from, or reconciles against, the audit.
+    //
+    // ⚠ The population needed to resolve such a branch is NOT in the DOM file
+    // either (unlike MN, which publishes it), so it would come from TT's own
+    // census figure — weaker than the publisher's own classification.
+    //
+    // ⭐ An entry is created when its evidence is, never before. `unknown` means
+    // nobody has looked, and here somebody has looked and found the link absent.
+    // Grading these rows `self_reported_unaudited` would assert DOM disclaims an
+    // audit, which it does not say either.
+    // ⚠⚠⚠ THE TWO DATASETS CARRY DIFFERENT YEAR RANGES AND THE PATTERN SAYS SO.
+    // Expenditure is FY2007-2012 + FY2017-2018; revenue is FY2007-2018 UNBROKEN.
+    // Only the expenditure file is defective in FY2013-2016 — the revenue file
+    // is complete there (exactly 12 rows per city, no duplicates). A single
+    // shared alternation looks tidier and silently drops 3,776 revenue rows to
+    // `unknown` on all three axes while the partition gate fails.
+    id: 'ia-dom-city-flat',
+    match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function \(FY20(?:0[7-9]|1[0-2]|1[78])|Revenue — Revenue by Source \(FY20(?:0[7-9]|1[0-8])) actual, all funds, excl\. transfers and financing sources\)$/,
+    value: AUDIT_GRADE.UNKNOWN,
+    evidence: {
+      document: 'Iowa Code ch. 11 (Auditor of State), sections 11.6 and the Municipal '
+        + 'Oversight provisions, read against the Iowa Department of Management city filing '
+        + 'at https://data.iowa.gov/catalog/dataset/925. The statute governs audits and '
+        + 'examinations filed with the AUDITOR OF STATE; this dataset is a Department of '
+        + 'Management filing. No DOM page states that DOM compiles from, or reconciles '
+        + 'against, the audit.',
+      figures: 'Iowa requires an annual audit for cities of population 2,000 or more, and '
+        + 'examinations below that, with a required fiscal-year examination at $1,000,000 or '
+        + 'more of budgeted gross expenditures. That branch is NOT resolvable from this '
+        + 'source: unlike Minnesota, which publishes a Population column alongside the '
+        + 'filing, datasets 925 and 928 carry no population column at all, and the DOM '
+        + 'filing carries no audit accompaniment or per-entity exception note. Graded '
+        + 'unknown because the link between statute and document was looked for and not '
+        + 'found, not because nobody looked.',
+    },
+  },
+  {
     // ⭐ CITY OF LOS ANGELES — the AUDITED series, added 2026-10-31 as piece 2
     // of the audit-grade milestone. It exists so the reader has something to
     // switch TO: TT already holds this city's unaudited all-funds series from
