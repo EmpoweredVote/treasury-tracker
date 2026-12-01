@@ -138,8 +138,13 @@ async function main() {
   for (const dataset of wanted) {
     const id = DATASET_IDS[dataset];
     if (!id) throw new Error(`Iowa DOM: unknown dataset ${dataset}`);
-    const meta = await fetchDatasetMeta(id, values.out);
+    // ⚠⚠ ORDER IS LOAD-BEARING. The ZIP lands FIRST, then the metadata. The
+    // other way round, a failed download leaves the OLD <id>.zip beside a NEW
+    // lastUpdated, and the next load stamps every row with a source_date the
+    // publisher never asserted for those bytes — the "never substitute the
+    // clock" rule defeated by sequencing rather than by a wrong call.
     const { zipPath, entry } = await fetchDataset(id, values.out);
+    const meta = await fetchDatasetMeta(id, values.out);
     process.stdout.write(
       `${dataset} (${id}): ${entry} -> ${zipPath}, publisher lastUpdated ${meta.lastUpdated}\n`,
     );

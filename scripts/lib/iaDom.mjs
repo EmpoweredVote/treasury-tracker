@@ -119,7 +119,7 @@ export const LEAF_COUNT = 9;
  *
  * @param {object[]} rows     deduped rows for ONE (city, fiscal year)
  * @param {'operating'|'revenue'} dataset
- * @returns {{status: 'ok'|'short'|'all_zero', leaves: object[]}}
+ * @returns {{status: 'ok'|'short'|'malformed'|'all_zero', leaves: object[]}}
  */
 export function classifyCityYear(rows, dataset) {
   const key = LEAF_KEY[dataset];
@@ -127,6 +127,13 @@ export function classifyCityYear(rows, dataset) {
   const excluded = EXCLUDED_LEAVES[dataset];
 
   const leaves = rows.filter((r) => !excluded.has(r[key]));
+  // ⚠⚠ TOO MANY IS A DIFFERENT DEFECT FROM TOO FEW, and collapsing them hides
+  // the worse one. If the publisher adds a category, or ships a duplicate leaf
+  // under a fresh record_id, EVERY city in that year becomes `short`, the run
+  // writes nothing, and `0 written, 941 skipped` reads as a success. `short`
+  // is an expected, per-city condition; `malformed` means the file changed
+  // shape and a human must look.
+  if (leaves.length > LEAF_COUNT) return { status: 'malformed', leaves };
   if (leaves.length !== LEAF_COUNT) return { status: 'short', leaves };
   if (leaves.every((r) => Number(r.actual) === 0)) return { status: 'all_zero', leaves };
   return { status: 'ok', leaves };
@@ -313,6 +320,18 @@ export function readZippedCsv(zipPath) {
     const commentLen = buf.readUInt16LE(i + 32);
     const localOffset = buf.readUInt32LE(i + 42);
     const name = buf.toString('utf8', i + 46, i + 46 + nameLen);
+    // ⚠⚠ ZIP64 SENTINEL. 0xFFFFFFFF means the real size lives in the ZIP64
+    // extra field, not here. Using it as a length makes `subarray` clamp
+    // SILENTLY to the end of the buffer, so the archive's own central
+    // directory and EOCD bytes get appended to the CSV and parsed as rows.
+    // Fail loudly instead; these files are ~35 MB today and nowhere near it.
+    if (name.toLowerCase().endsWith('.csv')
+      && (compressedSize === 0xFFFFFFFF || localOffset === 0xFFFFFFFF)) {
+      throw new Error(
+        `Iowa DOM: ${zipPath} uses ZIP64 for "${name}" — this reader cannot size it. `
+        + 'Reading it anyway would append the archive\'s own trailer to the CSV.',
+      );
+    }
     if (name.toLowerCase().endsWith('.csv')) {
       if (found) throw new Error(`Iowa DOM: ${zipPath} holds more than one CSV`);
       found = { method, compressedSize, localOffset, name };

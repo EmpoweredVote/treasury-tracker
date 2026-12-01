@@ -159,3 +159,12 @@ describe('parseCsv', () => {
     expect(parseCsv('a\n1\n\n')).toHaveLength(1);
   });
 });
+
+describe('classifyCityYear tells too-many apart from too-few', () => {
+  it('reports MALFORMED, not short, when a 10th leaf appears', () => {
+    // If the publisher adds a category, treating it as `short` skips every
+    // city in that year and the run reports 0 written as a success.
+    const rows = [...opRows(), { function: 'Brand New Function', actual: '5' }];
+    expect(classifyCityYear(rows, 'operating').status).toBe('malformed');
+  });
+});

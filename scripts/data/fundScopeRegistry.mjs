@@ -53,8 +53,14 @@ export const FUND_SCOPE_REGISTRY = [
     // ⚠⚠ YEARS ENUMERATED, never `FY\d{4}`: FY2013-2016 expenditure is a
     // defective vintage and FY2019+ belongs to the by-fund datasets, which are
     // a DIFFERENT measurement. A bare year pattern would adopt both.
+    // ⚠⚠⚠ THE TWO DATASETS CARRY DIFFERENT YEAR RANGES AND THE PATTERN SAYS SO.
+    // Expenditure is FY2007-2012 + FY2017-2018; revenue is FY2007-2018 UNBROKEN.
+    // Only the expenditure file is defective in FY2013-2016 — the revenue file
+    // is complete there (exactly 12 rows per city, no duplicates). A single
+    // shared alternation looks tidier and silently drops 3,776 revenue rows to
+    // `unknown` on all three axes while the partition gate fails.
     id: 'ia-dom-city-flat',
-    match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function|Revenue — Revenue by Source) \(FY20(?:0[7-9]|1[0-2]|1[78]) actual, all funds, excl\. transfers and financing sources\)$/,
+    match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function \(FY20(?:0[7-9]|1[0-2]|1[78])|Revenue — Revenue by Source \(FY20(?:0[7-9]|1[0-8])) actual, all funds, excl\. transfers and financing sources\)$/,
     scope: SCOPE.ALL_FUNDS,
     evidence: {
       document: 'Iowa Department of Management, City Budget and Actual Expenditures '

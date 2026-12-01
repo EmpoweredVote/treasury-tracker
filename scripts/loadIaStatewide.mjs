@@ -37,6 +37,7 @@ import {
 import { DATASET_IDS, LANDING_URL, DEFAULT_DIR } from './fetchIowaDom.mjs';
 import { iaEntityByCityCode, IA_STATE } from './data/iaDomEntities.mjs';
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { classifySyncResult } from './lib/rpcResult.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 void ROOT;
@@ -281,7 +282,7 @@ export async function commitYear(db, dir, year, dataset, deps = {}) {
     // schema; querying the default schema finds nothing, so the guard below
     // never fires and this loader would overwrite another publisher's rows
     // while reporting complete success.
-    const { data: existing } = await db
+    const { data: existing, error: lookupError } = await db
       .schema('treasury')
       .from('budgets')
       .select('data_source')
@@ -291,6 +292,19 @@ export async function commitYear(db, dir, year, dataset, deps = {}) {
       .eq('fund_scope', AXES.fund_scope)
       .eq('basis', AXES.basis)
       .maybeSingle();
+
+    // ⚠⚠ A FAILED LOOKUP IS NOT AN EMPTY ONE. `maybeSingle()` returns
+    // `data: null` for "no row" AND on error — a permission failure, a
+    // transient 5xx, or more than one matching row. Discarding the error makes
+    // every one of those look like "nothing is there", the guard passes, and
+    // another publisher's budget is overwritten while the run reports success.
+    if (lookupError) {
+      throw new Error(
+        `Iowa DOM: never-overwrite lookup failed for ${row.municipalityName} `
+        + `FY${row.fiscalYear} ${row.datasetType}: ${lookupError.message}. `
+        + 'Refusing to write — an unreadable guard is not a passed guard.',
+      );
+    }
 
     if (existing && !String(existing.data_source ?? '').startsWith(SOURCE_PREFIX)) {
       conflicts += 1;
@@ -302,7 +316,7 @@ export async function commitYear(db, dir, year, dataset, deps = {}) {
     }
 
     const tree = row.children.map((c) => ({ n: c.name, a: c.amount }));
-    const { error } = await db.rpc('treasury_sync_city_budget', {
+    const { data: result, error } = await db.rpc('treasury_sync_city_budget', {
       p_municipality_id: municipalityId,
       p_fiscal_year: row.fiscalYear,
       p_dataset_type: row.datasetType,
@@ -317,7 +331,19 @@ export async function commitYear(db, dir, year, dataset, deps = {}) {
       p_derivation: AXES.derivation,
       p_fiscal_year_start_month: AXES.fiscal_year_start_month,
     });
-    if (error) throw new Error(`Iowa DOM: ${row.municipalityName} FY${row.fiscalYear}: ${error.message}`);
+    // ⚠⚠ THE RPC REPORTS FAILURE INSIDE A SUCCESSFUL CALL. Its ambiguity guard
+    // and its blanket EXCEPTION handler both `RETURN jsonb_build_object('error',
+    // …)`, so supabase-js hands back `error: null` and the failure travels in
+    // the payload. Checking only the transport error counts a REFUSED write as
+    // written — the bulkLoadStateController defect, which printed a success
+    // line with a quietly smaller number. classifySyncResult fails closed.
+    const verdict = classifySyncResult(error ? null : result);
+    if (!verdict.ok) {
+      throw new Error(
+        `Iowa DOM: ${row.municipalityName} FY${row.fiscalYear} ${row.datasetType} `
+        + `[${verdict.kind}]: ${error?.message ?? verdict.message}`,
+      );
+    }
     written += 1;
   }
 
@@ -338,14 +364,33 @@ async function main() {
     },
   });
   if (!values.year) throw new Error('--year is required');
-  const { rows, skipped, checksRun } = await planYear(values.dir, Number(values.year), values.dataset);
+  const year = Number(values.year);
+  const { rows, skipped, checksRun } = await planYear(values.dir, year, values.dataset);
   process.stdout.write(
     `FY${values.year} ${values.dataset}: ${rows.length} planned, ${skipped.length} skipped, `
     + `${checksRun} checks run\n`,
   );
   const reasons = skipped.reduce((acc, s) => ({ ...acc, [s.reason]: (acc[s.reason] ?? 0) + 1 }), {});
   if (skipped.length) process.stdout.write(`   skipped: ${JSON.stringify(reasons)}\n`);
-  if (values.commit) throw new Error('--commit is implemented in Task 8');
+
+  if (!values.commit) {
+    process.stdout.write('   dry run — nothing written. Pass --commit to write.\n');
+    return;
+  }
+
+  // ⚠ Imported here, not at module load, so a dry run needs no credentials and
+  // the pure helpers stay importable by tests without a database.
+  const { createClient } = await import('@supabase/supabase-js');
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_KEY;
+  if (!url || !key) {
+    throw new Error('Iowa DOM: --commit needs SUPABASE_URL and a service key (use --env-file=.env)');
+  }
+  const res = await commitYear(createClient(url, key), values.dir, year, values.dataset);
+  process.stdout.write(
+    `   written ${res.written}, stamped ${res.stamped}, conflicts ${res.conflicts}, `
+    + `skipped ${res.skipped}\n`,
+  );
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href) {

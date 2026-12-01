@@ -152,7 +152,7 @@ describe('commitYear', () => {
           async maybeSingle() { calls.selected += 1; return { data: existing.shift() ?? null }; },
         };
       },
-      async rpc(name, args) { calls.rpc.push({ name, args }); return { data: { id: 'x' }, error: null }; },
+      async rpc(name, args) { calls.rpc.push({ name, args }); return { data: { rows_inserted: 9 }, error: null }; },
     };
   };
   const ensure = (calls) => async (_db, arg) => { calls.push(arg); return { id: `m-${arg.sourceEntityKey}` }; };
@@ -219,11 +219,70 @@ describe('the never-overwrite guard reaches the right schema', () => {
           async maybeSingle() { calls.selected += 1; return { data: null }; },
         };
       },
-      async rpc(name, args) { calls.rpc.push({ name, args }); return { data: {}, error: null }; },
+      async rpc(name, args) { calls.rpc.push({ name, args }); return { data: { rows_inserted: 9 }, error: null }; },
     };
     const ensure = async (_d, a) => ({ id: `m-${a.sourceEntityKey}` });
     const FIX = new URL('fixtures/ia', import.meta.url).pathname.replace(/^\//, '');
     await commitYear(db, FIX, 2018, 'operating', { ensure });
     expect(calls.schemas).toContain('treasury');
+  });
+});
+
+describe('code-review fixes', () => {
+  const nameFor = (fy, ds) => (ds === 'operating'
+    ? `Iowa DOM City Budget and Actual Expenditures — Expenditure by Function (FY${fy} actual, all funds, excl. transfers and financing sources)`
+    : `Iowa DOM City Budget and Actual Revenue — Revenue by Source (FY${fy} actual, all funds, excl. transfers and financing sources)`);
+
+  it('registers EVERY revenue year the revenue window admits, FY2013-16 included', async () => {
+    // The revenue file is sound in FY2013-2016; only expenditure is defective.
+    // One shared year alternation silently dropped 3,776 revenue rows to
+    // unknown on all three axes.
+    const regs = await Promise.all([
+      import('../scripts/data/fundScopeRegistry.mjs').then((m) => m.FUND_SCOPE_REGISTRY),
+      import('../scripts/data/basisRegistry.mjs').then((m) => m.BASIS_REGISTRY),
+      import('../scripts/data/auditGradeRegistry.mjs').then((m) => m.AUDIT_GRADE_REGISTRY),
+    ]);
+    const { FY_WINDOW } = await import('../scripts/lib/iaDom.mjs');
+    for (const reg of regs) {
+      for (const fy of FY_WINDOW.revenue) {
+        expect(reg.some((e) => e.match.test(nameFor(fy, 'revenue'))), `revenue FY${fy}`).toBe(true);
+      }
+      for (const fy of FY_WINDOW.operating) {
+        expect(reg.some((e) => e.match.test(nameFor(fy, 'operating'))), `operating FY${fy}`).toBe(true);
+      }
+      // and the expenditure defect years must still be refused
+      for (const fy of [2013, 2014, 2015, 2016]) {
+        expect(reg.some((e) => e.match.test(nameFor(fy, 'operating'))), `operating FY${fy}`).toBe(false);
+      }
+    }
+  });
+
+  it('REFUSES a write the RPC rejected inside a successful call', async () => {
+    // treasury_sync_city_budget reports failure in the payload, not as a
+    // transport error. Counting it as written is the bulkLoadStateController
+    // defect: a success line with a quietly smaller number.
+    const { commitYear } = await import('../scripts/loadIaStatewide.mjs');
+    const db = {
+      schema() { return this; },
+      from() { return { select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: null, error: null }; } }; },
+      async rpc() { return { data: { error: 'ambiguous target: two rows' }, error: null }; },
+    };
+    const ensure = async (_d, a) => ({ id: `m-${a.sourceEntityKey}` });
+    await expect(commitYear(db, FIXTURE_DIR, 2018, 'operating', { ensure }))
+      .rejects.toThrow(/ambiguous target/);
+  });
+
+  it('REFUSES when the never-overwrite lookup itself fails', async () => {
+    // A failed select yields data=null, which looks exactly like "no existing
+    // row" — so the guard passes and another publisher's budget is overwritten.
+    const { commitYear } = await import('../scripts/loadIaStatewide.mjs');
+    const db = {
+      schema() { return this; },
+      from() { return { select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: null, error: { message: 'permission denied' } }; } }; },
+      async rpc() { return { data: { rows_inserted: 9 }, error: null }; },
+    };
+    const ensure = async (_d, a) => ({ id: `m-${a.sourceEntityKey}` });
+    await expect(commitYear(db, FIXTURE_DIR, 2018, 'operating', { ensure }))
+      .rejects.toThrow(/permission denied/);
   });
 });
