@@ -162,9 +162,10 @@ export function oracleTotal(cityRows, dataset) {
  * @param {string} dir
  * @param {number} year
  * @param {'operating'|'revenue'} dataset
+ * @param {{onlyCities?: string[]}} [opts]
  * @returns {Promise<{rows: object[], skipped: {cityCode: string, reason: string}[], checksRun: number}>}
  */
-export async function planYear(dir, year, dataset) {
+export async function planYear(dir, year, dataset, opts = {}) {
   const fy = Number(year);
   if (!inWindow(fy, dataset)) {
     throw new Error(
@@ -182,9 +183,12 @@ export async function planYear(dir, year, dataset) {
   const all = dedupRows(readRows(dir, fy, dataset))
     .filter((r) => Number(r.fiscal_year) === fy && r.actual !== '' && r.actual != null);
 
+  const only = opts.onlyCities ? new Set(opts.onlyCities) : null;
+
   /** @type {Map<string, object[]>} */
   const byCity = new Map();
   for (const row of all) {
+    if (only && !only.has(row.city_code)) continue;
     if (!byCity.has(row.city_code)) byCity.set(row.city_code, []);
     byCity.get(row.city_code).push(row);
   }
@@ -228,6 +232,25 @@ export async function planYear(dir, year, dataset) {
 export const SOURCE_PREFIX = 'Iowa DOM City Budget and Actual';
 
 /**
+ * The pilot wave — six cities, FY2018 only, proven against the LIVE API before
+ * the statewide sweep runs.
+ *
+ * Four largest and two smallest, deliberately: a defect that only shows in a
+ * small city would otherwise surface after ~17,000 rows were already published.
+ * ⚠ Iowa DOM publishes no population column, so "smallest" here is the two
+ * smallest non-zero FY2018 spenders — Le Roy ($3,635) and Berkley ($5,413) —
+ * used as a proxy and named so the choice is auditable.
+ */
+export const PILOT_CITY_CODES = Object.freeze([
+  '77G717', // Des Moines  (Polk)
+  '57G539', // Cedar Rapids (Linn)
+  '82G773', // Davenport   (Scott)
+  '52G483', // Iowa City   (Johnson)
+  '27G252', // Le Roy      (Decatur)  — smallest non-zero FY2018 spender
+  '08G056', // Berkley     (Boone)    — second smallest
+]);
+
+/**
  * Write one (year, dataset) to the database.
  *
  * ⚠⚠ THE WRITE PATH IS `treasury_sync_city_budget`, matching PA, MI, GA and FL.
@@ -256,7 +279,9 @@ export const SOURCE_PREFIX = 'Iowa DOM City Budget and Actual';
  */
 export async function commitYear(db, dir, year, dataset, deps = {}) {
   const ensure = deps.ensure ?? ensureMunicipality;
-  const { rows, skipped, checksRun } = await planYear(dir, year, dataset);
+  const { rows, skipped, checksRun } = await planYear(dir, year, dataset, {
+    onlyCities: deps.onlyCities,
+  });
 
   if (checksRun === 0) {
     throw new Error(
@@ -361,11 +386,15 @@ async function main() {
       dir: { type: 'string', default: DEFAULT_DIR },
       'dry-run': { type: 'boolean', default: false },
       commit: { type: 'boolean', default: false },
+      pilot: { type: 'boolean', default: false },
     },
   });
   if (!values.year) throw new Error('--year is required');
   const year = Number(values.year);
-  const { rows, skipped, checksRun } = await planYear(values.dir, year, values.dataset);
+  const onlyCities = values.pilot ? [...PILOT_CITY_CODES] : undefined;
+  if (values.pilot) process.stdout.write(`PILOT: ${onlyCities.length} cities
+`);
+  const { rows, skipped, checksRun } = await planYear(values.dir, year, values.dataset, { onlyCities });
   process.stdout.write(
     `FY${values.year} ${values.dataset}: ${rows.length} planned, ${skipped.length} skipped, `
     + `${checksRun} checks run\n`,
@@ -386,7 +415,14 @@ async function main() {
   if (!url || !key) {
     throw new Error('Iowa DOM: --commit needs SUPABASE_URL and a service key (use --env-file=.env)');
   }
-  const res = await commitYear(createClient(url, key), values.dir, year, values.dataset);
+  // ⚠⚠ SAY WHICH DATABASE THIS IS ABOUT TO WRITE TO, BEFORE WRITING. The
+  // project ref is the only thing distinguishing production from anything else,
+  // and a loader that writes silently gives no chance to notice it is pointed
+  // at the wrong one.
+  const ref = (url.match(/https:\/\/([a-z0-9]+)\./) ?? [])[1] ?? 'unknown';
+  process.stdout.write(`   TARGET: ${ref} (${url})
+`);
+  const res = await commitYear(createClient(url, key), values.dir, year, values.dataset, { onlyCities });
   process.stdout.write(
     `   written ${res.written}, stamped ${res.stamped}, conflicts ${res.conflicts}, `
     + `skipped ${res.skipped}\n`,

@@ -286,3 +286,28 @@ describe('code-review fixes', () => {
       .rejects.toThrow(/permission denied/);
   });
 });
+
+describe('the pilot wave', () => {
+  it('names exactly 6 cities: 4 large, 2 small', async () => {
+    const { PILOT_CITY_CODES } = await import('../scripts/loadIaStatewide.mjs');
+    expect(PILOT_CITY_CODES).toHaveLength(6);
+    // Des Moines, Cedar Rapids, Davenport, Iowa City — the four largest — plus
+    // Le Roy and Berkley, the two smallest non-zero FY2018 spenders, so the
+    // small-city path is exercised rather than assumed.
+    expect(PILOT_CITY_CODES).toContain('77G717');
+    expect(PILOT_CITY_CODES).toContain('27G252');
+  });
+
+  it('every pilot code is a city the registry knows', async () => {
+    const { PILOT_CITY_CODES } = await import('../scripts/loadIaStatewide.mjs');
+    const { iaEntityByCityCode } = await import('../scripts/data/iaDomEntities.mjs');
+    expect(PILOT_CITY_CODES.every((c) => iaEntityByCityCode(c))).toBe(true);
+  });
+
+  it('plans only the pilot cities when onlyCities is given', async () => {
+    const { planYear, PILOT_CITY_CODES } = await import('../scripts/loadIaStatewide.mjs');
+    const { rows } = await planYear(FIXTURE_DIR, 2018, 'operating', { onlyCities: ['77G717'] });
+    expect(rows.map((r) => r.cityCode)).toEqual(['77G717']);
+    expect(PILOT_CITY_CODES).toContain('77G717');
+  });
+});

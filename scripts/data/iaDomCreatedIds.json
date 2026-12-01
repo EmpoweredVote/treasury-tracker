@@ -1,0 +1,117 @@
+{
+  "wave": "pilot-fy2018",
+  "loadedAt": "2026-12-01",
+  "target": "kxsdzaojfaibhuzmclfq",
+  "municipalities": [
+    {
+      "id": "91458b33-108d-4c6d-a5f2-90075cdaced4",
+      "name": "BERKLEY"
+    },
+    {
+      "id": "801ba890-5932-4faa-9e81-38fedb4d5e1a",
+      "name": "CEDAR RAPIDS"
+    },
+    {
+      "id": "2cc8d0a9-3016-47f7-8fe2-8810385c5736",
+      "name": "DAVENPORT"
+    },
+    {
+      "id": "ec0a01d9-19b5-4f11-8071-fa6348c9e54c",
+      "name": "DES MOINES"
+    },
+    {
+      "id": "8546dab1-0cf4-492e-afb6-53b992230bad",
+      "name": "IOWA CITY"
+    },
+    {
+      "id": "7f82c625-c98f-446a-ac62-0382549fb9eb",
+      "name": "LE ROY"
+    }
+  ],
+  "budgets": [
+    {
+      "id": "da85589d-a57d-44f1-81bf-2773037cdc64",
+      "city": "BERKLEY",
+      "dataset": "operating",
+      "fy": 2018,
+      "total": 5413
+    },
+    {
+      "id": "a41b97a8-996e-4360-88c4-f90aab7a8ad3",
+      "city": "BERKLEY",
+      "dataset": "revenue",
+      "fy": 2018,
+      "total": 6975
+    },
+    {
+      "id": "0497a77c-2afa-4bd5-8696-7f177eb8c913",
+      "city": "CEDAR RAPIDS",
+      "dataset": "operating",
+      "fy": 2018,
+      "total": 513246313
+    },
+    {
+      "id": "d77783bc-24c5-4721-8e1c-8ae941ccaf73",
+      "city": "CEDAR RAPIDS",
+      "dataset": "revenue",
+      "fy": 2018,
+      "total": 478808998
+    },
+    {
+      "id": "cd40f23d-28d8-465b-90b3-c05e1dc27d11",
+      "city": "DAVENPORT",
+      "dataset": "operating",
+      "fy": 2018,
+      "total": 242863783
+    },
+    {
+      "id": "ebd22c89-a376-4656-9c2f-4b8ff2b63be6",
+      "city": "DAVENPORT",
+      "dataset": "revenue",
+      "fy": 2018,
+      "total": 221183586
+    },
+    {
+      "id": "a8612c89-cf4b-4870-a8e2-e78b820b2fd1",
+      "city": "DES MOINES",
+      "dataset": "operating",
+      "fy": 2018,
+      "total": 593075877
+    },
+    {
+      "id": "a769220b-e086-4e30-b340-7e445512c67b",
+      "city": "DES MOINES",
+      "dataset": "revenue",
+      "fy": 2018,
+      "total": 404009030
+    },
+    {
+      "id": "fc4a222e-82a7-4c72-ba2d-cfa5665e5636",
+      "city": "IOWA CITY",
+      "dataset": "operating",
+      "fy": 2018,
+      "total": 186769402
+    },
+    {
+      "id": "6de21917-6a72-45e9-9a84-1c3f5a65f1fe",
+      "city": "IOWA CITY",
+      "dataset": "revenue",
+      "fy": 2018,
+      "total": 152529382
+    },
+    {
+      "id": "5296f2c7-8aa9-40bf-bea9-df65c09ac38f",
+      "city": "LE ROY",
+      "dataset": "operating",
+      "fy": 2018,
+      "total": 3635
+    },
+    {
+      "id": "046b3a99-2d36-404d-a592-cab617eafda8",
+      "city": "LE ROY",
+      "dataset": "revenue",
+      "fy": 2018,
+      "total": 4277
+    }
+  ]
+}
