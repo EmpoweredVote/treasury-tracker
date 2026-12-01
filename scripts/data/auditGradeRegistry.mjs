@@ -180,6 +180,22 @@ export const AUDIT_GRADE_REGISTRY = [
     id: 'ia-dom-city-flat',
     match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function|Revenue — Revenue by Source) \(FY20(?:0[7-9]|1[0-2]|1[78]) actual, all funds, excl\. transfers and financing sources\)$/,
     value: AUDIT_GRADE.UNKNOWN,
+    evidence: {
+      document: 'Iowa Code ch. 11 (Auditor of State), sections 11.6 and the Municipal '
+        + 'Oversight provisions, read against the Iowa Department of Management city filing '
+        + 'at https://data.iowa.gov/catalog/dataset/925. The statute governs audits and '
+        + 'examinations filed with the AUDITOR OF STATE; this dataset is a Department of '
+        + 'Management filing. No DOM page states that DOM compiles from, or reconciles '
+        + 'against, the audit.',
+      figures: 'Iowa requires an annual audit for cities of population 2,000 or more, and '
+        + 'examinations below that, with a required fiscal-year examination at $1,000,000 or '
+        + 'more of budgeted gross expenditures. That branch is NOT resolvable from this '
+        + 'source: unlike Minnesota, which publishes a Population column alongside the '
+        + 'filing, datasets 925 and 928 carry no population column at all, and the DOM '
+        + 'filing carries no audit accompaniment or per-entity exception note. Graded '
+        + 'unknown because the link between statute and document was looked for and not '
+        + 'found, not because nobody looked.',
+    },
   },
   {
     // ⭐ CITY OF LOS ANGELES — the AUDITED series, added 2026-10-31 as piece 2

@@ -104,6 +104,14 @@ const EXEMPT = {
  * would be duplicated by a re-run if they stopped.
  */
 const REQUIRED = {
+  // ⭐ IOWA DOM family A — flat all-funds ACTUAL filings for 947 cities,
+  // FY2007-2012 and FY2017-2018. Passes all_funds / actual.
+  // ⚠⚠ THE PAIR IS LOAD-BEARING HERE FOR A SECOND REASON beyond re-run safety:
+  // Iowa will carry THREE families under one state. Family B (by-fund actuals,
+  // FY2019+) is a DIFFERENT measurement — FY2023 differs 4.5% statewide and
+  // only 2 of 939 cities tie — and family C is adopted. The axis pair plus the
+  // fiscal year is what keeps all three beside each other instead of over.
+  'loadIaStatewide.mjs': 'Iowa DOM family A — all_funds / actual (FY2007-2012, FY2017-2018 x 2 datasets)',
   // ⭐ CITY OF LOS ANGELES AUDITED ACFR — 20 rows, general_fund / actual,
   // FY2016-FY2025 x 2 datasets. Audit-grade milestone piece 2: the AUDITED
   // series the reader switches TO.

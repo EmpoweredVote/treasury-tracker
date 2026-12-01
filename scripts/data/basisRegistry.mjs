@@ -28,6 +28,16 @@ export const BASIS_REGISTRY = [
     id: 'ia-dom-city-flat',
     match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function|Revenue — Revenue by Source) \(FY20(?:0[7-9]|1[0-2]|1[78]) actual, all funds, excl\. transfers and financing sources\)$/,
     value: BASIS.ACTUAL,
+    evidence: {
+      document: 'Iowa Department of Management, City Budget and Actual Expenditures '
+        + '(dataset 925) and City Budget and Actual Revenue (dataset 928), '
+        + 'https://data.iowa.gov/catalog/dataset/925 and /928. Both carry a `budget` and an '
+        + '`actual` column per (city, fiscal year, category); this family loads `actual`.',
+      figures: 'FY2024 and FY2025 are outside the pattern because `actual` is blank on 100% '
+        + 'of rows in both files in both years (9,400/9,410 expenditure rows, 11,280/11,280 '
+        + 'revenue rows), while `budget` is fully populated — loading them would publish a '
+        + 'budget as an actual. FY2023 is the newest year carrying actuals.',
+    },
   },
   {
     // ⭐ CITY OF LOS ANGELES — the AUDITED series, added 2026-10-31 as piece 2

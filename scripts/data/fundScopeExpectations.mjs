@@ -729,4 +729,12 @@ export const EXPECTED_ROWS = Object.freeze({
   // Both are declared in scripts/data/nvAcfrSources.mjs, so when either is
   // recovered this number moves for a stated reason.
   'nv-local-acfr-gf': 22,
+
+  // ⚠ ZERO BECAUSE IT IS NOT LOADED YET, not because it is unmeasured. The
+  // registry entry, the loader and its gates landed before the first write, so
+  // the honest claim today is that this family holds no rows. It becomes
+  // 18,884 (7,556 operating FY2007-2012+FY2017-2018, 11,328 revenue
+  // FY2007-2018) when the sweep runs, and that change must arrive WITH the
+  // load, in the same PR, or this gate is the thing that catches the drift.
+  'ia-dom-city-flat': 0,
 });
