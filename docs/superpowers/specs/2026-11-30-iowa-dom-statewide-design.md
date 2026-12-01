@@ -509,6 +509,125 @@ exactly as MN's 21,794 rows were graded a week after they landed.
 
 ---
 
+## 8A. SCOPE EXPANSION — the by-fund datasets (Chris, 2026-11-30)
+
+Found after the design was approved, by listing the publisher's full 440-dataset
+catalogue instead of the four datasets the landing pages advertise. **Six Iowa
+city/county datasets exist that this design did not know about**, and two of them
+are materially better than 925/928.
+
+| id | dataset | shape | years | rows |
+|---|---|---|---|---|
+| **923** | City **Actual** Expenditures **by Fund** | fund → program → line item | **FY2019–2025** | 2,454,340 |
+| **924** | City **Actual** Revenues **by Fund** | fund → type → line item | **FY2019–2025** | 3,651,911 |
+| **926** | City **Budget** Expenditures by Fund | fund → program → line item | **FY2009–2027** | 3,792,643 |
+| **929** | City **Budget** Revenues by Fund | fund → type → line item | **FY2009–2027** | 3,379,357 |
+| **936** | County **Actual** Revenues by Type | wide | **FY2010–** | 1,584 |
+| **938** | County **Actual** Expenditures by Service Area | wide | **FY2010–** | 1,584 |
+
+⚠⚠ **§9's claim that Iowa counties are budget-only is WRONG and is corrected
+here.** It was reached from dataset 939 alone. **936 and 938 carry county
+ACTUALS back to FY2010.** Counties remain deferred, but for sequencing, not for
+want of data.
+
+Funds (7): General Fund, Special Revenue, Capital Projects, Debt Service,
+Permanent, Proprietary, TIF Special Revenue. **A General Fund scope is therefore
+available** for FY2019+, which 925/928 cannot give at any year.
+
+### 8A.1 ⛔⛔ 923 IS NOT A LONGER 925 — THE TWO DISAGREE
+
+Measured FY2023, the one year both cover, 939 cities in common:
+
+| comparison | statewide | exact city matches |
+|---|---|---|
+| 925 all functions vs 923 all programs | $9,589,958,252 vs $10,211,904,430 | **2 / 939** |
+| 925 excl. transfers vs 923 excl. Other Financing Uses | $7,924,602,718 vs $8,284,247,657 | **2 / 939** |
+
+A **4.5% statewide gap**, and the per-city agreement is essentially nil. Des Moines
+FY2023 shows where it lives:
+
+| program | 925 | 923 | diff |
+|---|---|---|---|
+| Business Type / Enterprise | 168,906,410 | 107,139,384 | **−61,767,026** |
+| Capital Projects | 101,716,526 | 134,571,963 | **+32,855,437** |
+| Transfers Out Total / Other Financing Uses | 275,206,974 | 314,194,608 | +38,987,634 |
+| Community and Economic Development | 31,979,664 | 35,097,394 | +3,117,730 |
+| **total** | **917,524,920** | **942,117,319** | **+24,592,399** |
+
+These are different measurements of the same year, not a relabelling: the two
+largest differences point in **opposite directions**, so no single reclassification
+explains them. (923's Proprietary Fund totals $110,747,663, close to its own
+Business Type figure of $107,139,384 — while 925 reports $168,906,410 for the same
+concept.) The mechanism is **not established**, and this design does not guess at
+it.
+
+### 8A.2 ⭐⭐ THE RULE THAT FOLLOWS: THREE FAMILIES, NEVER SPLICED
+
+**Splicing 925 (FY2007–18) onto 923 (FY2019+) would put a 3–4% step at FY2019 that
+is an artifact of changing datasets**, exactly the severed-series failure where a
+LABEL, not the money, broke a city's history. So:
+
+| family | source | basis | fund_scope | years | tree |
+|---|---|---|---|---|---|
+| **A** | 925 / 928 | `actual` | `all_funds` | FY2007–2012, FY2017–2018 | flat, 9 leaves |
+| **B** | 923 / 924 | `actual` | `all_funds` **and** `general_fund` | FY2019–2023 | 3-level |
+| **C** | 926 / 929 | `adopted` | `all_funds` | **FY2013–2016 only** | 3-level |
+
+`chooseDisplaySeries` groups by `(fund_scope, basis)`, so A and B are **already**
+kept apart on the `fund_scope` axis for the General Fund cut — but **not** for
+`all_funds`, where they would merge. **Family B's all_funds series must therefore
+be registered as a distinct `data_source` family and the display logic checked
+against a real Iowa city before this ships.** If it cannot be kept separate, load
+B's `general_fund` cut only and leave `all_funds` to A.
+
+⚠ **Do not present A and B as one line on a chart.** Whatever the UI does, the
+source string must make the change of instrument visible at FY2019.
+
+### 8A.3 ✅ FY2013–2016 RECOVERED — as adopted, from 926
+
+The ask was to recover the missing years. **The actuals are not recoverable**:
+923 begins FY2019, the catalogue holds no city AFR dataset, and Iowa's legacy
+Local Budget &amp; AFR system exposes no bulk export (its public page carries one
+county/levy search form, no viewstate, and returned no reports to a direct POST).
+
+**But 926 covers them, and it is complete.** Measured: **exactly 42 (fund ×
+program) cells for all 946 cities in every year FY2012–2017**, FY2013/14/15/16
+included — zero missing cells, against 925's 8,657. Its totals are smooth and
+continuous with the actual series on either side:
+
+| FY | 926 budget | 925 actual |
+|---|---|---|
+| 2012 | 6,658,171,972 | 6,851,329,885 |
+| **2013** | **6,851,139,777** | *(broken)* |
+| **2014** | **6,675,111,510** | *(broken)* |
+| **2015** | **6,842,356,142** | *(broken)* |
+| **2016** | **7,166,027,341** | *(broken)* |
+| 2017 | 7,305,938,623 | 7,374,911,325 |
+
+So the gap years ship as **family C — `basis='adopted'`, explicitly labelled**, and
+929 loads alongside 926 so the adopted series is coherent on both sides rather than
+pairing adopted spending against actual revenue. 928's actual revenue keeps its own
+unbroken FY2007–2023 run.
+
+⚠ **This reverses nothing about §8.1.** FY2013–16 *actuals* stay excluded. What
+changes is that the years are no longer blank.
+
+### 8A.4 Still to verify before building family B
+
+- **923/924 report populated `actual` for FY2024 and FY2025**, where 925/928 are
+  100% blank. One of the two is wrong about what those years contain. **Family B
+  stops at FY2023 until this is resolved** — publishing a budget as an actual is
+  this design's first anti-goal.
+- 923's per-program row counts are uneven (Public Works 56,340; Debt Service
+  5,634), so line-item depth varies by program. The tree builder must not assume a
+  fixed depth.
+- 926 runs to FY2027 and FY2027 totals $7.59B against FY2026's $11.98B — partial
+  filing. Irrelevant to family C's FY2013–16 window, but a trap for any later
+  extension.
+- Row volume: families B and C read ~13.3M source rows across four files, against
+  395k for family A. Fetch, parse and load must stream; none of these files can be
+  held in memory.
+
 ## 9. The deferred second pass — counties
 
 99 counties, FY2005–FY2027, 2,277 rows, dataset 939. Not in this load.
