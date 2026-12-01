@@ -222,8 +222,12 @@ describe('the never-overwrite guard reaches the right schema', () => {
       async rpc(name, args) { calls.rpc.push({ name, args }); return { data: { rows_inserted: 9 }, error: null }; },
     };
     const ensure = async (_d, a) => ({ id: `m-${a.sourceEntityKey}` });
-    const FIX = new URL('fixtures/ia', import.meta.url).pathname.replace(/^\//, '');
-    await commitYear(db, FIX, 2018, 'operating', { ensure });
+    // ⚠⚠ USE FIXTURE_DIR, never `new URL(...).pathname.replace(/^\//, '')`.
+    // On Windows that turns `/C:/repo/...` into `C:/repo/...` — still absolute,
+    // so it passes locally. On Linux it turns `/home/runner/...` into
+    // `home/runner/...` — RELATIVE, and the fixture is not found. It passed on
+    // this machine and failed in CI for exactly that reason.
+    await commitYear(db, FIXTURE_DIR, 2018, 'operating', { ensure });
     expect(calls.schemas).toContain('treasury');
   });
 });
