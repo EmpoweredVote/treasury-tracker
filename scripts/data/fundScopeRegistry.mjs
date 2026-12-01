@@ -33,9 +33,26 @@
  */
 
 import { SCOPE } from '../lib/fundScope.mjs';
+import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
 
 /** @type {import('../lib/fundScope.mjs').RegistryEntry[]} */
 export const FUND_SCOPE_REGISTRY = [
+  // ⭐⭐ IOWA DOM — families B (actual, 923/924) and C (adopted, 926/929), the
+  // three-level by-fund trees. SIX entries: each family is published at
+  // `all_funds`, `general_fund` AND `total_governmental`, which is why the
+  // scope cannot be folded into one pattern per family.
+  //
+  // ⚠⚠ The patterns come from scripts/data/iaDomByFundFamilies.mjs and are the
+  // SAME OBJECTS used by the basis and audit-grade registries. Every other
+  // family keeps three hand-copied patterns and a test asserting they match;
+  // six families times three axes would be eighteen copies, so these are
+  // imported instead and cannot drift at all.
+  ...IA_DOM_BY_FUND_FAMILIES.map((f) => ({
+    id: f.id,
+    match: f.match,
+    scope: SCOPE[f.scope.toUpperCase()],
+    evidence: { document: f.document, figures: f.scopeFigures },
+  })),
   {
     // ⭐ IOWA DOM — family A, the flat all-funds ACTUAL series, FY2007-2012 and
     // FY2017-2018. Added 2026-11-30.

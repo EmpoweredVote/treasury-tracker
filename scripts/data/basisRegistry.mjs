@@ -14,9 +14,21 @@
  */
 
 import { BASIS } from '../lib/budgetAxes.mjs';
+import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
 
 /** @type {import('../lib/budgetAxes.mjs').AxisEntry[]} */
 export const BASIS_REGISTRY = [
+  // ⭐⭐ IOWA DOM — families B (actual) and C (adopted). Six entries, three
+  // scopes each; the basis is the same across a family's three scopes, but the
+  // entries are per-scope so all three axes partition the strings identically.
+  // ⚠⚠ Patterns imported from scripts/data/iaDomByFundFamilies.mjs — the same
+  // objects the fund-scope and audit-grade registries use.
+  ...IA_DOM_BY_FUND_FAMILIES.map((f) => ({
+    id: f.id,
+    match: f.match,
+    value: BASIS[f.basis.toUpperCase()],
+    evidence: { document: f.document, figures: f.basisFigures },
+  })),
   {
     // ⭐ IOWA DOM — family A. The publisher serves `budget` and `actual` as two
     // columns of the same row; this family loads the ACTUAL column only.

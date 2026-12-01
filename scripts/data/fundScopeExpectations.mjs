@@ -29,6 +29,29 @@
 , which takes the whole suite down with a SyntaxError naming no file).
  */
 export const EXPECTED_ROWS = Object.freeze({
+  // ⚠⚠ IOWA DOM FAMILIES B AND C — PRE-LOAD ZEROS, NOT MEASUREMENTS.
+  // These six entries exist because every registry entry must carry an
+  // expectation (the gate two files over refuses an entry nobody measured), and
+  // the honest number before the sweep runs is ZERO: the patterns are live and
+  // claim nothing, because nothing is loaded yet.
+  //
+  // ⭐ That is a forcing function, not a placeholder. The partition gate fails
+  // the moment the first row lands, which is exactly when the real figure can
+  // be measured. Task 10 of
+  // docs/superpowers/plans/2026-12-01-iowa-dom-families-bc.md replaces each one
+  // with rows / DISTINCT ids / strings / entities, in the house style.
+  //
+  // ⚠ DO NOT pre-fill these from the plan's ~46,100-per-scope estimate. That
+  // figure is arithmetic over city counts, not a count of written rows, and
+  // writing it here would be the "update a number to make the gate pass" move
+  // this file's header forbids.
+  'ia-dom-by-fund-actual-all-funds': 0,
+  'ia-dom-by-fund-actual-general-fund': 0,
+  'ia-dom-by-fund-actual-total-governmental': 0,
+  'ia-dom-by-fund-adopted-all-funds': 0,
+  'ia-dom-by-fund-adopted-general-fund': 0,
+  'ia-dom-by-fund-adopted-total-governmental': 0,
+
   // ⚠ +10 and +2 against the Task 1 measurements of 10438 / 10446. The table
   // changed underneath, which the header permits once explained: SCOPE-02 Task 10
   // backfilled 12 State Controller rows (Fresno operating FY2020-24, Riverside

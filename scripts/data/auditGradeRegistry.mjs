@@ -42,6 +42,7 @@
 import { readFileSync } from 'node:fs';
 
 import { AUDIT_GRADE, AUDIT_GRADE_VALUES, classifyAxis } from '../lib/budgetAxes.mjs';
+import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
 
 /**
  * Per-(city, fiscal year) statutory class for Minnesota, read verbatim from the
@@ -155,6 +156,23 @@ const NYC_ACFR_EVIDENCE = {
 };
 
 export const AUDIT_GRADE_REGISTRY = [
+  // ⭐⭐ IOWA DOM — families B and C. A CONSIDERED `unknown`, for family A's
+  // reason: Iowa Code ch. 11 audits are filed with the AUDITOR OF STATE, while
+  // these datasets come from the Department of Management and carry no audit
+  // attestation. The publisher says so of 926/929 on its own catalogue page —
+  // "Self reported budget numbers from local officials".
+  // ⚠⚠ Patterns imported from scripts/data/iaDomByFundFamilies.mjs.
+  ...IA_DOM_BY_FUND_FAMILIES.map((f) => ({
+    id: f.id,
+    match: f.match,
+    value: AUDIT_GRADE.UNKNOWN,
+    evidence: {
+      document: f.document,
+      figures: 'Neither dataset carries an audit attestation, an auditor name, or a population '
+        + 'column that would let the ch. 11 audit threshold be applied. The filing that is '
+        + 'audited goes to a different agency, so no grade is asserted here.',
+    },
+  })),
   {
     // ⭐⭐ IOWA DOM — family A. A CONSIDERED `unknown`, which is why it is
     // REGISTERED rather than absent. Added 2026-11-30.
