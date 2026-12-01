@@ -730,14 +730,18 @@ export const EXPECTED_ROWS = Object.freeze({
   // recovered this number moves for a stated reason.
   'nv-local-acfr-gf': 22,
 
-  // Iowa DOM family A. ⚠ PARTIAL LOAD, DELIBERATELY — this is what is LIVE,
-  // not what the family will eventually hold.
-  //     revenue    FY2007-2018  11,328 rows / 947 cities   COMPLETE
-  //     operating  FY2018 only     940 rows / 940 cities   7 years still to load
-  // The remaining operating years (FY2007-2012, FY2017) add ~6,616 rows and
-  // this number must move WITH them. ⚠ The revenue count is 11,328 rather than
-  // 11,353 because 25 city-years are all-zero and are skipped rather than
-  // written as $0; operating is 940 not 941 for the same reason.
-  // ⚠ FY2013-2016 operating is excluded for cause — see the spec, section 8.1.
-  'ia-dom-city-flat': 12268,
+  // ⭐ Iowa DOM family A — COMPLETE, loaded 2026-12-01.
+  //     operating  FY2007-2012 + FY2017-2018   7,556 rows / 947 cities
+  //     revenue    FY2007-2018                11,328 rows / 947 cities
+  // ⚠⚠ THE TWO DATASETS HOLD DIFFERENT YEARS ON PURPOSE. Operating carries
+  // ZERO rows in FY2013-2016; revenue carries 3,768 there. The publisher's
+  // expenditure export is missing up to 6 of 9 functions for up to 940 of 946
+  // cities in those four years (~$6.4B, corroborated from the raw files AND
+  // independently from the U.S. Census of Governments), while its revenue file
+  // is complete. See the spec, sections 7.2.2 and 8.1. A future "fix" that
+  // makes the two year ranges match would either drop sound revenue data or
+  // publish a four-year spending crater that never happened.
+  // ⚠ 18,884 and not 18,917 because 33 city-years are all-zero across both
+  // datasets and are skipped rather than written as $0.
+  'ia-dom-city-flat': 18884,
 });
