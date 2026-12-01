@@ -356,6 +356,28 @@ Twelve runs — four datasets × three scopes — ~46,100 rows per scope, ~138,3
 - [ ] **Step 4: Re-check IO** after the first full group and compare with Task 9's projection. Revise the split if it is off.
 - [ ] **Step 5: Repeat** for the remaining groups, then open the PR with "Data this needs from the API" and the two refused years documented.
 
+#### Schedule (Chris chose ~2x family A per day, 2026-12-01)
+
+Cap **~10,400 rows/day** (~11 fiscal years). Scope order is `all_funds` →
+`general_fund` → `total_governmental`, finishing all four datasets at a scope
+before moving on.
+
+| day | group | rows | status |
+|---|---|---|---|
+| pilot | 926 `all_funds` FY2016 | 944 | ✅ 2026-12-01 |
+| 1 | 926 `all_funds` FY2009-15, FY2017-20 | 10,381 | ✅ 2026-12-01 |
+| 2 | 926 `all_funds` FY2021-26 + 923 `all_funds` FY2019-25 | ~10,400 | |
+| 3-4 | 929 `all_funds` (18 FY) | ~16,990 | |
+| 5 | 924 `all_funds` (7 FY) | ~6,610 | |
+| 6-9 | `general_fund`, all four datasets | ~46,260 | |
+| 10-14 | `total_governmental`, all four datasets | ~46,260 | |
+
+**Measured after day 1:** 0.788 MB/row (50.0 read + 50.9 dirtied blocks), vs
+the pilot's 0.901 — the pilot paid a cold-cache premium on its single year.
+Day 1 cost **7.99 GB**, **1.76x** family A's entire load. 10,381 calls for
+10,381 rows: 1:1, no retries. Remaining ~127,000 rows ≈ 98 GB over 13 days.
+**Split not revised.**
+
 ---
 
 ## Self-Review
