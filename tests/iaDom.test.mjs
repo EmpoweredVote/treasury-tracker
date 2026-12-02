@@ -122,8 +122,33 @@ describe('FY_WINDOW', () => {
     }
   });
 
-  it('REFUSES FY2019+ on both — those years belong to family B, never spliced', () => {
-    for (const ds of ['operating', 'revenue']) expect(inWindow(2019, ds)).toBe(false);
+  it('REFUSES FY2019-FY2022 on both — those years belong to family B', () => {
+    // ⚠⚠ NOT because the two are different measurements. Corrected 2026-12-01:
+    // 923 and 925 tie at 99.7-100% of cities in FY2019-2022 and to within 0.06%
+    // statewide. They are the SAME filings at finer granularity, so loading both
+    // would be a FORK — identical numbers under two data_source strings — not a
+    // splice. B's three-level rows own those years.
+    for (const ds of ['operating', 'revenue']) {
+      for (const fy of [2019, 2020, 2021, 2022]) expect(inWindow(fy, ds), `${ds} FY${fy}`).toBe(false);
+    }
+  });
+
+  it('admits FY2023 to the operating window ONLY — the family B gap', () => {
+    // ⭐ 923's FY2023 slot holds FY2024's dollars, so family B has no usable
+    // FY2023 expenditure detail. 925 carries a clean flat FY2023
+    // ($7,924,602,718 excl. transfers), which fills the hole at lower detail.
+    expect(inWindow(2023, 'operating')).toBe(true);
+  });
+
+  it('does NOT admit FY2023 to the revenue window', () => {
+    // ⚠ Only the EXPENDITURE side has a hole. 924's FY2023 revenue is clean and
+    // family B loads it at three scopes; adding it here would fork that year.
+    expect(inWindow(2023, 'revenue')).toBe(false);
+  });
+
+  it('admits FY2023 and NOTHING ELSE beyond the original window', () => {
+    // The fill is one year. It must not become a precedent for FY2019-2022.
+    expect(FY_WINDOW.operating).toEqual([2007, 2008, 2009, 2010, 2011, 2012, 2017, 2018, 2023]);
   });
 
   it('declares the two windows as SEPARATE arrays, not one shared constant', () => {

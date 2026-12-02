@@ -50,7 +50,10 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { getSupabase, fetchScopeRows } from './lib/scopeDb.mjs';
-import { rowKey, selectCreatedRows } from './lib/createdRowSelection.mjs';
+import { appendIds, rowKey, selectCreatedRows, summarizeIdSelection } from './lib/createdRowSelection.mjs';
+
+/** Above this many ids the selection is shown per source, not per row. */
+const ID_LISTING_MAX = 50;
 
 const BASELINE = 'scripts/data/scopeBaseline.json';
 
@@ -186,7 +189,7 @@ async function main() {
       console.error('✗ --pending needs --milestone <name> to know what file to write.');
       process.exit(1);
     }
-    idArgs.push(...loggedHere.map((r) => r.id));
+    appendIds(idArgs, loggedHere);
     if (!idArgs.length) {
       console.error(`✗ The insert log names no unregistered row, but the deficit is ${deficit}.`);
       console.error('  These rows were inserted before the log existed (2026-11-09) or bypassed it.');
@@ -259,11 +262,25 @@ async function main() {
     console.error('  Each is mistyped, already registered, or not a budget row. Refusing to write.');
     process.exit(1);
   }
+  // ⚠⚠ OUTPUT IS NEVER SIZED BY THE DATA. Listing one line per id, with an
+  // Array.find per line, was ~1.9e10 comparisons and 138,300 unreadable lines
+  // on the Iowa by-fund load. Past ID_LISTING_MAX the same check is shown per
+  // source — rows, distinct entities, year span — which is what an operator can
+  // verify against the load they just ran. Small selections are unchanged.
   if (idArgs.length) {
     console.log(`\n--ids selects ${idArgs.length} row(s):`);
-    for (const id of idArgs) {
-      const r = mine.find((x) => x.id === id);
-      console.log(`    ${id}  ${rowKey(r)}  FY${r.fiscal_year ?? '?'}`);
+    if (idArgs.length <= ID_LISTING_MAX) {
+      const byId = new Map(mine.map((r) => [r.id, r]));
+      for (const id of idArgs) {
+        const r = byId.get(id);
+        console.log(`    ${id}  ${rowKey(r)}  FY${r.fiscal_year ?? '?'}`);
+      }
+    } else {
+      for (const g of summarizeIdSelection({ ids: idArgs, rows: mine })) {
+        const span = g.minFy === null ? 'FY?' : `FY${g.minFy}-FY${g.maxFy}`;
+        console.log(`    ${String(g.count).padStart(7)}  ${g.source}  (${g.entities} entities, ${span})`);
+      }
+      console.log(`    (too many to list individually; --ids lists each at ${ID_LISTING_MAX} or fewer)`);
     }
   }
   if (overlap) console.log(`  (${overlap} row(s) matched more than one filter; counted once)`);

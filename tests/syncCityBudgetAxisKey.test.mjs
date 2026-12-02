@@ -107,11 +107,25 @@ const REQUIRED = {
   // ⭐ IOWA DOM family A — flat all-funds ACTUAL filings for 947 cities,
   // FY2007-2012 and FY2017-2018. Passes all_funds / actual.
   // ⚠⚠ THE PAIR IS LOAD-BEARING HERE FOR A SECOND REASON beyond re-run safety:
-  // Iowa will carry THREE families under one state. Family B (by-fund actuals,
-  // FY2019+) is a DIFFERENT measurement — FY2023 differs 4.5% statewide and
-  // only 2 of 939 cities tie — and family C is adopted. The axis pair plus the
-  // fiscal year is what keeps all three beside each other instead of over.
-  'loadIaStatewide.mjs': 'Iowa DOM family A — all_funds / actual (FY2007-2012, FY2017-2018 x 2 datasets)',
+  // Iowa carries THREE families under one state, and family B now writes THREE
+  // SCOPES per city-year. The axis pair plus the fiscal year is what keeps all
+  // of them beside each other instead of over.
+  // ⚠⚠⚠ CORRECTED 2026-12-01: this comment used to say family B is "a DIFFERENT
+  // measurement — FY2023 differs 4.5% statewide and only 2 of 939 cities tie".
+  // That was measured on FY2023 ALONE, which is the one corrupted year in 923.
+  // Across FY2019-FY2022 the two datasets tie at 99.7-100% of cities and to
+  // within 0.06% statewide: 923 is the SAME filings at finer granularity.
+  'loadIaStatewide.mjs': 'Iowa DOM family A — all_funds / actual (FY2007-2012, FY2017-2018, FY2023 x 2 datasets)',
+  // ⭐ IOWA DOM families B and C — three-level fund trees from the by-fund
+  // datasets, at THREE scopes each. This is the heaviest user of the axis pair
+  // in the repo: one (city, fiscal year, dataset) carries all_funds,
+  // general_fund AND total_governmental rows, distinguished by nothing but
+  // p_fund_scope. Omitting it would ask for unknown/unknown three times, collide
+  // on one key, and leave whichever scope ran last — a load that looks entirely
+  // successful while publishing one scope under three names.
+  // ⚠ basis separates B (actual, 923/924) from C (adopted, 926/929) in the same
+  // years, FY2019-FY2025, where both families have data.
+  'loadIaDomByFund.mjs': 'Iowa DOM families B/C — 3 scopes x {all_funds, general_fund, total_governmental} / actual (923/924) + adopted (926/929)',
   // ⭐ CITY OF LOS ANGELES AUDITED ACFR — 20 rows, general_fund / actual,
   // FY2016-FY2025 x 2 datasets. Audit-grade milestone piece 2: the AUDITED
   // series the reader switches TO.

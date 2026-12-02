@@ -14,9 +14,21 @@
  */
 
 import { BASIS } from '../lib/budgetAxes.mjs';
+import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
 
 /** @type {import('../lib/budgetAxes.mjs').AxisEntry[]} */
 export const BASIS_REGISTRY = [
+  // ⭐⭐ IOWA DOM — families B (actual) and C (adopted). Six entries, three
+  // scopes each; the basis is the same across a family's three scopes, but the
+  // entries are per-scope so all three axes partition the strings identically.
+  // ⚠⚠ Patterns imported from scripts/data/iaDomByFundFamilies.mjs — the same
+  // objects the fund-scope and audit-grade registries use.
+  ...IA_DOM_BY_FUND_FAMILIES.map((f) => ({
+    id: f.id,
+    match: f.match,
+    value: BASIS[f.basis.toUpperCase()],
+    evidence: { document: f.document, figures: f.basisFigures },
+  })),
   {
     // ⭐ IOWA DOM — family A. The publisher serves `budget` and `actual` as two
     // columns of the same row; this family loads the ACTUAL column only.
@@ -32,7 +44,7 @@ export const BASIS_REGISTRY = [
     // shared alternation looks tidier and silently drops 3,776 revenue rows to
     // `unknown` on all three axes while the partition gate fails.
     id: 'ia-dom-city-flat',
-    match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function \(FY20(?:0[7-9]|1[0-2]|1[78])|Revenue — Revenue by Source \(FY20(?:0[7-9]|1[0-8])) actual, all funds, excl\. transfers and financing sources\)$/,
+    match: /^Iowa DOM City Budget and Actual (?:Expenditures — Expenditure by Function \(FY20(?:0[7-9]|1[0-2]|1[78]|23)|Revenue — Revenue by Source \(FY20(?:0[7-9]|1[0-8])) actual, all funds, excl\. transfers and financing sources\)$/,
     value: BASIS.ACTUAL,
     evidence: {
       document: 'Iowa Department of Management, City Budget and Actual Expenditures '

@@ -92,3 +92,70 @@ export function selectCreatedRows({ rows, matches = [], ids = [], fiscalYears = 
   const overlap = perMatch.reduce((n, p) => n + p.count, 0) + ids.length - selected.length;
   return { selected, perMatch, unknownIds, overlap };
 }
+
+/**
+ * Append every row's id to `target`, in order, whatever the length.
+ *
+ * ⛔⛔ NEVER `target.push(...rows.map((r) => r.id))`. A spread call passes ONE
+ * ARGUMENT PER ELEMENT; V8 throws `RangeError: Maximum call stack size
+ * exceeded` above roughly 125k, and the exact ceiling moves with the depth of
+ * the frame you are in, so it is not a number you can design around.
+ *
+ * This bit on 2026-12-02 registering the Iowa DOM by-fund load: ~138,300 rows
+ * (4 datasets x 3 fund scopes x ~940 cities x 49 year-slots). Family A's
+ * 18,884 rows had always cleared it. The throw landed AFTER the script printed
+ * its full group listing, so the output read as a success until the last lines.
+ *
+ * A plain loop has a constant frame and no ceiling.
+ */
+export function appendIds(target, rows) {
+  for (const r of rows) target.push(r.id);
+  return target;
+}
+
+/**
+ * What `--ids` is about to register, as a few reviewable lines.
+ *
+ * ⚠⚠ WHY NOT ONE LINE PER ID. The caller used to print every selected id,
+ * resolving each with `Array.find` inside the loop. At the Iowa by-fund load's
+ * ~138,300 ids that is ~1.9e10 comparisons and a wall of output nobody reads.
+ * Both failures are the same mistake: output sized by the data.
+ *
+ * ⚠ The LOOK-BEFORE-WRITING CHECK IS NOT OPTIONAL — registering a count
+ * without seeing what it holds is how rows get filed under the wrong
+ * milestone. So this keeps the check and changes only its resolution:
+ * per-source row count, DISTINCT ENTITY count and fiscal-year span, which is
+ * what an operator can actually verify against the load they just ran.
+ *
+ * `data_source` is truncated at the em dash, matching the groupings the caller
+ * already prints, so the per-year detail suffix does not split one source into
+ * dozens of rows.
+ *
+ * ⚠ A NULL fiscal year stays null. Reporting it as a number would invent a
+ * span, and a row with no year on its own axes is exactly the kind that
+ * belongs to somebody else's milestone.
+ */
+export function summarizeIdSelection({ ids, rows }) {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const groups = new Map();
+  for (const id of ids) {
+    const r = byId.get(id);
+    if (!r) continue;
+    const source = (r.data_source ?? '(null)').split('—')[0].trim();
+    let g = groups.get(source);
+    if (!g) {
+      g = { source, count: 0, entities: new Set(), minFy: null, maxFy: null };
+      groups.set(source, g);
+    }
+    g.count += 1;
+    g.entities.add(`${r.name ?? '(unknown)'}, ${r.state ?? ''}`);
+    const fy = r.fiscal_year;
+    if (fy !== null && fy !== undefined) {
+      g.minFy = g.minFy === null ? Number(fy) : Math.min(g.minFy, Number(fy));
+      g.maxFy = g.maxFy === null ? Number(fy) : Math.max(g.maxFy, Number(fy));
+    }
+  }
+  return [...groups.values()]
+    .map((g) => ({ ...g, entities: g.entities.size }))
+    .sort((a, b) => a.source.localeCompare(b.source));
+}
