@@ -29,28 +29,42 @@
 , which takes the whole suite down with a SyntaxError naming no file).
  */
 export const EXPECTED_ROWS = Object.freeze({
-  // ⚠⚠ IOWA DOM FAMILIES B AND C — PRE-LOAD ZEROS, NOT MEASUREMENTS.
-  // These six entries exist because every registry entry must carry an
-  // expectation (the gate two files over refuses an entry nobody measured), and
-  // the honest number before the sweep runs is ZERO: the patterns are live and
-  // claim nothing, because nothing is loaded yet.
+  // ⭐ IOWA DOM FAMILIES B AND C — COMPLETE, swept 2026-12-01/02.
+  // Measured after the last write, in the house style:
   //
-  // ⭐ That is a forcing function, not a placeholder. The partition gate fails
-  // the moment the first row lands, which is exactly when the real figure can
-  // be measured. Task 10 of
-  // docs/superpowers/plans/2026-12-01-iowa-dom-families-bc.md replaces each one
-  // with rows / DISTINCT ids / strings / entities, in the house style.
+  //   entry                                      rows    DISTINCT ids  strings  entities
+  //   ia-dom-by-fund-actual-all-funds            12,210  12,210        13       942
+  //   ia-dom-by-fund-actual-general-fund         12,208  12,208        13       942
+  //   ia-dom-by-fund-actual-total-governmental   12,210  12,210        13       942
+  //   ia-dom-by-fund-adopted-all-funds           33,929  33,929        36       946
+  //   ia-dom-by-fund-adopted-general-fund        33,924  33,924        36       946
+  //   ia-dom-by-fund-adopted-total-governmental  33,928  33,928        36       946
   //
-  // ⚠ DO NOT pre-fill these from the plan's ~46,100-per-scope estimate. That
-  // figure is arithmetic over city counts, not a count of written rows, and
-  // writing it here would be the "update a number to make the gate pass" move
-  // this file's header forbids.
-  'ia-dom-by-fund-actual-all-funds': 0,
-  'ia-dom-by-fund-actual-general-fund': 0,
-  'ia-dom-by-fund-actual-total-governmental': 0,
-  'ia-dom-by-fund-adopted-all-funds': 0,
-  'ia-dom-by-fund-adopted-general-fund': 0,
-  'ia-dom-by-fund-adopted-total-governmental': 0,
+  // rows == DISTINCT ids in all six, so no paged read duplicated anything.
+  // These replace the pre-load ZEROS that stood here until the sweep ran: every
+  // registry entry must carry an expectation, and before a row existed the only
+  // honest number was 0. That zero was a forcing function — the gate failed the
+  // moment the first row landed, which is exactly when a real figure could be
+  // measured — and it did its job: all six failed here and were measured, never
+  // predicted. The plan's ~46,100-per-scope estimate is arithmetic over city
+  // counts and is NOT what is written here.
+  //
+  // STRINGS are one per (dataset, fiscal year): actual = 6 years of 923 + 7 of
+  // 924 = 13; adopted = 18 years of 926 + 18 of 929 = 36. 923 FY2023 and
+  // 926/929 FY2027 are deliberately absent — see iaDomByFundFamilies.mjs.
+  //
+  // ⚠ THE THREE SCOPES DO NOT CARRY EQUAL ROW COUNTS, AND MUST NOT. A city is
+  // skipped rather than written as $0 when its tree for THAT scope is entirely
+  // zero, so a city with money in all funds but nothing in its general fund is
+  // written once, not twice. That is the -2 on actual general fund and the -5/-1
+  // on adopted. Levelling these would mean publishing $0 rows asserting "spent
+  // nothing" where the city simply did not file.
+  'ia-dom-by-fund-actual-all-funds': 12210,
+  'ia-dom-by-fund-actual-general-fund': 12208,
+  'ia-dom-by-fund-actual-total-governmental': 12210,
+  'ia-dom-by-fund-adopted-all-funds': 33929,
+  'ia-dom-by-fund-adopted-general-fund': 33924,
+  'ia-dom-by-fund-adopted-total-governmental': 33928,
 
   // ⚠ +10 and +2 against the Task 1 measurements of 10438 / 10446. The table
   // changed underneath, which the header permits once explained: SCOPE-02 Task 10
@@ -753,9 +767,18 @@ export const EXPECTED_ROWS = Object.freeze({
   // recovered this number moves for a stated reason.
   'nv-local-acfr-gf': 22,
 
-  // ⭐ Iowa DOM family A — COMPLETE, loaded 2026-12-01.
-  //     operating  FY2007-2012 + FY2017-2018   7,556 rows / 947 cities
-  //     revenue    FY2007-2018                11,328 rows / 947 cities
+  // ⭐ Iowa DOM family A — COMPLETE, loaded 2026-12-01; FY2023 filled 2026-12-01.
+  //     operating  FY2007-2012 + FY2017-2018 + FY2023   8,494 rows / 947 cities
+  //     revenue    FY2007-2018                         11,328 rows / 947 cities
+  //
+  // ⚠ RE-MEASURED 2026-12-02: 18,884 -> 19,822. Table grew, pattern unchanged in
+  // kind. Expenditure 7,556 -> 8,494 (rows == DISTINCT ids == 8,494, 9 strings,
+  // 947 entities, FY2007-FY2023); revenue unmoved at 11,328 (== DISTINCT ids,
+  // 12 strings, 947 entities, FY2007-FY2018). The +938 is the FY2023 slot filled
+  // from dataset 925 on branch feat/iowa-dom-families-bc, one row per city for
+  // the 938 cities 925 carries that year — NOT a second copy of an existing year.
+  // The `|23` alternation in this entry's pattern was added by that same commit,
+  // so the entry claimed the rows from the moment they landed.
   // ⚠⚠ THE TWO DATASETS HOLD DIFFERENT YEARS ON PURPOSE. Operating carries
   // ZERO rows in FY2013-2016; revenue carries 3,768 there. The publisher's
   // expenditure export is missing up to 6 of 9 functions for up to 940 of 946
@@ -766,5 +789,5 @@ export const EXPECTED_ROWS = Object.freeze({
   // publish a four-year spending crater that never happened.
   // ⚠ 18,884 and not 18,917 because 33 city-years are all-zero across both
   // datasets and are skipped rather than written as $0.
-  'ia-dom-city-flat': 18884,
+  'ia-dom-city-flat': 19822,
 });
