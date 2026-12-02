@@ -515,7 +515,38 @@ export const EXPECTED_ROWS = Object.freeze({
   // Cambridge FY2026 is NOT included: revenue equals operating exactly
   // ($992,181,320), the balanced-adopted-budget signature, and no FY2026 workbook
   // exists. It stays 'cambridge-open-data' and stays unknown.
-  'ma-dls-gf-exp': 8408,
+  // ⭐ RE-MEASURED 2026-12-02: 8,408 → 8,411. TABLE GREW; the pattern is
+  // untouched. Distinguished from a pattern bug by the test this file's header
+  // sets out, not by assumption:
+  //
+  //   ma-dls-gf-exp   8,411 rows / 8,411 DISTINCT ids / 351 strings / 351 entities
+  //   ma-dls-gf-rev   8,412 rows / 8,412 DISTINCT ids / 351 strings / 351 entities
+  //
+  // STRINGS AND ENTITIES DID NOT MOVE — still 351 and 351, the same numbers
+  // recorded above. So no new source string is claimed and no new municipality
+  // appeared: the three rows are a new FISCAL YEAR for three towns already in
+  // the entry. rows == DISTINCT ids, so no paged read duplicated anything, and
+  // the revenue side is unmoved at its recorded 8,412, so nothing else drifted.
+  //
+  // ⭐⭐ RECONCILED AGAINST THAT LOAD'S OWN RECORD, which is what makes this a
+  // measurement rather than a number chosen to make the gate pass:
+  // scripts/data/maFy2025LateFilingsCreatedIds.json holds EXACTLY THREE ids,
+  // and they are exactly the three rows carrying fund_scope `unknown` —
+  //   Brockton FY2025  $569,559,551   e4226da8…
+  //   Hopedale FY2025  $ 31,947,362   cf1a01a6…
+  //   Orange   FY2025  $ 28,125,112   79daf347…
+  // — with nothing left over on either side.
+  //
+  // ⚠ WHY IT SAT BROKEN FOR 18 DAYS. The rows were created 2026-11-14, cited
+  // and correct, and were registered against the frozen invariant — so every
+  // gate that counts ROWS stayed green and only the whole-table fund-scope gate
+  // went red, which nothing runs on a schedule. It surfaced on 2026-12-02 only
+  // because an unrelated Iowa load ran the same gate.
+  //
+  // ⚠ Basis is unaffected: `ma-dls-gf-exp` has no entry in basisRegistry or
+  // auditGradeRegistry, so `unknown` is this family's normal state on those
+  // axes and EXPECTED_BASIS_ROWS needs nothing.
+  'ma-dls-gf-exp': 8411,
   // ⚠⚠ 6,663 → 8,412 on 2026-11-14 (20261114130000), because the former
   // `ma-dls-gf-rev-by-source` entry MERGED IN. Those 1,749 rows were never a
   // different product — same Schedule A report, same scope, same 11 root names,
