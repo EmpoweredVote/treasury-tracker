@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { BY_FUND } from '../scripts/lib/iaDomByFund.mjs';
@@ -260,7 +260,7 @@ describe('blockingHits', () => {
     // clean run today must have an empty blocking set — otherwise the sweep
     // could never start.
     expect(blockingHits(923, { duplicates: [dup(2024, 2023)], fundPresence: [] }))
-      .toEqual({ duplicates: [], fundPresence: [] });
+      .toEqual({ duplicates: [], fundPresence: [], cityFundZero: [] });
   });
 });
 
@@ -359,9 +359,15 @@ describe('commitByFund', () => {
   it('does NOT create an entity for a city it will skip', async () => {
     // ⚠⚠ ensureMunicipality runs before the write, so a refused load strands
     // orphan entities — family A left BERKLEY behind with 0 budgets.
+    //
+    // ⚠ This used an UNREGISTERED code until commitByFund started refusing
+    // those outright. The guarantee is unchanged and still worth a test; it is
+    // asserted here through the skip reason that still exists, `all_zero`.
+    // BRIDGEWATER (01G002) files nothing but zeros, so it is pruned to an empty
+    // tree and never written.
     const dir = fixtureDir([
       ...cleanRows(),
-      line('z1', '99G999', 'NOWHERE', 2013, 'Police', 'Public Safety', 'General Fund', 10),
+      line('z1', '01G002', 'BRIDGEWATER', 2013, 'Police', 'Public Safety', 'General Fund', 0),
     ]);
     const ensured = [];
     const calls = [];
@@ -371,7 +377,24 @@ describe('commitByFund', () => {
     });
 
     expect(ensured).toEqual(['01G001']);
-    expect(ensured).not.toContain('99G999');
+    expect(ensured).not.toContain('01G002');
+  });
+
+  it('strands no entity when it refuses an unregistered code', async () => {
+    // The refusal is only worth having if it fires BEFORE ensureMunicipality.
+    const dir = fixtureDir([
+      ...cleanRows(),
+      line('z1', '99G999', 'NOWHERE', 2013, 'Police', 'Public Safety', 'General Fund', 10),
+    ]);
+    const ensured = [];
+
+    await expect(
+      commitByFund(fakeDb([]), dir, 926, 2013, 'all_funds', {
+        ensure: async (_db, arg) => { ensured.push(arg.sourceEntityKey); return { id: 1 }; },
+      }),
+    ).rejects.toThrow(/99G999/);
+
+    expect(ensured).toEqual([]);
   });
 
   it('passes fund_scope and basis to the RPC', async () => {
@@ -442,5 +465,115 @@ describe('toDbNode — the database tree shape', () => {
   it('emits a childless node bare, with neither `c` nor `i`', () => {
     expect(toDbNode({ name: 'Orphan', amount: 5, children: [] }))
       .toEqual({ n: 'Orphan', a: 5 });
+  });
+});
+
+/**
+ * ⚠⚠ A CITY THE REGISTRY DOES NOT KNOW IS A LOST CITY, NOT A SMALL NUMBER.
+ * `planByFund` pushes {reason:'unregistered'} and continues, and nothing gated
+ * on the count — so an Iowa city that incorporates next vintage, or a code cell
+ * the publisher pads, is dropped while the run reports success. The only signal
+ * was a number in a summary nobody asserts on.
+ *
+ * ⚠ Note the asymmetry this closes: the FUND cell was trimmed with a seven-line
+ * comment about silent loss, while the CODE cell — whose failure mode is losing
+ * a whole city rather than one scope — was passed to the lookup raw.
+ */
+describe('unregistered city codes', () => {
+  const padded = () => [
+    line('p1', ' 01G001 ', 'ADAIR', 2013, 'Police', 'Public Safety', 'General Fund', 100),
+  ];
+
+  it('trims a padded code so the city is still found', async () => {
+    const dir = fixtureDir(padded());
+    const { rows, skipped } = await planByFund(dir, 926, 2013, 'all_funds');
+    expect(skipped).toEqual([]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].municipalityName).toBe('ADAIR');
+  });
+
+  it('refuses to commit when a code is genuinely unknown', async () => {
+    const dir = fixtureDir([
+      line('u1', '99G999', 'NOWHERE', 2013, 'Police', 'Public Safety', 'General Fund', 100),
+      line('u2', '01G001', 'ADAIR', 2013, 'Police', 'Public Safety', 'General Fund', 100),
+    ]);
+    await expect(
+      commitByFund({}, dir, 926, 2013, 'all_funds', {
+        gatesAlreadyChecked: true,
+        ensure: async () => ({ id: 'm1' }),
+      }),
+    ).rejects.toThrow(/unregistered/i);
+  });
+
+  it('names the unknown codes in the refusal', async () => {
+    const dir = fixtureDir([
+      line('u1', '99G999', 'NOWHERE', 2013, 'Police', 'Public Safety', 'General Fund', 100),
+    ]);
+    await expect(
+      commitByFund({}, dir, 926, 2013, 'all_funds', {
+        gatesAlreadyChecked: true,
+        ensure: async () => ({ id: 'm1' }),
+      }),
+    ).rejects.toThrow(/99G999/);
+  });
+});
+
+/**
+ * ⚠⚠ OLD BYTES BESIDE A NEW DATE, THE OTHER WAY ROUND. The fetcher writes
+ * `<id>.zip` BEFORE `<id>.meta.json` so a crash cannot leave a new date on old
+ * bytes. That ordering does nothing about the mirror image: a successful
+ * download followed by a failed (or skipped) catalogue fetch leaves the PREVIOUS
+ * run's `lastUpdated` sitting beside the new archive, and every row of the load
+ * is stamped `source_date` the publisher never gave those bytes.
+ *
+ * A date is provenance, not decoration — this repo has shipped a wrong one
+ * before. Binding the meta to the archive's byte length makes the mismatch
+ * loud instead of invisible.
+ */
+describe('sourceDateForByFund binds the date to the bytes', () => {
+  it('refuses when the meta describes a different archive', () => {
+    const dir = fixtureDir(cleanRows());
+    writeFileSync(
+      path.join(dir, '926.meta.json'),
+      JSON.stringify({ lastUpdated: '2026-08-04T13:52:18-05:00', zipBytes: 999999 }),
+    );
+    expect(() => sourceDateForByFund(dir, 926)).toThrow(/stale|byte|mismatch/i);
+  });
+
+  it('accepts a meta whose byte length matches the archive', () => {
+    const dir = fixtureDir(cleanRows());
+    const bytes = statSync(path.join(dir, '926.zip')).size;
+    writeFileSync(
+      path.join(dir, '926.meta.json'),
+      JSON.stringify({ lastUpdated: '2026-08-04T13:52:18-05:00', zipBytes: bytes }),
+    );
+    expect(sourceDateForByFund(dir, 926)).toBe('2026-08-04');
+  });
+
+  it('still accepts a meta written before zipBytes existed', () => {
+    const dir = fixtureDir(cleanRows());
+    expect(sourceDateForByFund(dir, 926)).toBe('2026-08-04');
+  });
+});
+
+describe('blockingHits — the city/fund rate gate', () => {
+  const rate = (fy) => ({
+    fy, pct: 0.138, hits: 907, pairs: 6572, worstFund: 'Proprietary Fund', worstCount: 794,
+  });
+
+  it('blocks a rate hit inside the window', () => {
+    const out = blockingHits(926, { duplicates: [], fundPresence: [], cityFundZero: [rate(2016)] });
+    expect(out.cityFundZero).toHaveLength(1);
+  });
+
+  it('does not block one outside the window', () => {
+    // 926 FY2027 is the measured 13.78% defect — already excluded by the
+    // window, so it must not block the years that DO load.
+    const out = blockingHits(926, { duplicates: [], fundPresence: [], cityFundZero: [rate(2027)] });
+    expect(out.cityFundZero).toEqual([]);
+  });
+
+  it('tolerates a report from before this gate existed', () => {
+    expect(blockingHits(926, { duplicates: [], fundPresence: [] }).cityFundZero).toEqual([]);
   });
 });

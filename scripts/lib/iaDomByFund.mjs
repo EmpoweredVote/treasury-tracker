@@ -234,6 +234,84 @@ export function fundPresenceGate(nonZeroByFy) {
   return hits;
 }
 
+/**
+ * Share of (city, fund) pairs that may go money → rows-but-all-zero in one year
+ * before the year is refused.
+ *
+ * ⚠⚠ MEASURED, NOT CHOSEN. Over the cached archives, per adjacent year pair:
+ *     923  FY2020-FY2025   1.40% - 2.40%   (92-158 cities/yr)
+ *     926  FY2010-FY2026   1.63% - 2.72%   (108-180 cities/yr)
+ * and the one known publisher defect of this shape, 926 FY2027, sits at 13.78%
+ * (907 hits, 794 of them Proprietary Fund). 6% clears the highest normal year
+ * by more than 2x and still catches that defect with room to spare.
+ */
+export const CITY_FUND_ZERO_THRESHOLD = 0.06;
+
+/**
+ * Catch a year in which cities' funds were zeroed WITHOUT their rows going away.
+ *
+ * ⚠⚠ WHY THIS IS A RATE AND NOT A PER-CITY REFUSAL. `fundPresenceGate` above
+ * asks whether a fund has any non-zero cell ANYWHERE IN IOWA, so zeroing one
+ * city's Proprietary rows moves the statewide count from ~3,000 to ~2,999 and
+ * is invisible — while that city publishes a third light, with a tree that ties
+ * perfectly. The obvious fix, refusing whenever one city's fund empties, would
+ * refuse every real load: a small town genuinely ceasing to spend from a fund is
+ * ORDINARY, at the 1.4-2.7% of pairs measured above. The event is noise; the
+ * RATE is the signal.
+ *
+ * ⚠ A FINANCING CELL IS NOT EVIDENCE OF LIFE. `nonZero` must exclude the
+ * financing category, so a fund whose real spending is zeroed while its transfer
+ * rows survive still reads as gone.
+ *
+ * ⚠ A fund with NO rows this year is a roster change, not this defect. A city
+ * absent from the prior year has nothing to compare and is skipped.
+ *
+ * @param {Map<number, Map<string, Map<string, {rows: number, nonZero: number}>>>} byFyCityFund
+ * @param {number} threshold
+ * @returns {{fy: number, pct: number, hits: number, pairs: number,
+ *            worstFund: string, worstCount: number}[]}
+ */
+export function cityFundZeroGate(byFyCityFund, threshold = CITY_FUND_ZERO_THRESHOLD) {
+  const years = [...byFyCityFund.keys()].map(Number).sort((a, b) => a - b);
+  const out = [];
+
+  for (let i = 1; i < years.length; i += 1) {
+    const prev = byFyCityFund.get(years[i - 1]);
+    const cur = byFyCityFund.get(years[i]);
+    let hits = 0;
+    let pairs = 0;
+    const byFund = new Map();
+
+    for (const [city, funds] of cur) {
+      const prevFunds = prev.get(city);
+      if (!prevFunds) continue;
+      for (const [fund, e] of funds) {
+        const p = prevFunds.get(fund);
+        if (!p) continue;
+        pairs += 1;
+        if (p.nonZero > 0 && e.rows > 0 && e.nonZero === 0) {
+          hits += 1;
+          byFund.set(fund, (byFund.get(fund) ?? 0) + 1);
+        }
+      }
+    }
+
+    if (!pairs) continue;
+    const pct = hits / pairs;
+    if (pct <= threshold) continue;
+    const worst = [...byFund.entries()].sort((a, b) => b[1] - a[1])[0];
+    out.push({
+      fy: years[i],
+      pct,
+      hits,
+      pairs,
+      worstFund: worst ? worst[0] : '',
+      worstCount: worst ? worst[1] : 0,
+    });
+  }
+  return out;
+}
+
 /** The three fund scopes these datasets can support. */
 export const SCOPES = Object.freeze(['all_funds', 'general_fund', 'total_governmental']);
 

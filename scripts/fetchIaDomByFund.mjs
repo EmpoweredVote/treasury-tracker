@@ -26,7 +26,7 @@
  * `_acfr-work/ia/`, which holds the Iowa STATE ACFR corpus.
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -125,7 +125,18 @@ export async function fetchByFundMeta(id, dir = DEFAULT_DIR) {
   if (!entry) throw new Error(`Iowa DOM: dataset ${id} is not in the catalogue`);
   if (!entry.lastUpdated) throw new Error(`Iowa DOM: dataset ${id} has no lastUpdated`);
 
-  const meta = { lastUpdated: entry.lastUpdated, title: entry.title, numRows: entry.numRows };
+  // ⚠⚠ BIND THE META TO THE BYTES IT SITS BESIDE. Writing the .zip first (see
+  // main()) stops a NEW date landing on OLD bytes. It does nothing about the
+  // mirror image — a good download followed by a failed or skipped catalogue
+  // fetch leaves the PREVIOUS run's lastUpdated beside the NEW archive, and the
+  // loader then stamps source_date from a meta that describes different bytes.
+  // Recording the length is what lets `sourceDateForByFund` refuse.
+  const zipPath = path.join(dir, `${id}.zip`);
+  const zipBytes = existsSync(zipPath) ? statSync(zipPath).size : null;
+
+  const meta = {
+    lastUpdated: entry.lastUpdated, title: entry.title, numRows: entry.numRows, zipBytes,
+  };
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, `${id}.meta.json`), `${JSON.stringify(meta, null, 2)}\n`);
   return meta;

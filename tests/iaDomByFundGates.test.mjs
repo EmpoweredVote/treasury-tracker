@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DUPLICATE_YEAR_THRESHOLD, duplicateYearGate, fundPresenceGate,
+  CITY_FUND_ZERO_THRESHOLD, cityFundZeroGate,
 } from '../scripts/lib/iaDomByFund.mjs';
 
 /**
@@ -171,5 +172,105 @@ describe('fundPresenceGate', () => {
     ]);
 
     expect(fundPresenceGate(m)).toEqual([]);
+  });
+});
+
+/**
+ * ⭐⭐ THE PER-CITY GAP THE FLEET GATES LEAVE, AND WHY IT IS A RATE AND NOT A
+ * PER-CITY REFUSAL.
+ *
+ * `fundPresenceGate` is statewide: it asks whether a fund has any non-zero cell
+ * anywhere in Iowa. If the publisher zeroes ONE city's Proprietary rows, the
+ * statewide count falls from ~3,000 to ~2,999, the gate is silent, the tree
+ * ties, and that city is published understating itself by a third. Family A has
+ * a per-city completeness refusal (`iaDom.mjs`: "A short tree ties perfectly
+ * while understating the city"); families B and C had no analogue.
+ *
+ * ⚠⚠ THE OBVIOUS FIX IS WRONG AND THE FLEET SAYS SO. Refusing whenever one
+ * city's fund goes money -> all-zero would refuse every real load: a small town
+ * genuinely ceasing to spend from a fund is ORDINARY. Measured over the cached
+ * archives, per adjacent year pair, as a share of (city, fund) pairs:
+ *
+ *     923  FY2020-FY2025   1.40% - 2.40%   (92-158 cities/yr)
+ *     926  FY2010-FY2026   1.63% - 2.72%   (108-180 cities/yr)
+ *
+ * So the SIGNAL IS THE RATE, not the event. The one known publisher defect of
+ * this exact shape stands far outside that band:
+ *
+ *     926  FY2027          13.78%   907 hits, 794 of them Proprietary Fund
+ *
+ * which is the FY2027 year this family already refuses on independent evidence
+ * (five cities' own adopted books carry >$1.0B of enterprise budget). The gate
+ * is set at 6% — over 2x the highest normal year measured (2.72%) and less than
+ * half the observed defect (13.78%).
+ *
+ * ⚠ A financing cell is NOT evidence of life. The non-zero count ignores the
+ * financing category, so a fund whose real spending is zeroed while its transfer
+ * rows survive still reads as gone — the narrower shape `fundPresenceGate`
+ * would miss.
+ */
+describe('cityFundZeroGate', () => {
+  /** n cities, each with `funds` -> {rows, nonZero}. */
+  const yr = (n, per) => {
+    const m = new Map();
+    for (let i = 0; i < n; i += 1) {
+      m.set(`CITY${i}`, new Map(Object.entries(per(i))));
+    }
+    return m;
+  };
+  const live = () => ({ General: { rows: 3, nonZero: 2 }, Proprietary: { rows: 3, nonZero: 2 } });
+
+  it('sets the threshold in the gap between the measured background and the known defect', () => {
+    expect(CITY_FUND_ZERO_THRESHOLD).toBe(0.06);
+  });
+
+  it('stays silent at the measured background rate', () => {
+    // 2% of 100 cities lose a fund — the middle of the 1.4-2.7% band.
+    const prev = yr(100, () => live());
+    const cur = yr(100, (i) => (i < 2
+      ? { General: { rows: 3, nonZero: 2 }, Proprietary: { rows: 3, nonZero: 0 } }
+      : live()));
+    expect(cityFundZeroGate(new Map([[2020, prev], [2021, cur]]))).toEqual([]);
+  });
+
+  it('catches a year where a fund is zeroed across the fleet', () => {
+    const prev = yr(100, () => live());
+    const cur = yr(100, () => ({
+      General: { rows: 3, nonZero: 2 }, Proprietary: { rows: 3, nonZero: 0 },
+    }));
+    const hits = cityFundZeroGate(new Map([[2026, prev], [2027, cur]]));
+    expect(hits).toHaveLength(1);
+    expect(hits[0].fy).toBe(2027);
+    expect(hits[0].worstFund).toBe('Proprietary');
+    expect(hits[0].pct).toBeCloseTo(0.5, 5);
+  });
+
+  it('does not count a fund that has no rows at all this year', () => {
+    // A fund that VANISHES is a different shape and a different gate; this one
+    // is about rows that are present and empty.
+    const prev = yr(100, () => live());
+    const cur = yr(100, () => ({ General: { rows: 3, nonZero: 2 } }));
+    expect(cityFundZeroGate(new Map([[2020, prev], [2021, cur]]))).toEqual([]);
+  });
+
+  it('ignores a city that had no money in that fund last year either', () => {
+    const prev = yr(100, () => ({
+      General: { rows: 3, nonZero: 2 }, Proprietary: { rows: 3, nonZero: 0 },
+    }));
+    const cur = yr(100, () => ({
+      General: { rows: 3, nonZero: 2 }, Proprietary: { rows: 3, nonZero: 0 },
+    }));
+    expect(cityFundZeroGate(new Map([[2020, prev], [2021, cur]]))).toEqual([]);
+  });
+
+  it('compares adjacent years only, and skips a city absent from the prior year', () => {
+    const prev = yr(1, () => live());
+    const cur = yr(100, () => ({
+      General: { rows: 3, nonZero: 2 }, Proprietary: { rows: 3, nonZero: 0 },
+    }));
+    // Only CITY0 is comparable; 1 of its 2 pairs went to zero = 50%.
+    const hits = cityFundZeroGate(new Map([[2020, prev], [2021, cur]]));
+    expect(hits).toHaveLength(1);
+    expect(hits[0].pairs).toBe(2);
   });
 });

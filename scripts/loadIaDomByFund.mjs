@@ -16,7 +16,7 @@
  * — and what keeps families A, B and C from colliding.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -25,7 +25,7 @@ import { streamParts } from './lib/iaDomZip.mjs';
 import {
   BY_FUND, SCOPES, FY_WINDOW_BY_FUND, inWindowByFund,
   buildFundTree, checkFundTree, fundInScope, money,
-  duplicateYearGate, fundPresenceGate,
+  duplicateYearGate, fundPresenceGate, cityFundZeroGate,
 } from './lib/iaDomByFund.mjs';
 import { iaEntityByCityCode, IA_STATE } from './data/iaDomEntities.mjs';
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
@@ -105,8 +105,33 @@ export function sourceDateForByFund(dir, id) {
       + 'source_date comes from the publisher, never from the clock.',
     );
   }
-  const { lastUpdated } = JSON.parse(readFileSync(metaPath, 'utf8'));
+  const { lastUpdated, zipBytes } = JSON.parse(readFileSync(metaPath, 'utf8'));
   if (!lastUpdated) throw new Error(`Iowa DOM: ${metaPath} carries no lastUpdated`);
+
+  // ⚠⚠ BIND THE DATE TO THE BYTES IT DESCRIBES. The fetcher writes the .zip
+  // BEFORE the .meta.json so a crash cannot leave a NEW date on OLD bytes. That
+  // ordering says nothing about the mirror image: a successful download followed
+  // by a failed or skipped catalogue fetch leaves the PREVIOUS run's lastUpdated
+  // beside the NEW archive, and every row of the load is then stamped a
+  // source_date the publisher never gave those bytes.
+  //
+  // A source date is provenance. Checking the archive's own length makes the
+  // mismatch loud rather than invisible.
+  //
+  // ⚠ A meta written before zipBytes existed carries no field; it is accepted
+  // rather than failed, so this does not strand a cache that is already correct.
+  if (zipBytes !== undefined && zipBytes !== null) {
+    const zipPath = path.join(dir, `${id}.zip`);
+    const actual = existsSync(zipPath) ? statSync(zipPath).size : null;
+    if (actual !== Number(zipBytes)) {
+      throw new Error(
+        `Iowa DOM: ${metaPath} is STALE — it describes a ${zipBytes}-byte archive but `
+        + `${zipPath} is ${actual === null ? 'missing' : `${actual} bytes`}. The date in this `
+        + 'meta belongs to different bytes. Re-run scripts/fetchIaDomByFund.mjs; never stamp '
+        + 'source_date from a meta that does not match the file it came with.',
+      );
+    }
+  }
   return String(lastUpdated).slice(0, 10);
 }
 
@@ -147,6 +172,9 @@ export function gateReport(dir, id) {
 
   const totalsByFy = new Map();
   const nonZeroByFy = new Map();
+  // fy → city → fund → {rows, nonZero}. See cityFundZeroGate: the statewide
+  // presence gate cannot see ONE city's fund being zeroed.
+  const cityFundByFy = new Map();
   let financingRows = 0;
 
   for (const part of streamParts(path.join(dir, `${id}.zip`))) {
@@ -167,7 +195,23 @@ export function gateReport(dir, id) {
       const fm = nonZeroByFy.get(fy);
       fm.set(fund, (fm.get(fund) ?? 0) + (amt !== 0 ? 1 : 0));
 
-      if (String(r[ix.mid] ?? '').trim() === descriptor.finCategory) { financingRows += 1; continue; }
+      const isFin = String(r[ix.mid] ?? '').trim() === descriptor.finCategory;
+
+      // ⚠ ROWS count whatever the category, because the question is whether the
+      // fund is PRESENT. MONEY counts only outside the financing category: a
+      // surviving transfer row is not evidence that a fund still spends, and
+      // that narrower shape is exactly what the statewide gate would miss.
+      if (!cityFundByFy.has(fy)) cityFundByFy.set(fy, new Map());
+      const cityFunds = cityFundByFy.get(fy);
+      const cityKey = String(r[ix.code] ?? '').trim();
+      if (!cityFunds.has(cityKey)) cityFunds.set(cityKey, new Map());
+      const slots = cityFunds.get(cityKey);
+      if (!slots.has(fund)) slots.set(fund, { rows: 0, nonZero: 0 });
+      const slot = slots.get(fund);
+      slot.rows += 1;
+      if (!isFin && amt !== 0) slot.nonZero += 1;
+
+      if (isFin) { financingRows += 1; continue; }
       if (!totalsByFy.has(fy)) totalsByFy.set(fy, new Map());
       const cm = totalsByFy.get(fy);
       const city = r[ix.code];
@@ -187,7 +231,11 @@ export function gateReport(dir, id) {
     );
   }
 
-  return { duplicates: duplicateYearGate(totalsByFy), fundPresence: fundPresenceGate(nonZeroByFy) };
+  return {
+    duplicates: duplicateYearGate(totalsByFy),
+    fundPresence: fundPresenceGate(nonZeroByFy),
+    cityFundZero: cityFundZeroGate(cityFundByFy),
+  };
 }
 
 /**
@@ -231,6 +279,9 @@ export function blockingHits(id, report) {
     duplicates: report.duplicates.filter((h) => !isDecided(h.fy, h.against)
       && (inWindowByFund(id, h.fy) || inWindowByFund(id, h.against))),
     fundPresence: report.fundPresence.filter((h) => inWindowByFund(id, h.fy)),
+    // ⚠ Like fundPresence, a rate hit names ONE year and that year either loads
+    // or does not — so an out-of-window year never blocks an in-window one.
+    cityFundZero: (report.cityFundZero ?? []).filter((h) => inWindowByFund(id, h.fy)),
   };
 }
 
@@ -243,8 +294,13 @@ function gateRefusal(id, blocking) {
   const zero = blocking.fundPresence
     .map((h) => `FY${h.fy} "${h.fund}" has rows but no money, beside FY${h.against}`)
     .join('; ');
+  const cfz = (blocking.cityFundZero ?? [])
+    .map((h) => `FY${h.fy} zeroed ${h.hits} of ${h.pairs} (city, fund) pairs `
+      + `(${(h.pct * 100).toFixed(2)}%, mostly "${h.worstFund}" at ${h.worstCount})`)
+    .join('; ');
+  const parts = [dup, zero, cfz].filter(Boolean).join('; ');
   return `Iowa DOM: dataset ${id} failed a fleet gate — refusing to write. `
-    + `${dup}${dup && zero ? '; ' : ''}${zero}. `
+    + `${parts}. `
     + '⚠ A duplicate names BOTH years; which one is wrong is a question for the evidence, not '
     + 'for this message. Resolve it, then record the pair in DECIDED_DUPLICATE_PAIRS and exclude '
     + 'the bad year from FY_WINDOW_BY_FUND.';
@@ -284,7 +340,12 @@ export async function planByFund(dir, id, fy, scope, opts = {}) {
     const ix = indicesFor(part.header, descriptor);
     for (const r of part.records) {
       if (Number(r[ix.fy]) !== Number(fy)) continue;
-      const code = r[ix.code];
+      // ⚠⚠ TRIM THE CODE TOO. The fund cell below carries a long warning about
+      // what an untrimmed value costs — one scope, silently. An untrimmed CODE
+      // costs a WHOLE CITY: `iaEntityByCityCode` is a bare Map.get, so " 01G001 "
+      // misses, the city is pushed to `skipped` as unregistered, and the run
+      // still reports success. The asymmetry was the bug.
+      const code = String(r[ix.code] ?? '').trim();
       if (only && !only.has(code)) continue;
       // Scope filtering happens again inside buildFundTree; doing it here too
       // keeps the retained set small on a 3.8M-row file.
@@ -392,6 +453,25 @@ export async function commitByFund(db, dir, id, fy, scope, deps = {}) {
   const { rows, skipped, checksRun } = await planByFund(dir, id, fy, scope, {
     onlyCities: deps.onlyCities,
   });
+
+  // ⚠⚠ AN UNREGISTERED CODE IS NEWS, NOT NOISE. The entity registry is asserted
+  // to cover 100% of the codes these four files carry, so a code it does not
+  // know means the publisher changed something — a city incorporated, a code
+  // was re-issued, a cell got padded. Continuing would drop that city from
+  // Treasury Tracker entirely while the run printed success, with the only
+  // signal a count in a summary nobody asserts on.
+  //
+  // ⚠ Checked BEFORE the zero-checks refusal below: when every city in a year
+  // is unknown, "ran zero checks" is true but says nothing about why.
+  const unregistered = skipped.filter((s) => s.reason === 'unregistered');
+  if (unregistered.length) {
+    throw new Error(
+      `Iowa DOM: dataset ${id} FY${fy} ${scope} — ${unregistered.length} unregistered city `
+      + `code(s): ${unregistered.map((s) => s.cityCode).join(', ')}. `
+      + 'The registry is asserted to cover every code in these files, so this is a change at '
+      + 'the publisher, not a tolerable skip. Add them to scripts/data/iaDomEntities.mjs.',
+    );
+  }
 
   if (checksRun === 0) {
     throw new Error(

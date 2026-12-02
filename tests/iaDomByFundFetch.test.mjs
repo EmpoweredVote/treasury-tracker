@@ -2,7 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { BY_FUND, BY_FUND_IDS } from '../scripts/lib/iaDomByFund.mjs';
 import {
   DATASET_IDS_BY_FUND, LANDING_URL_BY_FUND, downloadUrlByFund, assertMultiPartCsvZip,
+  fetchByFundMeta,
 } from '../scripts/fetchIaDomByFund.mjs';
+import { mkdtempSync, writeFileSync, readFileSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { storedZip } from './helpers/storedZip.mjs';
 
 describe('provenance constants', () => {
@@ -72,5 +76,50 @@ describe('assertMultiPartCsvZip', () => {
     ]);
 
     expect(assertMultiPartCsvZip(buf)).toEqual(['rows_part_0001.csv', 'rows_part_0002.csv']);
+  });
+});
+
+/**
+ * ⚠⚠ THE META MUST DESCRIBE THE BYTES IT WAS WRITTEN BESIDE. The fetcher writes
+ * the .zip BEFORE the .meta.json so a crash cannot leave a NEW date on OLD
+ * bytes. Nothing protected the mirror image: a successful download followed by a
+ * failed or skipped catalogue fetch leaves the PREVIOUS run's lastUpdated beside
+ * the NEW archive, and every row is stamped a source_date the publisher never
+ * gave those bytes. Recording the archive's length lets the loader refuse.
+ */
+describe('fetchByFundMeta records the archive it describes', () => {
+  it('writes zipBytes matching the .zip on disk', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'iadommeta-'));
+    const zip = storedZip([{ name: 'rows_part_0001.csv', content: 'a\n1\n' }]);
+    writeFileSync(path.join(dir, '926.zip'), zip);
+
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({
+      ok: true,
+      json: async () => [{ id: 926, lastUpdated: '2026-08-04T13:52:18-05:00', title: 'T', numRows: 1 }],
+    });
+    try {
+      const meta = await fetchByFundMeta(926, dir);
+      expect(meta.zipBytes).toBe(zip.length);
+      const onDisk = JSON.parse(readFileSync(path.join(dir, '926.meta.json'), 'utf8'));
+      expect(onDisk.zipBytes).toBe(statSync(path.join(dir, '926.zip')).size);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
+  it('records null when no archive is there to describe', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'iadommeta-'));
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({
+      ok: true,
+      json: async () => [{ id: 926, lastUpdated: '2026-08-04T13:52:18-05:00', title: 'T', numRows: 1 }],
+    });
+    try {
+      const meta = await fetchByFundMeta(926, dir);
+      expect(meta.zipBytes).toBe(null);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 });
