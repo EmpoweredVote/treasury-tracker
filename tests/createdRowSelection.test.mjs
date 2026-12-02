@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rowKey, selectCreatedRows } from '../scripts/lib/createdRowSelection.mjs';
+import { appendIds, rowKey, selectCreatedRows, summarizeIdSelection } from '../scripts/lib/createdRowSelection.mjs';
 
 /**
  * ⭐⭐ WHY `--fy` EXISTS. `--match` keys on `name, state :: data_source`, which
@@ -117,5 +117,96 @@ describe('selectCreatedRows', () => {
 
   it('selects nothing from nothing', () => {
     expect(selectCreatedRows({ rows, matches: [], ids: [], fiscalYears: [] }).selected).toEqual([]);
+  });
+});
+
+/**
+ * ⛔⛔ THE SPREAD-PUSH STACK BLOWUP. `registerCreatedRows.mjs --pending` read
+ * every logged-unregistered row and appended its ids with
+ * `idArgs.push(...loggedHere.map((r) => r.id))`. A spread call passes one
+ * ARGUMENT PER ELEMENT, so the call frame grows with the load and V8 throws
+ * `RangeError: Maximum call stack size exceeded` somewhere above ~125k.
+ *
+ * It never fired before because no single load was big enough: family A was
+ * 18,884 rows. The Iowa by-fund load is ~138,300 — four datasets x three fund
+ * scopes — and it died AFTER printing the full group listing, so the run looked
+ * like it had worked until the last lines. Exit code was 0.
+ *
+ * ⚠ The threshold is a V8 implementation detail, not a documented limit: it
+ * moves with stack depth and build. A load that passes today at 130k can fail
+ * tomorrow in a deeper call frame. Never size an argument list by the data.
+ */
+describe('appendIds', () => {
+  it('appends more ids than a spread call could pass as arguments', () => {
+    const target = ['pre-existing'];
+    const rows = Array.from({ length: 200_000 }, (_, i) => ({ id: `row-${i}` }));
+    appendIds(target, rows);
+    expect(target.length).toBe(200_001);
+    expect(target[0]).toBe('pre-existing');
+    expect(target[1]).toBe('row-0');
+    expect(target[200_000]).toBe('row-199999');
+  });
+
+  it('leaves the target alone when there is nothing to append', () => {
+    const target = ['a'];
+    appendIds(target, []);
+    expect(target).toEqual(['a']);
+  });
+});
+
+/**
+ * ⚠⚠ A 138,300-LINE DUMP SHOWS THE OPERATOR NOTHING. `registerCreatedRows`
+ * printed one line per selected id, resolving each with `mine.find(...)` inside
+ * the loop — O(n^2), about 1.9e10 comparisons for the Iowa by-fund load, and
+ * an unreadable wall of output after it.
+ *
+ * The listing is NOT decoration: the file's own warning is that registering a
+ * count without looking is how the wrong rows get filed under the wrong
+ * milestone. So the check is kept and made legible — per-source totals with the
+ * entity count and the year span, which is what an operator can actually
+ * verify — and the per-id form stays for the small selections it was written
+ * for.
+ */
+describe('summarizeIdSelection', () => {
+  const mixed = [
+    { id: 'a', name: 'AMES', state: 'IA', data_source: 'Iowa DOM Revenues — x', fiscal_year: 2019 },
+    { id: 'b', name: 'ZWINGLE', state: 'IA', data_source: 'Iowa DOM Revenues — x', fiscal_year: 2025 },
+    { id: 'c', name: 'AMES', state: 'IA', data_source: 'Iowa DOM Revenues — y', fiscal_year: 2021 },
+    { id: 'd', name: 'AMES', state: 'IA', data_source: 'Iowa DOM Expenditures — z', fiscal_year: 2009 },
+  ];
+
+  it('groups by source with entity count and year span', () => {
+    const out = summarizeIdSelection({ ids: ['a', 'b', 'c', 'd'], rows: mixed });
+    expect(out).toEqual([
+      { source: 'Iowa DOM Expenditures', count: 1, entities: 1, minFy: 2009, maxFy: 2009 },
+      { source: 'Iowa DOM Revenues', count: 3, entities: 2, minFy: 2019, maxFy: 2025 },
+    ]);
+  });
+
+  it('counts an entity once per source however many years it has', () => {
+    const out = summarizeIdSelection({ ids: ['a', 'c'], rows: mixed });
+    expect(out).toEqual([
+      { source: 'Iowa DOM Revenues', count: 2, entities: 1, minFy: 2019, maxFy: 2021 },
+    ]);
+  });
+
+  it('survives a selection far larger than a spread call could carry', () => {
+    const rows = Array.from({ length: 150_000 }, (_, i) => ({
+      id: `row-${i}`, name: `CITY${i % 940}`, state: 'IA',
+      data_source: `Iowa DOM Source ${i % 4} — detail`, fiscal_year: 2009 + (Math.floor(i / 4) % 18),
+    }));
+    const out = summarizeIdSelection({ ids: rows.map((r) => r.id), rows });
+    expect(out.length).toBe(4);
+    expect(out.reduce((n, g) => n + g.count, 0)).toBe(150_000);
+    expect(out[0].minFy).toBe(2009);
+    expect(out[0].maxFy).toBe(2026);
+  });
+
+  it('reports a null fiscal year as null rather than inventing a span', () => {
+    const out = summarizeIdSelection({
+      ids: ['n'],
+      rows: [{ id: 'n', name: 'X', state: 'IA', data_source: 'S — d', fiscal_year: null }],
+    });
+    expect(out).toEqual([{ source: 'S', count: 1, entities: 1, minFy: null, maxFy: null }]);
   });
 });
