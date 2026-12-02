@@ -35,6 +35,42 @@ import { chunkForIn } from './lib/inChunks.mjs';
 
 /** Measured 2026-08-17. See plan Task 3 Step 1 for the query that produced them. */
 export const EXPECTED_BASIS_ROWS = Object.freeze({
+  // ⭐⭐ IOWA DOM — ALL THREE FAMILIES, measured 2026-12-02. Seven entries that
+  // were ABSENT from this object, so each defaulted to 0 and this gate refused
+  // to stamp a single Iowa row. Measured, never predicted, house style:
+  //
+  //   ia-dom-by-fund-actual-all-funds            12,210 / 12,210 ids / 13 strings / 942
+  //   ia-dom-by-fund-actual-general-fund         12,208 / 12,208 ids / 13 strings / 942
+  //   ia-dom-by-fund-actual-total-governmental   12,210 / 12,210 ids / 13 strings / 942
+  //   ia-dom-by-fund-adopted-all-funds           33,929 / 33,929 ids / 36 strings / 946
+  //   ia-dom-by-fund-adopted-general-fund        33,924 / 33,924 ids / 36 strings / 946
+  //   ia-dom-by-fund-adopted-total-governmental  33,928 / 33,928 ids / 36 strings / 946
+  //   ia-dom-city-flat                           19,822 / 19,822 ids / 21 strings / 947
+  //
+  // ⚠⚠ FAMILY A WAS NEVER STAMPED EITHER. All 19,822 `ia-dom-city-flat` rows
+  // sat at basis `unknown` — the 18,884 merged in #423 as well as the 938
+  // FY2023 rows this branch added — because this object never carried the key.
+  // The fund-scope gate had its number and family A's scope was correct; only
+  // basis was stranded. Found when the by-fund entries failed here for the same
+  // reason, which is the forcing function working as designed.
+  //
+  // ⭐ WHY THIS MATTERS MORE THAN A COUNT. Families B and C exist to separate
+  // ACTUAL spending from ADOPTED budget — 926/929 are self-reported budgets
+  // "subject to amendment at any time", 923/924 are closed-year actuals. A row
+  // left at basis `unknown` cannot say which it is, which is the one thing this
+  // pair of families is for.
+  //
+  // ⚠ Stamping moves no money. It writes an axis, not a figure; the frozen
+  // invariant is unchanged by it (verified after the run: 62,587 rows, digest
+  // 60098de6…, unmoved).
+  'ia-dom-by-fund-actual-all-funds': 12210,
+  'ia-dom-by-fund-actual-general-fund': 12208,
+  'ia-dom-by-fund-actual-total-governmental': 12210,
+  'ia-dom-by-fund-adopted-all-funds': 33929,
+  'ia-dom-by-fund-adopted-general-fund': 33924,
+  'ia-dom-by-fund-adopted-total-governmental': 33928,
+  'ia-dom-city-flat': 19822,
+
   // ⚠ +10 and +2 against the 2026-08-17 measurements of 10438 / 10446 — the SAME
   // drift, from the same cause, that `classifyFundScope.mjs`'s EXPECTED_ROWS was
   // already corrected for. That file was updated and this one was not, so this
