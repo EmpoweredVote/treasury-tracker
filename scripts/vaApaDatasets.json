@@ -17,6 +17,30 @@
       "blob_pattern": "https://dlasprodpublic.blob.core.windows.net/apa/<GUID>.xlsx",
       "fetch": "Node fetch works against both the page and the blob; a Range: bytes=0-1023 request returns 206 with the spreadsheet content-type. No WAF and no fingerprint refusal, so the source_url byte-probe passes."
     },
+    "notes_verification": {
+      "checked": "2026-12-02",
+      "what": "Every statement the four axis registries actually rest on, located verbatim in all nine Notes documents FY2017-FY2025. FY2023 and FY2024 are the positive controls — the two years the registries were written from.",
+      "result": "9/9 on all nine statements.",
+      "statements": {
+        "basis=actual": "Note 1.B: 'Data in this report comes from information submitted by cities, counties, and towns pursuant to [15.2-2510] ... of the Commonwealth.' — a closed-year statutory filing, not an appropriation.",
+        "audit=self_reported_unaudited (a)": "'Local governments prepare the information following the requirements of the Uniform Financial Reporting Manual.'",
+        "audit=self_reported_unaudited (b)": "'The locality's independent auditor(s) review(s) the information.' — review of preparation, not an opinion.",
+        "audit=self_reported_unaudited (c)": "On-behalf expenditures: 'This data has been provided/supplied by state agencies and is unaudited.'",
+        "scope=governmental_operating (a)": "'General government includes the functions of general government administration; judicial administration; public safety; public works; health and welfare|health and human services; education; parks, recreation, and cultural; and community development.' — the same eight functions in every year.",
+        "scope=governmental_operating (b)": "'School fund transfers are included as transfers from general government.' — this is what rules out general_fund.",
+        "scope=governmental_operating (c,d,e)": "Exhibit D capital projects, Exhibit E debt service and Exhibit F enterprise each carry their own headed section in all nine years — this is what rules out total_governmental."
+      },
+      "wording_drift_that_is_not_a_definitional_change": [
+        "The statutory citation is formatted three ways: 'Section 15.2-2510, Code of Virginia' (FY2017), '§15.2-2510, Code of Virginia' (FY2018-20), 'Code of Virginia § 15.2-2510' (FY2021-25).",
+        "'health and welfare' (through FY2019) became 'health and human services'. Same function, same position in the list of eight.",
+        "'capital leases' became 'financed leases' (GASB 87). Affects Exhibit G wording only, which is not loaded.",
+        "'supplied by state agencies' became 'provided by state agencies'.",
+        "FY2025 writes 'independent auditor reviews' (singular) where earlier years write 'independent auditors review'."
+      ],
+      "decoy_check": "No year states an accounting basis (no 'modified accrual', 'full accrual' or 'cash basis' anywhere) and no year mentions a budgetary comparison or appropriation. The absence is uniform across all nine, so the basis=actual reasoning rests on the same ground in every year.",
+      "reporting_entity_note": "incl_component_units was never evidenced from the Notes — it rests on the Virginia Beach FY2023 ACFR read against the workbook. The only 'component unit' sentences in any Notes (FY2023-25) are about ONE locality, the Alleghany Highlands School Division, so their absence before FY2023 is not a gap.",
+      "per_locality_caveat_to_carry_as_a_figure_flag": "Alleghany Highlands School Division (the 2022 consolidation of Alleghany County and Covington City schools). FY2023 and FY2025 Notes: the School Board's activity IS included as part of the County in Exhibit C-6. FY2024 Notes: it is NOT — Alleghany's audit was incomplete, so the APA could not allocate the Schools' activity between Alleghany and Covington. Alleghany and Covington FY2024 Education are therefore not comparable with their own other years."
+    },
     "url_fields": {
       "xlsxUrl": "What sourceUrlForFY() resolves to, and therefore what loaded rows cite. For FY2023 and FY2024 this is STILL THE CKAN MIRROR, because that is what the 608 live rows already cite — a manifest edit must not silently restate citations. Every other year points at the publisher's blob.",
       "reportPage": "The human-readable publisher page. Better for a reader than an opaque blob GUID; adopting it as the citation is a deliberate follow-up, not part of this manifest change.",
@@ -46,7 +70,8 @@
       "Name variant: FY2025 spells the county 'King & Queen'; earlier years spell it 'King and Queen'.",
       "FY2025-amended carries a FIPS Code column (VA 3-digit locality codes: cities 5xx, counties odd, towns 3xx-4xx) that no earlier file has. It is a stable publisher key and belongs in treasury.municipality_source_keys.",
       "The 'Modified Version' releases (FY2019-FY2022) are a DIFFERENT SHAPE — 55 sheets, each exhibit split City/County/Town — and carry no data the standard file lacks. They are deliberately absent from this manifest.",
-      "The axes (governmental_operating / actual / self_reported_unaudited / incl_component_units) were settled from the FY2023 and FY2024 Notes only, which were identical. NOTHING IS VERIFIED FOR FY2017-FY2022. Compare each year's Notes before stamping older years; a per-year registry entry may be needed."
+      "VERIFIED 2026-12-02 — THE AXES HOLD FOR ALL NINE YEARS, so one registry entry covers FY2017-FY2025 and no per-year entry is needed. See notes_verification below.",
+      "The Notes document for every year is a .docx, machine-readable back to FY2017. ⛔ The .pdf linked on EVERY Notes page is the SAME 218,283-byte file (GUID 654D7E22-87EF-46CF-865E-59CD987D6125) — site boilerplate, not the notes. Parse the .docx; parsing that PDF would compare one document to itself nine times and agree every time."
     ]
   },
   "years": [
