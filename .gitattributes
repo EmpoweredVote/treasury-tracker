@@ -72,6 +72,14 @@
 # developer machine disagreeing by platform.
 tests/fixtures/census/*.csv text eol=lf
 
+# Same rule, same reason, for the Iowa county byte extracts. These are verbatim
+# rows from the publisher's CSVs (datasets 936/937/938/939), and one of them —
+# 939 FY2005-2007 — exists to pin a cell that is EMPTY. A line-ending rewrite
+# changes the trailing bytes of exactly the rows whose trailing bytes are the
+# point, and the parity test that re-reads `_acfr-work/ia-dom-county` would then
+# match nothing while CI, where that directory is absent, skips and stays green.
+tests/fixtures/ia-county/*.csv text eol=lf
+
 # A rescued document whose VERBATIM-ness is asserted by a recorded hash must keep
 # the bytes that hash was taken over.
 #
