@@ -186,3 +186,22 @@
 .icicle-container {
   position: relative;
 }
+
+/*
+ * The note that lists tree children too negative to draw.
+ *
+ * ⚠ Without a rule this is an unstyled <p> flex-item of .icicle-container —
+ * default 1em margins and inherited body type, sitting directly under a
+ * carefully styled chart. Legible, but visibly not designed.
+ */
+.icicle-omitted-note {
+  flex-basis: 100%;
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ev-gray-600, #52525b);
+}
+
+.dark .icicle-omitted-note {
+  color: var(--ev-gray-400, #a1a1aa);
+}

@@ -119,15 +119,22 @@ const BudgetIcicle: React.FC<BudgetIcicleProps> = ({
             aria-label={`${level.levelName} breakdown`}
           >
             {level.segments.map((segment, segmentIndex) => {
-              // ⚠⚠ A NEGATIVE HAS NO WIDTH. Iowa counties publish property tax
-              // as a gross levy MINUS two deductions, so a level can hold
-              // +$22.4M, −$180k and −$293k. Drawn naively those are a +120%
-              // slice and two negative ones, and the row reads as broken.
+              // ⚠⚠ A NEGATIVE HAS NO WIDTH. Drawn naively it is a
+              // negative-width slice that pushes its positive siblings past
+              // 100%, and the row reads as broken.
+              //
+              // ⭐ Measured over all 7,128 in-window Iowa county-years: 78 carry
+              // a negative sibling CATEGORY. Polk County FY2024 is the worked
+              // example — `Delinquent property tax` is −$132,987 beside eight
+              // positive siblings under `Subtotal revenues`.
+              //
+              // ⚠ NOT the two property-tax deductions, which an earlier version
+              // of this comment named: those are LEAF children, so `toDbNode`
+              // emits them as `i` and they render in LineItemsTable, never here.
               //
               // Not drawn is NOT hidden: every one of these is listed under the
-              // bar with its real figure (see the deductions note below), which
-              // is the same answer the federal tree gives for net-negative
-              // categories.
+              // bar with its real figure (see the note below), which is the same
+              // answer the federal tree gives for net-negative categories.
               //
               // ⚠ `return null` INSIDE the map rather than a `.filter()` before
               // it, on purpose: `segmentIndex` is the colour index and must stay

@@ -78,17 +78,21 @@ describe('buildIcicleLevels', () => {
 /**
  * ── IOWA COUNTIES: NEGATIVE CHILDREN ──────────────────────────────────────
  *
- * Iowa DOM publishes county property tax as a gross levy MINUS two deductions:
- *
- *   Net current property taxes   $21,926,199
- *     Taxes levied on property    $22,400,000
- *     Less: uncollected delinquent  −$180,000
- *     Less: credits to taxpayers    −$293,801
- *
  * No municipal tree in TT had ever carried a negative child. `width` is
- * `amount / levelTotal * 100`, so these drew at roughly +120% / −10% / −10%.
- * The federal tree's answer is adopted: a negative is LISTED with its real
- * amount and NOT DRAWN as a slice, and the positives fill the level.
+ * `amount / levelTotal * 100`, so a negative drew as a negative-width slice and
+ * pushed its positive siblings past 100%. The federal tree's answer is adopted:
+ * a negative is LISTED with its real amount and NOT DRAWN, and the positives
+ * normalise to fill the level.
+ *
+ * ⭐ THE REAL CASE, measured over all 7,128 in-window county-years: **78 carry a
+ * negative sibling CATEGORY**. `polkFy2024` below is one of them, with the
+ * published figures.
+ *
+ * ⚠⚠ `netPropertyTax` is SYNTHETIC and is labelled so on purpose. It models the
+ * two property-tax deductions, which are LEAF children — `toDbNode` emits a
+ * node whose children are all leaves as `i`, so those three render in
+ * `LineItemsTable` and never reach `buildIcicleLevels` at all. It is kept
+ * because it puts several negatives in one level, which no real row does.
  */
 const netPropertyTax = cat('Net current property taxes', 21_926_199, [
   cat('Taxes levied on property', 22_400_000),
@@ -156,5 +160,78 @@ describe('negative children are listed, not drawn', () => {
     expect(neg!.width).toBe(0);
     expect(levels[0].segments.find((s) => s.category.name === 'positive')!.width)
       .toBeCloseTo(100, 6);
+  });
+});
+
+describe('the top-level denominator switches on a NEGATIVE, not on a zero', () => {
+  // ⚠ The switch exists because `totalBudget` cannot size a level holding a
+  // negative. A ZERO is different: it contributes nothing to the positive sum,
+  // so `totalBudget` sizes that level perfectly well. Triggering on a zero
+  // moves the widths of any tree with a $0 category whose children do not sum
+  // to its stored total — which is not this change's business.
+
+  it('keeps totalBudget when every child is positive and they do NOT sum to it', () => {
+    const levels = buildIcicleLevels([cat('a', 30), cat('b', 30)], [], 100);
+    expect(levels[0].segments.map((s) => s.width)).toEqual([30, 30]);
+  });
+
+  it('keeps totalBudget when a child is ZERO and the rest do not sum to it', () => {
+    const levels = buildIcicleLevels([cat('a', 30), cat('b', 30), cat('z', 0)], [], 100);
+    const drawn = levels[0].segments.filter((s) => s.isDrawn);
+    expect(drawn.map((s) => s.width)).toEqual([30, 30]);
+    expect(levels[0].segments.find((s) => s.category.name === 'z')!.isDrawn).toBe(false);
+  });
+
+  it('DOES switch to the positive sum when a child is negative', () => {
+    const levels = buildIcicleLevels([cat('a', 100), cat('n', -40)], [], 60);
+    expect(levels[0].segments.find((s) => s.category.name === 'a')!.width).toBeCloseTo(100, 6);
+  });
+});
+
+/**
+ * POLK COUNTY FY2024, revenue — the REAL shape this change exists for, with the
+ * figures Iowa DOM published. `Delinquent property tax` is negative beside
+ * eight positive siblings, and all nine are categories, so they do reach here.
+ */
+const polkFy2024 = cat('Subtotal revenues', 350_800_846, [
+  cat('Net current property taxes', 204_410_471, [cat('Taxes levied on property', 209_588_308)]),
+  cat('Delinquent property tax', -132_987),
+  cat('Penalties, interest and costs', 1_504_792),
+  cat('Other county taxes (TIF)', 8_788_240),
+  cat('Intergovernmental', 87_547_160),
+  cat('Licenses and permits', 1_199_247),
+  cat('Charges for service', 17_409_196),
+  cat('Use of money and property', 19_773_262),
+  cat('Miscellaneous', 10_301_465),
+]);
+
+describe('Polk County FY2024 — the real negative-category row', () => {
+  it('does not draw the negative delinquent-tax category', () => {
+    const levels = buildIcicleLevels([polkFy2024], [polkFy2024], 350_800_846);
+    const delinquent = levels[1].segments.find((s) => s.category.name === 'Delinquent property tax');
+    expect(delinquent!.isDrawn).toBe(false);
+    expect(delinquent!.width).toBe(0);
+  });
+
+  it('keeps the published figure on it, so the reader can still be told', () => {
+    const levels = buildIcicleLevels([polkFy2024], [polkFy2024], 350_800_846);
+    expect(levels[1].segments.find((s) => s.category.name === 'Delinquent property tax')!
+      .category.amount).toBe(-132_987);
+  });
+
+  it('lets the eight positive siblings fill the level exactly', () => {
+    const levels = buildIcicleLevels([polkFy2024], [polkFy2024], 350_800_846);
+    const drawn = levels[1].segments.filter((s) => s.isDrawn);
+    expect(drawn).toHaveLength(8);
+    expect(drawn.reduce((sum, s) => sum + s.width, 0)).toBeCloseTo(100, 6);
+  });
+
+  it('would have pushed the biggest sibling OVER its true share before this change', () => {
+    // Sanity on the premise: with the negative included in the denominator the
+    // positives sum to more than 100% of it.
+    const raw = polkFy2024.subcategories!.reduce((sum, c) => sum + c.amount, 0);
+    const positives = polkFy2024.subcategories!
+      .filter((c) => c.amount > 0).reduce((sum, c) => sum + c.amount, 0);
+    expect(positives / raw).toBeGreaterThan(1);
   });
 });

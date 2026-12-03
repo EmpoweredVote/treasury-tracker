@@ -55,7 +55,7 @@ export const FUND_SCOPE_REGISTRY = [
     evidence: { document: f.document, figures: f.scopeFigures },
   })),
 
-  // ⭐⭐ IOWA DOM — the four COUNTY families, 99 counties, FY2005-FY2026.
+  // ⭐⭐ IOWA DOM — the four COUNTY families, 99 counties, FY2005-FY2027.
   //
   // ⚠⚠ ONE scope, not three, and that is the finding. The city files publish
   // the fund as an explicit column, so all three scopes can be read from the

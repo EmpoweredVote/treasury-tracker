@@ -14,10 +14,16 @@
  *
  * ── ⚠⚠ YEARS ARE ENUMERATED, never `FY\d{4}` ──────────────────────────────
  *
- * Two fiscal years are deliberately outside these patterns and a bare year
- * pattern would adopt both onto all three axes while the partition gate failed:
- *   · 937 omits FY2026 — pending measurement, see FY_WINDOW_COUNTY.
- *   · 939 omits FY2027 — same.
+ * ⚠ CORRECTED 2026-12-02: 937 FY2026 and 939 FY2027 were held back pending
+ * measurement and have since been ADMITTED — this header used to say they were
+ * omitted, which stopped being true the moment Task 8 measured them. In a file
+ * whose whole point is that an excluded year must not be adopted silently, a
+ * comment claiming an exclusion that no longer exists is the worst kind.
+ *
+ * Years stay enumerated regardless, because the four windows genuinely differ:
+ * the ACTUAL datasets end at FY2025, 937 runs to FY2026 and 939 to FY2027. A
+ * bare `FY\d{4}` would let any of them adopt another's years onto all three
+ * axes while the partition gate failed.
  *
  * ── ⚠⚠ THE FOUR DATASETS CARRY DIFFERENT YEAR RANGES AND THE PATTERNS SAY SO
  *
@@ -88,7 +94,7 @@ const ADOPTED_FIGURES = 'Datasets 937 and 939 are the counties\' adopted budgets
   + 'categories and is still sound — `refunded_debt_escrow` is zero in 21 of 23 years (a rare '
   + 'event, not a hole), and `mental_health_mr_dd` is zero because Iowa moved the county '
   + 'mental-health levy to the state over THIRTEEN YEARS: $381.6M (FY2012) → $213.3M (FY2014) → '
-  + '$136.5M (FY2018) → $24.3M (FY2023) → $21.4M (FY2025) → $0 (FY2026). The city defect was '
+  + '$136.5M (FY2018) → $24.3M (FY2023) → $21.4M (FY2025) → $0 (FY2026 and FY2027). The city defect was '
   + 'Proprietary going >$1.0B → $0.00 in one step with every row present; a category that walks '
   + 'to zero over thirteen years is a policy change, one that falls off a cliff is a defect.';
 

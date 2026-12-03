@@ -22,7 +22,9 @@ import {
   COUNTY_DATASETS, COUNTY_IDS, FY_WINDOW_COUNTY, inWindowCounty, money,
 } from './lib/iaDomCounty.mjs';
 import { buildCountyTree } from './lib/iaDomCountyTree.mjs';
-import { tieGate, blockingTieFailures, coverageGate, identityGate } from './lib/iaDomCountyGates.mjs';
+import {
+  tieGate, blockingTieFailures, coverageGate, identityGate, perYearIdentity,
+} from './lib/iaDomCountyGates.mjs';
 import { iaEntityByFips, IA_COUNTY_STATE } from './data/iaDomCountyEntities.mjs';
 import { sourceDateForCounty, DEFAULT_DIR } from './fetchIaDomCounty.mjs';
 import { toDbNode } from './loadIaDomByFund.mjs';
@@ -251,18 +253,27 @@ export function gateReportCounty(id, dir = DEFAULT_DIR) {
     );
   }
 
+  // ⚠⚠ COUNT DISTINCT COUNTIES PER YEAR, NOT ROWS PER YEAR. A year holding one
+  // county twice and another not at all still counts 99 and would pass.
   const byFy = {};
+  const inWindow = [];
   for (const r of rows) {
-    if (!inWindowCounty(id, Number(r.fiscal_year))) continue;
-    byFy[r.fiscal_year] = (byFy[r.fiscal_year] ?? 0) + 1;
+    const fy = Number(r.fiscal_year);
+    if (!inWindowCounty(id, fy)) continue;
+    inWindow.push(r);
+    (byFy[fy] ??= new Set()).add(String(r[descriptor.keyCol] ?? '').trim());
   }
 
   return {
     rows: rows.length,
     tie,
     blocking: blockingTieFailures(tie.failures),
-    coverage: coverageGate(byFy),
-    identity: identityGate(rows.map((r) => String(r[descriptor.keyCol] ?? '').trim())),
+    coverage: coverageGate(Object.fromEntries(
+      Object.entries(byFy).map(([fy, set]) => [fy, set.size]),
+    )),
+    // ⚠ PER YEAR. A dataset-wide identityGate reports every county that appears
+    // in more than one year as a duplicate — all 99 on a healthy 16-year file.
+    identity: perYearIdentity(inWindow, descriptor),
   };
 }
 
@@ -326,7 +337,9 @@ async function main() {
       `\n=== ${id} ${descriptor.title} ===\n`
       + `rows ${report.rows}  tie checks ${report.tie.checked}  `
       + `known failures ${report.tie.failures.length}  BLOCKING ${report.blocking.length}\n`
-      + `coverage hits ${report.coverage.length}  distinct counties ${report.identity.count}\n`,
+      + `coverage hits ${report.coverage.length}  distinct counties `
+      + `${report.identity.distinctCounties} over ${report.identity.years} years  `
+      + `duplicate (county,year) ${report.identity.duplicates.length}\n`,
     );
     if (report.blocking.length) {
       throw new Error(

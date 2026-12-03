@@ -119,6 +119,40 @@ export function coverageGate(byFy) {
  * @param {string[]} writtenFips
  * @returns {{duplicates: string[], count: number}}
  */
+/**
+ * Identity, asked the way it must be asked: PER FISCAL YEAR.
+ *
+ * ⚠⚠ RUNNING `identityGate` ACROSS A WHOLE DATASET IS A BUG, NOT A STRICTER
+ * CHECK. Every county appears once in each of 16-23 years, so a dataset-wide
+ * run reports all 99 as duplicates on a perfectly healthy file. That mistake
+ * fired once during this load and would have blocked every complete dataset.
+ *
+ * The fork this guards is two writes landing on ONE entity in ONE year. The
+ * same county once per year is the load working.
+ *
+ * @param {Record<string, string>[]} rows
+ * @param {object} descriptor
+ * @returns {{distinctCounties: number, years: number,
+ *            duplicates: {fy: number, fips: string}[]}}
+ */
+export function perYearIdentity(rows, descriptor) {
+  const byFy = new Map();
+  const all = new Set();
+  const duplicates = [];
+
+  for (const row of rows) {
+    const fips = String(row[descriptor.keyCol] ?? '').trim();
+    const fy = Number(row.fiscal_year);
+    all.add(fips);
+    let seen = byFy.get(fy);
+    if (!seen) { seen = new Set(); byFy.set(fy, seen); }
+    if (seen.has(fips)) duplicates.push({ fy, fips });
+    seen.add(fips);
+  }
+
+  return { distinctCounties: all.size, years: byFy.size, duplicates };
+}
+
 export function identityGate(writtenFips) {
   const seen = new Set();
   const duplicates = new Set();

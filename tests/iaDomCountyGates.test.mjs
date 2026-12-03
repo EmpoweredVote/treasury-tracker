@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { COUNTY_DATASETS, COUNTY_COUNT, COUNTY_IDS } from '../scripts/lib/iaDomCounty.mjs';
 import {
-  tieGate, KNOWN_TIE_FAILURES, blockingTieFailures, coverageGate, identityGate,
+  tieGate, KNOWN_TIE_FAILURES, blockingTieFailures, coverageGate, identityGate, perYearIdentity,
 } from '../scripts/lib/iaDomCountyGates.mjs';
 import { readZippedCsv } from '../scripts/lib/iaDom.mjs';
 
@@ -183,3 +183,46 @@ describe.skipIf(!haveReal)('parity with the real archives', () => {
 if (!haveReal) {
   console.warn('\n⚠ iaDomCountyGates: parity-with-real-archives SKIPPED — _acfr-work/ia-dom-county absent.\n');
 }
+
+describe('perYearIdentity — the check the dry-run report must show', () => {
+  /**
+   * ⚠⚠ IDENTITY IS A PER-YEAR QUESTION. Running identityGate across a whole
+   * dataset reports every county that appears in more than one year as a
+   * duplicate — i.e. all 99 on a perfectly healthy 16-year file. That mistake
+   * already fired once during this load and blocked a complete dataset; the
+   * refusal path was fixed and this is the reporting path.
+   */
+  it('reports NO duplicates for a healthy multi-year dataset', () => {
+    for (const id of COUNTY_IDS) {
+      const r = perYearIdentity(fixtureRows(id), COUNTY_DATASETS[id]);
+      expect(r.duplicates, `${id}`).toEqual([]);
+    }
+  });
+
+  it('counts the distinct counties, not the row count', () => {
+    // ⚠ 939's fixture is the one with repeats — ADAIR in six separate years
+    // plus POLK once. 936's ten rows are ten DIFFERENT counties, so it cannot
+    // tell these two numbers apart and is the wrong fixture for this.
+    const rows = fixtureRows(939);
+    const r = perYearIdentity(rows, COUNTY_DATASETS[939]);
+    expect(rows.length).toBeGreaterThan(r.distinctCounties);
+    expect(r.distinctCounties).toBe(2);          // ADAIR and POLK
+    expect(r.years).toBe(7);                     // 2005-2008, 2025, 2026, 2027
+  });
+
+  it('CATCHES one county written twice in the SAME year', () => {
+    const rows = fixtureRows(936).filter((r) => Number(r.fiscal_year) === 2025);
+    const r = perYearIdentity([...rows, rows[0]], COUNTY_DATASETS[936]);
+    expect(r.duplicates).toEqual([{ fy: 2025, fips: rows[0].county_fips_code }]);
+  });
+
+  it('does NOT flag the same county appearing once in each of many years', () => {
+    // ADAIR sits in six of 939's fixture years. That is the load working, and
+    // it is exactly what a dataset-wide identityGate would call 5 duplicates.
+    const adair = fixtureRows(939).filter((r) => r.county_fips_code === '19001');
+    expect(adair.length).toBe(6);
+    expect(perYearIdentity(adair, COUNTY_DATASETS[939]).duplicates).toEqual([]);
+    // The contrast that names the bug this function exists to avoid:
+    expect(identityGate(adair.map((r) => r.county_fips_code)).duplicates).toEqual(['19001']);
+  });
+});

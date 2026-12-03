@@ -385,6 +385,31 @@ The federal **pattern** is adopted: a negative child is **listed with its amount
 slice**, and the omission is explained in reader-facing copy (`MethodologyPanel.tsx` is the model —
 "Negative money isn't hidden"). Widths normalise over the positive children only.
 
+⚠⚠ **CORRECTED 2026-12-02 after review: the case named above is the wrong one.** The two
+property-tax deductions **never reach `buildIcicleLevels`**. `toDbNode` emits a node whose children
+are all *leaves* as `i` (line items) rather than `c`, and `Net current property taxes` has exactly
+three leaf children — so those three render in `LineItemsTable` with their real signed figures and
+no icicle code runs. Goal 3 is met, by a different component than this section assumed.
+
+⭐ **The real case, measured over all 7,128 in-window county-years: 78 carry a negative sibling
+CATEGORY**, which does reach the renderer.
+
+| column | rows |
+|---|---|
+| `Delinquent property tax` (936) | 73 |
+| `Delinquent property tax` (937) | 2 |
+| `General long-term debt` (936) | 1 |
+| `Miscellaneous` (936) | 1 |
+| `Non-program current` (938) | 1 |
+
+Worked example: **Polk County FY2024**, where `Delinquent property tax` is **−$132,987** beside
+eight positive siblings under `Subtotal revenues`.
+
+⚠ The trigger for switching the top-level denominator is a **negative**, not a non-positive. A
+zero contributes nothing to the positive sum either way, so switching on one would move the widths
+of every tree that has a `$0` category and a stored total its children do not sum to. Caught in
+review: `30 + 30 + 0` against a stored total of 100 rendered 50/50 instead of 30/30.
+
 ⚠ `buildIcicleLevels` is shared by every tree in the app. The change must be proven inert for trees
 with no negative children before it is proven correct for the ones that have them.
 
