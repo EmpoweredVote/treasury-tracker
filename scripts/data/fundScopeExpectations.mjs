@@ -66,6 +66,29 @@ export const EXPECTED_ROWS = Object.freeze({
   'ia-dom-by-fund-adopted-general-fund': 33924,
   'ia-dom-by-fund-adopted-total-governmental': 33928,
 
+  // ⭐⭐ IOWA DOM COUNTIES — 99 counties, 7,128 rows, added 2026-12-02.
+  // MEASURED AFTER THE LAST WRITE, in house style:
+  //
+  //   family                      rows    DISTINCT ids  strings  entities  FY
+  //   ia-dom-county-rev-actual    1,584   1,584         16       99        2010-2025
+  //   ia-dom-county-rev-adopted   1,683   1,683         17       99        2010-2026
+  //   ia-dom-county-exp-actual    1,584   1,584         16       99        2010-2025
+  //   ia-dom-county-exp-adopted   2,277   2,277         23       99        2005-2027
+  //
+  // ⭐ `rows == DISTINCT ids` in all four, so no paged read duplicated
+  // anything, and `strings` equals the year count EXACTLY (16/17/23), so no
+  // year is missing and none is doubled. Every one carries 99 entities.
+  //
+  // ⚠ UNLIKE THE CITY FAMILIES THESE ARE PERFECT MULTIPLES: 99 x 16, 99 x 17,
+  // 99 x 16, 99 x 23. The city counts are uneven because a city with nothing in
+  // one scope is skipped rather than written as $0. No county-year in the
+  // published data is all-zero, so nothing is skipped — the guard is still
+  // there, it simply never fires.
+  'ia-dom-county-rev-actual': 1584,
+  'ia-dom-county-rev-adopted': 1683,
+  'ia-dom-county-exp-actual': 1584,
+  'ia-dom-county-exp-adopted': 2277,
+
   // ⚠ +10 and +2 against the Task 1 measurements of 10438 / 10446. The table
   // changed underneath, which the header permits once explained: SCOPE-02 Task 10
   // backfilled 12 State Controller rows (Fresno operating FY2020-24, Riverside

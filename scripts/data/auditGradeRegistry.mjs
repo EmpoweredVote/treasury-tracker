@@ -43,6 +43,7 @@ import { readFileSync } from 'node:fs';
 
 import { AUDIT_GRADE, AUDIT_GRADE_VALUES, classifyAxis } from '../lib/budgetAxes.mjs';
 import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
+import { IA_DOM_COUNTY_FAMILIES } from './iaDomCountyFamilies.mjs';
 
 /**
  * Per-(city, fiscal year) statutory class for Minnesota, read verbatim from the
@@ -172,6 +173,17 @@ export const AUDIT_GRADE_REGISTRY = [
         + 'column that would let the ch. 11 audit threshold be applied. The filing that is '
         + 'audited goes to a different agency, so no grade is asserted here.',
     },
+  })),
+
+  // ⭐⭐ IOWA DOM — the four COUNTY families. A CONSIDERED `unknown`, for the
+  // same reason as the city families: Iowa Code ch. 11 audits are filed with
+  // the Auditor of State, and these come from the Department of Management.
+  // ⚠⚠ Patterns imported from scripts/data/iaDomCountyFamilies.mjs.
+  ...IA_DOM_COUNTY_FAMILIES.map((f) => ({
+    id: f.id,
+    match: f.match,
+    value: AUDIT_GRADE.UNKNOWN,
+    evidence: { document: f.document, figures: f.auditFigures },
   })),
   {
     // ⭐⭐ IOWA DOM — family A. A CONSIDERED `unknown`, which is why it is

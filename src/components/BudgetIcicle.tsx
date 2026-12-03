@@ -119,6 +119,28 @@ const BudgetIcicle: React.FC<BudgetIcicleProps> = ({
             aria-label={`${level.levelName} breakdown`}
           >
             {level.segments.map((segment, segmentIndex) => {
+              // ⚠⚠ A NEGATIVE HAS NO WIDTH. Drawn naively it is a
+              // negative-width slice that pushes its positive siblings past
+              // 100%, and the row reads as broken.
+              //
+              // ⭐ Measured over all 7,128 in-window Iowa county-years: 78 carry
+              // a negative sibling CATEGORY. Polk County FY2024 is the worked
+              // example — `Delinquent property tax` is −$132,987 beside eight
+              // positive siblings under `Subtotal revenues`.
+              //
+              // ⚠ NOT the two property-tax deductions, which an earlier version
+              // of this comment named: those are LEAF children, so `toDbNode`
+              // emits them as `i` and they render in LineItemsTable, never here.
+              //
+              // Not drawn is NOT hidden: every one of these is listed under the
+              // bar with its real figure (see the note below), which is the same
+              // answer the federal tree gives for net-negative categories.
+              //
+              // ⚠ `return null` INSIDE the map rather than a `.filter()` before
+              // it, on purpose: `segmentIndex` is the colour index and must stay
+              // the segment's position in its own level, or the Nth bar stops
+              // being the Nth card.
+              if (!segment.isDrawn) return null;
               const isClickable = true;
               // ⚠⚠ THE SEGMENT'S OWN STRINGS, not a worst-case floor. These are
               // the exact two values rendered below, so what is measured and
@@ -191,6 +213,35 @@ const BudgetIcicle: React.FC<BudgetIcicleProps> = ({
             })}
           </div>
         ))}
+        {/*
+          ⚠⚠ NOT DRAWN IS NOT HIDDEN.
+
+          A negative has no width, so it gets no slice — but the figure is the
+          publisher's and a reader is entitled to it. Iowa counties report
+          property tax as a gross levy minus two deductions, and the deductions
+          are the interesting part: they are the difference between what was
+          levied and what was actually collectible.
+
+          Same answer the federal tree gives for net-negative categories, and
+          the same reason it gives it.
+
+          ⚠ Describes the deduction; never says the county or the publisher is
+          wrong. These are ordinary accounting lines, not errors.
+        */}
+        {(() => {
+          const current = levels[levels.length - 1];
+          const omitted = current?.segments.filter((s) => !s.isDrawn && s.category.amount < 0) ?? [];
+          if (omitted.length === 0) return null;
+          const total = omitted.reduce((sum, s) => sum + s.category.amount, 0);
+          return (
+            <p className="icicle-omitted-note">
+              {omitted.length === 1 ? 'One line reduces' : `${omitted.length} lines reduce`}
+              {' '}this total by {formatCurrency(Math.abs(total))} and {omitted.length === 1 ? 'is' : 'are'}
+              {' '}listed rather than drawn, because a reduction has no width:{' '}
+              {omitted.map((s) => `${displayName(s.category)} ${formatCurrency(s.category.amount)}`).join('; ')}.
+            </p>
+          );
+        })()}
       </div>
     </div>
   );

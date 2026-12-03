@@ -64,7 +64,8 @@
     "verify:source-urls": "node scripts/verifySourceUrls.mjs",
     "verify:xlsx-row-coverage": "node scripts/verifyXlsxRowCoverage.mjs",
     "verify:period-flags": "node scripts/generateFiscalPeriodFlags.mjs --check",
-    "verify:ia-roster": "node --env-file=.env scripts/verifyIaRoster.mjs"
+    "verify:ia-roster": "node --env-file=.env scripts/verifyIaRoster.mjs",
+    "verify:ia-county-roster": "node --env-file=.env scripts/verifyIaCountyRoster.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.122.0",

@@ -15,6 +15,7 @@
 
 import { BASIS } from '../lib/budgetAxes.mjs';
 import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
+import { IA_DOM_COUNTY_FAMILIES } from './iaDomCountyFamilies.mjs';
 
 /** @type {import('../lib/budgetAxes.mjs').AxisEntry[]} */
 export const BASIS_REGISTRY = [
@@ -24,6 +25,19 @@ export const BASIS_REGISTRY = [
   // ⚠⚠ Patterns imported from scripts/data/iaDomByFundFamilies.mjs — the same
   // objects the fund-scope and audit-grade registries use.
   ...IA_DOM_BY_FUND_FAMILIES.map((f) => ({
+    id: f.id,
+    match: f.match,
+    value: BASIS[f.basis.toUpperCase()],
+    evidence: { document: f.document, figures: f.basisFigures },
+  })),
+
+  // ⭐⭐ IOWA DOM — the four COUNTY families. 936/938 are actual, 937/939 are
+  // adopted, and the publisher's own titles say so ("County Actual …" against
+  // "County Budgeted …"), with one amount column per category rather than a
+  // budget/actual pair.
+  // ⚠⚠ Patterns imported from scripts/data/iaDomCountyFamilies.mjs — the SAME
+  // OBJECTS the fund-scope and audit-grade registries use.
+  ...IA_DOM_COUNTY_FAMILIES.map((f) => ({
     id: f.id,
     match: f.match,
     value: BASIS[f.basis.toUpperCase()],
