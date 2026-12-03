@@ -996,7 +996,17 @@ export const BASIS_REGISTRY = [
     evidence: {
       document: '2024 and 2023 Notes to the Comparative Report of Local Government Revenues and '
               + 'Expenditures (apa.virginia.gov), plus Code of Virginia § 15.2-2510, which is '
-              + 'the filing these figures come from. Fetched 2026-11-02.',
+              + 'the filing these figures come from. Fetched 2026-11-02. '
+              + '⭐ WIDENED 2026-12-02 — THIS ENTRY NOW ANSWERS FOR FY2017-FY2025. All nine Notes '
+              + 'documents were read and the Note 1.B sentence below appears verbatim in 9 of 9, '
+              + 'varying only in how the APA formats its own citation ("Section 15.2-2510, Code of '
+              + 'Virginia" FY2017, "§15.2-2510, Code of Virginia" FY2018-20, "Code of Virginia '
+              + '§ 15.2-2510" FY2021-25). ⭐ THE DECOY CHECK IS UNIFORM TOO, which is the part that '
+              + 'matters here: NO year states an accounting basis anywhere — no "modified accrual", '
+              + 'no "full accrual", no "cash basis" — and NO year mentions a budgetary comparison '
+              + 'or an appropriation. The reasoning below therefore rests on identical ground in '
+              + 'every year rather than on an absence nobody re-measured. FY2023 and FY2024 were '
+              + 'the positive controls. See scripts/vaApaDatasets.json _meta.notes_verification.',
       figures: 'Year-end actuals, not appropriations. Note 1.B: "Data in this report comes from '
              + 'information submitted by cities, counties, and towns pursuant to Code of Virginia '
              + '§ 15.2-2510" — the annual statement of a CLOSED fiscal year, filed after it ends '

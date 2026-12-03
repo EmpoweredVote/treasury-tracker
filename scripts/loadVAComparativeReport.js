@@ -117,11 +117,12 @@ export function findHeaderRow(ws) {
   throw new Error(`Header row ("No.") not found in sheet ${ws.name}`);
 }
 
-/** First data row (below header) whose column 2 matches the locality name (case-insensitive). */
+/** First data row (below header) whose name column matches the locality (case-insensitive). */
 function findLocalityRow(ws, headerRow, name) {
   const want = name.trim().toLowerCase();
+  const { nameCol } = detectLayout(ws, headerRow);
   for (let r = headerRow + 1; r <= ws.rowCount; r++) {
-    if (cellText(ws.getRow(r).getCell(2)).toLowerCase() === want) return ws.getRow(r);
+    if (cellText(ws.getRow(r).getCell(nameCol)).toLowerCase() === want) return ws.getRow(r);
   }
   throw new Error(`Locality "${name}" not found in sheet ${ws.name}`);
 }
@@ -144,6 +145,7 @@ function findLocalityRow(ws, headerRow, name) {
  */
 export function findLocalityRowInSection(ws, headerRow, name, sectionIndex) {
   const want = name.trim().toLowerCase();
+  const { nameCol } = detectLayout(ws, headerRow);
   let section = -1;
   for (let r = headerRow + 1; r <= ws.rowCount; r++) {
     const row = ws.getRow(r);
@@ -152,7 +154,7 @@ export function findLocalityRowInSection(ws, headerRow, name, sectionIndex) {
     if (no === 1) section += 1;                 // No. reset → next section
     if (section > sectionIndex) break;          // walked past the target section
     if (section !== sectionIndex) continue;
-    if (cellText(row.getCell(2)).toLowerCase() === want) return row;
+    if (cellText(row.getCell(nameCol)).toLowerCase() === want) return row;
   }
   throw new Error(`Locality "${name}" not found in section ${sectionIndex} of sheet ${ws.name}`);
 }
@@ -165,13 +167,197 @@ function locateLocalityRow(ws, headerRow, name, sectionIndex) {
     : findLocalityRowInSection(ws, headerRow, name, sectionIndex);
 }
 
-/** Ordered list of {col, label} for non-empty header cells (col >= 3). */
-function headerCells(ws, headerRow) {
+// ── Layout detection (FY2017-2022 "legacy" vs FY2023+ "modern") ────────────────
+//
+// The APA changed the workbook's header geometry at FY2023. The TREE-BUILDING
+// algorithms below are layout-independent — they select columns by what the
+// headers SAY ("the column whose next header is Per Capita"), never by index —
+// so the whole difference reduces to two questions, and this is the only place
+// that answers them:
+//
+//   1. Which column holds the locality name?
+//   2. How is a column's header label spelled out?
+//
+// ⭐ THE DISCRIMINATOR IS THE LOCALITY HEADER CELL ITSELF, measured across all
+// 11 published workbooks and all seven exhibits the loader reads:
+//
+//   legacy (FY2017-2022)  the cell reads exactly "Locality", and the section
+//                         ("City of:") sits in its OWN row below the header.
+//                         Name in col 3 — col 5 in Exhibit A. Value columns are
+//                         spaced with blank spacer columns between them, and a
+//                         column's real label is STACKED VERTICALLY over the
+//                         rows above ("Per" + "Capita"; "General Government" +
+//                         "Administration (Exhibit C-1)" + "Amount").
+//   modern (FY2023-2025)  the cell reads "Locality \nCity of:" — section inline.
+//                         Name in col 2 — col 4 in Exhibit A. A column's label
+//                         is the header cell itself, complete.
+//
+// ⚠ DO NOT swap this for a column-index table. Exhibit A alone uses four
+// different name columns across the nine years, and FY2025-amended inserts a
+// FIPS Code column mid-sheet. Asking the sheet is what survives all of it.
+const LEGACY_LABEL_ROWS = 6;   // measured: the tallest legacy stack spans headerRow-6 .. headerRow
+
+/**
+ * Where the locality name is, and which header family this sheet belongs to.
+ * Found by asking the header row, never assumed.
+ */
+const layoutCache = new WeakMap();
+
+export function detectLayout(ws, headerRow) {
+  let perSheet = layoutCache.get(ws);
+  if (!perSheet) { perSheet = new Map(); layoutCache.set(ws, perSheet); }
+  const hit = perSheet.get(headerRow);
+  if (hit) return hit;
+  const computed = computeLayout(ws, headerRow);
+  perSheet.set(headerRow, computed);
+  return computed;
+}
+
+function computeLayout(ws, headerRow) {
+  const row = ws.getRow(headerRow);
+  for (let c = 1; c <= ws.columnCount; c++) {
+    const text = cellText(row.getCell(c));
+    if (/^locality/i.test(text)) {
+      // "Locality" alone => the section lives in its own row => legacy.
+      return { nameCol: c, legacy: /^locality$/i.test(text) };
+    }
+  }
+  throw new Error(`No "Locality" column in the header row of sheet ${ws.name}`);
+}
+
+/**
+ * A legacy column's label, rebuilt by reading DOWN the stacked header rows.
+ *
+ * ⚠⚠ THE SHEET TITLE BLEEDS INTO THE STACKS AND MUST BE SKIPPED BY MEANING,
+ * NOT BY HEIGHT. "EXPENDITURES BY FUNCTION" is itself spread across the top
+ * rows and across columns, so composing the window verbatim yields Exhibit C
+ * labels like "BY Percent of Average" and "FUNCTION Education (Exhibit C-6)".
+ * Narrowing the window to dodge it is the obvious fix and it is WRONG — it
+ * silently decapitates the tallest real stacks, turning "Permits, Privilege
+ * Fees, and Regulatory Licenses" into "Regulatory Licenses" with nothing to
+ * show that a word went missing.
+ * ⭐ So the window stays wide and title fragments are rejected on their own
+ * evidence: every title fragment in this workbook family is SHOUTED, and no
+ * real header label in any of the six legacy workbooks is. A cell with no
+ * lowercase letter is title, not label.
+ */
+const isTitleFragment = (text) => /[A-Z]/.test(text) && !/[a-z]/.test(text);
+
+function composeLegacyLabel(ws, headerRow, col) {
+  const parts = [];
+  for (let r = Math.max(1, headerRow - LEGACY_LABEL_ROWS); r <= headerRow; r++) {
+    const text = cellText(ws.getRow(r).getCell(col));
+    if (text && !isTitleFragment(text)) parts.push(text);
+  }
+  return parts.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Normalise a legacy label onto the modern spelling of the same column, so a
+ * node means the same thing in FY2017 as in FY2025 and the two years stack in
+ * one icicle.
+ *
+ * ⚠ THIS DELIBERATELY DOES NOT RENAME ANYTHING THE PUBLISHER RENAMED. Exhibit
+ * C-5 is "Health and Welfare" through FY2019 and "Health and Human Services"
+ * after; both are the APA's own words for its own column and the tree shows
+ * whichever the source year used. Only layout artefacts are stripped — the
+ * trailing "Amount" that the stacked header adds, and a leading group heading
+ * that modern files carry in a separate row rather than in the label.
+ */
+export function normaliseLegacyLabel(label) {
+  let out = label.replace(/\s*\bAmount\s*$/i, '').trim();
+  // ⛔⛔ "From the Commonwealth" AND "From the Federal Government" ARE NOT ARTEFACTS
+  // AND MUST NEVER BE STRIPPED. In Exhibit B-1 they are the ONLY thing separating
+  // the two branches: strip them and both "Payments in Lieu of Taxes" columns — one
+  // state, one federal — collapse to the same label, the branch boundary disappears,
+  // and the federal money silently joins the Commonwealth branch. (Stripping them
+  // also reduced Exhibit A's Commonwealth column to the bare string "(Exhibit B-1)".)
+  // Only headings that modern files carry in a SEPARATE row, and therefore never put
+  // in the label at all, belong in this list. Longest first.
+  for (const group of [
+    'Reported Elements (Memo Only)',
+    'Revenue from Use of Money and Property',
+    'General Property Taxes',
+  ]) {
+    if (out.toLowerCase().startsWith(group.toLowerCase() + ' ') && out.length > group.length + 1) {
+      const rest = out.slice(group.length + 1).trim();
+      // ⛔ A GROUP'S OWN TOTAL COLUMN IS LABELLED JUST "Total" UNDER THE GROUP
+      // HEADING. Strip the heading blindly and Exhibit B's General Property
+      // Taxes total becomes the node "Total" — which `buildLocalRevenueBranch`
+      // then runs /^total\s+/ over, leaving the literal string "Total" as a
+      // published tree node name. Re-attach the group instead, in the modern
+      // word order, so FY2017 and FY2024 name the same column the same way.
+      out = /^total$/i.test(rest) ? `Total ${group}` : rest;
+    }
+  }
+  // "Personal Property General" -> "Personal Property - General", the modern spelling
+  // of the same column. A hyphen, not a rename.
+  out = out.replace(/^Personal Property (General|Mobile Home)$/i, 'Personal Property - $1');
+  return out;
+}
+
+/** A column whose value is an identifier, not money or a derived metric.
+ *  `No.` is the row number, repeated at the far right of every legacy sheet;
+ *  `FIPS Code` is the locality code FY2025-amended inserts. Both are integers
+ *  sitting in a row of dollars, which is exactly what makes them dangerous. */
+const isNonValueColumn = (label) => /^fips\s*code$/i.test(label) || /^no\.?$/i.test(label);
+
+/**
+ * Ordered list of {col, label} for the value columns of a sheet — every
+ * non-empty header right of the locality name.
+ *
+ * ⛔ THE `FIPS Code` EXCLUSION IS LET-NOTHING-THROUGH, NOT COSMETIC. FY2025-
+ * amended inserts it between the locality and the first money column. It is a
+ * three-digit integer in a column of dollars, so every consumer below would
+ * have taken it for a figure: `leftDetailCols` would publish it as a revenue
+ * detail child, and `buildIntergovernmentalBranches` did take it — its leaves
+ * stopped summing to the publisher's total and it refused to load FY2025-
+ * amended at all. That refusal is the system working; this is the fix.
+ */
+// ⚠ MEMOISED BECAUSE THE LEGACY PATH MADE THIS EXPENSIVE ENOUGH TO MATTER.
+// A modern label is one cell read; a legacy one composes up to seven rows for
+// every column, and a legacy sheet is ~80 columns wide. headerCells is called
+// once per exhibit per tree AND once per revenue source by leftDetailCols, so a
+// full-state load (≈1,500 locality-years × 2 trees × 6 exhibits) re-derived the
+// same labels hundreds of thousands of times. The first full sweep had to be
+// killed for it. The result depends only on (worksheet, headerRow) and the
+// workbook is read-only here, so cache it against the sheet object.
+const headerCellsCache = new WeakMap();
+
+export function headerCells(ws, headerRow) {
+  let perSheet = headerCellsCache.get(ws);
+  if (!perSheet) { perSheet = new Map(); headerCellsCache.set(ws, perSheet); }
+  const hit = perSheet.get(headerRow);
+  if (hit) return hit;
+  const computed = computeHeaderCells(ws, headerRow);
+  perSheet.set(headerRow, computed);
+  return computed;
+}
+
+function computeHeaderCells(ws, headerRow) {
+  const { nameCol, legacy } = detectLayout(ws, headerRow);
   const out = [];
   const row = ws.getRow(headerRow);
-  for (let c = 3; c <= ws.columnCount; c++) {
-    const label = cellText(row.getCell(c));
-    if (label) out.push({ col: c, label });
+  for (let c = nameCol + 1; c <= ws.columnCount; c++) {
+    // ⛔⛔ A LEGACY VALUE COLUMN MUST OWN A CELL IN THE HEADER ROW ITSELF.
+    // Legacy sheets put blank spacer columns between every value column — but
+    // they are only blank in the header ROW. The group heading above them
+    // ("General Property Taxes") is a MERGED cell, and exceljs reports a merged
+    // value in every cell it covers, not just the master. So composing labels
+    // without this guard gives every spacer the group heading as its label:
+    // Exhibit B came back as Real Property, General Property Taxes, Public
+    // Service Corporations, General Property Taxes, ... — eleven phantom
+    // columns interleaved with the real ones, each one a live candidate for a
+    // revenue detail child. The header row is the only row where a spacer is
+    // reliably empty, so it is what decides.
+    // ⚠ openpyxl does NOT fill merged cells and shows those spacers as blank,
+    // so a Python probe of the same sheet will not reproduce this. Trust exceljs
+    // here — it is what the loader actually runs on.
+    if (legacy && !cellText(row.getCell(c))) continue;
+    const label = legacy
+      ? normaliseLegacyLabel(composeLegacyLabel(ws, headerRow, c))
+      : cellText(row.getCell(c));
+    if (label && !isNonValueColumn(label)) out.push({ col: c, label });
   }
   return out;
 }
@@ -193,12 +379,17 @@ function extractNodeCols(ws, headerRow, stopRe) {
   return out;
 }
 
-/** Raw-$ detail columns immediately left of a grouped-source column (scan-left until derived). */
+/** Raw-$ detail columns immediately left of a grouped-source column (scan-left until derived).
+ *  ⚠ Scans by the sheet's own label vocabulary, so it must read labels the same way
+ *  headerCells does — legacy sheets have blank spacer columns between every value column,
+ *  and a spacer's label is empty, which `isDerived` already treats as a stop. */
 function leftDetailCols(ws, headerRow, sourceCol) {
-  const row = ws.getRow(headerRow);
+  const labels = new Map(headerCells(ws, headerRow).map((h) => [h.col, h.label]));
+  const { nameCol } = detectLayout(ws, headerRow);
   const out = [];
-  for (let c = sourceCol - 1; c >= 3; c--) {
-    const label = cellText(row.getCell(c));
+  for (let c = sourceCol - 1; c > nameCol; c--) {
+    const label = labels.get(c) ?? '';
+    if (!label) continue;                 // spacer column (legacy) — skip, do not stop
     if (isDerived(label)) break;
     out.push({ col: c, label });
   }
@@ -287,7 +478,15 @@ function buildLocalRevenueBranch(workbook, localityName, sectionIndex) {
       if (b2) {
         const b2Hdr = findHeaderRow(b2);
         const b2Row = locateLocalityRow(b2, b2Hdr, localityName, sectionIndex);
-        for (const col of extractNodeColsOrLeaf(b2, b2Hdr, /total revenues/i)) {
+        // ⛔ THE STOP LABEL IS SPELLED DIFFERENTLY IN THE TWO FAMILIES and this
+        // is the one place where getting it wrong is SILENT. Exhibit B-2's own
+        // total reads "Total Revenues" in FY2023+ but just "Total" in
+        // FY2017-2022. extractNodeColsOrLeaf takes every raw-$ column up to the
+        // stop, so a stop that never fires adds the TOTAL column to the list of
+        // tax children — every Other Local Taxes breakdown would carry its own
+        // sum as an extra child and read double. Nothing downstream checks the
+        // children against the parent, so nothing would have caught it.
+        for (const col of extractNodeColsOrLeaf(b2, b2Hdr, /^total(\s+revenues?)?$/i)) {
           const cv = cellNum(b2Row.getCell(col.col));
           if (Number.isFinite(cv) && cv !== 0) children.push({ n: col.label, a: cv });
         }
@@ -341,6 +540,78 @@ function buildLocalRevenueBranch(workbook, localityName, sectionIndex) {
  * and once for the federal government. That is correct and is why the branches
  * carry it as a child rather than the tree carrying it at top level.
  */
+/** Exhibit A's own figure for one of its revenue-source columns, used as the
+ *  legacy B-1 control. Returns null when the column or the locality is absent,
+ *  which leaves the branch unchecked rather than wrongly checked. */
+function exhibitASourceTotal(workbook, localityName, sectionIndex, labelRe) {
+  const hit = exhibitARowFor(workbook, localityName, sectionIndex);
+  if (!hit) return null;
+  const col = headerCells(hit.ws, hit.hdr).find((h) => labelRe.test(tidy(h.label)));
+  if (!col) return null;
+  const v = cellNum(hit.row.getCell(col.col));
+  return Number.isFinite(v) ? v : null;
+}
+
+/**
+ * The FY2017-2022 Exhibit B-1 path. See the block comment at the call site for
+ * why it cannot reuse the modern one.
+ *
+ * ⚠ Exhibit A splits federal aid into "Federal Pass-Through" and "Direct
+ * Federal Aid"; B-1 cuts the same money by aid TYPE and publishes one federal
+ * group. So the federal control is the SUM of Exhibit A's two federal columns —
+ * the same identity the modern path documents for Virginia Beach FY2024.
+ */
+function legacyIntergovernmentalBranches(workbook, ws, hdr, dataRow, cells, localityName, sectionIndex) {
+  const cwStart = cells.findIndex((c) => /^from the commonwealth\b/i.test(c.label));
+  const fedStart = cells.findIndex((c) => /^from the federal government\b/i.test(c.label));
+  const memoStart = cells.findIndex((c) => /memo only|expenditures made on behalf/i.test(c.label));
+  if (cwStart < 0 || fedStart <= cwStart) {
+    throw new Error(
+      `Exhibit B1 (legacy) layout unrecognised for ${localityName}: expected a "From the `
+      + `Commonwealth" column then a "From the Federal Government" column (found at `
+      + `${cwStart}, ${fedStart}). Fix the column selection, do not guess the boundary.`);
+  }
+  if (memoStart >= 0 && memoStart <= fedStart) {
+    throw new Error(
+      `Exhibit B1 (legacy) for ${localityName}: the Memo Only on-behalf columns appear at `
+      + `${memoStart}, before the federal leaves end. Refusing to read past them.`);
+  }
+  const fedEnd = memoStart >= 0 ? memoStart : cells.length;
+
+  // The group heading is the branch boundary; strip it for the leaf's own name.
+  const leafName = (label) => tidy(label)
+    .replace(/^from the (commonwealth|federal government)\s+/i, '');
+
+  const branch = (name, slice, stated) => {
+    const children = [];
+    for (const { col, label } of slice) {
+      const v = cellNum(dataRow.getCell(col));
+      if (Number.isFinite(v) && v !== 0) children.push({ n: leafName(label), a: v });
+    }
+    const sum = children.reduce((s, c) => s + c.a, 0);
+    if (stated != null && Math.abs(sum - stated) > 1) {
+      throw new Error(
+        `Exhibit B1 (legacy) "${name}" for ${localityName}: the leaf columns sum to ${sum} but `
+        + `Exhibit A publishes ${stated} for the same money. A column has moved, been added, or `
+        + 'the Memo Only on-behalf columns have been read as revenue — fix the column selection, '
+        + 'do not accept the difference.');
+    }
+    const node = { n: name, a: stated != null ? stated : sum };
+    if (children.length > 1) { children.sort((x, y) => y.a - x.a); node.c = children; }
+    return node;
+  };
+
+  const cwTotal = exhibitASourceTotal(workbook, localityName, sectionIndex, /^from the commonwealth\b/i);
+  const passThrough = exhibitASourceTotal(workbook, localityName, sectionIndex, /federal pass-through/i);
+  const directFederal = exhibitASourceTotal(workbook, localityName, sectionIndex, /^direct federal aid$/i);
+  const fedTotal = passThrough != null && directFederal != null ? passThrough + directFederal : null;
+
+  return [
+    branch('Revenue from the Commonwealth', cells.slice(cwStart, fedStart), cwTotal),
+    branch('Revenue from the Federal Government', cells.slice(fedStart, fedEnd), fedTotal),
+  ];
+}
+
 export function buildIntergovernmentalBranches(workbook, localityName, sectionIndex) {
   const ws = workbook.getWorksheet('Exhibit B1');
   if (!ws) throw new Error('Exhibit B1 sheet missing');
@@ -350,6 +621,38 @@ export function buildIntergovernmentalBranches(workbook, localityName, sectionIn
 
   const cwIdx = cells.findIndex((c) => /total from the commonwealth/i.test(c.label));
   const fedIdx = cells.findIndex((c) => /total from the federal government/i.test(c.label));
+
+  // ⛔⛔ FY2017-2022 EXHIBIT B-1 PUBLISHES NO TOTAL COLUMNS AT ALL. Modern files
+  // carry "Total from the Commonwealth" and "Total from the Federal Government"
+  // and this function leans on them twice: to split the two branches, and as the
+  // arithmetic guard that the leaves it picked are the right leaves. The legacy
+  // sheet stops at 23 columns — four state leaves, three federal leaves, and the
+  // Memo Only on-behalf pair. Neither total exists.
+  //
+  // ⚠ THE OBVIOUS MOVE — sum the leaves and call that the branch — WOULD DELETE
+  // THE GUARD, and this is the exhibit the guard exists for: the two columns
+  // after the federal leaves are "Expenditures Made on Behalf of the Local
+  // Government", which Note 1.B defines as money the state spent directly that
+  // never entered the locality's books. Exhibit A excludes them. Summing to the
+  // end of the sheet silently inflates federal revenue by that amount.
+  //
+  // ⭐ So the legacy path takes its totals from EXHIBIT A, which publishes the
+  // same two quantities independently of B-1 — a better control than the modern
+  // path's own-sheet total, not a weaker one. The branch boundary comes from the
+  // group headings the composed labels preserve, and the leaves stop at Memo Only.
+  // ⭐ ROUTE ON POSITIVE EVIDENCE OF THE LEGACY SHAPE, NOT ON THE FAMILY LABEL.
+  // Keying this on `detectLayout().legacy` was wrong and a test caught it: a
+  // workbook whose total columns have simply GONE MISSING must still be refused,
+  // and a sheet headed plainly "Locality" reads as legacy. Requiring the two
+  // group headings to be present means the fallback fires only for a sheet that
+  // demonstrably IS the old Exhibit B-1 — anything else falls through to the
+  // refusal below, which is the safe direction.
+  const legacyCw = cells.findIndex((c) => /^from the commonwealth\b/i.test(c.label));
+  const legacyFed = cells.findIndex((c) => /^from the federal government\b/i.test(c.label));
+  if (cwIdx < 0 && fedIdx < 0 && legacyCw >= 0 && legacyFed > legacyCw) {
+    return legacyIntergovernmentalBranches(workbook, ws, hdr, dataRow, cells, localityName, sectionIndex);
+  }
+
   if (cwIdx < 0 || fedIdx < 0 || fedIdx <= cwIdx) {
     throw new Error(
       `Exhibit B1 layout unrecognised for ${localityName}: expected "Total from the `
@@ -495,6 +798,9 @@ export function exhibitARowFor(workbook, localityName, sectionIndex) {
   // total, because a null here means the Exhibit A check SILENTLY DOES NOT RUN
   // and the tree publishes unchecked. Caught by the backward-compat test.
   const sectionless = sectionIndex == null;
+  // ⚠ Exhibit A's name column has been col 5 (FY2017-2022) and col 4 (FY2023-2025).
+  // Ask the sheet rather than hardcoding either.
+  const { nameCol } = detectLayout(ws, hdr);
   let section = -1;
   for (let r = hdr + 1; r <= ws.rowCount; r++) {
     const row = ws.getRow(r);
@@ -505,8 +811,7 @@ export function exhibitARowFor(workbook, localityName, sectionIndex) {
       if (section > sectionIndex) break;      // past target section
       if (section !== sectionIndex) continue;
     }
-    // Col 4 is the locality name in Exhibit A.
-    const name = cellText(row.getCell(4));
+    const name = cellText(row.getCell(nameCol));
     if (!name || /^total$|^grand total$/i.test(name)) continue;
     if (name.toLowerCase() === want) return { ws, hdr, row };
   }
@@ -516,9 +821,19 @@ export function exhibitARowFor(workbook, localityName, sectionIndex) {
 export function townPopulationFromExhibitA(workbook, localityName, sectionIndex) {
   const hit = exhibitARowFor(workbook, localityName, sectionIndex);
   if (!hit) return null;
-  // Col 2 is the population.
-  const v = cellNum(hit.row.getCell(2));
-  return Number.isFinite(v) ? v : null;
+  // ⚠ Population sits LEFT of the locality name in Exhibit A, so headerCells
+  // (which starts right of the name) cannot see it. Read the header row
+  // directly — col 2 in modern files, col 3 in legacy, labelled either way.
+  const { nameCol, legacy } = detectLayout(hit.ws, hit.hdr);
+  for (let c = 1; c < nameCol; c++) {
+    const label = legacy
+      ? normaliseLegacyLabel(composeLegacyLabel(hit.ws, hit.hdr, c))
+      : cellText(hit.ws.getRow(hit.hdr).getCell(c));
+    if (!/population/i.test(label)) continue;
+    const v = cellNum(hit.row.getCell(c));
+    if (Number.isFinite(v)) return v;
+  }
+  return null;
 }
 
 /**

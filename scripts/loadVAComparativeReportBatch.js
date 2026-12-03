@@ -37,6 +37,7 @@ import {
   cellNum,
   cellText,
   findHeaderRow,
+  detectLayout,
   importLocality,
   getSupabase,
 } from './loadVAComparativeReport.js';
@@ -47,12 +48,20 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * Segment the report's locality roster from Exhibit C. Sections appear in the uniform order
  * Cities → Counties → Towns; the "No." column (col 1) resets to 1 at the start of each.
  * Rows with a non-numeric col-1 (section headers, footnotes, "Total", "Grand Total") are skipped.
- * Returns ordered bare col-2 names: { cities, counties, towns }.
+ * Returns ordered bare names: { cities, counties, towns }.
+ *
+ * ⚠ THE NAME COLUMN IS NOT ALWAYS COL 2 — it is col 3 in the FY2017-2022
+ * workbooks. This read silently returned THREE EMPTY SECTIONS for all six of
+ * them: every row's col 2 is a blank spacer, so every name was falsy and the
+ * `if (!name) continue;` below dropped the whole roster. A batch run over a
+ * legacy year reported "0 processed" and exited 0, which reads exactly like a
+ * year with nothing to load. Ask the sheet where the names are.
  */
 export function enumerateRoster(workbook) {
   const ws = workbook.getWorksheet('Exhibit C');
   if (!ws) throw new Error('Exhibit C sheet missing');
   const hdr = findHeaderRow(ws);
+  const { nameCol } = detectLayout(ws, hdr);
   const sections = [[], [], []]; // 0=cities, 1=counties, 2=towns
   let section = -1;
   for (let r = hdr + 1; r <= ws.rowCount; r++) {
@@ -61,7 +70,7 @@ export function enumerateRoster(workbook) {
     if (!Number.isFinite(no)) continue;      // skip header/footnote rows (no reset)
     if (no === 1) section += 1;              // No. reset → next section
     if (section < 0 || section > 2) continue;
-    const name = cellText(row.getCell(2));
+    const name = cellText(row.getCell(nameCol));
     // Section "Total"/"Grand Total" summary rows carry a numeric col-1 (the section count,
     // e.g. 38/95/37/170) so they survive the numeric filter — exclude them by name.
     if (!name || /^total$|^grand total$/i.test(name)) continue;
@@ -74,7 +83,11 @@ export function enumerateRoster(workbook) {
 export function sourceUrlForFY(fiscalYear) {
   try {
     const manifest = JSON.parse(readFileSync(join(__dirname, 'vaApaDatasets.json'), 'utf8'));
-    const entry = (manifest.years || []).find((y) => Number(y.fiscal_year) === Number(fiscalYear));
+    const forYear = (manifest.years || []).filter((y) => Number(y.fiscal_year) === Number(fiscalYear));
+    // A fiscal year has two releases (original + amended). Select on the explicit
+    // `preferred` flag so the answer never depends on array order; fall back to the
+    // first match only for a hand-edited entry that forgot the flag.
+    const entry = forYear.find((y) => y.preferred === true) || forYear[0] || null;
     return entry ? (entry.xlsxUrl || entry.datasetUrl || null) : null;
   } catch {
     return null;

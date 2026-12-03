@@ -20,6 +20,11 @@ import {
   findHeaderRow,
   townPopulationFromExhibitA,
   DATA_SOURCE_NAME,
+  detectLayout,
+  headerCells,
+  normaliseLegacyLabel,
+  buildIntergovernmentalBranches,
+  exhibitARowFor,
 } from './loadVAComparativeReport.js';
 import { enumerateRoster } from './loadVAComparativeReportBatch.js';
 
@@ -233,3 +238,203 @@ test('town/county overlap: Orange resolves distinct trees at §2 vs "Orange Coun
   assert.ok(countyExp.total > 0, `Orange County has expenditure data`);
   assert.notEqual(townExp.total, countyExp.total, 'town and county totals are distinct (section-scoped)');
 });
+
+// ── FY2017-2022 "legacy" layout ─────────────────────────────────────────────
+//
+// The APA changed the workbook's header geometry at FY2023. These assert that
+// the SAME tree-building code reads the older family, that the publisher's own
+// checks actually run on it, and that modern behaviour did not move.
+const LEGACY = join(__dirname, '..', '_va-recon', 'fy2017-amended.xlsx');
+const LEGACY22 = join(__dirname, '..', '_va-recon', 'fy2022-comparative-report.xlsx');
+const FY25AMD = join(__dirname, '..', '_va-recon', 'fy2025-amended.xlsx');
+const HAVE_LEGACY = existsSync(LEGACY);
+const HAVE_LEGACY22 = existsSync(LEGACY22);
+const HAVE_FY25AMD = existsSync(FY25AMD);
+
+const books = new Map();
+async function book(path) {
+  if (books.has(path)) return books.get(path);
+  const w = new ExcelJS.Workbook();
+  await w.xlsx.readFile(path);
+  books.set(path, w);
+  return w;
+}
+
+test('normaliseLegacyLabel strips layout artefacts and keeps meaning', () => {
+  // The trailing "Amount" is the stacked header's own word, not part of the label.
+  assert.equal(normaliseLegacyLabel('General Government Administration (Exhibit C-1) Amount'),
+    'General Government Administration (Exhibit C-1)');
+  // A group heading that modern files carry in a separate row.
+  assert.equal(normaliseLegacyLabel('General Property Taxes Real Property'), 'Real Property');
+  assert.equal(normaliseLegacyLabel('Revenue from Use of Money and Property Interest'), 'Interest');
+  // A group own total is labelled just "Total" under the heading - re-attach it,
+  // or the published node is the bare string "Total".
+  assert.equal(normaliseLegacyLabel('General Property Taxes Total Amount'),
+    'Total General Property Taxes');
+  // These two are the Exhibit B-1 branch boundary and must SURVIVE.
+  assert.equal(normaliseLegacyLabel('From the Commonwealth Payments in Lieu of Taxes'),
+    'From the Commonwealth Payments in Lieu of Taxes');
+  assert.equal(normaliseLegacyLabel('From the Federal Government Payments in Lieu of Taxes'),
+    'From the Federal Government Payments in Lieu of Taxes');
+  // A publisher rename is not an artefact - it stays as the source year wrote it.
+  assert.equal(normaliseLegacyLabel('Health and Welfare (Exhibit C-5) Amount'),
+    'Health and Welfare (Exhibit C-5)');
+});
+
+test('detectLayout reads the name column off the sheet, both families',
+  { skip: !(HAVE_LEGACY && HAVE_SAMPLE) && 'samples absent' }, async () => {
+    const legacy = await book(LEGACY);
+    const modern = await workbook();
+    for (const [wbk, sheet, col, isLegacy] of [
+      [legacy, 'Exhibit C', 3, true], [legacy, 'Exhibit A', 5, true],
+      [modern, 'Exhibit C', 2, false], [modern, 'Exhibit A', 4, false],
+    ]) {
+      const ws = wbk.getWorksheet(sheet);
+      const got = detectLayout(ws, findHeaderRow(ws));
+      assert.equal(got.nameCol, col, `${sheet} name column`);
+      assert.equal(got.legacy, isLegacy, `${sheet} family`);
+    }
+  });
+
+test('legacy headerCells drops the spacer columns the merged group heading fills',
+  { skip: !HAVE_LEGACY && 'legacy sample absent' }, async () => {
+    const ws = (await book(LEGACY)).getWorksheet('Exhibit B');
+    const labels = headerCells(ws, findHeaderRow(ws)).map((h) => h.label);
+    // exceljs reports a merged value in EVERY covered cell, so without the
+    // header-row guard every other column comes back labelled "General Property
+    // Taxes" - eleven phantom money columns interleaved with the real ones.
+    assert.equal(labels.filter((l) => l === 'General Property Taxes').length, 0,
+      `phantom spacer columns: ${labels.join(' | ')}`);
+    assert.ok(labels.includes('Real Property'), 'real leaf survived');
+    assert.ok(labels.includes('Total Local Revenue'), 'stop column survived');
+    // The tallest stack must not be decapitated by the compose window.
+    assert.ok(labels.includes('Permits, Privilege Fees, and Regulatory Licenses'),
+      `tall stack truncated: ${labels.find((l) => /Regulatory Licenses/.test(l))}`);
+  });
+
+test('legacy FY2017 trees tie to the publisher own totals, all three sections',
+  { skip: !HAVE_LEGACY && 'legacy sample absent' }, async () => {
+    const wbk = await book(LEGACY);
+    for (const [name, section] of [['Alexandria', 0], ['Fairfax', 1], ['Leesburg', 2]]) {
+      const { total: exp } = buildExpenditureTree(wbk, name, section);
+      const { total: rev, statedTotal } = buildRevenueTree(wbk, name, section);
+      assert.ok(exp > 0, `${name} expenditure`);
+      // statedTotal null means Exhibit A independent check SILENTLY DID NOT RUN.
+      assert.notEqual(statedTotal, null, `${name}: Exhibit A check did not run`);
+      assert.ok(Math.abs(rev - statedTotal) <= 1, `${name}: ${rev} vs Exhibit A ${statedTotal}`);
+    }
+  });
+
+test('legacy homonym safety: Fairfax city and county are different governments',
+  { skip: !HAVE_LEGACY && 'legacy sample absent' }, async () => {
+    const wbk = await book(LEGACY);
+    const city = buildExpenditureTree(wbk, 'Fairfax', 0).total;
+    const county = buildExpenditureTree(wbk, 'Fairfax', 1).total;
+    assert.ok(city > 0 && county > 0);
+    assert.ok(county > city * 10, `county ${county} should dwarf city ${city}`);
+  });
+
+test('legacy Exhibit B-1 stops before the Memo Only on-behalf columns',
+  { skip: !HAVE_LEGACY && 'legacy sample absent' }, async () => {
+    const branches = buildIntergovernmentalBranches(await book(LEGACY), 'Alexandria', 0);
+    assert.equal(branches.length, 2);
+    const names = branches.flatMap((b) => [b.n, ...(b.c || []).map((c) => c.n)]);
+    // Note 1.B: money the state spent directly that never entered the locality
+    // books. Exhibit A excludes it; summing to the end of the sheet would not.
+    assert.equal(names.filter((n) => /on behalf|memo only/i.test(n)).length, 0,
+      `on-behalf column read as revenue: ${names.join(' | ')}`);
+    // The two branches must stay distinct - stripping the group heading would
+    // collapse both "Payments in Lieu of Taxes" columns into one label.
+    assert.notEqual(branches[0].a, branches[1].a);
+  });
+
+test('legacy enumerateRoster finds the whole roster (it returned three empty lists)',
+  { skip: !HAVE_LEGACY && 'legacy sample absent' }, async () => {
+    const roster = enumerateRoster(await book(LEGACY));
+    assert.equal(roster.cities.length, 38, 'cities');
+    assert.equal(roster.counties.length, 95, 'counties');
+    assert.ok(roster.towns.length >= 37, `towns ${roster.towns.length}`);
+    assert.ok(roster.cities.includes('Alexandria') && roster.counties.includes('Accomack'));
+  });
+
+test('FY2022 is the legacy family too, and its roster and trees read',
+  { skip: !HAVE_LEGACY22 && 'FY2022 sample absent' }, async () => {
+    const wbk = await book(LEGACY22);
+    assert.equal(enumerateRoster(wbk).counties.length, 95);
+    const { total, statedTotal } = buildRevenueTree(wbk, 'Alexandria', 0);
+    assert.notEqual(statedTotal, null);
+    assert.ok(Math.abs(total - statedTotal) <= 1);
+  });
+
+test('FY2025-amended: the inserted FIPS Code column is never read as money',
+  { skip: !HAVE_FY25AMD && 'FY2025 amended sample absent' }, async () => {
+    const wbk = await book(FY25AMD);
+    const ws = wbk.getWorksheet('Exhibit B1');
+    const labels = headerCells(ws, findHeaderRow(ws)).map((h) => h.label);
+    assert.equal(labels.filter((l) => /fips/i.test(l)).length, 0,
+      `FIPS column exposed: ${labels.join(' | ')}`);
+    // Before the exclusion this threw: the three-digit code joined the
+    // Commonwealth leaves and they stopped summing to the publisher total.
+    const { total, statedTotal } = buildRevenueTree(wbk, 'Alexandria', 0);
+    assert.notEqual(statedTotal, null);
+    assert.ok(Math.abs(total - statedTotal) <= 1, `${total} vs ${statedTotal}`);
+  });
+
+// ── FY2025: the eleven counties the amendment added ─────────────────────────
+//
+// Exhibit B's "Revenue from Use of Money and Property" group — Interest,
+// Rental and Sale of Property, and its own subtotal — is BLANK for exactly the
+// 11 counties the October 2026 amendment added, so Exhibit B's Total Local
+// Revenue falls $283k-$4.08m short of Exhibit A's Local Revenue. Both exhibits
+// are internally consistent; they disagree with each other.
+//
+// ⚠ These assert the REFUSAL. 145 of the 156 filed localities load; if a
+// future change to the tree builders ever makes one of these eleven return a
+// total instead of throwing, TT would be publishing a local revenue figure
+// that one of the publisher's own two tables contradicts, and no other gate
+// would see it.
+const FY25_REFUSING = ['Brunswick', 'Buckingham', 'Floyd', 'Isle of Wight', 'King & Queen',
+  'Lee', 'Northumberland', 'Pulaski', 'Richmond', 'Russell', 'Sussex'];
+
+test('FY2025-amended: the eleven counties with a blank money-and-property group REFUSE',
+  { skip: !HAVE_FY25AMD && 'FY2025 amended sample absent' }, async () => {
+    const wbk = await book(FY25AMD);
+    for (const name of FY25_REFUSING) {
+      assert.throws(
+        () => buildRevenueTree(wbk, name, 1),
+        /Exhibit A "Total Revenue"/,
+        `${name} must refuse — Exhibit B and Exhibit A disagree on its local revenue`,
+      );
+    }
+  });
+
+test('FY2025-amended: the gap is ENTIRELY local — Exhibit B-1 ties at exactly $0',
+  { skip: !HAVE_FY25AMD && 'FY2025 amended sample absent' }, async () => {
+    const wbk = await book(FY25AMD);
+    const a = wbk.getWorksheet('Exhibit A');
+    const aCells = headerCells(a, findHeaderRow(a));
+    for (const name of FY25_REFUSING) {
+      const hit = exhibitARowFor(wbk, name, 1);
+      const get = (re) => {
+        const c = aCells.find((h) => re.test(h.label));
+        return c ? cellNum(hit.row.getCell(c.col)) : null;
+      };
+      const stated = [/^from the commonwealth$/i, /^federal pass-through$/i, /^direct federal aid$/i]
+        .reduce((s, re) => s + (get(re) || 0), 0);
+      const built = buildIntergovernmentalBranches(wbk, name, 1).reduce((s, n) => s + n.a, 0);
+      assert.ok(Math.abs(stated - built) <= 1,
+        `${name}: intergovernmental should tie, got ${built} vs Exhibit A ${stated}`);
+    }
+  });
+
+test('FY2025-amended: the 145 that tie still load — the refusal is not blanket',
+  { skip: !HAVE_FY25AMD && 'FY2025 amended sample absent' }, async () => {
+    const wbk = await book(FY25AMD);
+    // One carried over from the original, and two the amendment ADDED that are
+    // clean — every city and town it added ties.
+    for (const [name, section] of [['Albemarle', 1], ['Roanoke', 0], ['Richlands', 2]]) {
+      const { total, statedTotal } = buildRevenueTree(wbk, name, section);
+      assert.notEqual(statedTotal, null, `${name}: Exhibit A check did not run`);
+      assert.ok(Math.abs(total - statedTotal) <= 1, `${name}: ${total} vs ${statedTotal}`);
+    }
+  });
