@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { describe, it, expect } from 'vitest';
+import { fileURLToPath } from 'node:url';
+import { describe, it, expect, beforeAll } from 'vitest';
 
 import { indexPlaces, countyForPlace } from '../scripts/lib/censusPep.mjs';
 import { placeCode, planTown, planLinks } from '../scripts/linkVaTownCounties.mjs';
@@ -108,10 +109,26 @@ describe('planLinks', () => {
 /**
  * The real Census file is a gitignored cache download, so this runs where it
  * is present and skips where it is not.
+ *
+ * ⚠⚠ TWO THINGS BROKE CI HERE AND BOTH ARE INVISIBLE ON A DEVELOPER MACHINE:
+ *
+ * 1. `describe.skipIf` STILL EVALUATES THE SUITE BODY. It marks the tests
+ *    skipped; it does not stop collection from running the factory. Reading the
+ *    file at the top of the body therefore threw on a checkout without the
+ *    cache — the suite FAILED instead of skipping. The read has to be lazy, and
+ *    `beforeAll` does not run in a skipped suite.
+ * 2. A RELATIVE path resolves against the CWD, not this file. Anchor it to
+ *    `import.meta.url` like the loader tests do.
+ *
+ * Locally both were silent, because the file is there and the CWD is the repo
+ * root. The green run said 271 files / 5,109 tests; CI said 269 passed, 1
+ * failed. ⭐ A test that needs a gitignored fixture must be proven to SKIP, not
+ * just proven to pass.
  */
-const CENSUS = 'cache/sub-est2024_51.csv';
+const CENSUS = fileURLToPath(new URL('../cache/sub-est2024_51.csv', import.meta.url));
 describe.skipIf(!existsSync(CENSUS))('against the real Census file', () => {
-  const { partsByPlace } = indexPlaces(CENSUS);
+  let partsByPlace;
+  beforeAll(() => { ({ partsByPlace } = indexPlaces(CENSUS)); });
 
   it('resolves the five towns this script exists to link, each from a SOLE part', () => {
     const expected = {
