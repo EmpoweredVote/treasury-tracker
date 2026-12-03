@@ -7,6 +7,7 @@ import { COUNTY_DATASETS, COUNTY_COUNT, COUNTY_IDS } from '../scripts/lib/iaDomC
 import {
   tieGate, KNOWN_TIE_FAILURES, blockingTieFailures, coverageGate, identityGate,
 } from '../scripts/lib/iaDomCountyGates.mjs';
+import { readZippedCsv } from '../scripts/lib/iaDom.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -149,12 +150,12 @@ describe('identityGate', () => {
 
 /** ⭐ The one place the FULL files are read. Skips loudly when absent. */
 const REAL_DIR = path.join(ROOT, '_acfr-work/ia-dom-county');
-const haveReal = existsSync(REAL_DIR) && readdirSync(REAL_DIR).some((f) => f.endsWith('.csv'));
+const haveReal = existsSync(REAL_DIR) && readdirSync(REAL_DIR).some((f) => f.endsWith('.zip'));
 
 describe.skipIf(!haveReal)('parity with the real archives', () => {
   it('performs rows x parents checks on every dataset, skipping none', () => {
     for (const id of COUNTY_IDS) {
-      const rows = readCsv(path.join(REAL_DIR, `${id}.csv`));
+      const rows = readZippedCsv(path.join(REAL_DIR, `${id}.zip`));
       const parents = Object.keys(COUNTY_DATASETS[id].parents).length;
       expect(tieGate(rows, COUNTY_DATASETS[id]).checked, `${id}`).toBe(rows.length * parents);
     }
@@ -162,7 +163,7 @@ describe.skipIf(!haveReal)('parity with the real archives', () => {
 
   it('finds exactly twelve failures in the full files, and blocks none', () => {
     const found = COUNTY_IDS.flatMap(
-      (id) => tieGate(readCsv(path.join(REAL_DIR, `${id}.csv`)), COUNTY_DATASETS[id]).failures,
+      (id) => tieGate(readZippedCsv(path.join(REAL_DIR, `${id}.zip`)), COUNTY_DATASETS[id]).failures,
     );
     expect(found).toHaveLength(12);
     expect(blockingTieFailures(found)).toEqual([]);
@@ -171,7 +172,7 @@ describe.skipIf(!haveReal)('parity with the real archives', () => {
   it('finds every year of every dataset holding exactly 99 counties', () => {
     for (const id of COUNTY_IDS) {
       const byFy = {};
-      for (const r of readCsv(path.join(REAL_DIR, `${id}.csv`))) {
+      for (const r of readZippedCsv(path.join(REAL_DIR, `${id}.zip`))) {
         byFy[r.fiscal_year] = (byFy[r.fiscal_year] ?? 0) + 1;
       }
       expect(coverageGate(byFy), `${id}`).toEqual([]);

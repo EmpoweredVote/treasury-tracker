@@ -7,6 +7,7 @@ import {
   COUNTY_IDS, COUNTY_DATASETS, COUNTY_KEY_COL,
   money, mappedColumns, FY_WINDOW_COUNTY, inWindowCounty,
 } from '../scripts/lib/iaDomCounty.mjs';
+import { readZippedCsv } from '../scripts/lib/iaDom.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = path.join(ROOT, 'tests/fixtures/ia-county');
@@ -170,22 +171,21 @@ describe('fiscal-year windows', () => {
  * a wrong map — the failure a fixture-only suite cannot see.
  */
 const REAL_DIR = path.join(ROOT, '_acfr-work/ia-dom-county');
-const haveReal = existsSync(REAL_DIR) && readdirSync(REAL_DIR).some((f) => f.endsWith('.csv'));
+const haveReal = existsSync(REAL_DIR) && readdirSync(REAL_DIR).some((f) => f.endsWith('.zip'));
 
 describe.skipIf(!haveReal)('parity with the real archives', () => {
   it('finds no unmapped numeric column in the FULL files', () => {
     for (const id of COUNTY_IDS) {
-      const header = readFileSync(path.join(REAL_DIR, `${id}.csv`), 'utf8')
-        .split('\n')[0].trim().split(',');
+      const header = Object.keys(readZippedCsv(path.join(REAL_DIR, `${id}.zip`))[0]);
       const mapped = new Set(mappedColumns(COUNTY_DATASETS[id]));
       expect(header.filter((c) => !ID_COLUMNS.has(c) && !mapped.has(c)), `${id}`).toEqual([]);
     }
   });
 
-  it('finds the fixture header byte-identical to the real header', () => {
+  it('finds the fixture header identical to the real header, column for column', () => {
     for (const id of COUNTY_IDS) {
-      const real = readFileSync(path.join(REAL_DIR, `${id}.csv`), 'utf8').split('\n')[0].trim();
-      expect(fixture(id).header.join(','), `${id}`).toBe(real);
+      const real = Object.keys(readZippedCsv(path.join(REAL_DIR, `${id}.zip`))[0]);
+      expect(fixture(id).header, `${id}`).toEqual(real);
     }
   });
 });
