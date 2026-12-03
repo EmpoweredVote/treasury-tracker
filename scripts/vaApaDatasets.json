@@ -5,7 +5,7 @@
     "publisher_site": "https://www.apa.virginia.gov",
     "statutory_basis": "VA Code 15.2-2510",
     "generated_for": "Phase 79 VASRC-02 (Treasury Tracker v2.7)",
-    "last_recon": "2026-12-02",
+    "last_recon": "2026-12-03",
     "history_floor_fy": 2017,
     "history_ceiling_fy": 2025,
     "note": "XLSX releases run FY2017-FY2025, original and amended, every one of them on the publisher's own site. Pre-FY2017 is PDF-only (Notes documents exist back to FY2006) and stays out of scope per CONTEXT-79 D-03.",
@@ -72,20 +72,55 @@
       "The 'Modified Version' releases (FY2019-FY2022) are a DIFFERENT SHAPE — 55 sheets, each exhibit split City/County/Town — and carry no data the standard file lacks. They are deliberately absent from this manifest.",
       "VERIFIED 2026-12-02 — THE AXES HOLD FOR ALL NINE YEARS, so one registry entry covers FY2017-FY2025 and no per-year entry is needed. See notes_verification below.",
       "The Notes document for every year is a .docx, machine-readable back to FY2017. ⛔ The .pdf linked on EVERY Notes page is the SAME 218,283-byte file (GUID 654D7E22-87EF-46CF-865E-59CD987D6125) — site boilerplate, not the notes. Parse the .docx; parsing that PDF would compare one document to itself nine times and agree every time."
-    ]
+    ],
+    "coverage_measured_2026_12_03": {
+      "loaded_fiscal_years": "2017-2025",
+      "loaded_rows": 2900,
+      "loaded_locality_years": 1450,
+      "by_fiscal_year": { "2017": 342, "2018": 342, "2019": 340, "2020": 340, "2021": 334, "2022": 304, "2023": 300, "2024": 308, "2025": 290 },
+      "entities": "171 of 171 (38 cities / 95 counties / 38 towns)",
+      "note": "FY2023 is still loaded from the ORIGINAL workbook; its amended release adds 15 localities and needs the PR #321 frozen-figure ledger procedure, not a plain re-run."
+    }
   },
   "years": [
     {
       "fiscal_year": 2025,
       "status": "amended",
       "preferred": true,
-      "loaded": false,
+      "loaded": true,
       "published": "2026-10-05",
       "reportPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/24854",
       "xlsxUrl": "https://dlasprodpublic.blob.core.windows.net/apa/3FDB06B1-AEB7-448C-B864-FDD71478C622.xlsx",
       "notesPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/23739",
       "filed": 156,
-      "note": "Not loaded. Not on the CKAN portal at all. The APA states a further amendment will follow for the 14 localities still outstanding."
+      "note": "LOADED PARTIALLY — 145 of the 156 filed. The other 11 REFUSE, and a further amendment is promised for the 14 localities that had still not filed at this release (the APA names all of them on the workbook's own \"Amended Report\" sheet). Not on the CKAN portal at all.",
+      "loaded_localities": 145,
+      "loaded_rows": 290,
+      "partial": true,
+      "refused": {
+        "count": 11,
+        "localities": [
+          "Brunswick",
+          "Buckingham",
+          "Floyd",
+          "Isle of Wight",
+          "King & Queen",
+          "Lee",
+          "Northumberland",
+          "Pulaski",
+          "Richmond",
+          "Russell",
+          "Sussex"
+        ],
+        "why": "Exhibit B's \"Revenue from Use of Money and Property\" group — Interest, Rental and Sale of Property, and its own subtotal — is BLANK for exactly these 11, so Exhibit B's Total Local Revenue falls short of Exhibit A's Local Revenue by $283,093-$4,078,442 ($15,789,707 in all, 3.8% of their combined local revenue). The loader refuses rather than publish either figure.",
+        "measured_2026_12_03": {
+          "isolation": "Exhibit B-1 (intergovernmental) ties against Exhibit A at exactly $0 for all 11. The whole discrepancy is in the local branch.",
+          "both_self_consistent": "Exhibit A's four sources sum to its own Total Revenue exactly; Exhibit B's components sum to its own Total Local Revenue exactly WITH the group counted as nothing. Neither exhibit is internally broken — they disagree with each other.",
+          "population": "These 11 are exactly the counties the amendment ADDED. Of the 138 localities carried over from the original, 0 have a gap; of the 18 the amendment added, the 5 cities and 2 towns all tie and all 11 counties refuse.",
+          "reappearance": "The same group is reported in FY2024 by 10 of the 11 at 0.73x-1.26x the FY2025 gap, so the money is real and recurring. Lee filed nothing in FY2023 or FY2024, so it is the one county with no prior-year figure to corroborate against."
+        },
+        "options_not_taken": "Loading Exhibit B's figure would understate 11 counties by $15.8m and contradict Exhibit A on the same page. Carrying the residual as the missing group would tie to Exhibit A but print a number the APA has not published, and needs a corroborated figure flag first. Asking the APA needs Chris to ask for it."
+      }
     },
     {
       "fiscal_year": 2025,
@@ -96,7 +131,7 @@
       "reportPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/23740",
       "xlsxUrl": "https://dlasprodpublic.blob.core.windows.net/apa/093D6F15-1079-4D72-87B5-CBBFEF1FDA47.xlsx",
       "filed": 142,
-      "note": "Superseded by the amended release above. Kept for provenance."
+      "note": "Superseded by the amended release above. Kept for provenance — and it is the CONTROL that shows the 11 refusing counties are the ones the amendment ADDED: all 11 are blank here."
     },
     {
       "fiscal_year": 2024,
@@ -151,22 +186,27 @@
       "fiscal_year": 2022,
       "status": "original",
       "preferred": true,
-      "loaded": false,
+      "loaded": true,
       "reportPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/17873",
       "xlsxUrl": "https://dlasprodpublic.blob.core.windows.net/apa/AA267C21-20C1-4892-BB87-619A847C91E2.xlsx",
       "notesPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/17874",
       "filed": 152,
-      "note": "FY2022 is the one year with NO amended XLSX release."
+      "note": "LOADED (ec0c030e, PR #433) — 152 localities / 304 rows. FY2022 is the one year with NO amended XLSX release.",
+      "loaded_localities": 152,
+      "loaded_rows": 304
     },
     {
       "fiscal_year": 2021,
       "status": "amended",
       "preferred": true,
-      "loaded": false,
+      "loaded": true,
       "reportPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/72",
       "xlsxUrl": "https://dlasprodpublic.blob.core.windows.net/apa/1FEBD90B-F89D-4335-84DA-ACB2FC47812F.xlsx",
       "notesPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/58",
-      "filed": 167
+      "filed": 167,
+      "loaded_localities": 167,
+      "loaded_rows": 334,
+      "note": "LOADED (ec0c030e, PR #433) — 167 localities / 334 rows."
     },
     {
       "fiscal_year": 2021,
@@ -180,11 +220,14 @@
       "fiscal_year": 2020,
       "status": "amended",
       "preferred": true,
-      "loaded": false,
+      "loaded": true,
       "reportPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/74",
       "xlsxUrl": "https://dlasprodpublic.blob.core.windows.net/apa/CE434FCE-042E-466F-B413-86ACF71C234A.xlsx",
       "notesPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/54",
-      "filed": 170
+      "filed": 170,
+      "loaded_localities": 170,
+      "loaded_rows": 340,
+      "note": "LOADED (ec0c030e, PR #433) — 170 localities / 340 rows."
     },
     {
       "fiscal_year": 2020,
@@ -198,11 +241,14 @@
       "fiscal_year": 2019,
       "status": "amended",
       "preferred": true,
-      "loaded": false,
+      "loaded": true,
       "reportPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/52",
       "xlsxUrl": "https://dlasprodpublic.blob.core.windows.net/apa/9139BFE8-E739-4A40-84F0-8B4A156808A7.xlsx",
       "notesPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/49",
-      "filed": 170
+      "filed": 170,
+      "loaded_localities": 170,
+      "loaded_rows": 340,
+      "note": "LOADED (ec0c030e, PR #433) — 170 localities / 340 rows."
     },
     {
       "fiscal_year": 2019,
@@ -216,12 +262,14 @@
       "fiscal_year": 2018,
       "status": "amended",
       "preferred": true,
-      "loaded": false,
+      "loaded": true,
       "reportPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/41",
       "xlsxUrl": "https://dlasprodpublic.blob.core.windows.net/apa/F6BC1D1F-A23F-48CC-961D-7B0E6379DAD2.xlsx",
       "notesPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/38",
       "filed": 171,
-      "note": "All 171 localities filed — full coverage."
+      "note": "LOADED (ec0c030e, PR #433) — 171 localities / 342 rows. All 171 localities filed — full coverage.",
+      "loaded_localities": 171,
+      "loaded_rows": 342
     },
     {
       "fiscal_year": 2018,
@@ -235,12 +283,14 @@
       "fiscal_year": 2017,
       "status": "amended",
       "preferred": true,
-      "loaded": false,
+      "loaded": true,
       "reportPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/40",
       "xlsxUrl": "https://dlasprodpublic.blob.core.windows.net/apa/1899CB83-45B2-4A34-892F-F9B6B35C3B35.xlsx",
       "notesPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/34",
       "filed": 171,
-      "note": "All 171 localities filed — full coverage. This is the history floor: FY2016 and earlier are PDF-only."
+      "note": "LOADED (ec0c030e, PR #433) — 171 localities / 342 rows. All 171 localities filed — full coverage. This is the history floor: FY2016 and earlier are PDF-only.",
+      "loaded_localities": 171,
+      "loaded_rows": 342
     },
     {
       "fiscal_year": 2017,

@@ -24,6 +24,7 @@ import {
   headerCells,
   normaliseLegacyLabel,
   buildIntergovernmentalBranches,
+  exhibitARowFor,
 } from './loadVAComparativeReport.js';
 import { enumerateRoster } from './loadVAComparativeReportBatch.js';
 
@@ -377,4 +378,63 @@ test('FY2025-amended: the inserted FIPS Code column is never read as money',
     const { total, statedTotal } = buildRevenueTree(wbk, 'Alexandria', 0);
     assert.notEqual(statedTotal, null);
     assert.ok(Math.abs(total - statedTotal) <= 1, `${total} vs ${statedTotal}`);
+  });
+
+// ── FY2025: the eleven counties the amendment added ─────────────────────────
+//
+// Exhibit B's "Revenue from Use of Money and Property" group — Interest,
+// Rental and Sale of Property, and its own subtotal — is BLANK for exactly the
+// 11 counties the October 2026 amendment added, so Exhibit B's Total Local
+// Revenue falls $283k-$4.08m short of Exhibit A's Local Revenue. Both exhibits
+// are internally consistent; they disagree with each other.
+//
+// ⚠ These assert the REFUSAL. 145 of the 156 filed localities load; if a
+// future change to the tree builders ever makes one of these eleven return a
+// total instead of throwing, TT would be publishing a local revenue figure
+// that one of the publisher's own two tables contradicts, and no other gate
+// would see it.
+const FY25_REFUSING = ['Brunswick', 'Buckingham', 'Floyd', 'Isle of Wight', 'King & Queen',
+  'Lee', 'Northumberland', 'Pulaski', 'Richmond', 'Russell', 'Sussex'];
+
+test('FY2025-amended: the eleven counties with a blank money-and-property group REFUSE',
+  { skip: !HAVE_FY25AMD && 'FY2025 amended sample absent' }, async () => {
+    const wbk = await book(FY25AMD);
+    for (const name of FY25_REFUSING) {
+      assert.throws(
+        () => buildRevenueTree(wbk, name, 1),
+        /Exhibit A "Total Revenue"/,
+        `${name} must refuse — Exhibit B and Exhibit A disagree on its local revenue`,
+      );
+    }
+  });
+
+test('FY2025-amended: the gap is ENTIRELY local — Exhibit B-1 ties at exactly $0',
+  { skip: !HAVE_FY25AMD && 'FY2025 amended sample absent' }, async () => {
+    const wbk = await book(FY25AMD);
+    const a = wbk.getWorksheet('Exhibit A');
+    const aCells = headerCells(a, findHeaderRow(a));
+    for (const name of FY25_REFUSING) {
+      const hit = exhibitARowFor(wbk, name, 1);
+      const get = (re) => {
+        const c = aCells.find((h) => re.test(h.label));
+        return c ? cellNum(hit.row.getCell(c.col)) : null;
+      };
+      const stated = [/^from the commonwealth$/i, /^federal pass-through$/i, /^direct federal aid$/i]
+        .reduce((s, re) => s + (get(re) || 0), 0);
+      const built = buildIntergovernmentalBranches(wbk, name, 1).reduce((s, n) => s + n.a, 0);
+      assert.ok(Math.abs(stated - built) <= 1,
+        `${name}: intergovernmental should tie, got ${built} vs Exhibit A ${stated}`);
+    }
+  });
+
+test('FY2025-amended: the 145 that tie still load — the refusal is not blanket',
+  { skip: !HAVE_FY25AMD && 'FY2025 amended sample absent' }, async () => {
+    const wbk = await book(FY25AMD);
+    // One carried over from the original, and two the amendment ADDED that are
+    // clean — every city and town it added ties.
+    for (const [name, section] of [['Albemarle', 1], ['Roanoke', 0], ['Richlands', 2]]) {
+      const { total, statedTotal } = buildRevenueTree(wbk, name, section);
+      assert.notEqual(statedTotal, null, `${name}: Exhibit A check did not run`);
+      assert.ok(Math.abs(total - statedTotal) <= 1, `${name}: ${total} vs ${statedTotal}`);
+    }
   });
