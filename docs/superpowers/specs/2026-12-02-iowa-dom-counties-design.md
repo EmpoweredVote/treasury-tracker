@@ -401,8 +401,34 @@ exercise. A banner is a candidate follow-up, not part of this load. ⚠ A builde
 owner, 2026-12-02.)* Iowa's cities currently carry `county_id` NULL. Once the 99 counties exist,
 each city is linked, following the existing `linkOhioCitiesToCounties.js` / `linkMiCountyIds.mjs`
 pattern. The city registry already carries each city's `county` name, so the mapping is in hand.
-A geofence child-county refresh follows the link. ⚠ That refresh has timed out at 30s before — see
-`reference_geofence_child_county_refresh`; drive it in bounded batches, never one call.
+⚠⚠ **CORRECTED 2026-12-02: no geofence refresh is needed, and this note originally said there
+was.** `essentials.geofence_child_county` is a SPATIAL child→county matview computed over
+`essentials.geofence_boundaries`, and it goes stale when BOUNDARIES are loaded. This work inserts
+no boundary rows — it sets `county_id` on existing `treasury.municipalities` rows, which that
+matview does not read. Its detector (`check:child-county`) and its refresh function both live in
+**ev-accounts**, not this repo, so running them here was never possible either.
+
+⭐ The thing that actually needed care was the name matching, and it is recorded in §8.11a.
+
+**8.11a ⚠⚠⚠ O'BRIEN COUNTY IS PUBLISHED FIVE DIFFERENT WAYS.** Four are in the county datasets
+and the fifth is only in the city registry, with a space after the apostrophe:
+
+| spelling | where |
+|---|---|
+| `O'BRIEN` | 939, 937 |
+| `OBRIEN` | 936, 938 |
+| `Obrien` | 936 FY2018–FY2021 |
+| **`O' BRIEN`** | **the city registry** |
+
+Matching on trim + uppercase resolves four and misses the city spelling — which strands all
+**eight** cities in that county (Archer, Calumet, Hartley, Paullina, Primghar, Sanborn, Sheldon,
+Sutherland) and leaves O'Brien County itself showing no cities at all. A county page that looks
+like it governs nowhere, with every total still correct.
+
+So the match key strips **everything that is not a letter**. That is only safe because no two of
+the 99 collide once stripped — asserted by a test rather than assumed, with `Black Hawk`,
+`Buena Vista`, `Cerro Gordo`, `Des Moines`, `Palo Alto` and `Van Buren` as the cases that could
+have.
 
 **8.8 An unregistered county refuses the whole run.** Learned in #428: a bare `Map.get` miss
 pushed a city to `skipped` and the run still reported success. Any county code not in the registry
