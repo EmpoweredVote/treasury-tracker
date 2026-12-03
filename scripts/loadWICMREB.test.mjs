@@ -191,3 +191,107 @@ test('cell helpers tolerate formulas, strings and blanks', () => {
   assert.equal(cellText({ value: { richText: [{ text: 'Mad' }, { text: 'ison' }] } }), 'Madison');
   assert.equal(cellText({ value: '  Dane   County ' }), 'Dane County');
 });
+
+// ── The write path (#317 regression) ─────────────────────────────────────────
+//
+// ⚠⚠ Every test above runs the PARSE path, which is also all `--dry-run`
+// exercises. That is why `importDataset` could spend from #317 until the
+// statewide sweep destructuring only `{ error }` from the RPC while reading an
+// undeclared `data` two lines later: the suite was green, the dry-run was green,
+// and the first real write would have thrown `ReferenceError: data is not
+// defined` before writing a single row. A gate that never runs the write path
+// cannot see a bug in the write path.
+//
+// These use a stub client rather than a live database so they run in CI.
+
+function stubClient({ existingBudget = null, rpcResult = { rows_inserted: 3 }, rpcError = null } = {}) {
+  const calls = { rpc: 0, update: 0 };
+  const budgets = {
+    select: () => budgets,
+    update: () => { calls.update++; return budgets; },
+    eq: () => budgets,
+    limit: () => Promise.resolve({ data: existingBudget ? [existingBudget] : [], error: null }),
+    then: (res) => res({ error: null }),          // the fiscal-year stamp awaits the chain
+  };
+  return {
+    calls,
+    schema: () => ({ from: () => budgets }),
+    rpc: () => { calls.rpc++; return Promise.resolve({ data: rpcResult, error: rpcError }); },
+  };
+}
+
+const TREE = [{ n: 'General Property Taxes', a: 100 }];
+
+test('⚠⚠ importDataset completes a real write — the #317 ReferenceError regression', async () => {
+  const { importDataset } = await import('./loadWICMREB.js');
+  const supabase = stubClient();
+  // Before the fix this rejected with "data is not defined" rather than writing.
+  const res = await importDataset(supabase, 'muni-id', 2024, 'revenue', TREE, 100,
+    'https://example.invalid/CMREB2024.xlsx', '2024-12-31');
+  assert.deepEqual(res, { skipped: false });
+  assert.equal(supabase.calls.rpc, 1, 'the RPC was never called');
+  assert.equal(supabase.calls.update, 1, 'the calendar-year stamp never ran');
+});
+
+test('⚠⚠ an RPC refusal carried in the PAYLOAD aborts the write', async () => {
+  const { importDataset } = await import('./loadWICMREB.js');
+  // The refusal travels in `data`, with error: null — see lib/rpcResult.mjs.
+  // This is the case the undeclared binding made unreachable, and it is the
+  // whole reason #317 added classifySyncResult here.
+  const supabase = stubClient({ rpcResult: { error: 'ambiguous target: 2 rows' } });
+  await assert.rejects(
+    () => importDataset(supabase, 'muni-id', 2024, 'revenue', TREE, 100, 'u', '2024-12-31'),
+    /RPC refused \(revenue CY2024\): ambiguous target: 2 rows/);
+});
+
+test('⚠ a malformed RPC payload fails CLOSED rather than counting as a write', async () => {
+  const { importDataset } = await import('./loadWICMREB.js');
+  const supabase = stubClient({ rpcResult: { unexpected: true } });
+  await assert.rejects(
+    () => importDataset(supabase, 'muni-id', 2024, 'revenue', TREE, 100, 'u', '2024-12-31'),
+    /RPC refused .*unrecognised RPC payload/);
+});
+
+test('the never-overwrite guard still skips a DIFFERENT source without calling the RPC', async () => {
+  const { importDataset } = await import('./loadWICMREB.js');
+  const supabase = stubClient({ existingBudget: { id: 'b1', data_source: 'Some Other Source' } });
+  const res = await importDataset(supabase, 'muni-id', 2024, 'revenue', TREE, 100, 'u', '2024-12-31');
+  assert.deepEqual(res, { skipped: true });
+  assert.equal(supabase.calls.rpc, 0, 'the RPC ran despite an existing foreign source');
+});
+
+// ── Identity: the published name is not the name ─────────────────────────────
+test('⭐⭐ dbNameFor resolves a RENAMED government through the DOR code', async () => {
+  const { dbNameFor } = await import('./loadWICMREB.js');
+  // DOR printed "MARATHON" through CY2023 and "MARATHON CITY" in CY2024. Both
+  // must land on the one seeded government, or four of its five years are lost
+  // and its history forks. This is the bug that killed the first CY2020 village
+  // sweep partway through.
+  const asPrintedIn2020 = { sourceEntityKey: 'WI-DOR-37-151', municipality: 'MARATHON' };
+  const asPrintedIn2024 = { sourceEntityKey: 'WI-DOR-37-151', municipality: 'MARATHON CITY' };
+  assert.equal(dbNameFor(asPrintedIn2020, 'village'), 'Marathon City');
+  assert.equal(dbNameFor(asPrintedIn2024, 'village'), 'Marathon City');
+});
+
+test('dbNameFor gives a county its " County" suffix and honours --db-name', async () => {
+  const { dbNameFor } = await import('./loadWICMREB.js');
+  assert.equal(dbNameFor({ sourceEntityKey: 'WI-DOR-13-999', municipality: 'DANE' }, 'county'),
+    'Dane County');
+  // An unseeded key falls back to the printed name...
+  assert.equal(dbNameFor({ sourceEntityKey: 'WI-DOR-99-999', municipality: 'NOWHERE' }, 'county'),
+    'Nowhere County');
+  // ...and an explicit override always wins.
+  assert.equal(dbNameFor({ sourceEntityKey: 'WI-DOR-13-251', municipality: 'MADISON' }, 'city', 'Custom'),
+    'Custom');
+});
+
+test('⚠ a TOWN falls back to its printed name, which resolves to nothing by design', async () => {
+  const { dbNameFor, CANONICAL_NAME_BY_KEY } = await import('./loadWICMREB.js');
+  // Towns are deliberately unseeded (145 names collide across counties), so no
+  // town key is in the roster and the resolution gate refuses the run BEFORE
+  // any write — rather than silently loading twelve Towns of Lincoln onto one.
+  assert.equal(dbNameFor({ sourceEntityKey: 'WI-DOR-1-4', municipality: 'LINCOLN' }, 'town'),
+    'Lincoln');
+  const townKeys = [...CANONICAL_NAME_BY_KEY.keys()];
+  assert.equal(townKeys.length, 679, 'the roster should carry exactly the seeded governments');
+});

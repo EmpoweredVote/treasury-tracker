@@ -38,6 +38,7 @@ import { parseArgs } from 'node:util';
 import { monthForSource } from './lib/loaderFiscalCalendars.mjs';
 import ExcelJS from 'exceljs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
+import { WI_STATEWIDE_ENTITIES } from './data/wiStatewideEntities.mjs';
 
 export const DATA_SOURCE_NAME =
   'Wisconsin DOR County and Municipal Revenues and Expenditures (unaudited MFR)';
@@ -346,6 +347,11 @@ export function readEntity(ws, cols, row, fiscalYear) {
 
   return {
     municipality,
+    // ⭐ The DOR's own municipality code, and the only stable identity here.
+    // `municipality` is NOT stable across years: DOR re-spelled WI-DOR-37-151
+    // from "Marathon" to "Marathon City" between CY2023 and CY2024. Resolving
+    // by name alone made CY2020-CY2023 unresolvable against the seeded entity.
+    sourceEntityKey: `WI-DOR-${cellNum(row.getCell(cols.get('CountyCode')))}-${cellNum(row.getCell(cols.get('MuniCode')))}`,
     county:     cellText(row.getCell(cols.get('CountyName'))),
     population: get('Population'),
     fiscalYear,
@@ -415,7 +421,14 @@ export async function importDataset(supabase, municipalityId, fiscalYear, datase
       `data preserved (never-overwrite)`);
     return { skipped: true };
   }
-  const { error } = await supabase.rpc('treasury_sync_city_budget', {
+  // ⚠⚠ `data` IS LOAD-BEARING — it carries the RPC's own refusal. Destructuring
+  // only `{ error }` here (as this did from #317 until the statewide sweep) left
+  // `classifySyncResult(data)` below reading an undeclared binding, so EVERY
+  // non-dry-run write threw `ReferenceError: data is not defined` before it could
+  // write. It went unnoticed because the two entities WI had were loaded before
+  // #317 and nothing has written since. See the regression test in
+  // loadWICMREB.test.mjs — the dry-run path cannot catch this.
+  const { data, error } = await supabase.rpc('treasury_sync_city_budget', {
     p_municipality_id:  municipalityId,
     p_fiscal_year:      fiscalYear,
     p_dataset_type:     datasetType,
@@ -548,21 +561,77 @@ async function main() {
   // figures, so the year end. Same convention as processGresham.js.
   const sourceDate = `${fiscalYear}-12-31`;
   const supabase = await getSupabase();
-  console.log(`\nLoading (source_date=${sourceDate}, data_source="${DATA_SOURCE_NAME}"):`);
-  let wrote = 0, skipped = 0;
+
+  // ── ⚠⚠ RESOLVE EVERY ENTITY BEFORE WRITING ANY OF THEM ────────────────────
+  //
+  // The parse loop above already refuses to write anything unless EVERY row
+  // ties, precisely so a mis-shaped source cannot leave a half-loaded state.
+  // Resolution used to happen inside the write loop, which quietly broke that
+  // promise: the CY2020 village sweep wrote 200-odd villages and then died on
+  // `"Marathon, WI" (village) is not seeded`, leaving exactly the partial load
+  // the parse gate exists to prevent.
+  //
+  // Resolution is now a second gate with the same rule — all of them, or none.
+  const resolved = [];
+  const unresolved = [];
   for (const e of parsed) {
-    // The workbook prints bare county names ("DANE") where the canonical DB name
-    // is "Dane County" — same situation as the Ohio CASH/MOD county loads.
-    const dbName = opts['db-name']
-      ?? (entityType === 'county' ? `${titleCase(e.municipality)} County` : titleCase(e.municipality));
-    console.log(`  ${dbName}:`);
-    const res = await importEntityYear(supabase, { ...e, municipality: dbName }, entityType, sourceDate);
+    const dbName = dbNameFor(e, entityType, opts['db-name']);
+    try {
+      const muni = await resolveMunicipality(supabase, dbName, entityType);
+      resolved.push({ entity: { ...e, municipality: dbName }, muni });
+    } catch (err) {
+      unresolved.push(`${e.municipality} (${e.county} County) -> "${dbName}": ${err.message}`);
+    }
+  }
+  if (unresolved.length) {
+    console.error(`\n${unresolved.length} of ${parsed.length} entities could not be resolved — ` +
+      'refusing to write a partial load:');
+    unresolved.slice(0, 20).forEach((u) => console.error(`  ✗ ${u}`));
+    if (unresolved.length > 20) console.error(`  … and ${unresolved.length - 20} more`);
+    process.exit(1);
+  }
+
+  console.log(`\nLoading (source_date=${sourceDate}, data_source="${DATA_SOURCE_NAME}"):`);
+  console.log(`${resolved.length} entities resolved to seeded governments.\n`);
+  let wrote = 0, skipped = 0;
+  for (const { entity } of resolved) {
+    if (!opts.quiet) console.log(`  ${entity.municipality}:`);
+    const res = await importEntityYear(supabase, entity, entityType, sourceDate);
     for (const k of ['revenue', 'operating']) {
       if (res[k].skipped) skipped++; else wrote++;
     }
   }
   console.log(`\nDone. ${wrote} dataset(s) written, ${skipped} skipped by the never-overwrite guard.`);
 }
+
+/**
+ * The canonical TT name for a workbook row.
+ *
+ * ⭐⭐ KEYED ON THE DOR CODE, NOT THE PRINTED NAME. The roster carries the name
+ * each government is SEEDED under, which is its name in the latest year it
+ * filed. DOR re-spelled WI-DOR-37-151 from "Marathon" (CY2020-CY2023) to
+ * "Marathon City" (CY2024); titleCase alone therefore produced a name that
+ * matched no seeded entity for four of its five years, and the lookup failed
+ * mid-sweep. Going through the key makes a publisher rename a non-event and
+ * keeps all five years on ONE government instead of forking the history —
+ * the failure mode scripts/lib/ensureMunicipality.mjs documents.
+ *
+ * ⚠ Falls back to the printed name for anything the roster does not carry,
+ * which today means the 1,242 TOWNS. They are deliberately unseeded, so the
+ * fallback produces a name that resolves to nothing and the resolution gate
+ * refuses the run — which is the correct outcome, loudly, before any write.
+ */
+export function dbNameFor(entity, entityType, override) {
+  if (override) return override;
+  const canonical = CANONICAL_NAME_BY_KEY.get(entity.sourceEntityKey);
+  if (canonical) return canonical;
+  return entityType === 'county'
+    ? `${titleCase(entity.municipality)} County`
+    : titleCase(entity.municipality);
+}
+
+export const CANONICAL_NAME_BY_KEY = new Map(
+  WI_STATEWIDE_ENTITIES.map((e) => [e.sourceEntityKey, e.name]));
 
 /** "MADISON" -> "Madison"; "DE FOREST" -> "De Forest". Workbook names are upper-case. */
 export function titleCase(s) {
