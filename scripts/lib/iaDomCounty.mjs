@@ -238,23 +238,42 @@ export const FY_WINDOW_COUNTY = Object.freeze({
   936: Object.freeze([2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017,
     2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]),
 
-  // ⛔ FY2026 EXCLUDED PENDING MEASUREMENT (plan Task 8). The file publishes it
-  // (1,683 rows = 99 x 17) and it ties perfectly — which is exactly what the
-  // defective city FY2027 also did. Admitted only once measured against the
-  // prior year for uniform-zero categories and an identical-to-prior-year rate.
+  // ✅ FY2026 ADMITTED 2026-12-02, MEASURED. The city FY2027 defect had
+  // Proprietary at $0.00 across rows that were all present; this year has
+  // **zero uniformly-zero categories**, 0 of 99 counties identical to the prior
+  // year, and +2.76% statewide against a +7.50% FY2024→FY2025 background.
+  // Nothing about it resembles the defect it was held back for.
   937: Object.freeze([2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017,
-    2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]),
+    2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]),
 
   // Published FY2010-FY2025, all 16 years in evidence.
   938: Object.freeze([2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017,
     2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]),
 
-  // ⛔ FY2027 EXCLUDED PENDING MEASUREMENT (plan Task 8), same reasoning.
+  // ✅ FY2027 ADMITTED 2026-12-02, MEASURED — and the measurement is worth
+  // reading, because this year DOES carry two uniformly-zero categories and is
+  // still sound.
+  //
+  //   `refunded_debt_escrow` is zero in 21 of 23 years. It is a rare event
+  //   (non-zero only FY2008 and FY2017), not a hole.
+  //
+  //   `mental_health_mr_dd` is zero because Iowa moved the county mental-health
+  //   levy to the state. It did not drop; it DECLINED for thirteen years:
+  //   $381.6M (FY2012) → $213.3M (FY2014) → $136.5M (FY2018) → $24.3M (FY2023)
+  //   → $21.4M (FY2025) → $0 (FY2026, FY2027).
+  //
+  // ⭐⭐ THAT GRADIENT IS THE WHOLE TEST. The city FY2027 defect was Proprietary
+  // going from >$1.0B to $0.00 in ONE step while every row stayed present. A
+  // category that walks to zero over thirteen years is a policy change; one
+  // that falls off a cliff is a defect. 0 of 99 counties identical to the prior
+  // year, +2.70% statewide.
+  //
   // ⭐ FY2005-FY2009 are years no other county dataset reaches, and they are
   // sound: `refunded_debt_escrow` is blank in FY2005-2007 because the column
   // did not exist, which `money` reads as 0, and all 2,277 rows tie.
   939: Object.freeze([2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013,
-    2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]),
+    2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025,
+    2026, 2027]),
 });
 
 /**

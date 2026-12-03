@@ -273,11 +273,42 @@ that most need care, and would change shape silently when the publisher posts a 
 
 Each is a call made here, not something the product owner was asked to ratify, except where noted.
 
-**8.1 Fund scope: `total_governmental`.** The county form has no enterprise, proprietary or
-business-type category anywhere in its ten service areas. Declaring `all_funds` would claim
-coverage the form does not have. *Left to the builder to verify against one county's published
-ACFR before the first production write; if the form turns out to include enterprise activity, this
-becomes `all_funds` and the design note is corrected.*
+**8.1 Fund scope: `total_governmental` — ✅ CONFIRMED BY MEASUREMENT 2026-12-02.** The county form
+has no enterprise, proprietary or business-type category anywhere in its ten service areas, and
+declaring `all_funds` would claim coverage the form does not have.
+
+That was the argument from the form's shape. The verification is against **Black Hawk County's own
+FY2024 ACFR**, and it is conclusive. Black Hawk is a good test because it *does* report
+business-type activities (Rural Sewer and Rural Water) **and** a large internal service fund, so
+all three candidate scopes give visibly different numbers:
+
+| `charges for service` | figure | DOM? |
+|---|---|---|
+| governmental funds only | **$3,853,714** | ✅ **this one** |
+| + internal service fund | $12,440,027 | no |
+| + business-type activities | $12,560,976 | no |
+
+Line for line against the ACFR's Statement of Revenues, Expenditures and Changes in Fund Balances
+— Governmental Funds (TOTAL column):
+
+| line | DOM 936 | ACFR | |
+|---|---|---|---|
+| net property tax + delinquent | 33,893,022 + 709 | 33,893,731 | exact |
+| other county tax | 5,838,251 | 5,838,251 | exact |
+| penalties, interest, costs | 347,479 | 347,479 | exact |
+| licenses and permits | 808,355 | 808,355 | exact |
+| charges for service | 3,853,714 | 3,853,714 | exact |
+| use of money and property | 4,368,771 | 4,368,771 | exact |
+| **subtotal revenues** | **67,169,791** | **67,169,772** | **$19 on $67.2M** |
+
+⚠ One line does *not* match and it is not a scope problem: DOM reports `operating_transfers_in` of
+$18,874,685 where the ACFR shows $10,607,233. DOM reports transfers gross, without the
+eliminations the ACFR applies. That is a financing-line convention, and it accounts for the whole
+of the apparent $8.27M gap in the grand totals.
+
+(Polk County was the intended subject; its site returns HTTP 403 to automated fetches and its
+public page lists nothing newer than FY2022. Black Hawk is a better test anyway, because it has
+both of the fund types that would distinguish the scopes.)
 
 **8.2 Basis.** 936 and 938 are `actual`; 937 and 939 are `adopted`. Both axes are stamped, and
 both keys are added to `EXPECTED_BASIS_ROWS` **before** the first stamp — the city load found
@@ -296,10 +327,31 @@ and `total_resources`; 939's `increase_decrease_in_reserves`, `total_ending_fund
 as an `excluded` list — present, named, and deliberately not loaded — so a later reader can see
 the choice was made rather than overlooked.
 
-**8.5 FY windows are per dataset, and FY2027 must be earned.** A `FY_WINDOW` map is the single
-authority on which years may load, mirroring `FY_WINDOW_BY_FUND` from the city load. 939's FY2027
-is **excluded until measured sound**; 926/929 FY2027 was published, complete-looking, and wrong.
-Same for 937's FY2026. The builder measures; the window records the answer with its evidence.
+**8.5 FY windows are per dataset — ✅ BOTH CANDIDATE YEARS EARNED, MEASURED 2026-12-02.**
+`FY_WINDOW_COUNTY` is the single authority on which years may load. 939's FY2027 and 937's FY2026
+were held back because 926/929 FY2027 was published, complete-looking and wrong. Both are now
+admitted, on these measurements:
+
+**937 FY2026 — clean on every test.** Zero uniformly-zero categories, 0 of 99 counties identical
+to the prior year, +2.76% statewide against a +7.50% FY2024→FY2025 background.
+
+**939 FY2027 — carries two uniformly-zero categories and is still sound.** This is the
+interesting one.
+
+- `refunded_debt_escrow` is zero in **21 of 23 years** (non-zero only FY2008 and FY2017). A rare
+  event, not a hole.
+- `mental_health_mr_dd` is zero because Iowa moved the county mental-health levy to the state. It
+  did not drop — it **declined for thirteen years**: $381.6M (FY2012) → $213.3M (FY2014) →
+  $136.5M (FY2018) → $24.3M (FY2023) → $21.4M (FY2025) → $0 (FY2026, FY2027).
+
+⭐⭐ **That gradient is the whole test.** The city defect was Proprietary going from >$1.0B to
+$0.00 in **one step** while every row stayed present. A category that walks to zero over thirteen
+years is a policy change; one that falls off a cliff is a defect. A gate that only asked "is any
+category uniformly zero?" would have refused a sound year.
+
+**⚠ The three windows now genuinely differ and must not be merged:** the actual datasets (936,
+938) end at FY2025, 937 runs to FY2026, and 939 runs FY2005–FY2027. One shared alternation would
+either drop sound data to `unknown` or adopt a year that is not in evidence.
 
 **8.6a How the 99 counties are actually created.** ⚠ The write path the city load inherits
 **cannot** deliver what §8.6 specifies: `scripts/lib/ensureMunicipality.mjs` passes only

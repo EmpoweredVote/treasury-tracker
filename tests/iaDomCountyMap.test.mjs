@@ -135,11 +135,14 @@ describe('939 FY2005-2007: a column that did not exist yet', () => {
 });
 
 describe('fiscal-year windows', () => {
-  it('excludes the years that must be EARNED by measurement', () => {
-    // 926/929 FY2027 was published, complete-looking, and wrong. These start
-    // excluded and are admitted only if Task 8 measures them sound.
-    expect(inWindowCounty(939, 2027)).toBe(false);
-    expect(inWindowCounty(937, 2026)).toBe(false);
+  it('admits the two years that were EARNED by measurement', () => {
+    // Held back because 926/929 FY2027 was published, complete-looking and
+    // wrong. Measured 2026-12-02 and admitted: 937 FY2026 has zero
+    // uniformly-zero categories and +2.76% statewide; 939 FY2027 has two
+    // uniformly-zero categories that are a 13-year policy transition, not a
+    // cliff. See FY_WINDOW_COUNTY for the gradient.
+    expect(inWindowCounty(937, 2026)).toBe(true);
+    expect(inWindowCounty(939, 2027)).toBe(true);
   });
 
   it('admits the years that are in evidence', () => {
@@ -147,6 +150,13 @@ describe('fiscal-year windows', () => {
     expect(inWindowCounty(939, 2005)).toBe(true);
     expect(inWindowCounty(936, 2010)).toBe(true);
     expect(inWindowCounty(936, 2025)).toBe(true);
+  });
+
+  it('still excludes a year the publisher does not carry for that dataset', () => {
+    // The ACTUAL datasets end at FY2025 and must not borrow the adopted window.
+    expect(inWindowCounty(936, 2026)).toBe(false);
+    expect(inWindowCounty(938, 2026)).toBe(false);
+    expect(inWindowCounty(937, 2027)).toBe(false);
   });
 
   it('excludes a year the dataset does not publish at all', () => {

@@ -48,13 +48,23 @@ describe('the four county families', () => {
     }
   });
 
-  it('ENUMERATES years, so an out-of-window year is not adopted', () => {
-    // 937 FY2026 and 939 FY2027 are excluded pending measurement. A bare
-    // `FY\d{4}` would adopt both onto all three axes while the gate failed.
+  it('ENUMERATES years, so a year the dataset does not carry is not adopted', () => {
+    // ⚠ THREE windows, not one. The ACTUAL datasets end at FY2025, 937 runs to
+    // FY2026 and 939 to FY2027 — all measured. A bare `FY\d{4}`, or one shared
+    // alternation, would adopt years onto all three axes while the gate failed.
+    expect(countyFamily('ia-dom-county-rev-actual').match
+      .test(dataSourceString(COUNTY_DATASETS[936], 2026))).toBe(false);
+    expect(countyFamily('ia-dom-county-exp-actual').match
+      .test(dataSourceString(COUNTY_DATASETS[938], 2026))).toBe(false);
     expect(countyFamily('ia-dom-county-rev-adopted').match
-      .test(dataSourceString(COUNTY_DATASETS[937], 2026))).toBe(false);
+      .test(dataSourceString(COUNTY_DATASETS[937], 2027))).toBe(false);
+  });
+
+  it('admits the two years measurement earned', () => {
+    expect(countyFamily('ia-dom-county-rev-adopted').match
+      .test(dataSourceString(COUNTY_DATASETS[937], 2026))).toBe(true);
     expect(countyFamily('ia-dom-county-exp-adopted').match
-      .test(dataSourceString(COUNTY_DATASETS[939], 2027))).toBe(false);
+      .test(dataSourceString(COUNTY_DATASETS[939], 2027))).toBe(true);
   });
 
   it('keeps 939\'s longer window — FY2005 is in, and only for 939', () => {

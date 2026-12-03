@@ -124,9 +124,18 @@ describe('planCountyYear', () => {
   });
 
   it('REFUSES a fiscal year outside the window rather than loading it', () => {
-    // 939 FY2027 is excluded pending measurement, exactly as 926/929 FY2027 was.
-    expect(() => planCountyYear(fixtureRows(939), COUNTY_DATASETS[939], 2027))
+    // ⚠ The three windows differ and must not borrow from each other: the
+    // ACTUAL datasets end at FY2025, 937 runs to FY2026 and 939 to FY2027.
+    expect(() => planCountyYear(fixtureRows(936), COUNTY_DATASETS[936], 2026))
       .toThrow(/out of window/i);
+    expect(() => planCountyYear(fixtureRows(937), COUNTY_DATASETS[937], 2027))
+      .toThrow(/out of window/i);
+  });
+
+  it('LOADS the two years measurement earned', () => {
+    // 939 FY2027 was held back for the city FY2027 defect and admitted on
+    // measurement; it must now actually plan rather than throw.
+    expect(() => planCountyYear(fixtureRows(939), COUNTY_DATASETS[939], 2027)).not.toThrow();
   });
 
   it('skips an all-zero county-year rather than writing $0', () => {

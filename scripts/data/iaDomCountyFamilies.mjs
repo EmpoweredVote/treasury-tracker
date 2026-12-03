@@ -29,10 +29,19 @@
 /** Reader-facing scope wording, as it appears in the data_source string. */
 const SCOPE_LABEL = 'total governmental';
 
-/** FY2010-FY2025 — datasets 936, 937 and 938. */
-const SHORT_YEARS = '20(?:1[0-9]|2[0-5])';
-/** FY2005-FY2026 — dataset 939, which reaches five years further back. */
-const LONG_YEARS = '20(?:0[5-9]|1[0-9]|2[0-6])';
+/**
+ * ⚠⚠ THREE windows, not one, and they MUST stay apart.
+ *
+ * All four datasets were measured on 2026-12-02 and they genuinely end in
+ * different years. A single shared alternation would either drop sound data to
+ * `unknown` or adopt a year that is not in evidence.
+ */
+/** FY2010-FY2025 — the ACTUAL datasets 936 and 938. The publisher ends here. */
+const ACTUAL_YEARS = '20(?:1[0-9]|2[0-5])';
+/** FY2010-FY2026 — dataset 937, one adopted year beyond the actuals. */
+const ADOPTED_REV_YEARS = '20(?:1[0-9]|2[0-6])';
+/** FY2005-FY2027 — dataset 939, five years further back AND one further on. */
+const ADOPTED_EXP_YEARS = '20(?:0[5-9]|1[0-9]|2[0-7])';
 
 const DOC_ACTUAL = 'Iowa Department of Management, County Actual Revenues By Type (dataset 936) '
   + 'and County Actual Expenditures by Service Area (dataset 938), '
@@ -49,6 +58,15 @@ const SCOPE_FIGURES = 'The county budget form carries ten service areas — publ
   + 'business-type category anywhere. Unlike the city files, where the fund is an explicit column '
   + 'and all three scopes can be read from the source, the county files publish one view and it '
   + 'is a governmental one. `all_funds` would claim coverage the form does not have. '
+  + '⭐⭐ MEASURED against Black Hawk County\'s own FY2024 ACFR, not inferred from the form. DOM '
+  + 'reports that county\'s charges for service as $3,853,714, which is EXACTLY the ACFR\'s '
+  + 'governmental-funds figure — not $12,440,027 (governmental plus the internal service fund) '
+  + 'and not $12,560,976 (plus business-type activities). Line for line: net property tax plus '
+  + 'delinquent $33,893,731 against the ACFR\'s $33,893,731; other county tax $5,838,251 against '
+  + '$5,838,251; licenses and permits $808,355 against $808,355; and the revenue subtotal '
+  + '$67,169,791 against the ACFR\'s total governmental funds revenues of $67,169,772 — $19 apart '
+  + 'on $67.2 million. Black Hawk DOES report business-type activities (Rural Sewer and Rural '
+  + 'Water, $273,470 of expenses), and DOM excludes them. '
   + '⚠ REPORTING ENTITY is unknown on evidence, as with the Iowa city families and NY OSC. '
   + 'The filing is a county budget certification carrying no component-unit disclosure, and '
   + 'Iowa counties with separate hospital, conservation or care-facility boards may or may not '
@@ -63,9 +81,16 @@ const ACTUAL_FIGURES = 'Datasets 936 and 938 are named "County Actual Revenues B
 
 const ADOPTED_FIGURES = 'Datasets 937 and 939 are the counties\' adopted budgets, filed before '
   + 'the fiscal year begins and subject to amendment during it; both files are arithmetically '
-  + 'perfect across all 3,960 rows. ⚠ 937 FY2026 and 939 FY2027 are outside these patterns '
-  + 'pending measurement: the city load found 926/929 FY2027 published, complete-looking and '
-  + 'wrong, and a published year is admitted here only once measured sound.';
+  + 'perfect across all 3,960 rows. ⭐ 937 FY2026 and 939 FY2027 were held back and then ADMITTED '
+  + 'on measurement 2026-12-02, because the city load found 926/929 FY2027 published, '
+  + 'complete-looking and wrong. 937 FY2026: zero uniformly-zero categories, 0 of 99 counties '
+  + 'identical to the prior year, +2.76% statewide. 939 FY2027 DOES carry two uniformly-zero '
+  + 'categories and is still sound — `refunded_debt_escrow` is zero in 21 of 23 years (a rare '
+  + 'event, not a hole), and `mental_health_mr_dd` is zero because Iowa moved the county '
+  + 'mental-health levy to the state over THIRTEEN YEARS: $381.6M (FY2012) → $213.3M (FY2014) → '
+  + '$136.5M (FY2018) → $24.3M (FY2023) → $21.4M (FY2025) → $0 (FY2026). The city defect was '
+  + 'Proprietary going >$1.0B → $0.00 in one step with every row present; a category that walks '
+  + 'to zero over thirteen years is a policy change, one that falls off a cliff is a defect.';
 
 const AUDIT_FIGURES = 'Iowa Code ch. 11 audits are filed with the Auditor of State, while these '
   + 'datasets come from the Department of Management and carry no audit attestation. '
@@ -92,7 +117,7 @@ export const IA_DOM_COUNTY_FAMILIES = Object.freeze([
     dataset: 936,
     scope: 'total_governmental',
     basis: 'actual',
-    match: countyPattern('Actual', 'Revenues', 'Type', 'actual', SHORT_YEARS),
+    match: countyPattern('Actual', 'Revenues', 'Type', 'actual', ACTUAL_YEARS),
     document: DOC_ACTUAL,
     scopeFigures: SCOPE_FIGURES,
     basisFigures: ACTUAL_FIGURES,
@@ -103,7 +128,7 @@ export const IA_DOM_COUNTY_FAMILIES = Object.freeze([
     dataset: 937,
     scope: 'total_governmental',
     basis: 'adopted',
-    match: countyPattern('Budgeted', 'Revenues', 'Type', 'adopted', SHORT_YEARS),
+    match: countyPattern('Budgeted', 'Revenues', 'Type', 'adopted', ADOPTED_REV_YEARS),
     document: DOC_ADOPTED,
     scopeFigures: SCOPE_FIGURES,
     basisFigures: ADOPTED_FIGURES,
@@ -114,7 +139,7 @@ export const IA_DOM_COUNTY_FAMILIES = Object.freeze([
     dataset: 938,
     scope: 'total_governmental',
     basis: 'actual',
-    match: countyPattern('Actual', 'Expenditures', 'Service Area', 'actual', SHORT_YEARS),
+    match: countyPattern('Actual', 'Expenditures', 'Service Area', 'actual', ACTUAL_YEARS),
     document: DOC_ACTUAL,
     scopeFigures: SCOPE_FIGURES,
     basisFigures: ACTUAL_FIGURES,
@@ -125,7 +150,7 @@ export const IA_DOM_COUNTY_FAMILIES = Object.freeze([
     dataset: 939,
     scope: 'total_governmental',
     basis: 'adopted',
-    match: countyPattern('Budgeted', 'Expenditures', 'Service Area', 'adopted', LONG_YEARS),
+    match: countyPattern('Budgeted', 'Expenditures', 'Service Area', 'adopted', ADOPTED_EXP_YEARS),
     document: DOC_ADOPTED,
     scopeFigures: SCOPE_FIGURES,
     basisFigures: ADOPTED_FIGURES,
