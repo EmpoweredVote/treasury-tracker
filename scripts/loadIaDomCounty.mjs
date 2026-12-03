@@ -11,12 +11,16 @@
  * Spec: docs/superpowers/specs/2026-12-02-iowa-dom-counties-design.md
  */
 
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { createClient } from '@supabase/supabase-js';
 
 import { readZippedCsv } from './lib/iaDom.mjs';
-import { COUNTY_DATASETS, COUNTY_IDS, inWindowCounty, money } from './lib/iaDomCounty.mjs';
+import {
+  COUNTY_DATASETS, COUNTY_IDS, FY_WINDOW_COUNTY, inWindowCounty, money,
+} from './lib/iaDomCounty.mjs';
 import { buildCountyTree } from './lib/iaDomCountyTree.mjs';
 import { tieGate, blockingTieFailures, coverageGate, identityGate } from './lib/iaDomCountyGates.mjs';
 import { iaEntityByFips, IA_COUNTY_STATE } from './data/iaDomCountyEntities.mjs';
@@ -262,6 +266,47 @@ export function gateReportCounty(id, dir = DEFAULT_DIR) {
   };
 }
 
+function loadEnv() {
+  for (const f of ['.env', '.env.local']) {
+    try {
+      for (const line of readFileSync(path.join(ROOT, f), 'utf8').split('\n')) {
+        const [k, ...v] = line.split('=');
+        if (k && v.length && !process.env[k.trim()]) process.env[k.trim()] = v.join('=').trim();
+      }
+    } catch { /* absent is fine */ }
+  }
+}
+
+/**
+ * Resolve the municipality id for a planned row.
+ *
+ * ⚠ Looks up by (state, entity_type, name) and REFUSES a miss. It never
+ * creates: the 99 counties are seeded by scripts/seedIaCounties.mjs, which
+ * carries the geoid and population that `ensureMunicipality` cannot.
+ */
+function makeMunicipalityIdFor(db) {
+  const cache = new Map();
+  return async (row) => {
+    if (cache.has(row.fips)) return cache.get(row.fips);
+    const { data, error } = await db.schema('treasury').from('municipalities')
+      .select('id')
+      .eq('state', row.state)
+      .eq('entity_type', 'county')
+      .eq('name', row.municipalityName)
+      .maybeSingle();
+    if (error) throw new Error(`Iowa DOM county: lookup ${row.municipalityName}: ${error.message}`);
+    if (!data) {
+      throw new Error(
+        `Iowa DOM county: ${row.municipalityName} (${row.fips}) is not in treasury.municipalities. `
+        + 'Run scripts/seedIaCounties.mjs --commit first; this loader never creates entities, '
+        + 'because the geoid and population would be lost.',
+      );
+    }
+    cache.set(row.fips, data.id);
+    return data.id;
+  };
+}
+
 async function main() {
   const { values } = parseArgs({
     options: {
@@ -297,7 +342,51 @@ async function main() {
     }
     if (!values.commit) {
       process.stdout.write('   dry run — nothing written\n');
+      continue;
     }
+
+    loadEnv();
+    const url = process.env.SUPABASE_URL;
+    const key = process.env.SUPABASE_SERVICE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_KEY are required.');
+    const db = createClient(url, key, { auth: { persistSession: false } });
+    const municipalityIdFor = makeMunicipalityIdFor(db);
+
+    const rows = readZippedCsv(path.join(values.dir, `${id}.zip`));
+    const years = values.fy
+      ? [Number(values.fy)]
+      : FY_WINDOW_COUNTY[id].slice();
+
+    const sourceDate = sourceDateForCounty(id, values.dir);
+    let written = 0;
+    let conflicts = 0;
+
+    for (const fy of years) {
+      const planned = planCountyYear(rows, descriptor, fy, { sourceDate });
+
+      // ⚠⚠ THE IDENTITY GATE IS PER YEAR, NOT PER DATASET. Two writes landing
+      // on one entity IN THE SAME YEAR is the fork this guards against; the
+      // same county appearing once in each of sixteen years is the whole point
+      // of the load. Accumulating across years reported all 99 counties as
+      // duplicates on the first full run — the gate was wrong, not the data.
+      const identity = identityGate(planned.rows.map((r) => r.fips));
+      if (identity.duplicates.length) {
+        throw new Error(
+          `Iowa DOM county: ${id} FY${fy} plans ${identity.duplicates.length} duplicate county `
+          + `id(s): ${identity.duplicates.join(', ')}. Refusing before any write.`,
+        );
+      }
+
+      const res = await commitCountyYear(db, planned.rows, descriptor, { municipalityIdFor });
+      written += res.written;
+      conflicts += res.conflicts;
+      process.stdout.write(
+        `   FY${fy}: ${res.written} written, ${res.conflicts} conflicts, `
+        + `${planned.skipped.length} skipped, ${identity.count} counties\n`,
+      );
+    }
+
+    process.stdout.write(`   TOTAL ${written} rows, ${conflicts} conflicts\n`);
   }
 }
 

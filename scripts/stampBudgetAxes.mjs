@@ -71,6 +71,21 @@ export const EXPECTED_BASIS_ROWS = Object.freeze({
   'ia-dom-by-fund-adopted-total-governmental': 33928,
   'ia-dom-city-flat': 19822,
 
+  // ⭐⭐ IOWA DOM COUNTIES — measured after the last write 2026-12-02:
+  //   ia-dom-county-rev-actual    1,584 / 1,584 ids / 16 strings / 99 entities
+  //   ia-dom-county-rev-adopted   1,683 / 1,683 ids / 17 strings / 99 entities
+  //   ia-dom-county-exp-actual    1,584 / 1,584 ids / 16 strings / 99 entities
+  //   ia-dom-county-exp-adopted   2,277 / 2,277 ids / 23 strings / 99 entities
+  //
+  // ⚠⚠ THESE KEYS MUST BE PRESENT BEFORE THE FIRST STAMP. A key absent from
+  // this map defaults to 0 and the gate then refuses EVERY row of that family —
+  // which is how all 19,822 `ia-dom-city-flat` rows sat at basis `unknown`
+  // through an entire PR, including the 18,884 already merged.
+  'ia-dom-county-rev-actual': 1584,
+  'ia-dom-county-rev-adopted': 1683,
+  'ia-dom-county-exp-actual': 1584,
+  'ia-dom-county-exp-adopted': 2277,
+
   // ⚠ +10 and +2 against the 2026-08-17 measurements of 10438 / 10446 — the SAME
   // drift, from the same cause, that `classifyFundScope.mjs`'s EXPECTED_ROWS was
   // already corrected for. That file was updated and this one was not, so this
