@@ -1,22 +1,26 @@
 import { describe, it, expect } from 'vitest';
 
-import { STATE_SOURCE_RECON, BULK_STATES, reconFor } from '../scripts/data/statewideSourceRecon.mjs';
+import {
+  STATE_SOURCE_RECON, BULK_STATES, UNFINISHED_STATES, reconFor,
+} from '../scripts/data/statewideSourceRecon.mjs';
 
 /**
  * This registry exists so the next recon starts from evidence instead of a
- * cold survey — the same reason the Ohio outage entry records its Archive
- * negative. These guard the properties that make it trustworthy rather than
+ * cold survey. These guard the properties that make it trustworthy rather than
  * merely present.
  */
 
-const VERDICTS = new Set(['loaded', 'bulk_file', 'bulk_api', 'partial_bulk',
-  'per_entity_app', 'pdf_only', 'no_central', 'unprobed']);
+const VERDICTS = new Set(['loaded_statewide', 'loaded_partial', 'bulk_file', 'bulk_api',
+  'partial_bulk', 'per_entity_app', 'pdf_only', 'no_central', 'not_applicable', 'unprobed']);
+
+const US = ('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT '
+  + 'NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY').split(' ');
 
 describe('the recon registry is well formed', () => {
   it('covers all 50 states plus DC, exactly once each', () => {
     const states = STATE_SOURCE_RECON.map((s) => s.state);
     expect(new Set(states).size, 'a state is listed twice').toBe(states.length);
-    expect(states).toHaveLength(51);
+    expect([...states].sort()).toEqual([...US].sort());
   });
 
   it('uses only the declared verdict vocabulary', () => {
@@ -27,52 +31,84 @@ describe('the recon registry is well formed', () => {
 
   /**
    * ⚠ `probed` is the date a PERSON confirmed it. A verdict without one is
-   * inherited belief — allowed for `loaded` (the load IS the evidence) and for
-   * `unprobed` (that is the point), but a NEGATIVE verdict about a publisher
-   * is a claim, and a claim needs a date.
+   * inherited belief — fine for a loaded state (the load IS the evidence), but
+   * a claim ABOUT A PUBLISHER needs a date or an explicit note saying where it
+   * came from.
    */
   it('dates every verdict that makes a claim about a publisher', () => {
     const undated = STATE_SOURCE_RECON.filter(
-      (s) => !['loaded', 'unprobed'].includes(s.verdict) && !s.probed && !s.note,
+      (s) => !s.verdict.startsWith('loaded') && s.verdict !== 'not_applicable'
+        && !s.probed && !s.note,
     );
-    expect(undated.map((s) => s.state), 'a negative verdict with neither a date nor a note').toEqual([]);
+    expect(undated.map((s) => s.state)).toEqual([]);
   });
 
   it('⛔ never records a bulk verdict without somewhere to get the bulk', () => {
-    // A "bulk" claim with no URL cannot be acted on and cannot be checked.
     for (const s of BULK_STATES) {
       expect(s.url, `${s.state} is ${s.verdict} but names no url`).toMatch(/^https:\/\//);
       expect(s.probed, `${s.state} is ${s.verdict} but was never dated`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
 
-  it('⚠ names no agency for an unprobed state', () => {
-    // Guessing an agency is how the first pass of this recon spent ten fetches
-    // on 404s. An unprobed entry must start the next person clean.
-    const guessed = STATE_SOURCE_RECON.filter((s) => s.verdict === 'unprobed' && s.agency);
-    expect(guessed.map((s) => s.state)).toEqual([]);
+  it('leaves nothing unprobed', () => {
+    expect(STATE_SOURCE_RECON.filter((s) => s.verdict === 'unprobed').map((s) => s.state)).toEqual([]);
+  });
+});
+
+/**
+ * ⚠⚠ THE CORRECTION THIS FILE EXISTS TO HOLD. The first draft marked 15 states
+ * "loaded" — conflating "the state is done" with "we onboarded a few cities by
+ * hand months ago". Utah had 15 entities of roughly 280.
+ */
+describe('loaded does not mean finished', () => {
+  it('separates a statewide load from a handful of entities', () => {
+    expect(UNFINISHED_STATES.map((s) => s.state).sort()).toEqual(['SC', 'UT']);
+    for (const s of UNFINISHED_STATES) {
+      expect(s.verdict).toBe('loaded_partial');
+      expect(s.note, `${s.state} must say WHY it is not finished`).toMatch(/\S/);
+    }
+  });
+
+  it('records how few entities each unfinished state actually has', () => {
+    for (const s of UNFINISHED_STATES) {
+      expect(typeof s.entities, `${s.state} must carry a measured entity count`).toBe('number');
+    }
+  });
+
+  it('⚠ keeps Utah out of the finished set despite a statewide SOURCE', () => {
+    // The source is a public BigQuery table covering the state. The gap is
+    // work not done, not data unavailable — and that is exactly the confusion
+    // the two verdicts separate.
+    expect(reconFor('UT').verdict).toBe('loaded_partial');
+    expect(reconFor('UT').entities).toBeLessThan(50);
   });
 });
 
 describe('what the registry currently says', () => {
+  it('⭐ names Wisconsin as bulk — the loader was already in the repo', () => {
+    const wi = reconFor('wi');
+    expect(wi.verdict).toBe('bulk_file');
+    expect(wi.url).toMatch(/revenue\.wi\.gov/);
+    expect(wi.note).toMatch(/loadWICMREB/);
+  });
+
   it('finds Connecticut as a bulk API with real figures behind it', () => {
-    const ct = reconFor('ct');
+    const ct = reconFor('CT');
     expect(ct.verdict).toBe('bulk_api');
     expect(ct.url).toContain('data.ct.gov');
     expect(ct.note).toMatch(/total_expenditures/);
   });
 
   it('keeps Illinois OUT of the bulk list despite its 9,200 filings', () => {
-    // The trap this whole registry exists to record: a large mandatory
-    // collection is not a bulk file.
-    const il = reconFor('IL');
-    expect(il.verdict).toBe('per_entity_app');
+    // The trap this registry exists to record: a large mandatory collection is
+    // not a bulk file.
+    expect(reconFor('IL').verdict).toBe('per_entity_app');
     expect(BULK_STATES.map((s) => s.state)).not.toContain('IL');
   });
 
-  it('reports every loaded state as loaded', () => {
-    for (const s of ['CA', 'FL', 'GA', 'IA', 'IN', 'MA', 'MI', 'MN', 'NY', 'OH', 'PA', 'UT', 'VA', 'HI', 'SC']) {
-      expect(reconFor(s)?.verdict, s).toBe('loaded');
+  it('reports every genuinely statewide load as such', () => {
+    for (const s of ['CA', 'FL', 'GA', 'IA', 'IN', 'MA', 'MI', 'MN', 'NY', 'OH', 'PA', 'VA', 'HI']) {
+      expect(reconFor(s)?.verdict, s).toBe('loaded_statewide');
     }
   });
 
