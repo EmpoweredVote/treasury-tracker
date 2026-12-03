@@ -57,7 +57,7 @@ export const PUBLISHER_OUTAGES = [
     // ⭐ RECHECKED 2026-11-13 (day 19) — STILL DOWN, and the measurement is
     // below. `observedOn` is the last date a person confirmed it, not the date
     // it was first believed.
-    observedOn: '2026-12-01',
+    observedOn: '2026-12-03',
     // ⚠ A month from the FIRST observation. Long enough not to churn on a
     // recovery that is plainly not imminent — no stated return date — and
     // short enough that nobody inherits this as settled fact. ⛔ Do NOT extend
@@ -67,9 +67,24 @@ export const PUBLISHER_OUTAGES = [
     // the publisher now looks settled in for a while (it has started posting
     // audit releases weekly by hand "while our systems remain offline"). That
     // inference is an argument for expecting a longer outage, which is exactly
-    // the argument a fence exists to refuse. The date stands; a person looks
-    // on 2026-12-10.
-    recheckAfter: '2026-12-10',
+    // the argument a fence exists to refuse.
+    //
+    // ⭐⭐ EXTENDED 2026-12-03 (day 39), AND ON A DIFFERENT KIND OF ARGUMENT.
+    // The 2026-11-13 refusal was right to reject "this looks like a long
+    // outage" — that is a guess about the publisher's internals. What is on
+    // the table now is neither a guess nor a vibe:
+    //
+    //   · the publisher has STATED a forward date of its own — a two-week
+    //     filing extension to 2026-12-11 for all June 30 GAAP filers; and
+    //   · recovery is VISIBLY in progress rather than inferred — the real
+    //     homepage and the whole HINKLE filing page are back (below).
+    //
+    // 2027-01-05 is the first working week past that stated milestone, with
+    // the holidays inside it. ⚠ It is NOT keyed to an expectation about when
+    // the files return; nobody has said. It is keyed to the only date the
+    // publisher has put in writing, plus a margin, and it is short enough that
+    // the next person still inherits a question rather than a settled fact.
+    recheckAfter: '2027-01-05',
     // ── ⛔⛔ WHAT THE 2026-12-01 RECHECK MEASURED — THE SHAPE CHANGED ─────
     //
     //   ohioauditor.gov                        curl exit 6 — does not resolve
@@ -146,6 +161,43 @@ export const PUBLISHER_OUTAGES = [
     // extend the fence on fresh evidence, or decide what is honest to do with
     // 6,616 budgets whose citations may not be recoverable. ⛔ That is a
     // decision for a person, and it is now an informed one.
+    //
+    // ══════════════════════════════════════════════════════════════════════
+    // ⛔⛔⛔ 2026-12-03 (day 39) — AND THE DAY-37 READING ABOVE WAS WRONG
+    // ══════════════════════════════════════════════════════════════════════
+    //
+    //   www.ohioauditor.gov/                    200  68,151 B  "Ohio Auditor
+    //                                           of State Keith Faber"  ⬅ the
+    //                                           REAL site, not the 8 KB
+    //                                           maintenance page
+    //   /financialreporting/default.html        200  61,866 B  "HINKLE Annual
+    //                                           Financial Reporting"  ⬅ BACK
+    //   /references/SummarizedAnnualFinancialReports    200  28,206 B
+    //   the 60 stored .XLSX citations                   200  28,206 B
+    //   /AuditReleases/                         403  ⬅ unchanged
+    //
+    // ⛔⛔ THE DAY-37 ENTRY RECORDED THE SECTION LANDING PAGE AS "BACK" (200,
+    // 28,206 B). IT IS NOT, AND NEVER WAS. That response carries
+    // `<title>404 error page not found</title>` — it is the SITE'S THEMED 404,
+    // byte-identical on the landing page and on every one of the sixty files.
+    // The publisher moved from a BARE 404 to a THEMED one, and a themed 404 on
+    // a directory URL reads exactly like that directory coming back.
+    //
+    // ⭐⭐ SO THE DAY-37 TRAP HAS A SECOND FLOOR. It is not only that a status
+    // code flipped 404 → 200; it is that the 200 body LOOKS LIKE A RESTORED
+    // SECTION PAGE unless you read its <title>. The sentence this file shipped
+    // on 2026-12-01 — "Every stored citation returns the SECTION LANDING PAGE"
+    // — is itself the misreading. ⭐ READ WHAT THE PAGE CALLS ITSELF.
+    //
+    // ⭐ WHAT IS GENUINELY NEW, AND IT IS REAL RECOVERY, JUST NOT OURS: the
+    // homepage and the HINKLE filing page both serve real content again, and
+    // the filing page carries a dated announcement (quoted in `evidence`).
+    // Fence condition 2 still holds — ZERO of the sixty resolve — so this is
+    // partial recovery that has not yet reached the reference downloads.
+    //
+    // ⚠ The publisher's own announcements page (service-unavailable.html) has
+    // NOTHING newer than 2026-11-20 as of today: 13 days stale, and still no
+    // stated restoration date for the reference section.
     evidence:
       'On Sunday Oct. 25, the web server of the Ohio Auditor of State’s office was attacked '
       + 'by overseas cybercriminals and potentially foreign state actors … we took the web '
@@ -154,7 +206,13 @@ export const PUBLISHER_OUTAGES = [
       // ⭐ Read off the same page on 2026-11-13, and the freshest dated thing
       // the publisher says about its own systems. ⚠ Quoted, never summarised.
       + ' ‖ As of November 5, 2026, audit reports scheduled for release are being posted each '
-      + 'Thursday on this temporary page while our systems remain offline.',
+      + 'Thursday on this temporary page while our systems remain offline.'
+      // ⭐ Read off the restored HINKLE filing page on 2026-12-03. It is the
+      // freshest dated thing the publisher says about its own recovery, and
+      // the only forward date it has put in writing. ⚠ Quoted, never summarised.
+      + ' ‖ Due to the cybersecurity incident affecting the Auditor of State’s office, a '
+      + 'two-week filing extension has been granted to all June 30 GAAP filers. New Filing '
+      + 'Deadline December 11, 2026.',
     evidenceUrl: 'https://www.ohioauditor.gov/',
     citations: 60,
     budgets: 6616,
