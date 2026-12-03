@@ -74,7 +74,11 @@ export function enumerateRoster(workbook) {
 export function sourceUrlForFY(fiscalYear) {
   try {
     const manifest = JSON.parse(readFileSync(join(__dirname, 'vaApaDatasets.json'), 'utf8'));
-    const entry = (manifest.years || []).find((y) => Number(y.fiscal_year) === Number(fiscalYear));
+    const forYear = (manifest.years || []).filter((y) => Number(y.fiscal_year) === Number(fiscalYear));
+    // A fiscal year has two releases (original + amended). Select on the explicit
+    // `preferred` flag so the answer never depends on array order; fall back to the
+    // first match only for a hand-edited entry that forgot the flag.
+    const entry = forYear.find((y) => y.preferred === true) || forYear[0] || null;
     return entry ? (entry.xlsxUrl || entry.datasetUrl || null) : null;
   } catch {
     return null;
