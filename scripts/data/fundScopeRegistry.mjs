@@ -34,6 +34,7 @@
 
 import { SCOPE } from '../lib/fundScope.mjs';
 import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
+import { IA_DOM_COUNTY_FAMILIES } from './iaDomCountyFamilies.mjs';
 
 /** @type {import('../lib/fundScope.mjs').RegistryEntry[]} */
 export const FUND_SCOPE_REGISTRY = [
@@ -48,6 +49,24 @@ export const FUND_SCOPE_REGISTRY = [
   // six families times three axes would be eighteen copies, so these are
   // imported instead and cannot drift at all.
   ...IA_DOM_BY_FUND_FAMILIES.map((f) => ({
+    id: f.id,
+    match: f.match,
+    scope: SCOPE[f.scope.toUpperCase()],
+    evidence: { document: f.document, figures: f.scopeFigures },
+  })),
+
+  // ⭐⭐ IOWA DOM — the four COUNTY families, 99 counties, FY2005-FY2026.
+  //
+  // ⚠⚠ ONE scope, not three, and that is the finding. The city files publish
+  // the fund as an explicit column, so all three scopes can be read from the
+  // source. The county form publishes ONE view and it is a governmental one:
+  // ten service areas with no enterprise, proprietary or business-type
+  // category anywhere. `all_funds` would claim coverage the form does not have.
+  //
+  // ⚠⚠ Patterns imported from scripts/data/iaDomCountyFamilies.mjs — the SAME
+  // OBJECTS used by the basis and audit-grade registries, so the three axes
+  // cannot drift.
+  ...IA_DOM_COUNTY_FAMILIES.map((f) => ({
     id: f.id,
     match: f.match,
     scope: SCOPE[f.scope.toUpperCase()],

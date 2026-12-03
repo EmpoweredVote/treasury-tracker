@@ -541,7 +541,15 @@ describe('the shipped registry', () => {
     // them here; nothing in either dataset settles it. TWO entries, not one,
     // because actual (923/924) and adopted (926/929) are different filings from
     // different publisher tables and must not share an evidence statement.
-    expect(totGov.map((e) => e.id).sort()).toEqual(['ca-sco-derived-tg', 'fl-dfs-afr', 'ia-dom-by-fund-actual-total-governmental', 'ia-dom-by-fund-adopted-total-governmental', 'in-county-acfr-tg', 'mi-treasury-f65-tg', 'mn-osa', 'ny-osc-city-total-governmental', 'ny-osc-county-total-governmental', 'ny-osc-school-total-governmental', 'ny-osc-town-total-governmental', 'ny-osc-village-total-governmental', 'oh-aos', 'pa-dced-clgs30-county']);
+    // ⚠ The four `ia-dom-county-*` entries join on 2026-12-02, and they reach
+    // this scope by a THIRD route — neither summing included funds (NY OSC) nor
+    // excluding a named one (the Iowa city families). The county form simply
+    // publishes one view: ten service areas with no enterprise, proprietary or
+    // business-type category anywhere, so there is no fund axis to sum over or
+    // exclude from. FOUR entries, not one, because actual (936/938) and adopted
+    // (937/939) are different filings and revenue and expenditure are different
+    // publisher tables; they must not share an evidence statement.
+    expect(totGov.map((e) => e.id).sort()).toEqual(['ca-sco-derived-tg', 'fl-dfs-afr', 'ia-dom-by-fund-actual-total-governmental', 'ia-dom-by-fund-adopted-total-governmental', 'ia-dom-county-exp-actual', 'ia-dom-county-exp-adopted', 'ia-dom-county-rev-actual', 'ia-dom-county-rev-adopted', 'in-county-acfr-tg', 'mi-treasury-f65-tg', 'mn-osa', 'ny-osc-city-total-governmental', 'ny-osc-county-total-governmental', 'ny-osc-school-total-governmental', 'ny-osc-town-total-governmental', 'ny-osc-village-total-governmental', 'oh-aos', 'pa-dced-clgs30-county']);
     for (const e of totGov) {
       expect(e.evidence.figures, e.id).toMatch(/REPORTING ENTITY|reporting-entity/);
     }

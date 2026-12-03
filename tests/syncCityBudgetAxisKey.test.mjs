@@ -126,6 +126,15 @@ const REQUIRED = {
   // ⚠ basis separates B (actual, 923/924) from C (adopted, 926/929) in the same
   // years, FY2019-FY2025, where both families have data.
   'loadIaDomByFund.mjs': 'Iowa DOM families B/C — 3 scopes x {all_funds, general_fund, total_governmental} / actual (923/924) + adopted (926/929)',
+  // ⭐ IOWA DOM COUNTIES — 99 counties, ONE scope (total_governmental) but TWO
+  // bases in the same fiscal years. 936/938 are actual and 937/939 adopted, and
+  // FY2010-FY2025 is published on both, so a (county, year, dataset_type) key
+  // carries an actual row AND an adopted row that are distinguished by nothing
+  // but p_basis. Omitting it would collide them onto one key and leave whichever
+  // ran last — the adopted budget published as the actual result, or vice versa.
+  // ⚠ Unlike the city families the fund_scope never varies here: the county form
+  // publishes one governmental view, so basis is doing all the separating.
+  'loadIaDomCounty.mjs': 'Iowa DOM counties — total_governmental / actual (936/938) + adopted (937/939), FY2010-FY2025 overlapping',
   // ⭐ CITY OF LOS ANGELES AUDITED ACFR — 20 rows, general_fund / actual,
   // FY2016-FY2025 x 2 datasets. Audit-grade milestone piece 2: the AUDITED
   // series the reader switches TO.
