@@ -1726,7 +1726,16 @@ export const AUDIT_GRADE_REGISTRY = [
       document: '2024 Notes to the Comparative Report of Local Government Revenues and '
               + 'Expenditures (apa.virginia.gov), Note 1.B; the FY2024 Comparative Report '
               + 'transmittal letter (rga.lis.virginia.gov/Published/2025/RD218/PDF); and Code '
-              + 'of Virginia § 15.2-2510. Fetched 2026-11-02.',
+              + 'of Virginia § 15.2-2510. Fetched 2026-11-02. '
+              + '⭐ WIDENED 2026-12-02 — THIS ENTRY NOW ANSWERS FOR FY2017-FY2025. All nine Notes '
+              + 'documents were read and all THREE sentences this grade rests on appear verbatim '
+              + 'in 9 of 9: "Local governments prepare the information following the requirements '
+              + 'of the Uniform Financial Reporting Manual"; "The locality\'s independent '
+              + 'auditor(s) review(s) the information" (FY2025 switches to the singular, which is '
+              + 'the only change); and, on expenditures made on behalf of localities, "This data '
+              + 'has been provided|supplied by state agencies and is unaudited". FY2023 and FY2024 '
+              + 'were the positive controls, being the years this entry was written from. '
+              + 'See scripts/vaApaDatasets.json _meta.notes_verification.',
       figures: 'THE TRANSMITTAL DATA AND THE AUDITED REPORT ARE TWO SEPARATE FILINGS, and these '
              + 'figures come from the former. § 15.2-2510 requires the annual statement be '
              + '"accompanied by the locality\'s audited financial report" — accompanied BY, not '

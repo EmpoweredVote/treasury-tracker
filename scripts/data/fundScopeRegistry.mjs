@@ -1648,7 +1648,22 @@ export const FUND_SCOPE_REGISTRY = [
         + 'workbook the rows themselves cite (data.virginia.gov resource '
         + '742912c5-6a71-4d85-8820-1105128510b1, amended-fy2024-comparative-report.xlsx). '
         + 'Both fetched 2026-11-02. The FY2023 Notes (9D2DABB0-590C-4E38-9C3C-73CB7A8EBF14.docx) '
-        + 'carry the same definitions verbatim.',
+        + 'carry the same definitions verbatim. '
+        + '⭐ WIDENED 2026-12-02 — THIS ENTRY NOW ANSWERS FOR FY2017-FY2025, not just the two '
+        + 'loaded years. All nine Notes documents were read (they are .docx for every year; the '
+        + '.pdf linked beside each one is the SAME 218,283-byte site boilerplate, not the notes). '
+        + 'The two statements this scope rests on appear verbatim in 9 of 9: '
+        + '(1) "General government includes the functions of general government administration; '
+        + 'judicial administration; public safety; public works; health and welfare|health and '
+        + 'human services; education; parks, recreation, and cultural; and community development" '
+        + '— the same eight functions every year, one renamed after FY2019; and '
+        + '(2) "School fund transfers are included as transfers from general government", which is '
+        + 'what rules out general_fund. Exhibits D (capital projects), E (debt service) and F '
+        + '(enterprise) each carry their own headed section in all nine years, which is what rules '
+        + 'out total_governmental. FY2023 and FY2024 were the positive controls, being the years '
+        + 'this entry was written from. ONE ENTRY THEREFORE COVERS ALL NINE YEARS — no per-year '
+        + 'entry is needed when FY2017-2022 and FY2025 load. See scripts/vaApaDatasets.json '
+        + '_meta.notes_verification for the statement-by-statement table.',
       figures:
         'Virginia Beach FY2024. The two loaded totals tie to the workbook EXACTLY: operating '
         + '2,081,891,529 = Exhibit C "Total Expenditures" (and = the sum of its eight function '
