@@ -75,11 +75,11 @@
     ],
     "coverage_measured_2026_12_03": {
       "loaded_fiscal_years": "2017-2025",
-      "loaded_rows": 2900,
-      "loaded_locality_years": 1450,
-      "by_fiscal_year": { "2017": 342, "2018": 342, "2019": 340, "2020": 340, "2021": 334, "2022": 304, "2023": 300, "2024": 308, "2025": 290 },
+      "loaded_rows": 2930,
+      "loaded_locality_years": 1465,
+      "by_fiscal_year": { "2017": 342, "2018": 342, "2019": 340, "2020": 340, "2021": 334, "2022": 304, "2023": 330, "2024": 308, "2025": 290 },
       "entities": "171 of 171 (38 cities / 95 counties / 38 towns)",
-      "note": "FY2023 is still loaded from the ORIGINAL workbook; its amended release adds 15 localities and needs the PR #321 frozen-figure ledger procedure, not a plain re-run."
+      "note": "FY2023 now loads from the AMENDED release (165 localities). Every fiscal year is on its preferred release except FY2025, which is partial by 11 counties — see that entry."
     }
   },
   "years": [
@@ -161,26 +161,42 @@
     {
       "fiscal_year": 2023,
       "status": "original",
-      "preferred": true,
-      "loaded": true,
+      "preferred": false,
+      "loaded": false,
       "xlsxUrl": "https://data.virginia.gov/dataset/f3e4e41d-8f88-40ab-86a2-b677f99f7e28/resource/102f7b9e-4e65-467f-b38c-75edd78dbbe9/download/fy2023-comparative-report.xlsx",
       "datasetUrl": "https://data.virginia.gov/dataset/2023-comparative-report-of-local-government-revenues-and-expenditures",
       "reportPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/20724",
       "apaXlsxUrl": "https://dlasprodpublic.blob.core.windows.net/apa/4003EDD0-D4D3-43CC-8C5D-F1BBC216E926.xlsx",
       "notesPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/20725",
       "filed": 150,
-      "note": "LOADED, and preferred ONLY BECAUSE IT IS WHAT IS LOADED AND CITED — the amended release below is the better source. xlsxUrl deliberately still points at the CKAN mirror, which the 300 live FY2023 rows cite. See the amended entry's supersedes_pending note before changing either flag."
+      "note": "SUPERSEDED by the amended release and no longer loaded or cited. Kept for provenance, and it is the CONTROL that measured what the amendment changed: 294 of the 300 rows loaded from this file were unchanged TO THE CENT, 6 restated, 0 dropped."
     },
     {
       "fiscal_year": 2023,
       "status": "amended",
-      "preferred": false,
-      "loaded": false,
-      "supersedes_pending": true,
+      "preferred": true,
+      "loaded": true,
       "reportPage": "https://www.apa.virginia.gov/local-government/reports/comparative-reports/22970",
       "xlsxUrl": "https://dlasprodpublic.blob.core.windows.net/apa/74F17C4F-78F5-4BAC-9CD9-9AB24D491457.xlsx",
       "filed": 165,
-      "note": "SUPERSEDES THE LOADED FY2023 ORIGINAL and adds 15 localities (150 -> 165). Not yet loaded, and NOT a plain re-run: it restates figures on rows already inside the frozen set. Follow the PR #321 ledger procedure — capture old, relabel, load, record new, resync the invariant digest — and flip preferred to this entry in the same change."
+      "note": "LOADED and CITED — supersedes the original. 165 localities / 330 rows. Adds the 15 late filers the APA names on its \"Amended Report\" sheet and restates 3 localities it does NOT name. 5 localities are still absent (Emporia, Norton, Petersburg, Hopewell, Big Stone Gap), which is exactly the set the amendment itself says is outstanding.",
+      "loaded_localities": 165,
+      "loaded_rows": 330,
+      "published": "2025-06-10",
+      "restated": {
+        "count": 3,
+        "localities": [
+          "Charlottesville",
+          "Albemarle County",
+          "Nelson County"
+        ],
+        "rows": 6,
+        "why": "A joint-activity allocation for a shared corrections facility. Each of the three has its ENTIRE operating delta in one node — Public Safety > Correction and Detention (Charlottesville 4,591,509 -> 7,452,603; Albemarle 4,985,325 -> 8,156,306; Nelson 1,175,278 -> 2,075,825) — and the matching revenue arrives as Categorical State Aid, Charges for Services, Categorical Federal Aid, Miscellaneous and Interest. The three are contiguous: Charlottesville is an independent city enclosed by Albemarle, and Nelson adjoins Albemarle.",
+        "publisher_mechanism": "FY2023 Notes 1.C, verbatim: \"Joint activities and elements consist of services provided by a local government in partnership with one or more other local governments. For example, a county may participate in a regional jail that serves residents of the county and a nearby city. For purposes of this report, the revenues and costs associated with joint activities and elements have been allocated to participating localities based on the percentage of contributions made to the entity…\"",
+        "not_announced": "The amendment's own \"Amended Report\" sheet names the 15 localities it ADDS and the 5 it still lacks, and says nothing about restating anyone. These three moved silently.",
+        "promised_but_absent": "The SAME Notes say the Alleghany Highlands School Division sits entirely in Alleghany County and that the APA \"will allocate the Alleghany Highlands Public School activity accordingly between the County and City in an amended version of the 2023 report\". MEASURED in this amendment: Alleghany and Covington are unchanged TO THE DOLLAR, Education included. The amendment delivered an unannounced allocation and withheld an announced one. ⭐ Diff a release against what is live; never take its cover note as the manifest of what it changed.",
+        "ledger": "scripts/captureVaFy2023AmendedFigureChanges.mjs. ⚠ The 3 REVENUE rows were already in scripts/data/figureChanges.json from PR #321, and their `old` KEEPS the pre-B-1 baseline figure — that is what the frozen digest hashes. Only the 3 operating rows took a new entry."
+      }
     },
     {
       "fiscal_year": 2022,
