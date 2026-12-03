@@ -122,8 +122,8 @@
   {
     "id": "1345fa8f-c9ca-4970-b738-4cd43ed92407",
     "old": "215943519",
-    "why": "Pre-Exhibit-B-1 \"Total LOCAL Revenue\"; row now carries Exhibit A \"Total Revenue\". SCOPE-01-RECON §4.9.",
-    "new": "312197394"
+    "why": "Pre-Exhibit-B-1 \"Total LOCAL Revenue\"; row now carries Exhibit A \"Total Revenue\". SCOPE-01-RECON §4.9. ‖ THEN FY2023 amended: the same row is restated again by the joint-activity allocation above. `old` deliberately still holds the PRE-B-1 baseline figure — it is what the frozen digest hashes — and `new` is the post-amendment value.",
+    "new": "315028299"
   },
   {
     "id": "1372ba86-ba80-46f7-bcfd-7faca838564e",
@@ -632,8 +632,8 @@
   {
     "id": "57180d53-2c7d-445a-8f7c-f791d687ddf1",
     "old": "39141376",
-    "why": "Pre-Exhibit-B-1 \"Total LOCAL Revenue\"; row now carries Exhibit A \"Total Revenue\". SCOPE-01-RECON §4.9.",
-    "new": "65488656"
+    "why": "Pre-Exhibit-B-1 \"Total LOCAL Revenue\"; row now carries Exhibit A \"Total Revenue\". SCOPE-01-RECON §4.9. ‖ THEN FY2023 amended: the same row is restated again by the joint-activity allocation above. `old` deliberately still holds the PRE-B-1 baseline figure — it is what the frozen digest hashes — and `new` is the post-amendment value.",
+    "new": "66379702"
   },
   {
     "id": "57d039d5-3774-4e72-9ceb-48a354cd5200",
@@ -932,8 +932,8 @@
   {
     "id": "747e8f44-3451-4634-bb74-9864c42327d2",
     "old": "369206939",
-    "why": "Pre-Exhibit-B-1 \"Total LOCAL Revenue\"; row now carries Exhibit A \"Total Revenue\". SCOPE-01-RECON §4.9.",
-    "new": "526813985"
+    "why": "Pre-Exhibit-B-1 \"Total LOCAL Revenue\"; row now carries Exhibit A \"Total Revenue\". SCOPE-01-RECON §4.9. ‖ THEN FY2023 amended: the same row is restated again by the joint-activity allocation above. `old` deliberately still holds the PRE-B-1 baseline figure — it is what the frozen digest hashes — and `new` is the post-amendment value.",
+    "new": "529951507"
   },
   {
     "id": "75165c98-31b8-449e-b640-70ce760d8605",
@@ -2062,5 +2062,23 @@
     "old": "25531072",
     "why": "Pre-Exhibit-B-1 \"Total LOCAL Revenue\"; row now carries Exhibit A \"Total Revenue\". SCOPE-01-RECON §4.9.",
     "new": "61046569"
+  },
+  {
+    "id": "4cd6bb18-de66-4ba6-8d86-d39ea17836d6",
+    "old": "268040793",
+    "why": "FY2023 original -> APA amended release: joint-activity (shared corrections) allocation folded into Public Safety > Correction and Detention and its matching revenue. Notes 1.C. The amendment does not announce it.",
+    "new": "270901887"
+  },
+  {
+    "id": "929c3d54-4195-4ac4-8fea-1c516c79b289",
+    "old": "467312044",
+    "why": "FY2023 original -> APA amended release: joint-activity (shared corrections) allocation folded into Public Safety > Correction and Detention and its matching revenue. Notes 1.C. The amendment does not announce it.",
+    "new": "470483025"
+  },
+  {
+    "id": "d6ee0e2c-d718-409e-a847-af62d4137d37",
+    "old": "58172773",
+    "why": "FY2023 original -> APA amended release: joint-activity (shared corrections) allocation folded into Public Safety > Correction and Detention and its matching revenue. Notes 1.C. The amendment does not announce it.",
+    "new": "59073320"
   }
 ]
