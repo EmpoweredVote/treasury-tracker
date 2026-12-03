@@ -74,3 +74,87 @@ describe('buildIcicleLevels', () => {
     expect(levels[0].segments.map((s) => s.hasChildren)).toEqual([true, true]);
   });
 });
+
+/**
+ * ── IOWA COUNTIES: NEGATIVE CHILDREN ──────────────────────────────────────
+ *
+ * Iowa DOM publishes county property tax as a gross levy MINUS two deductions:
+ *
+ *   Net current property taxes   $21,926,199
+ *     Taxes levied on property    $22,400,000
+ *     Less: uncollected delinquent  −$180,000
+ *     Less: credits to taxpayers    −$293,801
+ *
+ * No municipal tree in TT had ever carried a negative child. `width` is
+ * `amount / levelTotal * 100`, so these drew at roughly +120% / −10% / −10%.
+ * The federal tree's answer is adopted: a negative is LISTED with its real
+ * amount and NOT DRAWN as a slice, and the positives fill the level.
+ */
+const netPropertyTax = cat('Net current property taxes', 21_926_199, [
+  cat('Taxes levied on property', 22_400_000),
+  cat('Less: uncollected delinquent', -180_000),
+  cat('Less: credits to taxpayers', -293_801),
+]);
+const countyTotal = 21_926_199;
+
+describe('negative children are listed, not drawn', () => {
+  it('is UNCHANGED for a tree whose children are all positive', () => {
+    // The regression guard. buildIcicleLevels is shared by every tree in the
+    // app, so this must hold before anything below is worth having.
+    const levels = buildIcicleLevels([police, parks], [parks], TOTAL);
+    expect(levels[1].segments.map((s) => s.width)).toEqual([
+      (1_600_000 / 2_253_285) * 100,
+      (653_285 / 2_253_285) * 100,
+    ]);
+    for (const s of levels[1].segments) expect(s.isDrawn).toBe(true);
+  });
+
+  it('gives a negative child zero width and marks it as not drawn', () => {
+    const levels = buildIcicleLevels([netPropertyTax], [netPropertyTax], countyTotal);
+    const credits = levels[1].segments.find((s) => s.category.name === 'Less: credits to taxpayers');
+    expect(credits!.width).toBe(0);
+    expect(credits!.isDrawn).toBe(false);
+  });
+
+  it('normalises widths over the POSITIVE children only, so they fill the level', () => {
+    const levels = buildIcicleLevels([netPropertyTax], [netPropertyTax], countyTotal);
+    const drawn = levels[1].segments.filter((s) => s.isDrawn);
+    expect(drawn).toHaveLength(1);
+    expect(drawn.reduce((sum, s) => sum + s.width, 0)).toBeCloseTo(100, 6);
+  });
+
+  it('keeps the negative AMOUNT available to the reader', () => {
+    // Not drawn is not hidden. The figure is still there to be listed.
+    const levels = buildIcicleLevels([netPropertyTax], [netPropertyTax], countyTotal);
+    const credits = levels[1].segments.find((s) => s.category.name === 'Less: credits to taxpayers');
+    expect(credits!.category.amount).toBe(-293_801);
+  });
+
+  it('does not divide by zero when EVERY child is non-positive', () => {
+    const allNegative = cat('Deductions only', -5, [cat('a', -3), cat('b', -2)]);
+    const levels = buildIcicleLevels([allNegative], [allNegative], 100);
+    for (const s of levels[1].segments) {
+      expect(Number.isFinite(s.width)).toBe(true);
+      expect(s.isDrawn).toBe(false);
+    }
+  });
+
+  it('treats a zero-amount child as not drawn rather than as a 0%-wide slice', () => {
+    const withZero = cat('Mixed', 100, [cat('real', 100), cat('empty', 0)]);
+    const levels = buildIcicleLevels([withZero], [withZero], 100);
+    const empty = levels[1].segments.find((s) => s.category.name === 'empty');
+    expect(empty!.isDrawn).toBe(false);
+    expect(empty!.width).toBe(0);
+  });
+
+  it('applies the same rule at the TOP level, not only when drilled in', () => {
+    const levels = buildIcicleLevels(
+      [cat('positive', 100), cat('negative', -40)], [], 60,
+    );
+    const neg = levels[0].segments.find((s) => s.category.name === 'negative');
+    expect(neg!.isDrawn).toBe(false);
+    expect(neg!.width).toBe(0);
+    expect(levels[0].segments.find((s) => s.category.name === 'positive')!.width)
+      .toBeCloseTo(100, 6);
+  });
+});

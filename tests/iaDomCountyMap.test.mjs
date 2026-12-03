@@ -201,7 +201,6 @@ describe.skipIf(!haveReal)('parity with the real archives', () => {
 });
 
 if (!haveReal) {
-  // eslint-disable-next-line no-console
   console.warn(
     '\n⚠ iaDomCountyMap: parity-with-real-archives SKIPPED — _acfr-work/ia-dom-county absent.\n'
     + '  Run `node scripts/fetchIaDomCounty.mjs` to exercise it before trusting the fixtures.\n',

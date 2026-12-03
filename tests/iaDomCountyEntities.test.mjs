@@ -129,6 +129,5 @@ describe.skipIf(!haveReal)('the generator, against the real archives', () => {
 });
 
 if (!haveReal) {
-  // eslint-disable-next-line no-console
   console.warn('\n⚠ iaDomCountyEntities: generator parity SKIPPED — _acfr-work/ia-dom-county absent.\n');
 }
