@@ -844,23 +844,27 @@ export const EXPECTED_ROWS = Object.freeze({
   // ⚠ 18,884 and not 18,917 because 33 city-years are all-zero across both
   // datasets and are skipped rather than written as $0.
   'ia-dom-city-flat': 19822,
-  // ⭐ NEBRASKA APA — Counties + Cities and Villages, FY2001-FY2011, measured
-  // in the live table 2026-12-03 immediately after the load:
+  // ⭐ NEBRASKA APA — Counties + Cities and Villages + Townships, FY2001-FY2011,
+  // measured in the live table 2026-12-04 after the township load:
   //
-  //     8,182  "… (audit filing)"   = 2,046 county + 3,248 city + 2,888 village
-  //     5,538  "… (waiver filing)"  = village only
-  //    13,720  total, both branches, which is what THIS entry's pattern claims
+  //     2,046  county    (93 x 11 years x 2 datasets)
+  //     3,248  city
+  //     8,426  village
+  //     9,330  township
+  //    23,050  total, both filing branches, which is what THIS pattern claims
   //
   // Both filing branches share one fund_scope entry — the audit/waiver split is
   // about assurance, not about which funds are in the figure.
   //
-  // = 6,860 entity-years x 2 datasets (revenue + operating). 6,860 = 1,023
-  // county-years (93 x 11) + 5,837 municipality-years; the municipality count is
-  // not 531 x 11 because the roster is the UNION of eleven years and governments
-  // enter and leave it — Elkhorn was annexed by Omaha after FY2007.
+  // = 11,525 entity-years x 2 datasets (revenue + operating). The entity-year
+  // counts are not (governments x 11) because the roster is the UNION of eleven
+  // years and governments enter and leave it — Elkhorn was annexed by Omaha
+  // after FY2007.
   //
-  // ⚠ Townships are NOT here and must not be added without re-measuring: they
-  // are in scope for the loader but REFUSE on the fiscal calendar, because
-  // neither § 16-701 nor § 17-701 names them.
-  'ne-apa-audit-data-query': 13720,
+  // ⚠⚠ THE TOWNSHIP FIGURE IS 9,330 AND NOT 9,748. 209 township-years report
+  // every financial field as zero — revenue, expenditures, both fund balances
+  // and capital assets — which is the publisher's placeholder for nothing
+  // filed, not a government that spent $0. They are skipped; see isEmptyFiling
+  // in scripts/lib/neApaExport.mjs. Counties and cities have ZERO such rows.
+  'ne-apa-audit-data-query': 23050,
 });

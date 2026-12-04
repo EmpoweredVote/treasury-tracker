@@ -476,6 +476,50 @@ export function readColumn(rows, col) {
 }
 
 /**
+ * ⚠⚠⚠ TRAP 6: AN ALL-ZERO ROW IS A NON-FILING, NOT A GOVERNMENT THAT SPENT $0.
+ *
+ * The APA emits a row whose SIX financial fields are all zero — revenue,
+ * expenditures, both fund balances and capital assets — when nothing was
+ * filed. This is not a guess about the publisher: it is the SAME behaviour
+ * already proven in TRAP 4, where six of the seven duplicate columns are an
+ * all-zero `Waiver` placeholder sitting beside a real `Audit` row for the same
+ * entity-year. `pickCanonicalDuplicate` already refuses those. This refuses
+ * them when they arrive alone.
+ *
+ * ⚠ A real government holds SOME cash. A township reporting no revenue, no
+ * spending, no opening balance, no closing balance and no capital assets has
+ * not had a quiet year — it has no data. Writing it publishes a $0 that no
+ * one measured, and a reader cannot tell that apart from a township that truly
+ * levied nothing.
+ *
+ * ⭐ MEASURED FY2001-FY2011, and it is a TOWNSHIP-ONLY shape:
+ *
+ *     Counties             1,023 entity-years,     0 all-zero
+ *     Cities and Villages  5,837 entity-years,     0 all-zero
+ *     Townships            4,874 entity-years,   209 all-zero
+ *
+ * ⚠⚠ THE FUND-BALANCE TEST IS WHAT MAKES THIS SAFE. 218 township-years report
+ * zero revenue AND zero expenditures, but NINE of them carry a real fund
+ * balance — a township that genuinely raised and spent nothing while holding
+ * money. Those are KEPT. Only the 209 with nothing anywhere are dropped.
+ * Testing revenue and expenditure alone would have discarded nine true filings.
+ *
+ * Matches Iowa's precedent, which skips all-zero city-years rather than writing
+ * them as $0 (see scripts/data/fundScopeExpectations.mjs, 'ia-dom-city-flat').
+ */
+export function isEmptyFiling(entity) {
+  const fields = [
+    entity?.totalRevenue, entity?.expenditures, entity?.beginningFundBalance,
+    entity?.endingFundBalance, entity?.capitalAssets,
+    ...(entity?.components ?? []).map((c) => c.cents),
+  ];
+  // ⚠ A suppressed ('*') field is NOT a zero and must not make a row look
+  // empty — that is TRAP 3 arriving through a different door.
+  if (fields.some((v) => v == null)) return false;
+  return fields.every((v) => v === 0);
+}
+
+/**
  * TRAP 4. Resolve duplicate columns for one (name, county).
  *
  * Keeps the column whose components tie to its own total AND whose total is
@@ -574,6 +618,28 @@ export function parseExport(text, { subtype, fiscalYear } = {}) {
  * rather than the figure. Coverage of the real thing is 0% in FY2001-2008,
  * 8-100% in FY2009-2011 (counties reach 100% from FY2009, municipalities 97%
  * at FY2011). Rows on the fallback must carry a figure flag saying so.
+ *
+ * ── ⚠⚠ A TOWNSHIP'S DOCUMENT IS A BUDGET FILING, NOT AN AUDIT ──────────────
+ *
+ * Measured over FY2001-FY2011, by the directory the APA links into:
+ *
+ *     Cities and Villages   752 /Audits_Filed/
+ *     Counties              244 /Audits_Filed/ + 37 /APA_Reports/
+ *     Townships             303 /Budgets_Filed/ + 27 /Audits_Filed/
+ *
+ * So a township citation usually points at `Budgets_Filed/<Name>_<County>_
+ * B<yy><yy>.pdf`, and that LOOKS like a budget document standing behind an
+ * actual figure. It is not a mismatch, and it was checked rather than assumed:
+ * the PDF is the APA's audit-waiver approval letter bundled with the township's
+ * Nebraska budget form, and the form's PRIOR-YEAR ACTUAL column is the year the
+ * query publishes. Adams Township, Gage County B1112 carries both the letter
+ * ("the audit waiver request ... for the fiscal year ended June 30, 2011") and
+ * the figures the FY2011 row reports.
+ *
+ * ⚠ Every township entity-year is a WAIVER — 4,874 of 4,874 — so they all take
+ * the `(waiver filing)` family and `self_reported_unaudited`. None is audited,
+ * and the 27 that link into /Audits_Filed/ do not change that: the Filing Type
+ * column, not the directory, is what the audit grade keys on.
  */
 export function sourceUrlFor(entity) {
   if (entity.reportUrl) {

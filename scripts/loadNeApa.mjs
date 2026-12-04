@@ -79,6 +79,7 @@ import { SCOPE } from './lib/fundScope.mjs';
 import {
   fetchExport, sourceUrlFor, centsToDollars,
   DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor, FIGURE_YEARS, REVENUE_LEAF_NAMES,
+  isEmptyFiling,
 } from './lib/neApaExport.mjs';
 import { NE_APA_ENTITIES } from './data/neApaEntities.mjs';
 
@@ -402,6 +403,7 @@ async function main() {
   const supabase = opts['dry-run'] ? null : await getSupabase();
   let wrote = 0, skipped = 0, flat = 0, citedReport = 0, citedDataset = 0;
   const rollForwardDefects = [];
+  const emptyFilings = [];
 
   for (const fiscalYear of years) {
     const { entities, duplicatesResolved } = await fetchExport({ subtype: opts.subtype, fiscalYear });
@@ -422,6 +424,10 @@ async function main() {
         if (e.totalRevenue == null || e.expenditures == null) {
           throw new Error(`${e.name} (${e.county}) FY${fiscalYear}: figures suppressed ('*')`);
         }
+        // ⚠⚠⚠ An all-zero row is a NON-FILING, not a $0 government — see
+        // isEmptyFiling. Skipped BEFORE the tie gate, because 0 == 0+0+0+0
+        // ties perfectly and would wave it straight through.
+        if (isEmptyFiling(e)) { emptyFilings.push(`${e.name} (${e.county}) FY${fiscalYear}`); continue; }
         assertTies(e);
         const defect = fundBalanceDiscrepancy(e);
         if (defect) rollForwardDefects.push(defect);
@@ -499,9 +505,17 @@ async function main() {
     }
   }
 
+  // ⚠ "filed document", not "audit report": a township's is usually its budget
+  // filing (the APA's waiver letter bundled with the Nebraska budget form,
+  // whose prior-year actual column is the figure published here), not an audit.
+  // See sourceUrlFor in lib/neApaExport.mjs.
   console.log(`\n${opts['dry-run'] ? '[dry-run] ' : ''}Citation: ${citedReport} row(s) cite their own ` +
-    `audit report, ${citedDataset} cite the dataset (no report was filed/posted for those years).`);
+    `filed document, ${citedDataset} cite the dataset (nothing was filed/posted for those years).`);
   console.log(`${flat} entity-year(s) carry a total-only revenue tree (publisher's split does not tie).`);
+  if (emptyFilings.length) {
+    console.log(`${emptyFilings.length} entity-year(s) SKIPPED as non-filings — every financial ` +
+      'field zero, which is the publisher’s placeholder for nothing filed, not a $0 government.');
+  }
   if (rollForwardDefects.length) {
     console.log(`\n⚠ ${rollForwardDefects.length} entity-year(s) have fund balances that do not ` +
       'roll forward in the SOURCE. No fund balance is loaded, so no published figure is ' +

@@ -212,11 +212,31 @@ export function utahMonthFor(entity) {
  * everyone else. Keying on the band would make the calendar depend on a
  * population estimate that moves; keying on the name does not.
  *
- * ⚠⚠ TOWNSHIPS ARE DELIBERATELY UNWIRED. Chapters 16, 17 and the county
- * filings establish the three types above; nothing read establishes a township
- * calendar, and Nebraska townships are not named in § 16-701 or § 17-701. They
- * therefore REFUSE rather than inherit a plausible October — which is the whole
- * point of this file. Evidence one before loading them.
+ * ⭐⭐ TOWNSHIPS WERE UNWIRED AND ARE NOW EVIDENCED — July, 2026-12-04. They
+ * REFUSED for a day, which was the correct state: Nebraska townships are named
+ * in neither § 16-701 nor § 17-701, so the October that covers every other
+ * municipality had no claim on them, and inheriting it would have been the
+ * plausible default this whole file exists to prevent.
+ *
+ * ⚠ The evidence is the APA's own, not a statute — the regulator writing to the
+ * township about that township's year. Three townships in three counties:
+ *
+ *   Adams Township, Gage County     "We have received and reviewed the audit
+ *                                    waiver request for Adams Township for the
+ *                                    fiscal year ended June 30, 2011."
+ *   Albany Township, Harlan County  "fiscal year ended June 30, 2011"
+ *   Bryan Township, Thurston County "This budget is for the Period July 1, 2010
+ *                                    through June 30, 2011" / "COMPUTATION OF
+ *                                    LIMIT FOR FISCAL YEAR 2010-2011"
+ *
+ * all at https://auditors.nebraska.gov/Budgets_Filed/<Name>_<County>_B<yy><yy>.pdf
+ *
+ * ⭐ So townships share the COUNTY calendar (July) and not the municipal one
+ * (October), and the fiscal-year LABEL is the ENDING year, as it is for
+ * counties. The filename suffix corroborates rather than contradicts: the
+ * FY2011 row links B1112, the budget form for July 2011-June 2012, whose
+ * PRIOR-YEAR ACTUAL column is the year ended June 30 2011 — which is the figure
+ * the query publishes.
  */
 export const NE_APA_SOURCE = 'Nebraska Auditor of Public Accounts — Audit (Actual) Data Query';
 
@@ -228,7 +248,9 @@ export const NE_CHARTER_CITY_MONTHS = Object.freeze({
 
 export function neApaMonthFor(entity) {
   const type = entity?.entity_type;
-  if (type === 'county') return 7;
+  // ⚠ Townships share the COUNTY calendar, not the municipal one. Evidenced
+  // from the APA's own audit-waiver letters — see the note above.
+  if (type === 'county' || type === 'township') return 7;
   if (type === 'city' || type === 'village') {
     const carveOut = NE_CHARTER_CITY_MONTHS[entity?.name];
     if (carveOut) return carveOut;
@@ -237,7 +259,8 @@ export function neApaMonthFor(entity) {
   throw new Error(
     `no established Nebraska fiscal calendar for entity_type "${type}" — `
     + '§ 16-701 (cities of the first class) and § 17-701 (cities of the second class '
-    + 'and villages) put municipalities on October, and the APA\'s own county audit '
-    + 'reports are titled "July 1 <Y-1> through June 30 <Y>"; TOWNSHIPS are named in '
-    + 'neither and must be evidenced individually before they can load');
+    + 'and villages) put municipalities on October; counties and townships run July, '
+    + 'the counties from their own audit reports ("July 1 <Y-1> through June 30 <Y>") '
+    + 'and the townships from the APA\'s audit-waiver letters ("the fiscal year ended '
+    + 'June 30, <Y>"). Any other type must be evidenced before it can load');
 }

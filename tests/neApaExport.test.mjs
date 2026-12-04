@@ -19,8 +19,9 @@ import {
   assertTransposedLayout, assertYearHasFigures, fetchExport,
   FIELD_LABELS, REVENUE_COMPONENTS, EMPTY_EXPORT_BODY, FIGURE_YEARS,
   SCOPED_SUBTYPES, NE_APA_LANDING, centsToDollars,
-  DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor,
+  DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor, isEmptyFiling,
 } from '../scripts/lib/neApaExport.mjs';
+import { neApaMonthFor } from '../scripts/lib/loaderFiscalCalendars.mjs';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/ne');
 const fx = (n) => readFileSync(resolve(DIR, n), 'latin1');
@@ -304,6 +305,86 @@ describe('the filing type travels in the data_source string', () => {
     const types = new Set(entities.map((e) => e.filingType));
     expect(types).toContain('Audit');
     expect(types).toContain('Waiver');
+  });
+});
+
+describe('TRAP 6 — an all-zero row is a non-filing, not a $0 government', () => {
+  const row = (over = {}) => ({
+    totalRevenue: 0, expenditures: 0, beginningFundBalance: 0,
+    endingFundBalance: 0, capitalAssets: 0,
+    components: [{ cents: 0 }, { cents: 0 }, { cents: 0 }, { cents: 0 }],
+    ...over,
+  });
+
+  it('treats every-field-zero as empty', () => {
+    expect(isEmptyFiling(row())).toBe(true);
+  });
+
+  it('⚠⚠ KEEPS a genuine quiet year — no activity but a real fund balance', () => {
+    // Nine township-years look all-zero on revenue and expenditure yet hold
+    // money. Testing those two fields alone would have discarded nine true
+    // filings, so the fund balances are part of the test.
+    expect(isEmptyFiling(row({ beginningFundBalance: 150000, endingFundBalance: 150000 }))).toBe(false);
+    expect(isEmptyFiling(row({ endingFundBalance: 1 }))).toBe(false);
+    expect(isEmptyFiling(row({ capitalAssets: 500 }))).toBe(false);
+  });
+
+  it('keeps anything with real activity', () => {
+    expect(isEmptyFiling(row({ totalRevenue: 100 }))).toBe(false);
+    expect(isEmptyFiling(row({ expenditures: 100 }))).toBe(false);
+  });
+
+  it('⚠⚠⚠ a SUPPRESSED field is not a zero — TRAP 3 must not sneak in here', () => {
+    // '*' parses to null. If null counted as empty, every FY2012+ row would
+    // look like a non-filing instead of failing loudly.
+    expect(isEmptyFiling(row({ totalRevenue: null }))).toBe(false);
+    expect(isEmptyFiling(row({ endingFundBalance: null }))).toBe(false);
+  });
+
+  it('⚠ the all-zero shape is TOWNSHIP-ONLY in the real fixtures', () => {
+    for (const [fx, sub] of [[COUNTIES_2011, 'Counties'], [CITIES_2011, 'Cities and Villages']]) {
+      const { entities } = parseExport(fx, { subtype: sub, fiscalYear: 2011 });
+      expect(entities.some(isEmptyFiling), `${sub} should have no all-zero rows`).toBe(false);
+    }
+  });
+
+  it('⚠⚠ 0 == 0+0+0+0, so the tie gate would wave an empty row straight through', () => {
+    // This is why isEmptyFiling runs BEFORE assertTies, not after.
+    const empty = row();
+    const componentSum = empty.components.reduce((s, c) => s + c.cents, 0);
+    expect(componentSum).toBe(empty.totalRevenue);
+    expect(empty.totalRevenue - empty.expenditures).toBe(0);
+  });
+});
+
+describe('the Nebraska fiscal calendar', () => {
+  it('counties and townships run July; municipalities October', () => {
+    expect(neApaMonthFor({ entity_type: 'county', name: 'Adams County' })).toBe(7);
+    expect(neApaMonthFor({ entity_type: 'township', name: 'Adams Township, Gage County' })).toBe(7);
+    expect(neApaMonthFor({ entity_type: 'village', name: 'Abie' })).toBe(10);
+    expect(neApaMonthFor({ entity_type: 'city', name: 'Alliance' })).toBe(10);
+  });
+
+  it('⚠⚠ the two charter cities are carved out — they are the biggest two', () => {
+    // A flat 10 would be right 99.6% of the time and wrong on the two rows
+    // anyone looks at first.
+    expect(neApaMonthFor({ entity_type: 'city', name: 'Omaha' })).toBe(1);
+    expect(neApaMonthFor({ entity_type: 'city', name: 'Lincoln' })).toBe(9);
+  });
+
+  it('⭐ townships take the COUNTY month, not the municipal one', () => {
+    // Evidenced from the APA's own audit-waiver letters ("the fiscal year
+    // ended June 30, 2011"), NOT inherited from § 17-701's October.
+    expect(neApaMonthFor({ entity_type: 'township', name: 'X Township, Y County' }))
+      .toBe(neApaMonthFor({ entity_type: 'county', name: 'Y County' }));
+    expect(neApaMonthFor({ entity_type: 'township', name: 'X Township, Y County' }))
+      .not.toBe(neApaMonthFor({ entity_type: 'village', name: 'Abie' }));
+  });
+
+  it('still REFUSES a type nobody has evidenced', () => {
+    expect(() => neApaMonthFor({ entity_type: 'school_district', name: 'X' }))
+      .toThrow(/must be evidenced before it can load/);
+    expect(() => neApaMonthFor({ entity_type: undefined })).toThrow();
   });
 });
 
