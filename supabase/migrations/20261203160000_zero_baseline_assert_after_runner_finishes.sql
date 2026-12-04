@@ -1,0 +1,27 @@
+-- Move zero-baseline-tie-assert from 03:23 to 03:40.
+--
+-- ⚠⚠ THE ASSERT WAS READING YESTERDAY'S VERDICT. The runner starts at 03:22
+-- and records ran_at = now(), which is its TRANSACTION START. Its row only
+-- becomes visible when the runner COMMITS. Until 2026-12-01 the runner took
+-- ~42 s, so it committed before the assert at 03:23 and nobody saw the race.
+-- The Iowa and Virginia loads (2026-12-01 to 12-03) grew the fleet from 12 to
+-- 15 sources and the runner now takes 92–113 s:
+--
+--     2026-12-02  03:22:00 → 03:23:31   assert at 03:23:00 saw the 12-01 row
+--     2026-12-03  03:22:00 → 03:23:52   assert at 03:23:00 saw the 12-02 row
+--
+-- So job-health reported "the newest verdict is from <yesterday>, not from
+-- this run" — a STALE alarm — on two nights when the runner had in fact run
+-- and recorded a real NOT OK (a negative headline total). The stale message
+-- hid the real one.
+--
+-- 03:40 leaves ~18 minutes for the runner to grow into. The assert's one-hour
+-- window is measured from the runner's ran_at (03:22), so it still rejects a
+-- verdict from any earlier night. If the runner ever takes longer than ~18
+-- minutes the assert goes back to reporting STALE — which is then true enough
+-- to deserve a look.
+--
+-- cron.schedule() with an existing job name updates that job in place (same
+-- jobid, so cron.job_run_details history stays joined to it).
+
+select cron.schedule('zero-baseline-tie-assert', '40 3 * * *', 'select treasury.assert_last_zero_baseline_tie_ok()');

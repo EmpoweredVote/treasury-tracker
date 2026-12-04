@@ -17,7 +17,7 @@
  * Scheduled jobs (see supabase/migrations/*_scheduled_gate_watchdogs.sql):
  *
  *   zero-baseline-tie-daily   03:22      run_zero_baseline_tie_check()
- *   zero-baseline-tie-assert  03:23      assert_last_zero_baseline_tie_ok()
+ *   zero-baseline-tie-assert  03:40      assert_last_zero_baseline_tie_ok()  (was 03:23; see 20261203160000)
  *   transaction-tree-weekly   Sun 05:12  run_transaction_tree_check()
  *   transaction-tree-assert   Sun 05:13  assert_last_transaction_tree_ok()
  *   out-of-period-weekly      Sun 05:40  run_out_of_period_check()
