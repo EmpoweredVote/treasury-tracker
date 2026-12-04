@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  rankMunicipalities, matchTier, compareResults, EXACT, PREFIX, CONTAINS, STATE_ONLY,
+  rankMunicipalities, topMunicipalities, matchTier, compareResults,
+  EXACT, PREFIX, CONTAINS, STATE_ONLY,
 } from './searchRanking';
 import type { Municipality } from '../types/budget';
 
@@ -137,5 +138,55 @@ describe('empty and no-match behaviour is unchanged', () => {
     // The cap is the caller's business. If this function started filtering,
     // `hiddenCount` on the landing page would understate what was suppressed.
     expect(rankMunicipalities(LINCOLNS, 'lincoln')).toHaveLength(LINCOLNS.length);
+  });
+});
+
+describe('⭐⭐ topMunicipalities — the cheap path must give the SAME answer', () => {
+  it('equals rank-then-slice for every window size, on the real Lincolns', () => {
+    // ⚠ This is the whole safety argument for the optimisation. If the running
+    // window ever disagrees with a full sort, the landing page silently shows
+    // different governments than the ranking says it should.
+    for (let limit = 1; limit <= LINCOLNS.length + 2; limit++) {
+      const full = rankMunicipalities(LINCOLNS, 'lincoln').slice(0, limit);
+      const top = topMunicipalities(LINCOLNS, 'lincoln', limit).results;
+      expect(top.map((r) => `${r.name}|${r.state}`), `limit ${limit}`)
+        .toEqual(full.map((r) => `${r.name}|${r.state}`));
+    }
+  });
+
+  it('agrees with a full sort on a larger, shuffled set', () => {
+    // Deterministic pseudo-shuffle: input order must not change the output.
+    const rows: Municipality[] = [];
+    for (let i = 0; i < 400; i++) {
+      rows.push(m(
+        i % 5 === 0 ? 'Union' : `Union, ${String.fromCharCode(65 + (i % 26))}${i} County`,
+        ['WI', 'MI', 'PA', 'MA'][i % 4],
+        i % 5 === 0 ? 'city' : 'town',
+        (i * 7919) % 90000,
+      ));
+    }
+    const shuffled = [...rows].sort((a, b) => a.id.localeCompare(b.id));
+    for (const limit of [1, 10, 50, 100]) {
+      const full = rankMunicipalities(shuffled, 'union').slice(0, limit).map((r) => r.id);
+      expect(topMunicipalities(shuffled, 'union', limit).results.map((r) => r.id)).toEqual(full);
+    }
+  });
+
+  it('⭐ counts EVERY match, not just the window — "N more" must not understate', () => {
+    const { results, total } = topMunicipalities(LINCOLNS, 'lincoln', 3);
+    expect(results).toHaveLength(3);
+    expect(total).toBe(LINCOLNS.length);
+  });
+
+  it('handles a window larger than the match count', () => {
+    const { results, total } = topMunicipalities(LINCOLNS, 'lincoln', 999);
+    expect(results).toHaveLength(LINCOLNS.length);
+    expect(total).toBe(LINCOLNS.length);
+    expect(results[0].state).toBe('CA');
+  });
+
+  it('an empty query or a zero window returns nothing', () => {
+    expect(topMunicipalities(LINCOLNS, '  ', 50)).toEqual({ results: [], total: 0 });
+    expect(topMunicipalities(LINCOLNS, 'lincoln', 0)).toEqual({ results: [], total: 0 });
   });
 });

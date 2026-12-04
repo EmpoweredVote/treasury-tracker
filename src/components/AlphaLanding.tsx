@@ -8,7 +8,7 @@ import { useTheme } from '../hooks/useTheme';
 import { hasDatasets, latestDatasetYear } from '../data/municipalityDatasets';
 import { displaySlug } from '../utils/entityRouting';
 import { placeDetail, shortNameInCounty } from '../data/entityListLabel';
-import { rankMunicipalities } from '../utils/searchRanking';
+import { topMunicipalities } from '../utils/searchRanking';
 
 export type LandingReason =
   | { type: 'guest' }
@@ -53,7 +53,14 @@ function readUserAddress(): { state: string; addr: string } | null {
 }
 
 // Max city rows rendered in the search results list at once.
-const MAX_CITY_RESULTS = 50;
+//
+// ⚠ Raised 50 -> 100 on 2026-12-03. The cap exists to bound RENDERING, but
+// while results were unsorted it silently bounded CORRECTNESS too: "union"
+// matches 59 governments, "washington" 56 and "franklin" 54, so the wanted city
+// could fall outside an arbitrary 50. Ranking (searchRanking.ts) is the real
+// fix; the higher cap is margin, and it is nearly free because `topMunicipalities`
+// costs the same whether the window is 50 or 100 — it never sorts the tail.
+const MAX_CITY_RESULTS = 100;
 
 // ── City search ──
 function CitySearch({
@@ -80,11 +87,13 @@ function CitySearch({
     // so a real city could be missing from its own search and read as a
     // coverage gap. See src/utils/searchRanking.ts for why the ordering is on
     // match quality rather than on entity_type.
-    const ranked = rankMunicipalities(municipalities.filter(hasDatasets), q);
-    return {
-      results: ranked.slice(0, MAX_CITY_RESULTS),
-      hiddenCount: Math.max(0, ranked.length - MAX_CITY_RESULTS),
-    };
+    // ⭐ `topMunicipalities`, not rank-then-slice: a one-character query matches
+    // most of the index, and sorting all of it on every keystroke costs ~21 ms
+    // against a 16.7 ms frame. Keeping a running best-N is ~3 ms for identical
+    // output.
+    const { results: top, total } = topMunicipalities(
+      municipalities.filter(hasDatasets), q, MAX_CITY_RESULTS);
+    return { results: top, hiddenCount: Math.max(0, total - MAX_CITY_RESULTS) };
   }, [query, municipalities]);
 
   // County names by id, for each result's "City in Fulton County, Georgia" line
