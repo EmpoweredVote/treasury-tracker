@@ -118,8 +118,61 @@ export const NE_APA_ENDPOINT = 'https://www.nebraska.gov/auditor/reports/index.c
  */
 export const NE_APA_LANDING = 'https://www.nebraska.gov/auditor/reports/index.cgi?audit=1';
 
-export const DATA_SOURCE_NAME =
+/**
+ * ⚠⚠ THE PUBLISHER STRING CARRIES THE FILING TYPE, AND IT HAS TO.
+ *
+ * The APA's "Filing Type" column says, per entity-year, whether the figures
+ * came from an AUDIT or from a WAIVER — a small subdivision excused from a full
+ * audit under Neb. Rev. Stat. § 84-304(4). Measured FY2001-FY2011:
+ *
+ *     Counties              1,023 Audit    0 Waiver   (100% audited)
+ *     Cities and Villages   3,068 Audit  2,769 Waiver (52.6% / 47.4%)
+ *
+ * Those are two different levels of assurance and they cannot share one label.
+ * A single family would have to take the WEAKER branch — the registry's "mixed
+ * source takes the weaker branch" rule — which would publish every one of
+ * Nebraska's 93 counties, each fully audited in all eleven years, as
+ * `self_reported_unaudited`. That understates assurance on ~4,100 of 6,860
+ * entity-years.
+ *
+ * ⭐ So the branch travels in the data_source string, which is Florida's
+ * convention here (`…, audit-reconciled`) and the mechanism the audit-grade
+ * registry was given a `branch()` for when a family could NOT do this. Nebraska
+ * can, because the APA publishes the filing type on every row, so two plain
+ * families beat one branching one.
+ */
+export const DATA_SOURCE_BASE =
   'Nebraska Auditor of Public Accounts — Audit (Actual) Data Query';
+
+/** The two filing types the APA publishes, mapped to their data_source suffix. */
+export const FILING_BRANCHES = Object.freeze({
+  Audit: 'audit filing',
+  Waiver: 'waiver filing',
+});
+
+/**
+ * The publisher string for one entity-year.
+ *
+ * ⚠⚠ THROWS on an unrecognised filing type rather than defaulting. A new third
+ * value would otherwise land silently in whichever branch the default chose,
+ * and a wrong audit grade is a claim about assurance — the one thing this
+ * registry is built never to overstate.
+ */
+export function dataSourceFor(entity) {
+  const branch = FILING_BRANCHES[entity?.filingType];
+  if (!branch) {
+    throw new Error(
+      `${entity?.name ?? '?'} (${entity?.county ?? '?'}) FY${entity?.fiscalYear ?? '?'}: ` +
+      `unrecognised Filing Type "${entity?.filingType}". Known values are ` +
+      `${Object.keys(FILING_BRANCHES).join(' and ')}, and the filing type decides the ` +
+      'audit grade — refusing to guess which branch this belongs in.');
+  }
+  return `${DATA_SOURCE_BASE} (${branch})`;
+}
+
+/** Every data_source string this loader can write. Used by the never-overwrite guard. */
+export const DATA_SOURCE_NAMES = Object.freeze(
+  Object.values(FILING_BRANCHES).map((b) => `${DATA_SOURCE_BASE} (${b})`));
 
 /**
  * The years this source actually carries figures for.

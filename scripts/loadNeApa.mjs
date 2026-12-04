@@ -78,11 +78,11 @@ import { BASIS } from './lib/budgetAxes.mjs';
 import { SCOPE } from './lib/fundScope.mjs';
 import {
   fetchExport, sourceUrlFor, centsToDollars,
-  DATA_SOURCE_NAME, FIGURE_YEARS, REVENUE_LEAF_NAMES,
+  DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor, FIGURE_YEARS, REVENUE_LEAF_NAMES,
 } from './lib/neApaExport.mjs';
 import { NE_APA_ENTITIES } from './data/neApaEntities.mjs';
 
-export { DATA_SOURCE_NAME };
+export { DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor };
 
 /**
  * The axis pair `treasury_sync_city_budget` keys on, alongside
@@ -306,7 +306,11 @@ export async function findConflictingBudget(supabase, municipalityId, fiscalYear
   if (error) throw new Error(`Budget lookup failed: ${error.message}`);
   const existing = data && data[0];
   if (!existing) return null;
-  return existing.data_source && existing.data_source !== DATA_SOURCE_NAME ? existing : null;
+  // ⚠ BOTH of this loader's own families count as "ours". A government whose
+  // filing type changed between years (an Audit year after a Waiver year) must
+  // not look like another publisher's row and get skipped.
+  return existing.data_source && !DATA_SOURCE_NAMES.includes(existing.data_source)
+    ? existing : null;
 }
 
 export async function importDataset(supabase, muni, entity, datasetType, built) {
@@ -317,6 +321,7 @@ export async function importDataset(supabase, muni, entity, datasetType, built) 
     return { skipped: true };
   }
   const src = sourceUrlFor(entity);
+  const dataSource = dataSourceFor(entity);
   // ⚠⚠ `data` is LOAD-BEARING: this RPC reports refusal INSIDE a successful
   // call, so `{ error }` alone reads a refused write as a success.
   const { data, error } = await supabase.rpc('treasury_sync_city_budget', {
@@ -326,7 +331,7 @@ export async function importDataset(supabase, muni, entity, datasetType, built) 
     p_total:            built.total,
     p_tree:             built.tree,
     p_row_count:        built.tree.length,
-    p_data_source_name: DATA_SOURCE_NAME,
+    p_data_source_name: dataSource,
     p_source_url:       src.url,
     p_source_date:      sourceDateFor(entity, muni.entity_type),
     p_fiscal_year_start_month: neApaMonthFor({ entity_type: muni.entity_type, name: muni.name }),

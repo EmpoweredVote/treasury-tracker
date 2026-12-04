@@ -19,6 +19,7 @@ import {
   assertTransposedLayout, assertYearHasFigures, fetchExport,
   FIELD_LABELS, REVENUE_COMPONENTS, EMPTY_EXPORT_BODY, FIGURE_YEARS,
   SCOPED_SUBTYPES, NE_APA_LANDING, centsToDollars,
+  DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor,
 } from '../scripts/lib/neApaExport.mjs';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/ne');
@@ -265,6 +266,44 @@ describe('source_url — cite the report, or say it is the dataset', () => {
     // this must never do is construct it anyway.
     expect(src.url).not.toMatch(/Ainsworth_FY2005/);
     expect(src.url).not.toMatch(/\.pdf$/);
+  });
+});
+
+describe('the filing type travels in the data_source string', () => {
+  it('splits the two branches, Florida-style', () => {
+    expect(dataSourceFor({ filingType: 'Audit' })).toBe(`${DATA_SOURCE_BASE} (audit filing)`);
+    expect(dataSourceFor({ filingType: 'Waiver' })).toBe(`${DATA_SOURCE_BASE} (waiver filing)`);
+    expect(DATA_SOURCE_NAMES).toHaveLength(2);
+    expect(DATA_SOURCE_NAMES).toContain(dataSourceFor({ filingType: 'Audit' }));
+  });
+
+  it('⚠⚠ THROWS on an unknown filing type rather than defaulting', () => {
+    // A third value landing silently in whichever branch the default chose
+    // would be a wrong claim about assurance — the one thing the audit-grade
+    // registry exists never to overstate.
+    expect(() => dataSourceFor({ filingType: 'Review', name: 'X', county: 'Y County', fiscalYear: 2011 }))
+      .toThrow(/unrecognised Filing Type "Review"/);
+    expect(() => dataSourceFor({ filingType: null })).toThrow(/refusing to guess/);
+    expect(() => dataSourceFor({})).toThrow(/unrecognised Filing Type/);
+  });
+
+  it('every real fixture row produces one of the two registered families', () => {
+    for (const fx of [CITIES_2011, COUNTIES_2011]) {
+      const { entities } = parseExport(fx, { fiscalYear: 2011 });
+      for (const e of entities) expect(DATA_SOURCE_NAMES).toContain(dataSourceFor(e));
+    }
+  });
+
+  it('⭐ counties in the fixture are all AUDIT filings — 100% statewide', () => {
+    const { entities } = parseExport(COUNTIES_2011, { subtype: 'Counties', fiscalYear: 2011 });
+    expect(entities.every((e) => e.filingType === 'Audit')).toBe(true);
+  });
+
+  it('⚠ municipalities carry BOTH, which is why one family would not do', () => {
+    const { entities } = parseExport(CITIES_2011, { subtype: 'Cities and Villages', fiscalYear: 2011 });
+    const types = new Set(entities.map((e) => e.filingType));
+    expect(types).toContain('Audit');
+    expect(types).toContain('Waiver');
   });
 });
 

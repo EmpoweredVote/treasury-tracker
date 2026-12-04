@@ -2208,6 +2208,43 @@ export const FUND_SCOPE_REGISTRY = [
         + 'where the revenue share alone cannot identify the column.',
     },
   },
+  {
+    // ⭐⭐ NEBRASKA APA — a CONSIDERED `unknown`, not an unexamined default.
+    //
+    // One entry covers BOTH filing branches: the audit/waiver split changes the
+    // assurance (see auditGradeRegistry) but not which funds are in the figure.
+    //
+    // ⚠⚠ THE OBVIOUS ANSWER IS all_funds AND IT IS WRONG. The export carries one
+    // revenue total and one expenditure figure per government with no fund
+    // dimension anywhere, which reads as all-funds — until it is checked against
+    // the APA's own separate "Cities and Villages - Utilities" subtype.
+    //
+    // ⚠ And `unknown` is not a shrug here: SCOPE.UNKNOWN is in
+    // NON_COMPARABLE_SCOPES, so it actively STOPS a Nebraska figure being
+    // compared against another state's general-fund or total-governmental row.
+    // Narrowing it needs a per-entity reconciliation against each government's
+    // own audit, which is a separate piece of work.
+    id: 'ne-apa-audit-data-query',
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \((?:audit|waiver) filing\)$/,
+    scope: SCOPE.UNKNOWN,
+    evidence: {
+      document: 'Nebraska Auditor of Public Accounts, Audit (Actual) Data Query, '
+        + 'https://www.nebraska.gov/auditor/reports/index.cgi?audit=1 — the "Cities and '
+        + 'Villages" subtype read against the same query’s separate "Cities and Villages - '
+        + 'Utilities" subtype, FY2011.',
+      figures: 'FY2011 municipal filing vs the same government’s separately-filed utility: '
+        + 'Auburn 2,248,763 vs Auburn Board of Public Works 8,159,353; Wahoo 4,169,232 vs '
+        + 'Wahoo Utilities 8,065,293; Hastings 30,236,780 vs Hastings Utilities 77,561,416. '
+        + 'A municipal filing that INCLUDED its utility could not be a third the size of that '
+        + 'utility’s own filing, so where a utility files separately the municipal row '
+        + 'EXCLUDES it — the figure is not all_funds. But only SIX governments file that '
+        + 'separate return (Auburn, Hastings, Lincoln, Nebraska City, Wahoo x2), while most '
+        + 'Nebraska villages run water, sewer or electric and file nothing separately, so '
+        + 'their utility activity is inside their single figure. The scope therefore varies '
+        + 'BY ENTITY and no enum member describes "governmental plus whatever proprietary was '
+        + 'not filed elsewhere".',
+    },
+  },
 ];
 
 export default FUND_SCOPE_REGISTRY;

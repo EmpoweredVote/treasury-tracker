@@ -156,7 +156,13 @@ const REQUIRED = {
   // against another state's general-fund figures.
   // ⚠ basis is firmly `actual`: this is the APA's own "Audit (Actual)" query,
   // and its `?budget=1` sibling is where adopted figures would live.
-  'loadNeApa.mjs': 'Nebraska APA — unknown / actual (scope varies by entity; measured against the Utilities subtype), FY2001-FY2011',
+  // ⚠ TWO data_source families, one axis pair. The loader writes
+  // "… (audit filing)" or "… (waiver filing)" depending on the APA's own
+  // Filing Type column, because counties are 100% audited while
+  // municipalities are 52.6/47.4 — see scripts/data/auditGradeRegistry.mjs.
+  // The SPLIT is about assurance; fund_scope and basis are identical on both
+  // branches, so the axis pair passed here does not vary.
+  'loadNeApa.mjs': 'Nebraska APA — unknown / actual (scope varies by entity; measured against the Utilities subtype), FY2001-FY2011, x2 filing-type families',
   // ⭐ CITY OF LOS ANGELES AUDITED ACFR — 20 rows, general_fund / actual,
   // FY2016-FY2025 x 2 datasets. Audit-grade milestone piece 2: the AUDITED
   // series the reader switches TO.

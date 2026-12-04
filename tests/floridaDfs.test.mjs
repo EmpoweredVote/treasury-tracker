@@ -428,9 +428,17 @@ describe('Florida DFS — the source string carries the branch', () => {
     }
   });
 
-  it('is TT\'s first compiled_from_audited source', () => {
+  it('is TT\'s FIRST compiled_from_audited source, and the list stays explicit', () => {
+    // ⚠ The list is pinned, not merely searched, so a new source cannot take
+    // this grade without someone editing this line. Florida stays FIRST —
+    // that is the historical claim the name makes and it is still true.
+    //
+    // ⭐ Nebraska APA joined 2026-12-03 on a DIRECT reconciliation rather than
+    // a documentary one: Adams County FY2011's query figures (19,593,363
+    // receipts / 16,241,221 disbursements) appear verbatim in the audit report
+    // the query itself links. See scripts/data/auditGradeRegistry.mjs.
     const compiled = AUDIT_GRADE_REGISTRY.filter((e) => e.value === AUDIT_GRADE.COMPILED_FROM_AUDITED);
-    expect(compiled.map((e) => e.id)).toEqual(['fl-dfs-afr-audited']);
+    expect(compiled.map((e) => e.id)).toEqual(['fl-dfs-afr-audited', 'ne-apa-audit-filing']);
   });
 
   it('anchors the pattern at both ends and pins the fiscal-year window', () => {
