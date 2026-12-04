@@ -8,6 +8,7 @@ import { useTheme } from '../hooks/useTheme';
 import { hasDatasets, latestDatasetYear } from '../data/municipalityDatasets';
 import { displaySlug } from '../utils/entityRouting';
 import { placeDetail, shortNameInCounty } from '../data/entityListLabel';
+import { topMunicipalities } from '../utils/searchRanking';
 
 export type LandingReason =
   | { type: 'guest' }
@@ -52,7 +53,14 @@ function readUserAddress(): { state: string; addr: string } | null {
 }
 
 // Max city rows rendered in the search results list at once.
-const MAX_CITY_RESULTS = 50;
+//
+// ⚠ Raised 50 -> 100 on 2026-12-03. The cap exists to bound RENDERING, but
+// while results were unsorted it silently bounded CORRECTNESS too: "union"
+// matches 59 governments, "washington" 56 and "franklin" 54, so the wanted city
+// could fall outside an arbitrary 50. Ranking (searchRanking.ts) is the real
+// fix; the higher cap is margin, and it is nearly free because `topMunicipalities`
+// costs the same whether the window is 50 or 100 — it never sorts the tail.
+const MAX_CITY_RESULTS = 100;
 
 // ── City search ──
 function CitySearch({
@@ -72,14 +80,20 @@ function CitySearch({
   const { results, hiddenCount } = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return { results: [] as Municipality[], hiddenCount: 0 };
-    const matches = municipalities.filter(
-      m =>
-        hasDatasets(m) &&
-        (m.name.toLowerCase().includes(q) || m.state.toLowerCase().includes(q))
-    );
-    // Cap rendered rows so a broad query (e.g. a single letter) doesn't render
-    // hundreds of result buttons and bog the page down on each keystroke.
-    return { results: matches.slice(0, MAX_CITY_RESULTS), hiddenCount: Math.max(0, matches.length - MAX_CITY_RESULTS) };
+    // ⚠⚠ RANKED BEFORE IT IS CAPPED. This used to filter and slice with no
+    // sort at all, so for any term matching more than MAX_CITY_RESULTS
+    // governments the survivors were whatever order the index arrived in —
+    // "union" (59), "washington" (56) and "franklin" (54) all exceed the cap,
+    // so a real city could be missing from its own search and read as a
+    // coverage gap. See src/utils/searchRanking.ts for why the ordering is on
+    // match quality rather than on entity_type.
+    // ⭐ `topMunicipalities`, not rank-then-slice: a one-character query matches
+    // most of the index, and sorting all of it on every keystroke costs ~21 ms
+    // against a 16.7 ms frame. Keeping a running best-N is ~3 ms for identical
+    // output.
+    const { results: top, total } = topMunicipalities(
+      municipalities.filter(hasDatasets), q, MAX_CITY_RESULTS);
+    return { results: top, hiddenCount: Math.max(0, total - MAX_CITY_RESULTS) };
   }, [query, municipalities]);
 
   // County names by id, for each result's "City in Fulton County, Georgia" line
