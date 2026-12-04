@@ -176,6 +176,22 @@ describe('findTotalColumns', () => {
     expect(cols).toHaveLength(1);
   });
 
+  it('refuses to read the TITLE\'s year as a column', () => {
+    // ⛔⛔ A PHANTOM COLUMN IS WORSE THAN NO COLUMN. Box Butte FY2021 splits
+    // its statement across TWO PAGES, so page one carries four fund columns
+    // and no total at all — and the only "total column" found was the title's
+    // own `For the Year Ended June 30, 2021`. It claimed the General Fund
+    // figure, reporting a $6.4M county whose real total receipts are
+    // $10,899,308 on the next page.
+    expect(findTotalColumns(
+      ['                 For the Year Ended June 30, 2021',
+        '      General Fund        Road Fund'], { fiscalYear: 2021 })).toHaveLength(0);
+    // ⚠ And the same for a title carrying the word TOTAL.
+    expect(findTotalColumns(
+      ['  COMBINED STATEMENT OF RECEIPTS WITH COMPARATIVE TOTAL AMOUNTS'],
+      { fiscalYear: 2011 })).toHaveLength(0);
+  });
+
   it('finds a memorandum-only total captioned by its date', () => {
     // ⚠ Boyd heads its combined column `June 30, 2011` with no word "Total".
     const cols = findTotalColumns(
@@ -215,6 +231,19 @@ describe('readStatementPage — the measured shapes', () => {
     // and the APA publishes $25,187,164. The document is internally
     // inconsistent, and the column check is what notices.
     const { arithmetic } = read('buffalo-fy2011-adjustments-column');
+    expect(arithmetic.receiptColumnsTie).toBe(false);
+    expect(arithmetic.anyFailed).toBe(true);
+  });
+
+  it('Box Butte: refuses a statement SPLIT ACROSS TWO PAGES', () => {
+    // ⛔⛔ The whole county is not on this page. Four fund columns are here and
+    // the rest — with the real grand total of $10,899,308 — are on the next.
+    // Page one is internally consistent, so `netChangeTies` PASSES; what
+    // catches it is that the columns present do not account for the figure
+    // read as the total.
+    const { reading, arithmetic } = read('box-butte-fy2021-split-across-two-pages');
+    expect(reading.receipts.cents).not.toBe(1089930800); // the real total
+    expect(arithmetic.netChangeTies).toBe(true);
     expect(arithmetic.receiptColumnsTie).toBe(false);
     expect(arithmetic.anyFailed).toBe(true);
   });

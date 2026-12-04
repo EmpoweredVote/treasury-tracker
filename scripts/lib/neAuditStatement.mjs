@@ -262,6 +262,25 @@ export function findTotalColumns(headerLines, { fiscalYear } = {}) {
   const centres = [];
   const push = (m) => centres.push(m.index + m[0].length / 2);
   for (const line of headerLines) {
+    // ⛔⛔ A TITLE LINE INSIDE THE HEADER BLOCK PLANTS A PHANTOM COLUMN, and
+    // the phantom is worse than no column at all. `headerBlock` bounds how far
+    // back it reads, but a statement with blank lines above its captions — or
+    // only a line or two of them — still reaches the title, and the title says
+    // "For the Year Ended June 30, 2021" or "WITH COMPARATIVE TOTAL AMOUNTS".
+    //
+    // Box Butte County FY2021 is the cost of leaving it in. Its statement is
+    // SPLIT ACROSS TWO PAGES, so page one carries four fund columns and NO
+    // total; the only "total column" found was the TITLE'S YEAR, which claimed
+    // the General Fund figure and reported a $6.4M county whose real total
+    // receipts are $10,899,308 on the next page. It then passed `netChangeTies`
+    // — page one is internally consistent — while the column check that had
+    // been catching it could no longer run, because a total picked as the FIRST
+    // figure on the row has nothing to its left to check.
+    //
+    // ⚠ Boyd County still works: its legitimate `June 30, 2011` COLUMN caption
+    // sits on a line of its own, and the line carrying the words "For the Year
+    // Ended" carries no year digits.
+    if (/FOR THE (?:YEAR|FISCAL)|YEAR ENDED|STATEMENT OF|COMBIN(?:ED|ING)/i.test(line)) continue;
     let m;
     const totals = /\bTOTALS?\b/gi;
     while ((m = totals.exec(line)) !== null) push(m);

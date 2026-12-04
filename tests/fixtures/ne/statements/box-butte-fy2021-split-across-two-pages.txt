@@ -1,0 +1,62 @@
+                                                  BOX BUTTE COUNTY
+                                                    Alliance, Nebraska
+
+        STATEMENT OF CASH RECEIPTS, DISBURSEMENTS AND CHANGES IN FUND
+                       BALANCES - GOVERNMENTAL FUNDS
+
+                                              For the Year Ended June 30, 2021
+
+
+
+                                                                                            Major Funds
+
+
+                                                                                                     Inheritance Tax   Health Insurance
+                                                              General Fund           Road Fund            Fund          Claims Fund
+Receipts
+   Taxes
+     Property taxes                                       $       5,228,069      $             -     $             -   $             -
+     Motor vehicle taxes                                            413,227                    -                   -                 -
+   Intergovernmental                                                 96,594            1,313,369                   -                 -
+   Local fees, licenses, commissions
+     and miscellaneous                                             620,727               101,040            458,585         1,233,006
+   Interest income                                                  22,775                     -              5,785                 -
+
+         Total receipts                                   $       6,381,392      $     1,414,409     $      464,370    $    1,233,006
+
+Disbursements
+    Current
+     General government                                   $       3,758,958      $             -     $        6,639    $    1,043,883
+     Public safety                                                1,559,542                    -                  -                 -
+     Public works                                                    63,800            1,557,227                  -                 -
+     Public welfare and social services                              86,173                    -                  -                 -
+   Capital outlay                                                    79,243              502,169            158,353                 -
+   Debt service
+     Principal                                                               -                   -          167,995                  -
+     Interest                                                                -                   -                -                  -
+
+         Total disbursements                              $       5,547,716      $     2,059,396     $      332,987    $    1,043,883
+
+Excess (deficiency) of receipts over
+   (under) disbursements                                  $        833,676       $      (644,987)    $      131,383    $      189,123
+
+Other financing sources (uses)
+   Loan proceeds                                          $               -      $             -     $            -    $             -
+   Debt issuance costs                                                    -                    -                  -                  -
+   Operating transfers in                                                 -              600,000             70,697                  -
+   Operating transfers out                                         (609,149)            (137,325)                 -                  -
+
+       Total other financing sources (uses)               $       (609,149)      $       462,675     $       70,697    $             -
+
+Net change in fund balances                               $        224,527       $      (182,312)    $      202,080    $      189,123
+
+Fund balances, beginning of year                                  2,505,668              286,108          2,148,445         1,761,666
+
+Fund balances, end of year                                $       2,730,195      $       103,796     $    2,350,525    $    1,950,789
+
+
+
+
+                                          See accompanying independent auditors' report
+                                               and notes to the financial statements.
+                                                                 12
