@@ -109,3 +109,43 @@ describe('⚠ only SUMLEV 162 rows name a place', () => {
     expect(byGeoid.get('1948000')).toBe('McGregor');
   });
 });
+
+describe('⚠⚠ the eleven renames the recasing refused', () => {
+  it('every declared rename is a RESPELLING, not a different place', async () => {
+    const { RENAMES, assertAllRespellings } = await import('../scripts/applyIaCityRenames.mjs');
+    expect(RENAMES).toHaveLength(11);
+    expect(() => assertAllRespellings()).not.toThrow();
+  });
+
+  it('⛔ REFUSES a declared rename that is a different government', async () => {
+    const { assertAllRespellings } = await import('../scripts/applyIaCityRenames.mjs');
+    // The list is hand-written, so this is the gate on the hand.
+    expect(() => assertAllRespellings([{ from: 'ST PAUL', to: 'Minneapolis' }]))
+      .toThrow(/not respellings/);
+  });
+
+  it('⛔ REFUSES two renames targeting one name — that is a merge', async () => {
+    const { assertAllRespellings } = await import('../scripts/applyIaCityRenames.mjs');
+    expect(() => assertAllRespellings([
+      { from: 'ST PAUL', to: 'St. Paul' },
+      { from: 'SAINT PAUL', to: 'St. Paul' },
+    ])).toThrow(/both target/);
+  });
+
+  it('treats Saint and St as one word, but not two different places', async () => {
+    const { sameGovernment } = await import('../scripts/applyIaCityRenames.mjs');
+    expect(sameGovernment('SAINT ANTHONY', 'St. Anthony')).toBe(true);
+    expect(sameGovernment('ST LUCAS', 'St. Lucas')).toBe(true);
+    expect(sameGovernment('DE WITT', 'DeWitt')).toBe(true);
+    expect(sameGovernment('LEGRAND', 'Le Grand')).toBe(true);
+    expect(sameGovernment('ST PAUL', 'St. Paul Park')).toBe(false);
+    expect(sameGovernment('ST OLAF', 'St. Ansgar')).toBe(false);
+  });
+
+  it('⭐ every refused name is one the recasing gate would still refuse', async () => {
+    const { RENAMES } = await import('../scripts/applyIaCityRenames.mjs');
+    // If any of these became a mere recasing, it belongs in the other script
+    // and this list should shrink — the two must not overlap.
+    for (const r of RENAMES) expect(sameButForCase(r.from, r.to)).toBe(false);
+  });
+});
