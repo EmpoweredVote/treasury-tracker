@@ -1,0 +1,253 @@
+/**
+ * Nebraska county audit statement reader.
+ *
+ * ⚠⚠ Every fixture here is a REAL statement page, cut from the FY2011 PDF the
+ * APA links, by the command in the PR description. None is hand-typed. That
+ * matters more than usual for this module: the defects it exists to survive —
+ * a total column that is not last, a caption stack that centres over the wrong
+ * column, a subset schedule wearing the main statement's title — are all
+ * shapes nobody would invent, and three of the four were found only by running
+ * the reader over all 93 counties and checking the answers.
+ *
+ * ⭐ The reader is BLIND by construction: nothing here passes it an expected
+ * figure. The assertions compare afterwards. See the module header.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  parseStatementNumber, numbersOnLine, findStatementPages, findTotalColumns,
+  headerBlock, readStatementPage, checkArithmetic,
+} from '../scripts/lib/neAuditStatement.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const fixture = (name) =>
+  readFileSync(resolve(here, 'fixtures/ne/statements', `${name}.txt`), 'utf8');
+
+/** What the APA's query publishes for these counties, in cents. */
+const APA_FY2011 = {
+  'adams-fy2011-apa-report': { revenue: 1959336300, expenditures: 1624122100 },
+  'boyd-fy2011-memorandum-only': { revenue: 191034000, expenditures: 172419300 },
+  'dundy-fy2011-total-last': { revenue: 239238300, expenditures: 222187100 },
+  'buffalo-fy2011-adjustments-column': { revenue: 2518716400, expenditures: 3420282900 },
+};
+
+const read = (name) => {
+  const r = readStatementPage(fixture(name), { fiscalYear: 2011 });
+  return { reading: r, arithmetic: checkArithmetic(r) };
+};
+
+describe('parseStatementNumber', () => {
+  it('reads cents as integers, not floats', () => {
+    // ⚠ A float reader needs a tolerance and a tolerance hides a mis-parse —
+    // the same rule the export reader follows.
+    expect(parseStatementNumber('1,234.56')).toBe(123456);
+    expect(Number.isInteger(parseStatementNumber('19,593,363'))).toBe(true);
+  });
+
+  it('reads the bare dash these statements print for zero', () => {
+    expect(parseStatementNumber('-')).toBe(0);
+    expect(parseStatementNumber('$ -')).toBe(0);
+  });
+
+  it('reads parentheses as negative', () => {
+    expect(parseStatementNumber('(1,127,714)')).toBe(-112771400);
+  });
+
+  it('refuses text that merely contains digits', () => {
+    expect(parseStatementNumber('Schedule 4')).toBeNull();
+    expect(parseStatementNumber('')).toBeNull();
+  });
+});
+
+describe('numbersOnLine', () => {
+  it('marks a date as NOT money', () => {
+    // ⚠⚠ "FOR THE YEAR ENDED JUNE 30, 2011" carries two parseable numbers. A
+    // body-detection rule that counts numbers lands on the TITLE, which puts
+    // the caption block above the title and finds no columns at all.
+    const nums = numbersOnLine('   For the Year Ended June 30, 2011');
+    expect(nums.length).toBe(2);
+    expect(nums.filter((n) => n.moneyish)).toHaveLength(0);
+  });
+
+  it('marks comma-grouped and currency figures as money', () => {
+    const nums = numbersOnLine('Property Taxes  $ 7,670,280   -   1,121,788');
+    expect(nums.filter((n) => n.moneyish).length).toBe(3);
+  });
+});
+
+describe('findStatementPages', () => {
+  it('rejects a budgetary comparison carrying the same stem', () => {
+    const page = [
+      '                 ADAMS COUNTY',
+      '  STATEMENT OF CASH RECEIPTS, DISBURSEMENTS,',
+      '  AND CHANGES IN CASH BASIS FUND BALANCES',
+      '  BUDGET AND ACTUAL',
+    ].join('\n');
+    expect(findStatementPages([page])).toHaveLength(0);
+  });
+
+  it('rejects a COMBINING statement of nonmajor funds', () => {
+    // ⚠⚠ Banner County FY2011: the real statement is $2,233,006 and this
+    // subset schedule totals $17,599. The subset is internally consistent, so
+    // NO arithmetic check can tell them apart — only the title can.
+    const page = [
+      '          BANNER COUNTY',
+      '  COMBINING STATEMENT OF RECEIPTS, DISBURSEMENTS, AND',
+      '      CHANGES IN CASH BASIS FUND BALANCES',
+      '        NONMAJOR GOVERNMENTAL FUNDS',
+    ].join('\n');
+    expect(findStatementPages([page])).toHaveLength(0);
+  });
+
+  it('keeps a real statement whose COLUMN is captioned NonMajor', () => {
+    // ⚠⚠ The regression this guards: testing the whole head block rather than
+    // the title threw out Dundy's real statement and 23 others with it —
+    // NO_STATEMENT went from 7 to 31 — because a COLUMN is headed "NonMajor
+    // Governmental Funds". Combining statements say so in their TITLE.
+    expect(findStatementPages([fixture('dundy-fy2011-total-last')])).toHaveLength(1);
+  });
+
+  it('finds the governmental funds statement in each fixture', () => {
+    for (const name of Object.keys(APA_FY2011)) {
+      expect(findStatementPages([fixture(name)]), name).toHaveLength(1);
+    }
+  });
+});
+
+describe('headerBlock', () => {
+  it('keeps the caption lines nearest the data and drops what is above them', () => {
+    // ⚠⚠ Why it is bounded at all: Boyd County is titled "...WITH COMPARATIVE
+    // TOTAL AMOUNTS FOR THE YEAR ENDED JUNE 30, 2010", so a title carries both
+    // the word TOTAL and a year at character positions no column occupies.
+    // Taking "everything above the data" hands those to the column finder as
+    // phantom columns.
+    const lines = [
+      '        BOYD COUNTY',
+      '  COMBINED STATEMENT OF RECEIPTS, DISBURSEMENTS AND CHANGES',
+      '  WITH COMPARATIVE TOTAL AMOUNTS FOR THE YEAR ENDED JUNE 30,2010',
+      '',
+      '                                 Special       (Memorandum Only)',
+      '          General                Revenue       For the Year Ended',
+      '           Fund                   Funds    June 30, 2011  June 30, 2010',
+      'Receipts:  1,000                  2,000        3,000          4,000',
+    ];
+    const block = headerBlock(lines, 7, { captionLines: 3 });
+    expect(block).toHaveLength(3);
+    expect(block.join(' ')).not.toMatch(/COMPARATIVE/);
+    expect(block.join(' ')).toMatch(/June 30, 2011/);
+  });
+
+  it('skips blank lines rather than counting them as captions', () => {
+    const lines = ['TITLE', '', '', '   General   Total', '  1,000   1,000'];
+    expect(headerBlock(lines, 4, { captionLines: 1 })).toEqual(['   General   Total']);
+  });
+});
+
+describe('findTotalColumns', () => {
+  it('treats a stacked caption as ONE column, not three', () => {
+    const cols = findTotalColumns([
+      '                              Other           Total',
+      '                           Governmental    Governmental',
+      '                              Funds           Funds',
+    ]);
+    expect(cols).toHaveLength(1);
+  });
+
+  it('finds a memorandum-only total captioned by its date', () => {
+    // ⚠ Boyd heads its combined column `June 30, 2011` with no word "Total".
+    const cols = findTotalColumns(
+      ['    General   Revenue    June 30, 2011   June 30, 2010'], { fiscalYear: 2011 });
+    expect(cols).toHaveLength(1);
+  });
+});
+
+describe('readStatementPage — the measured shapes', () => {
+  it('Adams: total column last, all five checks pass', () => {
+    const { reading, arithmetic } = read('adams-fy2011-apa-report');
+    expect(reading.receipts.cents).toBe(1959336300);
+    expect(reading.disbursements.cents).toBe(1624122100);
+    expect(reading.beginning.cents).toBe(371461700);
+    expect(reading.ending.cents).toBe(706675900);
+    expect(arithmetic.anyFailed).toBe(false);
+    expect(arithmetic.excessTies).toBe(true);
+    expect(arithmetic.rollForward).toBe(true);
+  });
+
+  it('Boyd: picks the CURRENT year of a memorandum-only pair, not the last column', () => {
+    // ⚠⚠ The prior-year column is the RIGHTMOST, so "last number on the row"
+    // returns a real total receipts figure for the WRONG YEAR — the most
+    // dangerous kind of wrong, because it looks entirely plausible.
+    const { reading } = read('boyd-fy2011-memorandum-only');
+    expect(reading.receipts.cents).toBe(191034000);
+    expect(reading.receipts.cents).not.toBe(151832200); // FY2010
+  });
+
+  it('Boyd: the column check ignores columns to the RIGHT of the total', () => {
+    const { arithmetic } = read('boyd-fy2011-memorandum-only');
+    expect(arithmetic.receiptColumnsTie).toBe(true);
+  });
+
+  it('Buffalo: refuses to corroborate a statement that does not tie to itself', () => {
+    // ⭐ The printed total is $25,187,184; its own columns sum to $25,167,164,
+    // and the APA publishes $25,187,164. The document is internally
+    // inconsistent, and the column check is what notices.
+    const { arithmetic } = read('buffalo-fy2011-adjustments-column');
+    expect(arithmetic.receiptColumnsTie).toBe(false);
+    expect(arithmetic.anyFailed).toBe(true);
+  });
+
+  it('Dundy: reads the statement correctly and still misses the APA figure', () => {
+    // ⭐⭐ THE FINDING THAT MATTERS MOST. The extractor reads Dundy's
+    // TOTAL RECEIPTS exactly right — $4,063,783 — and the APA publishes
+    // $2,392,383. The whole difference is a $1,671,400 "Passed Through to
+    // Component Unit", an other-financing line this statement does not
+    // subtotal. So `TOTAL RECEIPTS` IS NOT THE APA'S QUANTITY, and a reader
+    // that published it would be right about the document and wrong about
+    // the series.
+    const { reading, arithmetic } = read('dundy-fy2011-total-last');
+    expect(reading.receipts.cents).toBe(406378300);
+    expect(reading.receipts.cents).not.toBe(APA_FY2011['dundy-fy2011-total-last'].revenue);
+    // ⚠ And the model check cannot run, because there is no subtotal to find.
+    // That `null` is the signal that this figure must not be published.
+    expect(arithmetic.netChangeTies).toBeNull();
+  });
+});
+
+describe('checkArithmetic', () => {
+  it('does not count a check that could not run as a pass', () => {
+    // ⚠⚠ A reading where nothing was checkable fails nothing. "Not refuted" is
+    // not "corroborated", and conflating the two publishes unchecked figures.
+    const empty = checkArithmetic({});
+    expect(empty.ranCount).toBe(0);
+    expect(empty.anyFailed).toBe(false);
+    expect(empty.allRan).toBe(false);
+  });
+
+  it('validates the revenue model, not just the column', () => {
+    const a = checkArithmetic({
+      receipts: { cents: 1000, parts: [400, 600] },
+      disbursements: { cents: 800, parts: [300, 500] },
+      otherFinancing: { cents: 50 },
+      netChange: { cents: 250 },
+      beginning: { cents: 100 },
+      ending: { cents: 350 },
+    });
+    expect(a.netChangeTies).toBe(true); // 1000 + 50 - 800 === 250
+    expect(a.rollForward).toBe(true);
+    expect(a.anyFailed).toBe(false);
+  });
+
+  it('catches a revenue model that does not reproduce the net change', () => {
+    const a = checkArithmetic({
+      receipts: { cents: 1000, parts: [400, 600] },
+      disbursements: { cents: 800, parts: [300, 500] },
+      otherFinancing: { cents: 50 },
+      netChange: { cents: 200 },
+    });
+    expect(a.netChangeTies).toBe(false);
+    expect(a.anyFailed).toBe(true);
+  });
+});

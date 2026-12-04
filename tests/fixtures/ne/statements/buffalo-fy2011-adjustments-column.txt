@@ -1,0 +1,47 @@
+                                                                       BUFFALO COUNTY
+                                          STATEMENT OF CASH RECEIPTS, DISBURSEMENTS, AND CHANGES IN FUND BALANCES
+                                                                   GOVERNMENTAL FUNDS
+                                                              FOR THE YEAR ENDED JUNE 30, 2011
+
+
+                                                                                               Recovery                                           Other                                Total
+                                              General         Road         Interitance          Project      Justice Center Courthouse         Governmental                       Governmental
+                                               Fund           Fund         Tax Fund              Fund             Fund      Bond Fund             Funds        Adjustments           Funds
+RECEIPTS
+Taxes                                     $12,699,480     $                $ 815,445       $                 $                $1,365,821       $     825,076   $                  $   15,705,822
+Intergovernmental                           2,128,617         2,509,559                                                          125,827             108,166                           4,872,169
+Local fees, licenses, and miscellaneous     2,498,213            90,752                             2,454           49,010           694           1,968,050                           4,609,173
+Transfers                                                     3,765,000        1,158,509                                         105,501             335,211       (5,364,221 )
+      Total receipts                      $17,326,310     $ 6,365,311      $1,973,954      $         2,454   $      49,010    $1,597,843       $   3,236,503   $ (5,384,221)      $   25,187,184
+
+
+DISBURSEMENTS
+General government                        $ 4,186,860     $                $               $                  $               $                $     33,758    $                  $    4,220,618
+Public safety                               5,104,225                                                                                               245,412                            5,349,637
+Public works                                  121,552         5,637,789          16,006             12,500                                          342,167                            6,130,014
+Public welfare and social services          3,878,923                                                                                               941,314                            4,820,237
+Capital outlays                               473,125          700,103                          1,730,295         8,054,884                          95,090                           11,053,497
+Culture and recreation                                                                                                                              811,550                              811,550
+Debt Service
+  Principal                                                                                                                         385,000                                              385,000
+  Interest                                                                                                                        1,431,276                                            1,431,276
+  Fees                                                                                                                                1,000                                                1,000
+Transfers                                     3,461,000         86,201         1,615,000           158,509                                           43,511        (5,364,221)
+      Total disbursements                 $17,225,685     $ 6,424,093      $1,631,006      $ 1,901,304        $ 8,054,884     $1,817,276       $   2,512,802   $ (5,364,221)      $   34,202,829
+
+
+      Excess (deficiency) of receipts
+         over (under) disbursements       $     100,625   $     (58,782)   $    342,948    $ (1,898,850)      $ (8,005,874)   i    (219,433)   $    723,701    $                  $   (9,015,665)
+
+Cash basis fund balances:
+      Beginning of the year               $ 2,466,766     $    313,915     $1,520,381      $ 1,998,880        $11,191,056     $ 527,978        $    356,337    $                  $   18,375,313
+
+      End of the the year                 $ 2,567,391     $    255,133     $1,863,329      $       100,030    $ 3,185,182     $ 308,545        $   1,080,038   $                  $    9,359,648
+
+
+
+
+                                                                   See accompanying notes and accountants' report.
+
+                                                                                               9
+
