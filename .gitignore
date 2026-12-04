@@ -210,3 +210,12 @@ _lp-recon/
 
 # CA State Controller per-entity citation recon — scratch scripts, not committed
 _ca-recon/
+
+# ⚠⚠ NOT A REAL DIRECTORY — a Windows junction to
+# `I:\Empowered Vote\Treasury Tracker\ne-apa-pdf` (I: is the data drive as of
+# 2026-12-04). Holds the 1,302-document Nebraska APA county audit corpus,
+# FY2012-FY2025, ~3.5 GB. Top-level rather than under `cache/` because `cache/`
+# is ITSELF a junction to G:, and nesting one inside the other made a path
+# traverse two drives to reach one file.
+# ⚠ If this looks empty, check that I: is mounted before re-fetching 3.5 GB.
+ne-apa-pdf/
