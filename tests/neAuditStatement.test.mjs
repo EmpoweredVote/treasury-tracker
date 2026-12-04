@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   parseStatementNumber, numbersOnLine, findStatementPages, findTotalColumns,
-  headerBlock, readStatementPage, checkArithmetic,
+  headerBlock, readStatementPage, checkArithmetic, receiptLeaves, leavesTie,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -213,6 +213,59 @@ describe('readStatementPage — the measured shapes', () => {
     // ⚠ And the model check cannot run, because there is no subtotal to find.
     // That `null` is the signal that this figure must not be published.
     expect(arithmetic.netChangeTies).toBeNull();
+  });
+});
+
+describe('receiptLeaves — the tree', () => {
+  it('reads the labelled line items and they SUM to the printed total', () => {
+    // ⭐⭐ THE PROPERTY THAT MAKES A TREE SAFER THAN A BARE TOTAL: it carries
+    // its own checksum. The caller refuses any tree that does not tie.
+    const page = fixture('adams-fy2011-apa-report');
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    const leaves = receiptLeaves(page, reading);
+    expect(leaves).toHaveLength(6);
+    expect(leaves.map((l) => l.label)).toContain('Property Taxes');
+    expect(leavesTie(leaves, reading.receipts)).toBe(true);
+    expect(leaves.reduce((s, l) => s + l.cents, 0)).toBe(1959336300 - 0);
+  });
+
+  it('survives a label indented from the left margin', () => {
+    // ⚠⚠ THE REGRESSION. Collapsing on the label gutter with /\s{2,}.*$/
+    // BEFORE trimming matches the LEADING indentation and deletes the whole
+    // label. Every statement line is indented, so this emptied 18 of 59
+    // counties' trees — and they came back as "no leaves found", which reads
+    // like a document with no line items rather than a bug.
+    const page = [
+      '              ADAMS COUNTY',
+      '  STATEMENT OF CASH RECEIPTS, DISBURSEMENTS,',
+      '  AND CHANGES IN CASH BASIS FUND BALANCES',
+      '',
+      '                                             Total',
+      'Receipts:',
+      '        Property Taxes                      1,000',
+      '        Interest                            2,000',
+      '  TOTAL RECEIPTS                            3,000',
+    ].join('\n');
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    const leaves = receiptLeaves(page, reading);
+    expect(leaves.map((l) => l.label)).toEqual(['Property Taxes', 'Interest']);
+    expect(leavesTie(leaves, reading.receipts)).toBe(true);
+  });
+
+  it('reads leaves at the TOTAL column, not the last number on the line', () => {
+    // ⚠ Boyd's total sits mid-row with a prior-year column to its right, so
+    // "last number" would build the whole tree from FY2010.
+    const page = fixture('boyd-fy2011-memorandum-only');
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    const leaves = receiptLeaves(page, reading);
+    expect(leavesTie(leaves, reading.receipts)).toBe(true);
+    expect(leaves.reduce((s, l) => s + l.cents, 0)).toBe(191034000);
+  });
+
+  it('does not call an unchecked tree tied', () => {
+    expect(leavesTie(null, { cents: 100 })).toBeNull();
+    expect(leavesTie([{ label: 'x', cents: 1 }], {})).toBeNull();
+    expect(leavesTie([{ label: 'x', cents: 1 }], { cents: 2 })).toBe(false);
   });
 });
 

@@ -393,6 +393,89 @@ function lastNumberOn(lines, re, { lookahead = 3, totalColumns = [], tolerance =
   return null;
 }
 
+/** A line that opens the receipts block, with no figures of its own. */
+const RECEIPTS_SECTION_RE = /^\s*(?:CASH\s+)?RECEIPTS\s*:?\s*$/i;
+
+/**
+ * The LABELLED RECEIPT LINE ITEMS, read at the total column the row-level
+ * reader already chose.
+ *
+ * ⭐⭐ A TREE CARRIES ITS OWN CHECKSUM AND A TOTAL DOES NOT. The leaves must
+ * sum to the printed TOTAL RECEIPTS, and that total is independently gated by
+ * `checkArithmetic`. So a tree is not a riskier thing to publish than a total —
+ * it is a total plus a constraint, and the caller should refuse any tree whose
+ * leaves do not tie.
+ *
+ * ⚠⚠ THESE LEAVES ARE **NOT** THE APA'S FOUR REVENUE COMPONENTS, AND MUST NOT
+ * BE STORED UNDER THEIR NAMES. Measured on FY2011 over the 46 counties holding
+ * both a tied tree and the APA split: ZERO reproduce all four buckets, while
+ * 38 of 46 have deltas that CANCEL EXACTLY — the same money, filed under a
+ * different boundary (33 Intergovernmental<->Other, 6 Property<->Other Taxes).
+ * The document never states the APA's rule, so no label crosswalk can recover
+ * it. Publishing these leaves as the APA's categories would make 83% of
+ * counties appear to reclassify their revenue at the FY2011/FY2012 seam while
+ * their total stayed flat.
+ *
+ * ⚠ Receipts ONLY. The APA-comparable revenue is receipts + other financing,
+ * so a tree built from this alone sums to TOTAL RECEIPTS and will sit below
+ * the published revenue wherever a county has other financing — which is the
+ * same gap documented at `readAuditPdf`, not a new defect.
+ *
+ * ⚠ Takes NO expected value. See the header — this is the blindness rule.
+ */
+export function receiptLeaves(page, reading) {
+  const lines = String(page ?? '').split(/\r?\n/);
+  const anchor = reading?.receipts?.centre;
+  if (anchor == null) return null;
+  const endIdx = lines.findIndex((l) => RECEIPTS_RE.test(l));
+  if (endIdx < 0) return null;
+
+  // Prefer an explicit `Receipts:` header; otherwise walk back over the
+  // contiguous data rows, which is where the block must begin.
+  let startIdx = -1;
+  for (let i = endIdx - 1; i >= 0; i--) {
+    if (RECEIPTS_SECTION_RE.test(lines[i])) { startIdx = i + 1; break; }
+  }
+  if (startIdx < 0) {
+    let i = endIdx - 1;
+    while (i >= 0 && (numbersOnLine(lines[i]).some((n) => n.moneyish) || !lines[i].trim())) i--;
+    startIdx = i + 1;
+  }
+
+  const leaves = [];
+  for (let i = startIdx; i < endIdx; i++) {
+    // ⚠⚠ TRIM BEFORE COLLAPSING ON THE GUTTER. These lines are INDENTED, so
+    // running /\s{2,}.*$/ against the untrimmed line matches the LEADING
+    // whitespace and deletes the whole label. That silently emptied 18 of 59
+    // counties' trees — they came back as "no leaves found", which reads like
+    // a document without line items rather than a bug.
+    const label = lines[i]
+      .replace(/[\s.]*[\d,().$-]+\s*$/, '')   // trailing figures
+      .replace(/\.{2,}/g, '')                  // dot leaders
+      .trim()
+      .replace(/\s{2,}.*$/, '')                // anything past the label gutter
+      .trim();
+    if (label.length < 3) continue;
+    const nums = numbersOnLine(lines[i]).filter((n) => n.moneyish);
+    if (!nums.length) continue;
+    // ⚠ Read at the SAME column the totals came from. Taking the last number
+    // on the line would mix per-fund figures into the total column's tree.
+    let best = null;
+    for (const n of nums) {
+      const dist = Math.abs((n.start + n.end) / 2 - anchor);
+      if (dist <= 14 && (best == null || dist < best.dist)) best = { dist, n };
+    }
+    if (best) leaves.push({ label, cents: best.n.cents });
+  }
+  return leaves.length ? leaves : null;
+}
+
+/** Do the leaves account for the printed total? The tree's own checksum. */
+export function leavesTie(leaves, receipts) {
+  if (!leaves?.length || receipts?.cents == null) return null;
+  return leaves.reduce((s, l) => s + l.cents, 0) === receipts.cents;
+}
+
 /**
  * Read one statement page.
  *
