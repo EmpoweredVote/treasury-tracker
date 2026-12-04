@@ -45,8 +45,13 @@ export const session = createAccessTokenHolder({ apiBase: SESSION_API_BASE });
 export type AuthStatus = 'authenticated' | 'signed_out' | 'unavailable';
 
 export interface UserSession {
-  /** Connected Account UUID — used to stitch this person across every EV app. */
-  accountId: string | null;
+  /**
+   * The id for PostHog identify(): /account/me analytics_id, an HMAC of the
+   * account id made by the accounts API. It stitches one person across EV apps
+   * but cannot be joined to the account outside EV (ev-cto P10-02). This app
+   * does not keep the account id itself. null = do not identify.
+   */
+  analyticsId: string | null;
   tier: 'inform' | 'connected' | 'empowered';
   jurisdiction: {
     city: string | null;
@@ -151,7 +156,7 @@ export async function fetchUserSession(token: string): Promise<UserSession | nul
     if (!res.ok) return null;
     const data = await res.json();
     return {
-      accountId: data.id ?? null,
+      analyticsId: data.analytics_id ?? null,
       tier: data.tier,
       jurisdiction: data.jurisdiction
         ? { city: data.jurisdiction.city ?? null, state: data.jurisdiction.state ?? null }

@@ -737,10 +737,10 @@ function App() {
 
       setIsAuthenticated(true);
 
-      // Stitch this person across every EV app via the Connected Account UUID
-      // (see @empoweredvote/analytics identity model).
-      if (session.accountId) {
-        identify(session.accountId);
+      // Stitch this person across every EV app with analyticsId, never the
+      // account id (ev-cto P10-02). No analyticsId = no identify.
+      if (session.analyticsId) {
+        identify(session.analyticsId);
       }
 
       // Inform tier — full access, manual city search (same as guest)
@@ -807,7 +807,7 @@ function App() {
     setIsAuthenticated(true);
     setAuthChecked(true);
     fetchUserSession(token)
-      .then((s) => { if (s?.accountId) identify(s.accountId); })
+      .then((s) => { if (s?.analyticsId) identify(s.analyticsId); })
       .catch(() => {});
   }), []);
 
