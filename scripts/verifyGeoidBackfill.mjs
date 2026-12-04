@@ -139,9 +139,19 @@ const EXPECTED_LENGTH = {
   state: 2, county: 5, township: 10,
   city: 7, town: 7, village: 7, borough: 7, municipality: 7,
 };
+// ⚠⚠ THIS LIST EXISTS IN FOUR PLACES AND THE DATABASE IS THE ONE THAT BITES:
+//   1. treasury.municipalities_geoid_shape  CHECK — basis -> length, ELSE -1,
+//      so an unknown basis is REJECTED OUTRIGHT at write time
+//   2. BASIS in scripts/lib/geoid.mjs
+//   3. this set
+//   4. tests/geoidMatch.test.mjs
+// Adding a value to the scripts alone gets the write refused by Postgres; the
+// migration alone leaves the verifier calling a legal row illegal.
 const LEGAL_BASIS = new Set([
   'static-state-fips', 'census-pep-050-exact', 'census-pep-162-exact',
   'census-pep-061-county-scoped', 'census-pep-061-state-scoped',
+  // Dissolved governments, resolved through the vintage ladder.
+  'census-pep-162-historical', 'census-pep-061-historical',
 ]);
 
 // ⚠ Page with a total order and assert DISTINCT ids == row count. A paged read

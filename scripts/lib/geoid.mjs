@@ -54,7 +54,18 @@ export const BASIS = Object.freeze({
   // ⚠ New England: a town that exists ONLY as an MCD, matched by name within
   // the state because its stored name carries no county to scope by.
   mcdState: 'census-pep-061-state-scoped',
+  // ⚠⚠ A government the CURRENT vintage cannot name because it DISSOLVED.
+  // Resolved by walking back to the newest vintage that still lists it
+  // (scripts/fetchCensusVintages.mjs, scripts/backfillHistoricalGeoids.mjs).
+  // Kept distinct from `-exact` so a live match and a historical one are never
+  // counted as the same thing.
+  placeHistorical: 'census-pep-162-historical',
+  mcdHistorical: 'census-pep-061-historical',
 });
+
+/** ⚠ These say "the Census named this, but not in the current vintage." */
+export const HISTORICAL_BASIS = Object.freeze(
+  new Set([BASIS.placeHistorical, BASIS.mcdHistorical]));
 
 const hit = (geoid, basis) => ({ geoid, basis, reason: null });
 const miss = (reason) => ({ geoid: null, basis: null, reason });
