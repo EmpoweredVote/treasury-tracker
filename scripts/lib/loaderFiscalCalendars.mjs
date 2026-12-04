@@ -185,3 +185,59 @@ export function utahMonthFor(entity) {
     + `"${entity?.entity_type}" — § 17-36-3.5 covers counties and § 10-6-105 `
     + 'covers municipalities; anything else must be evidenced individually');
 }
+
+/**
+ * Nebraska APA: FOUR calendars, and the two that differ are the two biggest
+ * governments in the state.
+ *
+ *   counties                      July 1 – June 30        month 7
+ *   cities 1st/2nd class, villages  October 1 – Sept 30   month 10
+ *   Lincoln (primary class)       September 1 – Aug 31    month 9
+ *   Omaha (metropolitan class)    January 1 – Dec 31      month 1
+ *
+ * ⚠⚠ THE TWO CARVE-OUTS ARE NOT A TECHNICALITY. Neb. Rev. Stat. § 16-701 and
+ * § 17-701 put first-class cities, second-class cities and villages on October,
+ * which is ~529 of Nebraska's 531 municipalities — so "Nebraska municipalities
+ * run October" is true of everything except Omaha and Lincoln, which are the
+ * largest and second-largest governments the load touches. Wiring a flat 10
+ * would have been right 99.6% of the time and wrong on the two rows anyone
+ * would look at first. This is the Virginia lesson in `UNWIRED` above, in the
+ * other direction: there the doubt was two small towns and the answer was 7
+ * anyway; here the doubt is two large cities and the answer is NOT 10.
+ *
+ * ⚠ Keyed by NAME, not by population. Nebraska's classes are population bands
+ * (§ 14-101 metropolitan at 400,000+; primary at 100,000-400,000) and there is
+ * exactly one city in each — Omaha and Lincoln. Bellevue, the third largest at
+ * ~64,000, is a city of the first class and takes § 16-701's October with
+ * everyone else. Keying on the band would make the calendar depend on a
+ * population estimate that moves; keying on the name does not.
+ *
+ * ⚠⚠ TOWNSHIPS ARE DELIBERATELY UNWIRED. Chapters 16, 17 and the county
+ * filings establish the three types above; nothing read establishes a township
+ * calendar, and Nebraska townships are not named in § 16-701 or § 17-701. They
+ * therefore REFUSE rather than inherit a plausible October — which is the whole
+ * point of this file. Evidence one before loading them.
+ */
+export const NE_APA_SOURCE = 'Nebraska Auditor of Public Accounts — Audit (Actual) Data Query';
+
+/** The two charter cities that do not take § 16-701 / § 17-701's October. */
+export const NE_CHARTER_CITY_MONTHS = Object.freeze({
+  Omaha: 1,
+  Lincoln: 9,
+});
+
+export function neApaMonthFor(entity) {
+  const type = entity?.entity_type;
+  if (type === 'county') return 7;
+  if (type === 'city' || type === 'village') {
+    const carveOut = NE_CHARTER_CITY_MONTHS[entity?.name];
+    if (carveOut) return carveOut;
+    return 10;
+  }
+  throw new Error(
+    `no established Nebraska fiscal calendar for entity_type "${type}" — `
+    + '§ 16-701 (cities of the first class) and § 17-701 (cities of the second class '
+    + 'and villages) put municipalities on October, and the APA\'s own county audit '
+    + 'reports are titled "July 1 <Y-1> through June 30 <Y>"; TOWNSHIPS are named in '
+    + 'neither and must be evidenced individually before they can load');
+}
