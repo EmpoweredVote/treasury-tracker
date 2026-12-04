@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+/**
+ * Measure READABILITY of the NE APA county audit corpus FY2012-FY2025.
+ *
+ * ⚠⚠ THIS MEASURES WHETHER A FIGURE COULD BE PRODUCED, NOT WHETHER IT IS
+ * RIGHT. FY2012+ carries no published figures to compare against — that is the
+ * whole reason this route exists. The ONLY year that can score correctness is
+ * FY2011 (`validateNeApaExtraction.mjs`). Reading a status tally here as an
+ * accuracy rate would be exactly the mistake the blind-extractor rule exists
+ * to prevent.
+ *
+ * ⚠ Reads cached PDFs only. No network, no database.
+ *
+ * Usage:  node scripts/measureNeApaCorpus.mjs [--dir ne-apa-pdf] [--json out.json]
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { readAuditPdf } from './lib/neAuditStatement.mjs';
+
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : d; };
+const DIR = arg('--dir', 'ne-apa-pdf');
+const LIST = arg('--list', path.join('cache', 'ne-apa', 'doclist-Counties-2012-2025.tsv'));
+const JSON_OUT = arg('--json', null);
+
+const rows = [];
+const lines = fs.readFileSync(LIST, 'utf8').split(/\r?\n/).slice(1).filter(Boolean);
+let done = 0;
+for (const line of lines) {
+  const [name, fy, url] = line.split('\t');
+  const file = path.join(DIR, path.basename(url));
+  if (!fs.existsSync(file)) { rows.push({ name, fy: +fy, status: 'NOT_FETCHED', url }); continue; }
+  let r;
+  try { r = readAuditPdf(file, { fiscalYear: +fy }); }
+  catch (e) { r = { status: 'UNREADABLE', reason: String(e.message).slice(0, 80) }; }
+  rows.push({
+    name, fy: +fy, url,
+    apaProduced: /APA_Reports/.test(url),
+    status: r.status, reason: r.reason ?? null,
+    arithmetic: r.arithmetic ?? null,
+    revenue: r.revenue ?? null, disbursements: r.disbursements ?? null,
+  });
+  if (++done % 100 === 0) console.error(`  …${done}/${lines.length}`);
+}
+
+const pct = (a, b) => (b ? `${((a / b) * 100).toFixed(0)}%` : '—');
+const produced = (r) => r.status === 'OK' || r.status === 'UNCORROBORATED';
+const gated = (r) => r.arithmetic?.netChangeTies === true;
+
+console.log(`\n═══ NE APA county corpus FY2012-FY2025 — ${rows.length} documents ═══`);
+console.log('\n⚠ A FIGURE PRODUCED IS NOT A FIGURE VERIFIED. No FY2012+ answer exists.\n');
+console.log('  year     n   produced     gate(netChangeTies)   SCAN   no stmt');
+for (let fy = 2012; fy <= 2025; fy++) {
+  const y = rows.filter((r) => r.fy === fy);
+  const p = y.filter(produced), g = y.filter(gated);
+  const sc = y.filter((r) => r.status === 'SCAN').length;
+  const ns = y.filter((r) => r.status === 'NO_STATEMENT' || r.status === 'NO_TOTALS').length;
+  console.log(`  ${fy}  ${String(y.length).padStart(4)}   ${String(p.length).padStart(3)} ${pct(p.length, y.length).padStart(5)}` +
+    `        ${String(g.length).padStart(3)} ${pct(g.length, y.length).padStart(5)}` +
+    `        ${String(sc).padStart(4)}  ${String(ns).padStart(6)}`);
+}
+const all = rows, p = all.filter(produced), g = all.filter(gated);
+console.log(`\n  TOTAL ${String(all.length).padStart(4)}   ${String(p.length).padStart(3)} ${pct(p.length, all.length).padStart(5)}` +
+  `        ${String(g.length).padStart(3)} ${pct(g.length, all.length).padStart(5)}`);
+
+console.log('\nStatus mix:');
+const tally = all.reduce((a, r) => { a[r.status] = (a[r.status] || 0) + 1; return a; }, {});
+for (const [k, v] of Object.entries(tally).sort((a, b) => b[1] - a[1])) {
+  console.log(`  ${String(v).padStart(5)}  ${pct(v, all.length).padStart(4)}  ${k}`);
+}
+const apa = all.filter((r) => r.apaProduced), firm = all.filter((r) => r.apaProduced === false);
+console.log('\nBy producer — the gap that IS the work:');
+console.log(`  APA's own reports:   ${apa.filter(produced).length}/${apa.length} produced (${pct(apa.filter(produced).length, apa.length)}),` +
+  ` ${apa.filter(gated).length} gated`);
+console.log(`  Private audit firms: ${firm.filter(produced).length}/${firm.length} produced (${pct(firm.filter(produced).length, firm.length)}),` +
+  ` ${firm.filter(gated).length} gated`);
+
+if (JSON_OUT) { fs.writeFileSync(JSON_OUT, JSON.stringify(rows, null, 2)); console.log(`\nFull results: ${JSON_OUT}`); }
