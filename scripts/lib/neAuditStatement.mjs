@@ -143,12 +143,34 @@ export function parseStatementNumber(raw) {
   return /^\(/.test(s) ? -cents : cents;
 }
 
-/** Every numeric token on a line, left to right, with its column position. */
+/**
+ * Every numeric token on a line, left to right, with its column position.
+ *
+ * ⛔⛔ `start` AND `end` ARE THE TOKEN'S OWN EXTENT, NOT THE MATCH'S. The
+ * pattern below carries `\s*` on both sides so that `$   502,535` and a bare
+ * `-` both read as one figure — which means the raw match SWALLOWS THE GUTTERS
+ * on either side and runs from the previous column's last digit to the next
+ * column's first. Taken at face value it made the "centre" of a figure a
+ * function of ITS NEIGHBOURS' WIDTHS:
+ *
+ *     Property Taxes      $   502,535        <- match [14,72), "centre" 43
+ *        TOTAL RECEIPTS       628,730        <- match [17,80), "centre" 48.5
+ *
+ * Two figures in the SAME right-aligned column, 5.5 characters apart, and on
+ * Banner FY2012 columns 2-4 drifted by 11. Every positional rule in this file
+ * — the anchor that keeps one row reading the same fund as the next, the
+ * header match, the fund tree's captions — was working from that noise. The
+ * tokens are trimmed here so a column's figures agree with each other, and so
+ * `end` is the RIGHT EDGE, which is the one coordinate these right-aligned
+ * statements actually hold fixed (Banner FY2012: 65 87 103 119 134 150 167 on
+ * every row of the page).
+ */
 export function numbersOnLine(line) {
   const out = [];
+  const text = String(line ?? '');
   const re = /\(?\s*\$?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?\s*\)?|(?<=\s)-(?=\s|$)/g;
   let m;
-  while ((m = re.exec(String(line ?? ''))) !== null) {
+  while ((m = re.exec(text)) !== null) {
     const cents = parseStatementNumber(m[0]);
     // ⚠⚠ "FOR THE YEAR ENDED JUNE 30, 2011" CONTAINS TWO NUMBERS. A rule that
     // finds the table body by looking for "a line with two or more numbers"
@@ -157,7 +179,11 @@ export function numbersOnLine(line) {
     // currency sign or a decimal, or is the bare dash these statements print
     // for zero; `30` and `2011` are none of those.
     const moneyish = /[,$.]/.test(m[0]) || /^\s*-\s*$/.test(m[0]);
-    if (cents != null) out.push({ cents, moneyish, start: m.index, end: m.index + m[0].length });
+    const lead = m[0].length - m[0].trimStart().length;
+    const trail = m[0].length - m[0].trimEnd().length;
+    const start = m.index + lead;
+    const end = m.index + m[0].length - trail;
+    if (cents != null) out.push({ cents, moneyish, start, end });
   }
   return out;
 }
@@ -390,6 +416,11 @@ function lastNumberOn(lines, re, { lookahead = 3, totalColumns = [], tolerance =
         })),
         pickedBy,
         centre: (pick.start + pick.end) / 2,
+        // ⭐ The RIGHT EDGE of the chosen figure. These statements right-align
+        // every column, so this is the coordinate that holds still from row to
+        // row; the centre moves with the figure's own width.
+        start: pick.start,
+        end: pick.end,
         line: lines[j].trim(),
         columns: nums.length,
         wrapped: j > i,
@@ -431,8 +462,7 @@ const RECEIPTS_SECTION_RE = /^\s*(?:CASH\s+)?RECEIPTS\s*:?\s*$/i;
  */
 export function receiptLeaves(page, reading) {
   const lines = String(page ?? '').split(/\r?\n/);
-  const anchor = reading?.receipts?.centre;
-  if (anchor == null) return null;
+  if (reading?.receipts?.end == null) return null;
   const endIdx = lines.findIndex((l) => RECEIPTS_RE.test(l));
   if (endIdx < 0) return null;
 
@@ -466,10 +496,16 @@ export function receiptLeaves(page, reading) {
     if (!nums.length) continue;
     // ⚠ Read at the SAME column the totals came from. Taking the last number
     // on the line would mix per-fund figures into the total column's tree.
+    //
+    // ⭐ Matched on the RIGHT EDGE, not the centre. These columns are
+    // right-aligned, so a line item's edge sits within a character or two of
+    // its total's; its centre moves with the figure's own width, which needed
+    // a ±14 window wide enough to catch the neighbouring column. Measured on
+    // FY2011: leaves that tie to the printed total 48 -> 49 of 59.
     let best = null;
     for (const n of nums) {
-      const dist = Math.abs((n.start + n.end) / 2 - anchor);
-      if (dist <= 14 && (best == null || dist < best.dist)) best = { dist, n };
+      const dist = Math.abs(n.end - reading.receipts.end);
+      if (dist <= 3 && (best == null || dist < best.dist)) best = { dist, n };
     }
     if (best) leaves.push({ label, cents: best.n.cents });
   }
@@ -495,6 +531,39 @@ function captionGroups(line) {
 }
 
 /**
+ * How far past a column edge a caption must reach, ON BOTH SIDES, before it
+ * counts as spanning that edge rather than merely touching it.
+ *
+ * ⚠⚠ THREE, AND IT WAS SWEPT, NOT CHOSEN. Measured over FY2011's 55 fund trees:
+ *
+ *     margin   every fund named   documents with a group header
+ *        0           75%                    91%      ⛔ 14 columns unnamed
+ *        1           89%                    84%      ⛔ breaks real names
+ *        2           91%                    73%      ⛔ breaks real names
+ *        3           93%                    49%      ⭐
+ *        4           95%                    44%
+ *
+ * ⛔⛔ THE NAMED PERCENTAGE IS NOT THE THING TO MAXIMISE — "Special Revenue
+ * Road" counts as named and is wrong. What ruled 1 and 2 out is that they
+ * split captions that are NOT spanning: `Inheritance / Fund` stacked over one
+ * column came back as fund "Fund" with group "Inheritance" on seven counties,
+ * and Banner's General Fund did the same. Below 3 the rule stops distinguishing
+ * a group header from the upper line of an ordinary two-line caption.
+ */
+const SPAN_MARGIN = 3;
+
+/**
+ * Lines that are page furniture rather than a column caption, tested against a
+ * header line holding ONE caption group.
+ *
+ * ⚠ Deliberately anchored on what a TITLE says — the statement's name, the
+ * fund group, the county, the period, the exhibit — rather than on what a
+ * caption looks like. A fund can be called almost anything; a title cannot.
+ */
+const TITLE_FURNITURE_RE =
+  /STATEMENT OF|COMBIN(?:ED|ING)|CHANGES IN|GOVERNMENTAL FUNDS?$|PROPRIETARY|FIDUCIARY|FOR THE (?:YEAR|FISCAL)|YEAR ENDED|JUNE 30|COUNTY|NEBRASKA|EXHIBIT|SCHEDULE|CONTINUED|^PAGE\b|^-?\d+-?$/i;
+
+/**
  * ⭐⭐ THE FUND TREE — the statement's own structure, read ACROSS the row.
  *
  * Chris's choice, 2026-12-04: group by FUND rather than by kind of money.
@@ -505,8 +574,14 @@ function captionGroups(line) {
  * ⭐⭐ IT INHERITS A CHECKSUM THAT ALREADY EXISTS AND IS ALREADY MEASURED.
  * The per-fund figures ARE `receipts.parts`, and `receiptColumnsTie` /
  * `disbursementColumnsTie` already verify that they sum to the printed totals.
- * Nothing new has to be trusted to publish this: FY2011 48 of 60 readings have
- * BOTH ties, and 762 of 1,302 FY2012-FY2025 documents do.
+ * Nothing new has to be trusted to publish this: of the trees built, FY2011
+ * ties BOTH sides on 47 of 55 and FY2012-FY2025 on 725 of 787.
+ *
+ * ⭐ `group` IS A CAPTION THE COLUMN SHARES WITH ITS NEIGHBOURS — usually a
+ * fund TYPE ("Special Revenue" over Road and Inheritance Tax), occasionally two
+ * names the text layer fused together. It is reported separately from `fund`
+ * because gluing it onto one column invents a fund name: that is exactly what
+ * "Special Revenue Road" was, 131 times across the corpus.
  *
  * ⚠⚠ A FUND WHOSE NAME CANNOT BE READ IS STILL A REAL COLUMN. The figure is
  * returned with `fund: null` rather than dropped, because silently discarding
@@ -526,65 +601,146 @@ export function fundTree(page, reading) {
     // lands squarely over a middle column. Unfiltered it produced funds named
     // "GOVERNMENTAL FUNDS For the Year Ended June 30, 2011 Escrow Holding Fund"
     // and "WITH COMPARATIVE TOTAL AMOUNTS FOR THE YEAR ENDED JUNE 30,2010
-    // General Fund". A caption ROW spans several columns and so holds two or
-    // more gutter-separated groups; a title line is a single centred run.
-    .filter((l) => captionGroups(l).length >= 2);
+    // General Fund".
+    //
+    // ⚠⚠ "A CAPTION LINE HOLDS TWO OR MORE GROUPS" IS NOT TRUE, and taking it
+    // as the rule quietly truncated names. Dundy County's fourth caption line
+    // is the single word `Capital`, because only one column's name needed a
+    // fourth line — so the Capital Project Hospital Bond Fund came back as
+    // "Project Hospital Bond". A one-group line is therefore kept unless it
+    // reads like page furniture, which is a shorter list than it looks:
+    // every title line on these statements names the statement, the fund
+    // group, the county, the year or the exhibit.
+    .filter((l) => {
+      const g = captionGroups(l);
+      if (g.length >= 2) return true;
+      if (g.length !== 1) return false;
+      const t = g[0].text;
+      return /[A-Za-z]/.test(t) && t.length <= 30 && !TITLE_FURNITURE_RE.test(t);
+    });
 
   // ⚠⚠ THE TOTAL COLUMN COMPETES FOR ITS OWN CAPTION. Without it in the
   // running, "Total / Governmental / Funds" is claimed by the RIGHTMOST FUND,
   // which then reads "Other Total Governmental Governmental Funds Funds".
   // It is included as a sink and dropped afterwards.
-  const totalCentre = reading.receipts.centre;
-  const centres = [...spans.map((s) => s.centre), totalCentre];
+  const edges = [...spans.map((s) => s.end), reading.receipts.end];
+  if (edges.some((e) => e == null)) return null;
 
-  // ⚠⚠⚠ MIDPOINT BANDS, NOT A FIXED TOLERANCE. Captions stack over two or
-  // three lines and EACH LINE IS CENTRED INDEPENDENTLY, so an upper fragment
-  // sits noticeably off its own column's centre. A fixed ±12 window let those
-  // fragments land on the NEIGHBOUR and then join in line order, producing
-  // Banner County FY2012's "Inheritance Road Fund Fund" and Arthur FY2012's
-  // "Special Revenue Inheritance Road Tax" — two funds' captions braided into
-  // one, while the fund beside it came back unnamed. Splitting the line at the
-  // midpoints between adjacent columns gives every fragment exactly one owner
-  // and cannot braid two columns together.
-  const bounds = centres.map((c, i) => {
-    const prev = i === 0 ? null : centres[i - 1];
-    const next = i === centres.length - 1 ? null : centres[i + 1];
-    // The outermost edges are bounded by the column's own spacing rather than
-    // left open, so page furniture ("EXHIBIT D") cannot be adopted as a name.
-    const span = (next ?? c) - (prev ?? c);
-    const pad = Math.max(10, (span || 24) / 2);
-    return { lo: prev == null ? c - pad : (prev + c) / 2, hi: next == null ? c + pad : (c + next) / 2 };
+  // ⭐⭐⭐ A COLUMN'S TERRITORY RUNS FROM THE PREVIOUS COLUMN'S RIGHT EDGE TO
+  // ITS OWN. Figures are right-aligned and captions are centred over the whole
+  // field, so the right edges ARE the column boundaries — on Banner FY2012
+  // every row of the page ends its columns at 65 87 103 119 134 150 167, while
+  // the figures' centres wander by up to 11 characters with their own widths.
+  //
+  // ⚠⚠ Midpoint-of-centres bands were tried first and MEASURED WORSE. They put
+  // Banner's "Inheritance" caption over the ROAD column and left the Bridge
+  // fund unnamed, because the band edges inherited the centre drift. Reading
+  // the drift out of the coordinates (see `numbersOnLine`) and then bounding on
+  // the edges assigns all seven of Banner's captions, on every caption line.
+  //
+  // ⚠ The outer edges are bounded by the column's own width rather than left
+  // open, so page furniture ("EXHIBIT D") cannot be adopted as a fund name —
+  // and where it does fall inside the last band it is swallowed by the total
+  // sink, which is dropped.
+  const bounds = edges.map((e, i) => {
+    const prev = i === 0 ? null : edges[i - 1];
+    const next = i === edges.length - 1 ? null : edges[i + 1];
+    const width = (prev == null ? (next ?? e) - e : e - prev) || 16;
+    return {
+      lo: prev == null ? e - Math.max(12, width) : prev,
+      hi: next == null ? e + Math.max(6, width / 2) : e,
+    };
   });
 
-  const stacks = centres.map(() => []);
+  // ⭐⭐⭐ A CAPTION THAT SITS OVER TWO COLUMNS IS A GROUP HEADER, NOT A NAME.
+  // Dundy County heads its Road and Inheritance Tax columns with one centred
+  // `Special Revenue` spanning both of them. Assigned to a single column it
+  // becomes part of that column's NAME — which is where the corpus's
+  // "Special Revenue Road" comes from, a fund whose real name is "Road" and
+  // whose TYPE is special revenue. Worse, which column it lands on depends on
+  // rounding, so the same county can read "Special Revenue Road" one year and
+  // "Special Revenue Inheritance Tax" the next while nothing in the document
+  // changed.
+  //
+  // ⚠⚠ It is kept, on every column it covers, as `group` — not discarded. A
+  // spanning caption is real information about the column, and this file's
+  // rule is that a thing which cannot be read as a name must still be visible.
+  //
+  // ⚠ A caption counts as spanning only when it reaches at least three
+  // characters past a column edge on BOTH sides, so an ordinary name a little
+  // wider than its own field is not mistaken for a group header.
+  const stacks = edges.map(() => []);
+  const groups = edges.map(() => []);
   for (const line of header) {
     for (const g of captionGroups(line)) {
-      const c = bounds.findIndex((b) => g.centre >= b.lo && g.centre < b.hi);
+      const ge = g.start + g.text.length;
+      const crossed = [];
+      for (let k = 0; k < edges.length - 1; k++) {
+        if (g.start + SPAN_MARGIN <= edges[k] && edges[k] <= ge - SPAN_MARGIN) crossed.push(k);
+      }
+      if (crossed.length) {
+        for (let k = crossed[0]; k <= crossed[crossed.length - 1] + 1; k++) {
+          if (k < groups.length) groups[k].push(g.text);
+        }
+        continue;
+      }
+      const c = bounds.findIndex((b) => g.centre > b.lo && g.centre <= b.hi);
       if (c >= 0) stacks[c].push(g.text);
     }
   }
 
-  // ⚠ Pair disbursements by POSITION and take the NEAREST, claiming each span
-  // at most once. Taking the first within tolerance gave TWO funds the same
-  // disbursement figure, which is a fabricated number, not a rounding slip.
+  // ⭐⭐ PAIR THE DISBURSEMENT COLUMNS BY INDEX, BUT ONLY AFTER PROVING THE TWO
+  // ROWS SHARE A GRID. Both rows expose everything left of their own total, so
+  // once the counts match and each disbursement column lands nearest its own
+  // receipts column, column k IS column k and no search is needed — which is
+  // what makes a duplicate figure impossible rather than merely unlikely.
+  //
+  // ⚠⚠ Pairing by "first column within tolerance" once gave Adams' Escrow and
+  // Inheritance funds an identical $608,793. A duplicated figure is fabricated,
+  // not rounded, and it still summed to the printed total.
+  //
+  // ⚠ Where the grids do NOT match — a statement that leaves an empty cell
+  // blank rather than printing a dash drops columns from some rows — fall back
+  // to the nearest unclaimed right edge, and return null rather than guess.
+  //
+  // ⚠⚠⚠ "THE EDGES AGREE WITHIN N CHARACTERS" IS THE WRONG TEST and it cost a
+  // real corroboration. Dawson County FY2011 prints its third column's
+  // receipts ending at 80 and its disbursements at 85 — the same column, five
+  // characters apart, because the two blocks are laid out independently. An
+  // absolute tolerance refused the pairing and turned a tie that HAD held into
+  // a `null`. What actually has to be true is that each disbursement column is
+  // nearer its OWN receipts column than to any other, which tolerates layout
+  // noise and still refuses a genuine misalignment.
   const dSpans = [...(reading?.disbursements?.partSpans ?? [])];
-  const taken = new Set();
-  const pairDisbursement = (centre) => {
+  const nearestReceiptColumn = (end) => {
     let best = null;
-    for (let i = 0; i < dSpans.length; i++) {
-      if (taken.has(i)) continue;
-      const d = Math.abs(dSpans[i].centre - centre);
-      if (d <= 14 && (best == null || d < best.d)) best = { d, i };
+    spans.forEach((s, j) => {
+      const d = Math.abs(s.end - end);
+      if (best == null || d < best.d) best = { d, j };
+    });
+    return best?.j;
+  };
+  const sameGrid = dSpans.length === spans.length &&
+    dSpans.every((d, i) => nearestReceiptColumn(d.end) === i);
+  const taken = new Set();
+  const pairDisbursement = (edge, i) => {
+    if (sameGrid) return dSpans[i].cents;
+    let best = null;
+    for (let k = 0; k < dSpans.length; k++) {
+      if (taken.has(k)) continue;
+      const d = Math.abs(dSpans[k].end - edge);
+      if (d <= 4 && (best == null || d < best.d)) best = { d, k };
     }
     if (!best) return null;
-    taken.add(best.i);
-    return dSpans[best.i].cents;
+    taken.add(best.k);
+    return dSpans[best.k].cents;
   };
 
   return spans.map((s, i) => ({
     fund: stacks[i].join(' ').replace(/\s+/g, ' ').trim() || null,
+    group: groups[i].join(' ').replace(/\s+/g, ' ').trim() || null,
     receipts: s.cents,
-    disbursements: pairDisbursement(s.centre),
+    disbursements: pairDisbursement(s.end, i),
   }));
 }
 

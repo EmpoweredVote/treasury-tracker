@@ -77,6 +77,25 @@ describe('numbersOnLine', () => {
     const nums = numbersOnLine('Property Taxes  $ 7,670,280   -   1,121,788');
     expect(nums.filter((n) => n.moneyish).length).toBe(3);
   });
+
+  it('gives a figure ITS OWN span, not the gutters on either side of it', () => {
+    // ⛔⛔ THE DEFECT UNDER EVERY POSITIONAL RULE IN THIS FILE. The pattern
+    // carries `\s*` on both sides so `$   502,535` reads as one figure, which
+    // made the raw match run from the previous column's last digit to the next
+    // column's first. Two figures in the SAME right-aligned column then had
+    // "centres" 5.5 characters apart, and on Banner FY2012 columns drifted by
+    // 11 — enough to hand a fund its neighbour's caption.
+    const body = 'Property Taxes                $   502,535       $       242,575';
+    const total = '   TOTAL RECEIPTS                 628,730               603,377';
+    const b = numbersOnLine(body);
+    const t = numbersOnLine(total);
+    expect(body.slice(b[0].start, b[0].end)).toBe('$   502,535');
+    expect(total.slice(t[0].start, t[0].end)).toBe('628,730');
+    // ⭐ The right edge is what these right-aligned statements hold fixed, so
+    // two figures in one column must agree on it.
+    expect(b[0].end).toBe(t[0].end);
+    expect(b[1].end).toBe(t[1].end);
+  });
 });
 
 describe('findStatementPages', () => {
@@ -271,9 +290,9 @@ describe('receiptLeaves — the tree', () => {
 });
 
 describe('fundTree — the statement read ACROSS, by fund', () => {
-  const tree = (name) => {
+  const tree = (name, fiscalYear = 2011) => {
     const page = fixture(name);
-    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    const reading = readStatementPage(page, { fiscalYear });
     return { t: fundTree(page, reading), ties: fundTreeTies(fundTree(page, reading), reading) };
   };
 
@@ -326,6 +345,59 @@ describe('fundTree — the statement read ACROSS, by fund', () => {
     // ⭐ Buffalo's printed total disagrees with its own columns. The fund tree
     // inherits that refusal rather than publishing a plausible decomposition.
     expect(tree('buffalo-fy2011-adjustments-column').ties.receipts).toBe(false);
+  });
+
+  it('Banner: assigns all SEVEN columns their own caption stack', () => {
+    // ⛔⛔ THE GEOMETRY REGRESSION. Banner FY2012's caption lines sit over six
+    // funds and a total. Bounding the columns by the midpoints between their
+    // figures' CENTRES handed "Inheritance" to the ROAD column — reading
+    // "Inheritance Road Fund" — and left the Bridge fund with no name at all,
+    // because those centres move with each figure's own width. The right
+    // edges do not: every row of this page ends its columns at 65 87 103 119
+    // 134 150 167.
+    const { t, ties } = tree('banner-fy2012-seven-fund-columns', 2012);
+    expect(t.map((f) => f.fund)).toEqual([
+      'General Fund', 'Road Fund', 'Inheritance Fund',
+      'Equipment Sinking Fund', 'Bridge - WG Fund', 'Other Governmental Funds',
+    ]);
+    expect(ties.receipts).toBe(true);
+    expect(ties.disbursements).toBe(true);
+  });
+
+  it('Dawson: pairs disbursements whose block is laid out on SHIFTED edges', () => {
+    // ⚠⚠ A tolerance in characters is the wrong test and it cost a real
+    // corroboration. Dawson FY2011 ends its third column's receipts at 80 and
+    // its disbursements at 85 — the same column, five characters apart. An
+    // absolute ±4 window refused the pairing and turned a tie that HAD held
+    // into a null. The test that works is correspondence: each disbursement
+    // column must be nearer its own receipts column than to any other.
+    const { t, ties } = tree('dawson-fy2011-offset-disbursement-block');
+    expect(ties.disbursements).toBe(true);
+    expect(t.every((f) => f.disbursements != null)).toBe(true);
+    expect(new Set(t.map((f) => f.disbursements)).size).toBe(t.length);
+  });
+
+  it('keeps a caption that spans two columns OUT of either name', () => {
+    // ⭐⭐⭐ WHERE "SPECIAL REVENUE ROAD" CAME FROM. Dundy heads its Road and
+    // Inheritance Tax columns with one centred `Special Revenue` covering
+    // both. Assigned to a single column it becomes part of that column's NAME,
+    // and which column it lands on turns on rounding — so the same county can
+    // read "Special Revenue Road" one year and "Special Revenue Inheritance
+    // Tax" the next while nothing in the document changed.
+    const { t } = tree('dundy-fy2011-total-last');
+    expect(t.map((f) => f.fund)).toContain('Road');
+    expect(t.map((f) => f.fund)).not.toContain('Special Revenue Road');
+    // ⚠ Kept, not discarded — it is real information about the column.
+    expect(t.find((f) => f.fund === 'Road').group).toBe('Special Revenue');
+    expect(t.find((f) => f.fund === 'Inheritance Tax').group).toBe('Special Revenue');
+  });
+
+  it('keeps a caption line holding only ONE fragment', () => {
+    // ⚠⚠ "A caption line holds two or more groups" is not true, and taking it
+    // as the rule truncated names. Dundy's fourth caption line is the single
+    // word `Capital`, because only one column's name needed a fourth line.
+    expect(tree('dundy-fy2011-total-last').t.map((f) => f.fund))
+      .toContain('Capital Project Hospital Bond');
   });
 
   it('reports an unreadable fund name as null rather than dropping the column', () => {
