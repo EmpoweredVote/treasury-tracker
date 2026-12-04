@@ -94,8 +94,12 @@ const EXEMPT = {
   },
   'loadWICMREB.js': {
     family: 'Wisconsin DOR County and Municipal Revenues and Expenditures (unaudited MFR)',
-    why: '20 rows, unknown/unknown. Re-measured 2026-11-02 — 20 rows / 20 distinct ids / '
-      + '0 stamped.',
+    why: '6,768 rows, unknown/unknown. Re-measured 2026-12-03 after the statewide sweep — '
+      + '6,768 rows / 6,768 distinct ids / 0 stamped, across 679 governments '
+      + '(190 cities, 417 villages, 72 counties) x CY2020-CY2024 x revenue+operating. '
+      + '⚠ Was "20 rows" until that sweep; the family grew 338x and stayed wholly '
+      + 'unstamped, so the exemption holds — but it now covers 6,768 rows rather than 20, '
+      + 'which is what a future stamping would have to migrate in one go.',
   },
 };
 

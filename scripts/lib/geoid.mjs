@@ -184,9 +184,16 @@ function placeKey(name) {
  * `uppermahantango` — PA DCED writes "Upper Mahantango Township, Schuylkill
  * County"; the Census writes "Upper Mahantongo township". Checked across the
  * whole PA file: it is the only "Mahant*" county subdivision in the state.
+ *
+ * `fontana` — Wisconsin DOR writes "FONTANA"; the Census writes
+ * "Fontana-on-Geneva Lake village". Checked across the whole WI file: it is the
+ * only "Fontan*" place in the state, it is a village, and it sits in Walworth
+ * County exactly as DOR files it. The two sources also agree on population at
+ * 1,874, so this is a short form of one name, not two governments.
  */
 const SPELLING_ALIASES = new Map([
   ['uppermahantango', 'Upper Mahantongo'],
+  ['fontana', 'Fontana-on-Geneva Lake'],
 ]);
 
 function nameVariants(storedName) {
