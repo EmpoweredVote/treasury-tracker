@@ -32,7 +32,7 @@ const holdsSecret = () => storedValues().some((v) => v.includes(SECRET));
 
 type Route = (url: string, init?: RequestInit) => Response | undefined;
 let routes: Route[];
-const ME = { id: 'acct-1', tier: 'connected', jurisdiction: { city: 'Bloomington', state: 'IN' } };
+const ME = { id: 'acct-1', analytics_id: 'an-1', tier: 'connected', jurisdiction: { city: 'Bloomington', state: 'IN' } };
 
 /**
  * ⚠ Node 26 defines its own `localStorage`/`sessionStorage` globals, which read
@@ -94,7 +94,8 @@ describe('Treasury Tracker keeps the access token out of browser storage (audit 
     const token = await auth.resolveToken();
     expect(token).toBe(SECRET);
     const user = await auth.fetchUserSession(token!);
-    expect(user?.accountId).toBe('acct-1');
+    expect(user?.analyticsId).toBe('an-1');
+    expect(user).not.toHaveProperty('accountId');
     expect(holdsSecret()).toBe(false);
     expect(localStorage.getItem('ev_token')).toBeNull();
     expect(sessionStorage.getItem('ev_token')).toBeNull();
