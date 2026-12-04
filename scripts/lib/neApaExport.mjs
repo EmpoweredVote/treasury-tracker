@@ -485,6 +485,10 @@ export function parseExport(text, { subtype, fiscalYear } = {}) {
     entities,
     suppressed: columns.filter((e) => e.totalRevenue == null).length,
     duplicatesResolved,
+    // ⚠ The bytes as served, so a caller can cache EXACTLY what it parsed.
+    // Caching a re-serialized form would let a cache round-trip quietly change
+    // the thing the gates ran against.
+    raw: String(text ?? ''),
   };
 }
 

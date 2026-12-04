@@ -78,8 +78,9 @@ import { BASIS } from './lib/budgetAxes.mjs';
 import { SCOPE } from './lib/fundScope.mjs';
 import {
   fetchExport, sourceUrlFor, centsToDollars,
-  DATA_SOURCE_NAME, FIGURE_YEARS, SCOPED_SUBTYPES, REVENUE_LEAF_NAMES,
+  DATA_SOURCE_NAME, FIGURE_YEARS, REVENUE_LEAF_NAMES,
 } from './lib/neApaExport.mjs';
+import { NE_APA_ENTITIES } from './data/neApaEntities.mjs';
 
 export { DATA_SOURCE_NAME };
 
@@ -241,6 +242,29 @@ export async function getSupabase() {
 }
 
 /**
+ * The TT name and entity_type for an APA export row, via the roster.
+ *
+ * ⭐⭐ KEYED ON THE APA's OWN TRIPLE, NOT THE PRINTED NAME. The roster stores
+ * the CENSUS spelling, because that is where the legal class comes from — so
+ * the APA's "DeWitt", "ONeill", "St Paul" and "Boelus" are seeded as
+ * "De Witt", "O'Neill", "St. Paul" and "Howard City (Boelus)". Resolving by
+ * printed name would miss every one of them.
+ *
+ * ⚠⚠ AND IT CARRIES THE entity_type, which the loader cannot otherwise know:
+ * "Cities and Villages" is one subtype covering both classes. Guessing would
+ * not mislabel a row, it would resolve against the WRONG GOVERNMENT or create
+ * a second one.
+ *
+ * ⚠ Returns null for a row the roster does not carry, which the resolution
+ * gate turns into a refusal — the correct outcome, loudly, before any write.
+ */
+export function rosterEntryFor(entity) {
+  return ROSTER_BY_KEY.get(sourceEntityKeyFor(entity)) ?? null;
+}
+
+export const ROSTER_BY_KEY = new Map(NE_APA_ENTITIES.map((e) => [e.sourceEntityKey, e]));
+
+/**
  * Resolve an already-seeded government. Deliberately does NOT create one.
  *
  * ⚠⚠ Entity creation belongs to the roster/seed step, not here, for a reason
@@ -336,7 +360,6 @@ async function main() {
       fy:                  { type: 'string' },
       'all-years':         { type: 'boolean', default: false },
       entity:              { type: 'string' },
-      'entity-type':       { type: 'string' },
       'strict-breakdown':  { type: 'boolean', default: false },
       'dry-run':           { type: 'boolean', default: false },
       quiet:               { type: 'boolean', default: false },
@@ -440,16 +463,20 @@ async function main() {
     const resolved = [];
     const unresolved = [];
     for (const e of parsed) {
-      const entityType = opts['entity-type'] || SCOPED_SUBTYPES[opts.subtype];
-      if (!entityType) {
-        console.error('"Cities and Villages" covers BOTH legal classes and the export does not ' +
-          'say which. Pass --entity-type city|village, or load from the Census-derived roster.');
-        process.exit(2);
+      const entry = rosterEntryFor(e);
+      if (!entry) {
+        unresolved.push(`${e.name} (${e.county}): not in the roster — rebuild it with ` +
+          'scripts/buildNeApaRoster.mjs, which is what assigns city vs village');
+        continue;
       }
       try {
-        resolved.push({ entity: e, muni: await resolveMunicipality(supabase, { name: e.name, entityType }) });
+        resolved.push({
+          entity: e,
+          muni: await resolveMunicipality(supabase,
+            { name: entry.name, entityType: entry.entityType }),
+        });
       } catch (err) {
-        unresolved.push(`${e.name} (${e.county}): ${err.message}`);
+        unresolved.push(`${e.name} (${e.county}) -> "${entry.name}": ${err.message}`);
       }
     }
     if (unresolved.length) {
