@@ -285,13 +285,24 @@ test('dbNameFor gives a county its " County" suffix and honours --db-name', asyn
     'Custom');
 });
 
-test('⚠ a TOWN falls back to its printed name, which resolves to nothing by design', async () => {
+test('⭐⭐ a TOWN resolves to its COUNTY-QUALIFIED name, never a bare one', async () => {
   const { dbNameFor, CANONICAL_NAME_BY_KEY } = await import('./loadWICMREB.js');
-  // Towns are deliberately unseeded (145 names collide across counties), so no
-  // town key is in the roster and the resolution gate refuses the run BEFORE
-  // any write — rather than silently loading twelve Towns of Lincoln onto one.
-  assert.equal(dbNameFor({ sourceEntityKey: 'WI-DOR-1-4', municipality: 'LINCOLN' }, 'town'),
-    'Lincoln');
-  const townKeys = [...CANONICAL_NAME_BY_KEY.keys()];
-  assert.equal(townKeys.length, 679, 'the roster should carry exactly the seeded governments');
+  // 145 town names are shared across county lines. The loader reads the name
+  // DOR prints ("LINCOLN") and must land on the one government that row
+  // belongs to — which only the DOR key can decide. A bare "Lincoln" would
+  // resolve to whichever of the twelve was seeded first and silently attach
+  // this row's budget to it.
+  const lincolns = [...CANONICAL_NAME_BY_KEY.entries()]
+    .filter(([, name]) => name.startsWith('Lincoln, '));
+  assert.equal(lincolns.length, 12, 'expected twelve distinct Towns of Lincoln');
+
+  const [key, name] = lincolns[0];
+  assert.match(name, /^Lincoln, .+ County$/);
+  assert.equal(dbNameFor({ sourceEntityKey: key, municipality: 'LINCOLN' }, 'town'), name);
+
+  // Every one of the twelve maps to a DIFFERENT government.
+  assert.equal(new Set(lincolns.map(([, n]) => n)).size, 12);
+
+  assert.equal(CANONICAL_NAME_BY_KEY.size, 1928,
+    'the roster should carry every Wisconsin government CMREB publishes');
 });

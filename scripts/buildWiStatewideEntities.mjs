@@ -11,29 +11,43 @@
  * Usage:
  *   node scripts/buildWiStatewideEntities.mjs --dir _wi-recon
  *
- * ── ⚠⚠ TOWNS ARE DELIBERATELY EXCLUDED ──────────────────────────────────────
+ * ── ⭐⭐ TOWNS ARE COUNTY-QUALIFIED, FOLLOWING PENNSYLVANIA ──────────────────
  *
- * The CMREB `Towns` sheet carries 1,242 governments and they tie as cleanly as
- * every other sheet — this is NOT a data-quality exclusion. It is an identity
- * one. `treasury.municipalities` enforces
+ * Wisconsin reuses town names across county lines relentlessly: measured on
+ * CY2024, 1,242 town rows carry only 1,008 distinct names. 145 are shared —
+ * TWELVE Towns of Lincoln, eight Washingtons, seven Scotts, seven Unions —
+ * covering 379 rows, against `UNIQUE (lower(name), state, entity_type)`.
  *
- *     UNIQUE (lower(name), state, entity_type)
+ * This repo had already solved that, for a state with the same problem:
  *
- * and Wisconsin reuses town names across county lines relentlessly: measured on
- * CY2024, 1,242 town rows carry only 1,008 distinct names. 145 names are shared
- * — there are TWELVE Towns of Lincoln, eight Washingtons, seven Scotts and
- * seven Unions — covering 379 rows. Those are 379 separate governments that the
- * schema physically cannot hold apart, and there is no precedent anywhere in
- * `municipalities` for a parenthetical county qualifier.
+ *     PA stores `Franklin Township, Adams County`  (sixteen of them)
  *
- * Seeding them would therefore either collapse twelve governments into one row
- * or invent a naming convention that surfaces in breadcrumbs, search and the
- * county children panel across every state. Chris's call, 2026-12-03: hold the
- * towns and load the 679 entities whose identity is unambiguous.
+ * ⚠ The first pass recorded "no precedent exists" and held the towns back. That
+ * was wrong — it had searched only for a PARENTHETICAL qualifier and missed the
+ * comma form sitting in 1,547 PA rows.
  *
- * ⭐ When towns are taken up, `sourceEntityKey` below is already the answer to
- * the identity half — see the note on it. What is missing is a place to PUT the
- * distinction, not a way to compute it.
+ * ⭐ PA also settles HOW FAR to apply it, and the answer is measured, not
+ * stylistic: **1,547 of 1,547 townships are qualified — the whole class —
+ * while only 158 of 949 boroughs and 20 of 56 cities are.** So a class whose
+ * names collide SYSTEMATICALLY is qualified UNIFORMLY; a class that collides
+ * occasionally is qualified only where needed. WI towns are PA townships.
+ *
+ * ⚠⚠ SO ALL 1,242 ARE QUALIFIED, NOT ONLY THE 145 THAT COLLIDE TODAY. If only
+ * collisions were qualified, a town incorporating later into a colliding name
+ * would force a RENAME of an entity that already carries budget rows — which is
+ * the Marathon fork hazard below, applied to live history. Uniform is the only
+ * form that is stable against the next CMREB year.
+ *
+ * ⭐ BASE NAME FIRST, not "Town of Lincoln". WI cities and villages are stored
+ * bare (`Madison`, `Friendship`), and a "Town of …" prefix files all 1,242
+ * under T, away from their own county's other governments. PA's form sorts well
+ * for exactly this reason — the class word trails. `entity_type` carries the
+ * legal class.
+ *
+ * ✅ MEASURED before adopting: `<Name>, <County> County` yields 1,242 distinct
+ * names for 1,242 towns — ZERO collisions, zero clashes with any WI city,
+ * village or county name, longest 35 chars. **It needs no migration and no
+ * index change.** ⚠ 25 read `Adams, Adams County`; accurate, and PA is the same.
  *
  * ── ⭐ `sourceEntityKey` IS THE JOIN KEY, NEVER `name` ───────────────────────
  *
@@ -67,13 +81,33 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** The years this roster is built from, oldest first. */
 export const CMREB_YEARS = [2020, 2021, 2022, 2023, 2024];
 
-/** Towns are excluded by identity, not by data quality — see the header. */
-export const SEEDED_TYPES = ['county', 'city', 'village'];
+/** Every general-purpose Wisconsin government that files a CMREB report. */
+export const SEEDED_TYPES = ['county', 'city', 'village', 'town'];
 
-/** "DANE" -> "Dane County"; a city or village keeps its own name. */
-export function dbNameFor(entityType, published) {
+/**
+ * ⚠ The class whose names are qualified with their county, following PA's
+ * townships. See the header for why this is the whole class and not just the
+ * 145 names that collide today.
+ */
+export const COUNTY_QUALIFIED_TYPES = new Set(['town']);
+
+/**
+ * "DANE" -> "Dane County"; a city or village keeps its own name; a TOWN carries
+ * its county, because 145 town names are shared across county lines.
+ *
+ * @param {string} entityType
+ * @param {string} published        the name as DOR prints it
+ * @param {string} [countyPublished] DOR's county name — REQUIRED for a town
+ */
+export function dbNameFor(entityType, published, countyPublished) {
   const t = titleCase(published);
-  return entityType === 'county' ? `${t} County` : t;
+  if (entityType === 'county') return `${t} County`;
+  if (!COUNTY_QUALIFIED_TYPES.has(entityType)) return t;
+  if (!countyPublished) {
+    throw new Error(
+      `a ${entityType} needs its county to be named — "${t}" alone is not unique in Wisconsin`);
+  }
+  return `${t}, ${titleCase(countyPublished)} County`;
 }
 
 /**
@@ -155,7 +189,7 @@ export function foldYears(perYear) {
   for (const { year, rows } of perYear) {
     for (const r of rows) {
       const prior = byKey.get(r.sourceEntityKey);
-      const name = dbNameFor(r.entityType, r.publishedName);
+      const name = dbNameFor(r.entityType, r.publishedName, r.countyPublished);
       if (prior) {
         if (prior.name !== name) {
           renames.push(`${r.sourceEntityKey}: "${prior.name}" (CY${prior.latestYear}) -> "${name}" (CY${year})`);
@@ -238,8 +272,8 @@ function render(entities, meta) {
     (t) => `${t} ${sorted.filter((e) => e.entityType === t).length}`).join(' · ');
 
   return `/**
- * Wisconsin statewide roster — every city, village and county in the DOR CMREB
- * workbooks for CY${CMREB_YEARS[0]}-CY${CMREB_YEARS.at(-1)}.
+ * Wisconsin statewide roster — every city, village, town and county in the DOR
+ * CMREB workbooks for CY${CMREB_YEARS[0]}-CY${CMREB_YEARS.at(-1)}.
  *
  * ⚠⚠ GENERATED by scripts/buildWiStatewideEntities.mjs. Do not hand-edit;
  * change the generator and re-run it against the workbooks.
@@ -248,10 +282,12 @@ function render(entities, meta) {
  *
  * Built ${meta.builtOn} from ${CMREB_YEARS.length} workbooks: ${counts} = ${sorted.length} governments.
  *
- * ⚠⚠ TOWNS ARE NOT HERE. 1,242 of them file, and they tie — but 145 town names
- * are shared across counties (twelve Towns of Lincoln), and
- * UNIQUE (lower(name), state, entity_type) cannot hold them apart. The
- * generator's header has the measurement and the decision.
+ * ⭐⭐ EVERY TOWN CARRIES ITS COUNTY — \`Lincoln, Adams County\` — because 145
+ * town names are shared across county lines (twelve Towns of Lincoln) and the
+ * unique index is (lower(name), state, entity_type). This follows PA, which
+ * stores \`Franklin Township, Adams County\` and qualifies 1,547 of 1,547
+ * townships. ⚠ The whole class is qualified, not only today's collisions — see
+ * the generator's header for why that is the stable choice.
  *
  * ⭐ \`sourceEntityKey\` is the DOR's own municipality code and the join key.
  * \`name\` is NOT stable across years; the key is.

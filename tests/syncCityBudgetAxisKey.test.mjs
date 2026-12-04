@@ -94,12 +94,14 @@ const EXEMPT = {
   },
   'loadWICMREB.js': {
     family: 'Wisconsin DOR County and Municipal Revenues and Expenditures (unaudited MFR)',
-    why: '6,768 rows, unknown/unknown. Re-measured 2026-12-03 after the statewide sweep — '
-      + '6,768 rows / 6,768 distinct ids / 0 stamped, across 679 governments '
-      + '(190 cities, 417 villages, 72 counties) x CY2020-CY2024 x revenue+operating. '
-      + '⚠ Was "20 rows" until that sweep; the family grew 338x and stayed wholly '
-      + 'unstamped, so the exemption holds — but it now covers 6,768 rows rather than 20, '
-      + 'which is what a future stamping would have to migrate in one go.',
+    why: '19,212 rows, unknown/unknown. Re-measured 2026-12-03 after the TOWNS sweep — '
+      + '19,212 rows / 19,212 distinct ids / 0 stamped, across all 1,928 Wisconsin '
+      + 'governments (190 cities, 417 villages, 1,249 towns, 72 counties) x CY2020-CY2024 '
+      + 'x revenue+operating. '
+      + '⚠⚠ This measurement moved TWICE on one day: 20 -> 6,768 (cities/villages/counties) '
+      + '-> 19,212 (towns). It grew 960x and stayed wholly unstamped, so the exemption still '
+      + 'holds — but it is now the LARGEST exempt family here, and stamping it would have to '
+      + 'migrate 19,212 rows in one go.',
   },
 };
 
