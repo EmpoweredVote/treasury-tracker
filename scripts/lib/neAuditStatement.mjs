@@ -382,6 +382,12 @@ function lastNumberOn(lines, re, { lookahead = 3, totalColumns = [], tolerance =
         // Only) June 30, 2010" sits there, and including it makes a CORRECT
         // reading fail its own corroboration.
         parts: nums.slice(0, idx).map((n) => n.cents),
+        // ⭐ The SAME columns with their positions kept, so a fund tree can
+        // name them from the caption stack above. `parts` stays a plain array
+        // of cents because every arithmetic check sums it.
+        partSpans: nums.slice(0, idx).map((n) => ({
+          cents: n.cents, start: n.start, end: n.end, centre: (n.start + n.end) / 2,
+        })),
         pickedBy,
         centre: (pick.start + pick.end) / 2,
         line: lines[j].trim(),
@@ -468,6 +474,125 @@ export function receiptLeaves(page, reading) {
     if (best) leaves.push({ label, cents: best.n.cents });
   }
   return leaves.length ? leaves : null;
+}
+
+/**
+ * Caption fragments on one header line, with their positions.
+ *
+ * ⚠ A column caption is a run of words separated from its neighbours by TWO OR
+ * MORE spaces — one space is a word break inside one caption ("Capital
+ * Improvement"), two or more is a column break. Splitting on single spaces
+ * shatters every multi-word fund name.
+ */
+function captionGroups(line) {
+  const out = [];
+  const re = /\S+(?: \S+)*/g;
+  let m;
+  while ((m = re.exec(String(line ?? ''))) !== null) {
+    out.push({ text: m[0].trim(), start: m.index, centre: m.index + m[0].length / 2 });
+  }
+  return out;
+}
+
+/**
+ * ⭐⭐ THE FUND TREE — the statement's own structure, read ACROSS the row.
+ *
+ * Chris's choice, 2026-12-04: group by FUND rather than by kind of money.
+ * These statements are a MATRIX (receipt line items down, funds across), so
+ * the two are different products and this is the one the document is actually
+ * built from — a county treasurer would recognise it.
+ *
+ * ⭐⭐ IT INHERITS A CHECKSUM THAT ALREADY EXISTS AND IS ALREADY MEASURED.
+ * The per-fund figures ARE `receipts.parts`, and `receiptColumnsTie` /
+ * `disbursementColumnsTie` already verify that they sum to the printed totals.
+ * Nothing new has to be trusted to publish this: FY2011 48 of 60 readings have
+ * BOTH ties, and 762 of 1,302 FY2012-FY2025 documents do.
+ *
+ * ⚠⚠ A FUND WHOSE NAME CANNOT BE READ IS STILL A REAL COLUMN. The figure is
+ * returned with `fund: null` rather than dropped, because silently discarding
+ * it would break the very sum that corroborates the rest. The caller decides
+ * whether an unnamed fund is publishable; it must never be invisible.
+ *
+ * ⚠ Takes NO expected value. See the header — this is the blindness rule.
+ */
+export function fundTree(page, reading) {
+  const spans = reading?.receipts?.partSpans;
+  if (!spans?.length) return null;
+  const lines = String(page ?? '').split(/\r?\n/);
+  const firstData = lines.findIndex(
+    (l) => numbersOnLine(l).filter((n) => n.moneyish).length >= 2);
+  const header = headerBlock(lines, firstData < 0 ? lines.length : firstData)
+    // ⚠⚠ THE TITLE IS IN THE HEADER BLOCK AND IT IS CENTRED ON THE PAGE, so it
+    // lands squarely over a middle column. Unfiltered it produced funds named
+    // "GOVERNMENTAL FUNDS For the Year Ended June 30, 2011 Escrow Holding Fund"
+    // and "WITH COMPARATIVE TOTAL AMOUNTS FOR THE YEAR ENDED JUNE 30,2010
+    // General Fund". A caption ROW spans several columns and so holds two or
+    // more gutter-separated groups; a title line is a single centred run.
+    .filter((l) => captionGroups(l).length >= 2);
+
+  // ⚠⚠ THE TOTAL COLUMN COMPETES FOR ITS OWN CAPTION. Without it in the
+  // running, "Total / Governmental / Funds" is claimed by the RIGHTMOST FUND,
+  // which then reads "Other Total Governmental Governmental Funds Funds".
+  // It is included as a sink and dropped afterwards.
+  const totalCentre = reading.receipts.centre;
+  const centres = [...spans.map((s) => s.centre), totalCentre];
+  const stacks = centres.map(() => []);
+  for (const line of header) {
+    for (const g of captionGroups(line)) {
+      let best = null;
+      for (let c = 0; c < centres.length; c++) {
+        const d = Math.abs(g.centre - centres[c]);
+        if (d <= 12 && (best == null || d < best.d)) best = { d, c };
+      }
+      if (best) stacks[best.c].push(g.text);
+    }
+  }
+
+  // ⚠ Pair disbursements by POSITION and take the NEAREST, claiming each span
+  // at most once. Taking the first within tolerance gave TWO funds the same
+  // disbursement figure, which is a fabricated number, not a rounding slip.
+  const dSpans = [...(reading?.disbursements?.partSpans ?? [])];
+  const taken = new Set();
+  const pairDisbursement = (centre) => {
+    let best = null;
+    for (let i = 0; i < dSpans.length; i++) {
+      if (taken.has(i)) continue;
+      const d = Math.abs(dSpans[i].centre - centre);
+      if (d <= 14 && (best == null || d < best.d)) best = { d, i };
+    }
+    if (!best) return null;
+    taken.add(best.i);
+    return dSpans[best.i].cents;
+  };
+
+  return spans.map((s, i) => ({
+    fund: stacks[i].join(' ').replace(/\s+/g, ' ').trim() || null,
+    receipts: s.cents,
+    disbursements: pairDisbursement(s.centre),
+  }));
+}
+
+/**
+ * Do the funds account for the printed totals? BOTH sides, reported
+ * separately — a tree that reconstructs receipts and not disbursements has
+ * been corroborated on one axis only, and saying so is the point.
+ *
+ * ⚠ `null` where the check could not run. A disbursement row that paired no
+ * columns is not a disbursement row that summed to zero.
+ */
+export function fundTreeTies(tree, reading) {
+  if (!tree?.length) return null;
+  const r = reading?.receipts?.cents;
+  const d = reading?.disbursements?.cents;
+  const paired = tree.filter((f) => f.disbursements != null);
+  return {
+    receipts: r == null ? null : tree.reduce((s, f) => s + f.receipts, 0) === r,
+    disbursements: d == null || paired.length !== tree.length
+      ? null
+      : paired.reduce((s, f) => s + f.disbursements, 0) === d,
+    named: tree.filter((f) => f.fund).length,
+    funds: tree.length,
+  };
 }
 
 /** Do the leaves account for the printed total? The tree's own checksum. */

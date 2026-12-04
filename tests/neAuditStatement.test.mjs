@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import {
   parseStatementNumber, numbersOnLine, findStatementPages, findTotalColumns,
   headerBlock, readStatementPage, checkArithmetic, receiptLeaves, leavesTie,
+  fundTree, fundTreeTies,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -266,6 +267,76 @@ describe('receiptLeaves — the tree', () => {
     expect(leavesTie(null, { cents: 100 })).toBeNull();
     expect(leavesTie([{ label: 'x', cents: 1 }], {})).toBeNull();
     expect(leavesTie([{ label: 'x', cents: 1 }], { cents: 2 })).toBe(false);
+  });
+});
+
+describe('fundTree — the statement read ACROSS, by fund', () => {
+  const tree = (name) => {
+    const page = fixture(name);
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    return { t: fundTree(page, reading), ties: fundTreeTies(fundTree(page, reading), reading) };
+  };
+
+  it('names each fund from its caption stack and reconstructs BOTH totals', () => {
+    // ⭐⭐ The checksum is not new: these per-fund figures ARE `receipts.parts`,
+    // which `receiptColumnsTie` already verifies against the printed total.
+    const { t, ties } = tree('adams-fy2011-apa-report');
+    expect(t.map((f) => f.fund)).toEqual([
+      'General Fund', 'Escrow Holding Fund', 'Inheritance Fund',
+      'Capital Projects Fund', 'Other Governmental Funds',
+    ]);
+    expect(ties.receipts).toBe(true);
+    expect(ties.disbursements).toBe(true);
+    expect(t.reduce((s, f) => s + f.receipts, 0)).toBe(1959336300);
+  });
+
+  it('keeps the page TITLE out of the fund names', () => {
+    // ⚠⚠ The title sits in the header block and is CENTRED, so it lands over a
+    // middle column. Unfiltered, Adams' second fund came back named
+    // "GOVERNMENTAL FUNDS For the Year Ended June 30, 2011 Escrow Holding Fund"
+    // and Boyd's first as "WITH COMPARATIVE TOTAL AMOUNTS FOR THE YEAR ENDED
+    // JUNE 30,2010 General Fund".
+    for (const name of ['adams-fy2011-apa-report', 'boyd-fy2011-memorandum-only']) {
+      for (const f of tree(name).t) {
+        expect(f.fund, `${name}: ${f.fund}`).not.toMatch(/YEAR ENDED|COMPARATIVE|EXHIBIT/i);
+      }
+    }
+  });
+
+  it('does not let the TOTAL column donate its caption to the last fund', () => {
+    // ⚠⚠ Without the total column competing as a sink, "Total / Governmental /
+    // Funds" is claimed by the rightmost FUND, which read
+    // "Other Total Governmental Governmental Funds Funds".
+    const last = tree('adams-fy2011-apa-report').t.at(-1);
+    expect(last.fund).toBe('Other Governmental Funds');
+  });
+
+  it('never gives two funds the SAME disbursement figure', () => {
+    // ⚠⚠ Pairing by "first column within tolerance" handed Adams' Escrow and
+    // Inheritance funds an identical $608,793. A duplicated figure is a
+    // fabricated number, not a rounding slip, and it still SUMS plausibly.
+    for (const name of ['adams-fy2011-apa-report', 'dundy-fy2011-total-last',
+      'buffalo-fy2011-adjustments-column']) {
+      const paired = tree(name).t.map((f) => f.disbursements).filter((d) => d != null);
+      expect(new Set(paired).size, name).toBe(paired.length);
+    }
+  });
+
+  it('refuses to corroborate a tree whose columns do not tie', () => {
+    // ⭐ Buffalo's printed total disagrees with its own columns. The fund tree
+    // inherits that refusal rather than publishing a plausible decomposition.
+    expect(tree('buffalo-fy2011-adjustments-column').ties.receipts).toBe(false);
+  });
+
+  it('reports an unreadable fund name as null rather than dropping the column', () => {
+    // ⚠⚠ Dropping an unnamed column would break the very sum that corroborates
+    // the rest, and the loss would be invisible.
+    const t = [{ fund: null, receipts: 100, disbursements: 50 },
+      { fund: 'General', receipts: 900, disbursements: 950 }];
+    const ties = fundTreeTies(t, { receipts: { cents: 1000 }, disbursements: { cents: 1000 } });
+    expect(ties.receipts).toBe(true);
+    expect(ties.named).toBe(1);
+    expect(ties.funds).toBe(2);
   });
 });
 
