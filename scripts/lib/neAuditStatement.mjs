@@ -536,15 +536,31 @@ export function fundTree(page, reading) {
   // It is included as a sink and dropped afterwards.
   const totalCentre = reading.receipts.centre;
   const centres = [...spans.map((s) => s.centre), totalCentre];
+
+  // ⚠⚠⚠ MIDPOINT BANDS, NOT A FIXED TOLERANCE. Captions stack over two or
+  // three lines and EACH LINE IS CENTRED INDEPENDENTLY, so an upper fragment
+  // sits noticeably off its own column's centre. A fixed ±12 window let those
+  // fragments land on the NEIGHBOUR and then join in line order, producing
+  // Banner County FY2012's "Inheritance Road Fund Fund" and Arthur FY2012's
+  // "Special Revenue Inheritance Road Tax" — two funds' captions braided into
+  // one, while the fund beside it came back unnamed. Splitting the line at the
+  // midpoints between adjacent columns gives every fragment exactly one owner
+  // and cannot braid two columns together.
+  const bounds = centres.map((c, i) => {
+    const prev = i === 0 ? null : centres[i - 1];
+    const next = i === centres.length - 1 ? null : centres[i + 1];
+    // The outermost edges are bounded by the column's own spacing rather than
+    // left open, so page furniture ("EXHIBIT D") cannot be adopted as a name.
+    const span = (next ?? c) - (prev ?? c);
+    const pad = Math.max(10, (span || 24) / 2);
+    return { lo: prev == null ? c - pad : (prev + c) / 2, hi: next == null ? c + pad : (c + next) / 2 };
+  });
+
   const stacks = centres.map(() => []);
   for (const line of header) {
     for (const g of captionGroups(line)) {
-      let best = null;
-      for (let c = 0; c < centres.length; c++) {
-        const d = Math.abs(g.centre - centres[c]);
-        if (d <= 12 && (best == null || d < best.d)) best = { d, c };
-      }
-      if (best) stacks[best.c].push(g.text);
+      const c = bounds.findIndex((b) => g.centre >= b.lo && g.centre < b.hi);
+      if (c >= 0) stacks[c].push(g.text);
     }
   }
 
