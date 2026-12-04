@@ -71,10 +71,40 @@ Confirmed individually (fetched one at a time, so these are real):
 | Ainsworth FY2011 | Canon iR5050 | — | 61 | **SCAN** |
 | Adams Township B1112 | ScanSnap + Acrobat Paper Capture | 12 | 17,833 | **OCR'd scan** |
 
-⚠ A stratified paced probe (84 documents across Cities FY2013/2016/2019/2023/2024
-and Counties FY2023/2025) was started at the end of the session —
-`scratchpad/pdf-probe.tsv`. **Read it before planning anything.** If it did not
-finish, re-run `scratchpad/probe-ne-pdfs.sh`; it skips what it already has.
+### ⭐⭐ MEASURED 2026-12-04: 84 documents, paced at 4s, ALL HTTP 200
+
+| Bucket | n | TEXT | % |
+|---|---|---|---|
+| **Counties FY2023** | 12 | 11 | **92%** |
+| **Counties FY2025** | 12 | 10 | **83%** |
+| Cities FY2023 | 12 | 10 | 83% |
+| Cities FY2013 | 12 | 6 | 50% |
+| Cities FY2024 | 12 | 4 | 33% |
+| Cities FY2016 | 12 | 2 | 17% |
+| Cities FY2019 | 12 | 2 | 17% |
+| **Overall** | **84** | **45** | **54%** |
+
+⭐⭐ **84 of 84 returned HTTP 200 at a 4-second delay.** Zero connection
+failures. That settles the pacing question: 4s is sufficient, and the earlier
+"0 of 14 readable" result was entirely the rate limiter.
+
+⭐⭐⭐ **THIS REVERSES THE ADVICE ABOVE, AND THE REVERSAL IS THE POINT.** Section
+2 says counties are not the easy subset, and that is still true about
+UNIFORMITY — most are produced by private firms, not the APA. But it is wrong
+about READABILITY: counties are the MOST machine-readable slice in the corpus,
+83–92% born-digital in recent years. Two different properties, and the one that
+matters for extraction is the second.
+
+⭐ So the tractable first slice is **counties, recent years**: 93 counties x 14
+years = ~1,300 documents, ~90% readable, ~3 GB. Not the 8,700-document,
+20 GB whole-corpus problem.
+
+⚠ Cities swing hard and unexplained — 17% in FY2016/FY2019, 83% in FY2023, 33%
+in FY2024. n=12 per bucket, so some of that is noise, but the FY2023/FY2024 gap
+is large enough to re-sample before trusting either number.
+
+Raw results: `scratchpad/pdf-probe.tsv`. Re-run `scratchpad/probe-ne-pdfs.sh`
+to extend it; it skips what it already has and never re-fetches.
 
 ⚠⚠ Note the third category: Acrobat Paper Capture produces a text layer on a
 *scan*, so `chars > 0` does NOT mean the figures are reliably extractable. The
@@ -127,10 +157,9 @@ them into four. Expect to tie **totals**, not categories.
 
 ## Suggested order
 
-1. **Finish the text-layer measurement.** Nothing can be scoped without it.
-   Read `scratchpad/pdf-probe.tsv`.
-2. **Pick the widest tractable slice** from that measurement — likely
-   born-digital documents only, deferring scans entirely.
+1. ✅ **Text-layer measurement DONE** — 54% overall, counties 83–92%. See above.
+2. **Start with COUNTIES, recent years.** ~1,300 documents, ~90% readable,
+   ~3 GB. Defer scans and defer cities until the extractor works.
 3. **Build the extractor against FY2011**, validating against TT's existing
    rows. Target the cash-basis statement of receipts, disbursements and changes
    in fund balances.
