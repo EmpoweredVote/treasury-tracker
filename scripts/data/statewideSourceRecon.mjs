@@ -85,6 +85,7 @@ export const STATE_SOURCE_RECON = [
   { state: 'PA', verdict: 'loaded_statewide', agency: 'DCED Municipal Statistics', entities: 2620 },
   { state: 'VA', verdict: 'loaded_statewide', agency: 'Auditor of Public Accounts', entities: 171, probed: '2026-12-03', note: 'COMPLETE FY2017-25, all 171 localities, 2,930 rows.' },
   { state: 'HI', verdict: 'loaded_statewide', agency: 'per-county', entities: 4, note: 'Complete — Hawaii has only 4 local governments.' },
+  { state: 'WI', verdict: 'loaded_statewide', agency: 'Dept of Revenue — County and Municipal Revenues and Expenditures (CMREB)', url: 'https://www.revenue.wi.gov/SLFReportscotvc/CMREB2024.xlsx', entities: 679, probed: '2026-12-03', note: '⚠ STATEWIDE WITHIN A STATED SCOPE — 190 cities + 417 villages + 72 counties, CY2020-CY2024, 6,768 rows (#440). ⛔⛔ The 1,242 Wisconsin TOWNS also file and their rows TIE; they are held on ENTITY IDENTITY, not data — 145 town names repeat across counties (twelve Towns of Lincoln) against UNIQUE (lower(name), state, entity_type). Reopening them is a schema/naming decision. ⚠⚠ The live window is ~2 years: DOR serves CMREB2023/2024 only; all five workbooks are captured and 2020-22 load from archived captures. ⚠ Basis: UNAUDITED self-reported MFR, ALL GOVERNMENTAL FUNDS, calendar year, each activity line INCLUDES capital outlay — not comparable to a city ACFR function.' },
 
   // ══ ⚠ LOADED BUT NOT DONE — these looked finished and are not ═══════════
   {
@@ -110,26 +111,6 @@ export const STATE_SOURCE_RECON = [
   },
 
   // ══ ✅ BULK, AVAILABLE NOW ══════════════════════════════════════════════
-  {
-    state: 'WI',
-    verdict: 'bulk_file',
-    agency: 'Dept of Revenue — County and Municipal Revenues and Expenditures (CMREB)',
-    url: 'https://www.revenue.wi.gov/SLFReportscotvc/CMREB2024.xlsx',
-    entities: 2,
-    probed: '2026-12-03',
-    note: '⭐⭐ THE BIGGEST EASY WIN, AND THE LOADER IS ALREADY WRITTEN — scripts/loadWICMREB.js, '
-      + 'with an --all flag and a passing test. Only 2 entities are loaded. '
-      + 'One free XLSX per CALENDAR year, no auth, four sheets: Cities 190, Villages 417, '
-      + 'Towns 1,242, Counties 72 = 1,921 local governments. '
-      + '⚠⚠ THE LIVE WINDOW IS ABOUT TWO YEARS. Measured 2026-12-03: CMREB2023 and CMREB2024 '
-      + 'return 206 with the xlsx content type; CMREB2020, 2021, 2022 and 2025 all 404. The '
-      + 'loader already carries web.archive.org fallbacks for 2020-2021, which is why those years '
-      + 'still work. Capture a year while it is live. '
-      + '⚠ Basis, from the loader header: UNAUDITED self-reported MFR filings, ALL GOVERNMENTAL '
-      + 'FUNDS (not General-Fund-only), calendar year, enterprise excluded, and each activity '
-      + 'line already INCLUDES capital outlay — so a CMREB function is not comparable to the '
-      + 'same-named function in a city ACFR.',
-  },
   {
     state: 'CT',
     verdict: 'bulk_api',

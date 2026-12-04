@@ -1,8 +1,13 @@
 import { describe, it, expect } from 'vitest';
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
   STATE_SOURCE_RECON, BULK_STATES, UNFINISHED_STATES, reconFor,
 } from '../scripts/data/statewideSourceRecon.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
  * This registry exists so the next recon starts from evidence instead of a
@@ -85,11 +90,39 @@ describe('loaded does not mean finished', () => {
 });
 
 describe('what the registry currently says', () => {
-  it('⭐ names Wisconsin as bulk — the loader was already in the repo', () => {
+  it('⭐ records Wisconsin as LOADED — it was bulk_file for about six hours', () => {
+    // This assertion read `bulk_file` with "only 2 entities are loaded" when the
+    // registry was written on 2026-12-03. The sweep landed the same day (#440),
+    // which is the point: ⚠⚠ A RECON VERDICT IS A MEASUREMENT WITH A DATE, and
+    // the one entry most likely to go stale is the one the registry recommends
+    // acting on. Merging it unchanged would have pointed the next reader at
+    // finished work.
     const wi = reconFor('wi');
-    expect(wi.verdict).toBe('bulk_file');
+    expect(wi.verdict).toBe('loaded_statewide');
+    expect(wi.entities).toBe(679);
     expect(wi.url).toMatch(/revenue\.wi\.gov/);
-    expect(wi.note).toMatch(/loadWICMREB/);
+    // ⛔ The towns are the live question and must stay visible in the registry.
+    expect(wi.note).toMatch(/TOWNS/);
+  });
+
+  it('⭐⭐ no state advertised as an unclaimed bulk win already has a loader', () => {
+    // ⚠⚠ MISTAKE 1 IN THIS FILE'S OWN HEADER, MECHANISED. Wisconsin was written
+    // off from a web search while scripts/loadWICMREB.js sat in the repo with
+    // the bulk URL in its header and an --all flag.
+    //
+    // ⚠ An earlier version of this test asserted that no BULK_STATES entry is
+    // `loaded_statewide`. That is VACUOUS — BULK_STATES is derived by filtering
+    // on exactly that field, so it can never contain one. A guard computed from
+    // the thing it checks cannot fail. This reads the FILESYSTEM instead, which
+    // is the independent witness the lesson is about.
+    const dir = path.join(ROOT, 'scripts');
+    const files = readdirSync(dir).filter((f) => /^(load|seed|build).*\.(js|mjs)$/.test(f));
+    for (const s of BULK_STATES) {
+      const hits = files.filter((f) => new RegExp(`^(load|seed|build)[A-Z][a-z]*${s.state}[A-Z_]`).test(f)
+        || new RegExp(`^(load|seed|build)${s.state}[A-Z_]`).test(f));
+      expect(hits, `${s.state} is listed as an untaken bulk source, but ${hits.join(', ')} `
+        + 'already exists — ask the repo before the web.').toEqual([]);
+    }
   });
 
   it('finds Connecticut as a bulk API with real figures behind it', () => {
