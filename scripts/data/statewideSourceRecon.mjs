@@ -117,8 +117,14 @@ export const STATE_SOURCE_RECON = [
     agency: 'Office of Policy and Management — Municipal Fiscal Indicators',
     url: 'https://data.ct.gov/d/ej6f-y2wf',
     probed: '2026-12-03',
-    note: '⭐ Socrata, free, no key. VERIFIED a real table rather than a catalog hit: assetType '
-      + '`dataset`, 38 columns, 1,700 rows = ~170 municipalities x 10 years (FY2014-2023). '
+    note: '⭐ RE-VERIFIED LIVE 2026-12-04: 1,700 rows, 170 distinct `town`, FY2014-FY2023, with '
+      + '`total_revenues` AND `total_expenditures` populated on ALL 1,700 and '
+      + '`municipality_fips_geoid` on 1,690. A complete rectangle — the cleanest small state left. '
+      + '⚠ THE COLUMN NAMES IN THIS NOTE WERE WRONG and are corrected: it is `town` (not '
+      + '`municipality`) and `fiscal_year_end` (not `fiscal_year_ended`), and the table now has '
+      + '35 columns, not 38. Query it with those or Socrata 400s. '
+      + '⭐ Socrata, free, no key. VERIFIED a real table rather than a catalog hit: assetType '
+      + '`dataset`, 35 columns, 1,700 rows = ~170 municipalities x 10 years (FY2014-2023). '
       + 'Carries real figures — property_tax_revenues, intergovernmental_revenues, total_revenues, '
       + 'education_expenditures, operating_expenditures, total_expenditures, the four fund-balance '
       + 'components, net_pension_liability, net_opeb_liability, bonded_long_term_debt, '
@@ -150,18 +156,31 @@ export const STATE_SOURCE_RECON = [
   },
   {
     state: 'NE',
-    verdict: 'partial_bulk',
+    verdict: 'bulk_file',
     agency: 'Auditor of Public Accounts — Audit (Actual) Data Query',
     url: 'https://www.nebraska.gov/auditor/reports/index.cgi?audit=1',
-    probed: '2026-12-03',
-    note: '◐ STRONGEST UNVERIFIED LEAD. The APA states the tool carries "actual financial data for '
-      + 'fiscal year 2000 through present for all Nebraska political subdivisions required to file '
-      + 'an audit or waiver". '
-      + '⭐ A CSV EXPORT EXISTS AND IS INVISIBLE IN THE RENDERED PAGE: the form carries a hidden '
-      + '`csv` field that its JS sets before submitting (`document.getElementById(\'csv\').value '
-      + '= csv`). 3,454 <option> entries across county/subdivision-type/name/year selects. '
-      + '⚠ UNVERIFIED: whether one request can select the WHOLE state, and what the CSV contains. '
-      + 'Exercise the form before counting on it. A sibling budget query is at ?budget=1.',
+    entities: 0,
+    probed: '2026-12-04',
+    note: '⭐⭐ VERIFIED END TO END 2026-12-04 — THE NEXT STATE. Was partial_bulk/UNVERIFIED; the '
+      + 'form was exercised and it answers for the WHOLE STATE in ONE request. '
+      + 'POST https://www.nebraska.gov/auditor/reports/index.cgi with '
+      + '`type=audit&csv=1&year=<YYYY>&subtype=<name>` returns '
+      + '`Content-disposition: inline; filename="export.csv"`. All four selects (countyselect, '
+      + 'subtype, name, year) are MULTIPLE, so one request can span types and years. '
+      + 'MEASURED: "Cities and Villages" FY2023 = 529 entities (82 KB); "Counties" FY2023 = all '
+      + '94. 25 subdivision types, 3,308 named entities, 27 years (2000-2026). '
+      + '⚠⚠ THE CSV IS TRANSPOSED — entities are COLUMNS, not rows. The file is 16 lines and '
+      + 'N+1 columns; row 1 is County, row 3 Name of Subdivision. A row-wise parser reads it as '
+      + 'one record and finds nothing wrong. '
+      + '⭐ FIELDS: Revenue/Receipts split FOUR ways (Property Tax, Other Taxes, '
+      + 'Intergovernmental, Other) + Total Revenue/Receipts; Expenditures as a SINGLE figure '
+      + 'with NO functional breakdown; Change/Beginning/Ending Fund Balance; Capital Assets; '
+      + 'Filing Type. So revenue drills down and spending does not. '
+      + '⭐⭐ "Link to Report if Available" gives a PER-ENTITY SOURCE DOCUMENT — '
+      + '⚠ but only recently: FY2023 Cities and Villages carries 529 links, FY2005 carries ONE. '
+      + 'The figures go back to 2000, the documents do not. '
+      + '⚠ The subtype value is "Cities and Villages", not "Cities" — a wrong value returns 200 '
+      + 'with an EMPTY body, not an error. A sibling budget query is at ?budget=1.',
   },
   {
     state: 'NJ',
