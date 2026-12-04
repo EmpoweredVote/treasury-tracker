@@ -21,13 +21,17 @@
  * scripts/lib/ensureMunicipality.mjs was written for. Keyed by the DOR code it
  * is a non-event.
  *
- * ── ⚠⚠ 2. TOWNS ARE NOT SEEDED ─────────────────────────────────────────────
+ * ── ⭐⭐ 2. EVERY TOWN MUST CARRY ITS COUNTY ────────────────────────────────
  *
- * 1,242 Wisconsin towns file and their rows tie, but 145 town names are shared
- * across county lines (twelve Towns of Lincoln) and
- * UNIQUE (lower(name), state, entity_type) cannot hold them apart. Held by
- * decision, not omitted by accident — scripts/buildWiStatewideEntities.mjs has
- * the measurement. This seeder will REFUSE a roster containing one.
+ * 145 Wisconsin town names are shared across county lines (twelve Towns of
+ * Lincoln) against UNIQUE (lower(name), state, entity_type), so a town is
+ * seeded as `Lincoln, Adams County` — PA's form, which stores
+ * `Franklin Township, Adams County` and qualifies all 1,547 of its townships.
+ *
+ * ⚠⚠ This seeder REFUSES a bare town name. An unqualified `Lincoln` would not
+ * fail loudly: it would MATCH one of the twelve already seeded and silently
+ * attach a second government's budget rows to the first one's entity. That is
+ * worse than a crash, so it is checked before anything is written.
  *
  * ── ⚠ 3. A CITY OR VILLAGE MAY STRADDLE COUNTY LINES ───────────────────────
  *
@@ -52,8 +56,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** The publisher string recorded against the DOR's stable unit id. */
 export const WI_SOURCE = 'Wisconsin DOR CMREB';
 
-/** Towns must never arrive here — see header note 2. */
-export const FORBIDDEN_TYPES = new Set(['town', 'township']);
+/** Types whose name MUST end in ", <County> County" — see header note 2. */
+export const COUNTY_QUALIFIED_TYPES = new Set(['town', 'township']);
 
 function loadEnv() {
   const envPath = path.join(ROOT, '.env');
@@ -65,17 +69,32 @@ function loadEnv() {
 }
 
 /**
- * ⚠⚠ The roster gate. A town reaching this seeder would either collapse twelve
- * governments into one row or trip a unique-index violation halfway through the
- * run, leaving a partially seeded state. Refuse before writing anything.
+ * ⚠⚠ The roster gate, run before anything is written.
+ *
+ * The town check is the important one. A bare `Lincoln` does NOT fail loudly —
+ * `resolveMunicipality` would match whichever Town of Lincoln was seeded first
+ * and hang a second government's budget rows off it. Twelve governments would
+ * silently become one, every total after the first overwriting the last, and
+ * every figure would still tie against its own workbook row.
  */
 export function assertSeedableRoster(entities) {
-  const towns = entities.filter((e) => FORBIDDEN_TYPES.has(e.entityType));
-  if (towns.length) {
+  const unqualified = entities.filter(
+    (e) => COUNTY_QUALIFIED_TYPES.has(e.entityType) && !/, .+ County$/.test(e.name));
+  if (unqualified.length) {
     throw new Error(
-      `${towns.length} town(s) in the roster — Wisconsin town names are not unique ` +
-      `within the state (twelve Towns of Lincoln) and the municipalities unique index ` +
-      `would collapse them. Resolve the identity question first; do not seed these.`);
+      `${unqualified.length} ${unqualified[0].entityType}(s) carry a BARE name — ` +
+      `Wisconsin town names are not unique within the state (twelve Towns of Lincoln), ` +
+      `so each must be seeded as "<Name>, <County> County". ` +
+      `First offenders: ${unqualified.slice(0, 5).map((e) => `"${e.name}"`).join(', ')}`);
+  }
+  // ⚠ And the qualifier must name the county the entity is actually linked to,
+  // or the name says one thing while `county_id` points somewhere else.
+  const mismatched = entities.filter(
+    (e) => COUNTY_QUALIFIED_TYPES.has(e.entityType) && !e.name.endsWith(`, ${e.countyDbName}`));
+  if (mismatched.length) {
+    throw new Error(
+      `${mismatched.length} name(s) disagree with their own county link, e.g. ` +
+      mismatched.slice(0, 3).map((e) => `"${e.name}" is linked to ${e.countyDbName}`).join(' · '));
   }
   const seen = new Map();
   for (const e of entities) {
@@ -132,7 +151,7 @@ export async function seed({ dryRun = false } = {}) {
   console.log(`\nSeeding Wisconsin statewide — ${WI_STATEWIDE_ENTITIES.length} governments`
     + `${dryRun ? '  [dry-run]' : ''}`);
   console.log(`  ${[...byType].sort((a, b) => b[1] - a[1]).map(([t, c]) => `${c} ${t}`).join(', ')}`);
-  console.log(`  ⚠ towns held by decision — 1,242 file, 145 names collide\n`);
+  console.log(`  ⭐ towns carry their county ("Lincoln, Adams County") — 145 names collide\n`);
 
   const existing = db ? await readAllRows(db, WI_STATE.state) : [];
   console.log(`  already in the table: ${existing.length} WI row(s) — `

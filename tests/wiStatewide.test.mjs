@@ -15,23 +15,41 @@ import {
 import {
   dbNameFor, foldYears, assertSeedableIdentity, SEEDED_TYPES, CMREB_YEARS,
 } from '../scripts/buildWiStatewideEntities.mjs';
-import { assertSeedableRoster, FORBIDDEN_TYPES, WI_SOURCE } from '../scripts/seedWiStatewide.mjs';
+import { assertSeedableRoster, COUNTY_QUALIFIED_TYPES, WI_SOURCE } from '../scripts/seedWiStatewide.mjs';
 
 const COUNTIES = WI_STATEWIDE_ENTITIES.filter((e) => e.entityType === 'county');
 const MUNIS = WI_STATEWIDE_ENTITIES.filter((e) => e.entityType !== 'county');
 
 describe('the roster covers what DOR publishes, minus the towns', () => {
-  it('holds 679 governments: 190 cities, 417 villages, 72 counties', () => {
-    expect(WI_STATEWIDE_ENTITIES).toHaveLength(679);
+  it('holds 1,928 governments: 190 cities, 417 villages, 1,249 towns, 72 counties', () => {
+    // ⚠ 1,249 towns, not the 1,242 that filed in CY2024 — the roster is the
+    // UNION across five years, and towns dissolve and incorporate between them.
+    expect(WI_STATEWIDE_ENTITIES).toHaveLength(1928);
     expect(WI_STATEWIDE_ENTITIES.filter((e) => e.entityType === 'city')).toHaveLength(190);
     expect(WI_STATEWIDE_ENTITIES.filter((e) => e.entityType === 'village')).toHaveLength(417);
+    expect(WI_STATEWIDE_ENTITIES.filter((e) => e.entityType === 'town')).toHaveLength(1249);
     expect(COUNTIES).toHaveLength(72);
   });
 
-  it('⚠⚠ contains NO towns — 1,242 file, and they are held by decision', () => {
-    // If this ever fails, the identity question was not resolved — it was
-    // forgotten. 145 Wisconsin town names are shared across county lines.
-    expect(WI_STATEWIDE_ENTITIES.filter((e) => FORBIDDEN_TYPES.has(e.entityType))).toEqual([]);
+  it('⭐⭐ every town carries its county, and none is bare', () => {
+    // 145 town names are shared across county lines. A bare one would MATCH an
+    // already-seeded namesake rather than fail, so this is the gate that keeps
+    // twelve Towns of Lincoln from collapsing into one government.
+    const towns = WI_STATEWIDE_ENTITIES.filter((e) => COUNTY_QUALIFIED_TYPES.has(e.entityType));
+    expect(towns).toHaveLength(1249);
+    for (const t of towns) {
+      expect(t.name, `${t.sourceEntityKey} is bare`).toMatch(/, .+ County$/);
+      // ⚠ And the qualifier must name the county it is actually linked to.
+      expect(t.name).toBe(`${t.name.split(', ')[0]}, ${t.countyDbName}`);
+    }
+  });
+
+  it('⭐ the twelve Towns of Lincoln are twelve distinct governments', () => {
+    const lincolns = WI_STATEWIDE_ENTITIES.filter(
+      (e) => e.entityType === 'town' && e.name.startsWith('Lincoln, '));
+    expect(lincolns).toHaveLength(12);
+    expect(new Set(lincolns.map((e) => e.name)).size).toBe(12);
+    expect(new Set(lincolns.map((e) => e.sourceEntityKey)).size).toBe(12);
   });
 
   it('covers all five published CMREB years', () => {
@@ -102,6 +120,16 @@ describe('names are built, not guessed', () => {
     expect(dbNameFor('county', 'DANE')).toBe('Dane County');
     expect(dbNameFor('city', 'MADISON')).toBe('Madison');
     expect(dbNameFor('village', 'DE FOREST')).toBe('De Forest');
+    // ⭐ A town carries its county — PA's form, `Franklin Township, Adams County`.
+    expect(dbNameFor('town', 'LINCOLN', 'ADAMS')).toBe('Lincoln, Adams County');
+    expect(dbNameFor('town', 'WHITE OAK SPRINGS', 'LAFAYETTE'))
+      .toBe('White Oak Springs, Lafayette County');
+  });
+
+  it('⚠⚠ dbNameFor REFUSES to name a town without its county', () => {
+    // Returning a bare "Lincoln" here is the dangerous failure: it resolves to
+    // whichever Town of Lincoln was seeded first instead of raising.
+    expect(() => dbNameFor('town', 'LINCOLN')).toThrow(/not unique/i);
   });
 
   it('the two entities WI already had keep the names they already have', () => {
@@ -115,10 +143,28 @@ describe('names are built, not guessed', () => {
 });
 
 describe('⚠⚠ the gates refuse what the database could not hold', () => {
-  it('assertSeedableRoster REFUSES a town', () => {
+  it('⚠⚠ assertSeedableRoster REFUSES a BARE town name', () => {
+    // The silent failure this prevents: a bare "Lincoln" matches an
+    // already-seeded Town of Lincoln and hangs a SECOND government's budget
+    // rows off the first one's entity. Every figure still ties.
     expect(() => assertSeedableRoster([
       { name: 'Lincoln', entityType: 'town', countyDbName: 'Adams County', sourceEntityKey: 'WI-DOR-1-2' },
-    ])).toThrow(/town/i);
+    ])).toThrow(/BARE name/);
+  });
+
+  it('⚠ assertSeedableRoster REFUSES a town whose name names the WRONG county', () => {
+    // Otherwise the displayed name says one county and `county_id` points at
+    // another, and the breadcrumb and the label disagree.
+    expect(() => assertSeedableRoster([
+      { name: 'Lincoln, Polk County', entityType: 'town', countyDbName: 'Adams County', sourceEntityKey: 'WI-DOR-1-2' },
+    ])).toThrow(/disagree with their own county link/);
+  });
+
+  it('assertSeedableRoster ACCEPTS a properly qualified town', () => {
+    expect(() => assertSeedableRoster([
+      { name: 'Lincoln, Adams County', entityType: 'town', countyDbName: 'Adams County', sourceEntityKey: 'WI-DOR-1-2' },
+      { name: 'Lincoln, Polk County', entityType: 'town', countyDbName: 'Polk County', sourceEntityKey: 'WI-DOR-9-3' },
+    ])).not.toThrow();
   });
 
   it('assertSeedableRoster REFUSES two governments with one name and type', () => {
@@ -170,19 +216,34 @@ describe('the county link', () => {
   it('declares the state node and the publisher', () => {
     expect(WI_STATE).toEqual({ name: 'Wisconsin', state: 'WI', entityType: 'state' });
     expect(WI_SOURCE).toBe('Wisconsin DOR CMREB');
-    expect(SEEDED_TYPES).toEqual(['county', 'city', 'village']);
+    expect(SEEDED_TYPES).toEqual(['county', 'city', 'village', 'town']);
   });
 });
 
 describe('⚠ population is the publisher\'s, never derived', () => {
-  it('no county population is the sum of its municipalities', () => {
-    // The bulletin warns a county figure MAY EXCEED that sum, because cities
-    // and villages straddle county lines. Any county matching the sum exactly
-    // would suggest somebody computed it instead of reading it.
+  it('⚠⚠ county population is NOT derivable by summing — straddlers break it both ways', () => {
+    // ⚠ THIS TEST USED TO ASSERT THE OPPOSITE OF WHAT IT MEANT. Written while
+    // towns were excluded, it claimed NO county equals the sum of its
+    // municipalities. With towns in, 29 of 72 do — because WI towns, villages
+    // and cities partition a county's territory completely, so the sum is the
+    // county wherever nothing straddles a county line.
+    //
+    // The real property is that summing does not RECOVER the published figure:
+    // CMREB files each municipality's WHOLE population under ONE home county.
+    // Appleton is the clean case — the Census splits its 75,678 as 62,942 in
+    // Outagamie and 11,306 in Calumet, while DOR books all 75,745 to Outagamie.
+    // So Outagamie's sum overshoots its county (-22,166) and Calumet's county
+    // overshoots its sum (+15,042), up to 26.8% apart.
+    //
+    // ⭐ Deltas in BOTH directions are the straddle signature. One direction
+    // only would mean an arithmetic error, which is what this now guards.
     const byCounty = new Map();
     for (const m of MUNIS) byCounty.set(m.countyDbName, (byCounty.get(m.countyDbName) || 0) + m.population);
-    const derived = COUNTIES.filter((c) => byCounty.get(c.name) === c.population && c.population > 0);
-    expect(derived.map((c) => c.name)).toEqual([]);
+    const deltas = COUNTIES.map((c) => c.population - (byCounty.get(c.name) ?? 0));
+    expect(deltas.filter((d) => d > 0).length, 'no county exceeds its municipal sum').toBeGreaterThan(0);
+    expect(deltas.filter((d) => d < 0).length, 'no municipal sum exceeds its county').toBeGreaterThan(0);
+    expect(deltas.filter((d) => d !== 0).length, 'every county matches the sum exactly — '
+      + 'that would mean a population was COMPUTED rather than read').toBeGreaterThan(30);
   });
 
   it('every population is a non-negative integer', () => {
