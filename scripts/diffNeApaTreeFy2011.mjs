@@ -13,8 +13,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { pdfToLayoutText, splitPages, findStatementPages, readStatementPage,
-  receiptLeaves, leavesTie } from './lib/neAuditStatement.mjs';
+import { readAuditPdf, receiptLeaves, leavesTie } from './lib/neAuditStatement.mjs';
 import { parseExport } from './lib/neApaExport.mjs';
 
 const KEYS = ['Property Tax', 'Other Taxes', 'Intergovernmental', 'Other Revenue'];
@@ -49,11 +48,18 @@ function main() {
     if (!r.url || (r.status !== 'OK' && r.status !== 'UNCORROBORATED')) continue;
     const file = path.join('cache', 'ne-fy2011', 'pdf', path.basename(r.url));
     if (!fs.existsSync(file)) continue;
-    let pages; try { pages = splitPages(pdfToLayoutText(file)); } catch { continue; }
-    const hit = findStatementPages(pages)[0]; if (!hit) continue;
+    // ⛔ THE FIRST CANDIDATE PAGE CAN BE THE TABLE OF CONTENTS — Sioux County
+    // FY2011 is exactly that, candidates 2 and 9, and page 2 is its contents.
+    // This script decides a GROUPING question on the document's own labels, so
+    // reading a page other than the one that publishes would answer it about
+    // the wrong page. `readAuditPdf` hands back the page it chose.
+    let read;
+    try { read = readAuditPdf(file, { fiscalYear: 2011, scanProbe: false }); }
+    catch { continue; }
+    if (!read.statementText) continue;
     examined++;
-    const reading = readStatementPage(hit.page, { fiscalYear: 2011 });
-    const leaves = receiptLeaves(hit.page, reading);
+    const reading = read.reading;
+    const leaves = receiptLeaves(read.statementText, reading);
     if (!leaves) continue;
     extracted++;
     const tie = leavesTie(leaves, reading.receipts);

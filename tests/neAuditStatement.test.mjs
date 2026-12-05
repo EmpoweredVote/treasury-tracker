@@ -13,7 +13,7 @@
  * figure. The assertions compare afterwards. See the module header.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -135,6 +135,38 @@ describe('findStatementPages', () => {
     for (const name of Object.keys(APA_FY2011)) {
       expect(findStatementPages([fixture(name)]), name).toHaveLength(1);
     }
+  });
+
+  // ⛔⛔ THE FIRST CANDIDATE IS NOT THE STATEMENT. A table of contents LISTS
+  // the statement's title, so it matches — Sioux County FY2011 has candidates
+  // on pages 2 and 9, and page 2 is its contents. `readAuditPdf` reads every
+  // candidate, prefers one the document's own arithmetic corroborates, and
+  // refuses outright when two corroborated pages disagree. Taking `[0]`
+  // bypasses all three of those rules.
+  //
+  // ⚠ This has now been written twice: `neGateResidueAudit.mjs` reported a
+  // contents page as the statement, and `measureNeFundTree.mjs` +
+  // `diffNeApaTreeFy2011.mjs` measured one. It mostly self-filters — a
+  // contents page exposes no column spans — and "mostly" is why it survived.
+  // So the rule is enforced on the SOURCE rather than left to a reviewer.
+  it('⭐ no script picks a statement page by taking the first candidate', () => {
+    const dir = resolve(here, '../scripts');
+    const offenders = [];
+    const walk = (d) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const p = resolve(d, e.name);
+        if (e.isDirectory()) { walk(p); continue; }
+        if (!/\.mjs$/.test(e.name)) continue;
+        const src = readFileSync(p, 'utf8');
+        // ⚠ Comments are stripped first: the defect is recorded in prose in
+        // three files on purpose, and a guard that cannot tell an account of
+        // a bug from the bug is a guard nobody can keep.
+        const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+        if (/findStatementPages\s*\([^)]*\)\s*\[\s*0\s*\]/.test(code)) offenders.push(e.name);
+      }
+    };
+    walk(dir);
+    expect(offenders).toEqual([]);
   });
 });
 

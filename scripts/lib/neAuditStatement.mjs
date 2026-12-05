@@ -1260,7 +1260,10 @@ export function readAuditPdf(pdfPath, { bin, fiscalYear, scanProbe = true } = {}
   // more than one matching page is REPORTED, not guessed at.
   const readings = hits.map((h) => {
     const reading = readStatementPage(h.page, { fiscalYear });
-    return { page: h.index + 1, reading, arithmetic: checkArithmetic(reading) };
+    // ⚠ `page` is the NUMBER, `text` is the page itself. Both are kept because
+    // a caller that wants to decompose the figure by fund needs the very page
+    // this function chose, not one it re-derives. See `statementText` below.
+    return { page: h.index + 1, text: h.page, reading, arithmetic: checkArithmetic(reading) };
   });
 
   // Prefer a candidate the document itself corroborates.
@@ -1323,6 +1326,24 @@ export function readAuditPdf(pdfPath, { bin, fiscalYear, scanProbe = true } = {}
     candidates: readings.length,
     corroborated: corroborated.length,
     statementPage: chosen.page,
+    // ⭐⭐ THE PAGE THE FIGURE CAME OFF, AND THE READING TAKEN FROM IT.
+    //
+    // ⛔ `measureNeFundTree.mjs` used to open the PDF itself and take
+    // `findStatementPages(pages)[0]` — the FIRST candidate, which on these
+    // documents can be the TABLE OF CONTENTS. That is the same defect already
+    // fixed in `neGateResidueAudit.mjs`, and it meant the fund-tree numbers
+    // were measured off a different page from the one that publishes. It
+    // mostly self-filtered, because a contents page exposes no `partSpans` and
+    // `fundTree` returns `null` — but "mostly" is not a property anyone can
+    // check, and the selection rules above (corroboration first, AMBIGUOUS on
+    // a real disagreement) were simply not running.
+    //
+    // ⚠ Handing back the chosen page is what makes a second reader
+    // STRUCTURALLY the same reading rather than a re-derivation that happens to
+    // agree. No caller should ever call `findStatementPages` to pick a page to
+    // publish from or to measure; they call this and use what it chose.
+    statementText: chosen.text,
+    reading: chosen.reading,
     receipts: chosen.reading.receipts.cents,
     disbursements: chosen.reading.disbursements.cents,
     otherFinancing: chosen.reading.otherFinancing?.cents ?? null,
