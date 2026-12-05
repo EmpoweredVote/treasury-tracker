@@ -21,7 +21,7 @@ import {
   parseStatementNumber, numbersOnLine, findStatementPages, findTotalColumns,
   headerBlock, readStatementPage, checkArithmetic, receiptLeaves, leavesTie,
   fundTree, fundTreeTies, columnCheckStatus, readingFlags, COLUMN_CHECK_NOTES,
-  statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE,
+  statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE, isBodyLine,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -609,6 +609,90 @@ describe('the flag a figure carries when it was read off a scan', () => {
     expect(resolvePdfImages({ env: { NE_PDFIMAGES: 'C:/nope.exe' }, exists: () => false })).toBeNull();
     expect(resolvePdfImages({ env: { NE_PDFIMAGES: 'C:/yes.exe' }, exists: () => true }))
       .toBe('C:/yes.exe');
+  });
+});
+
+describe('a hyphen in the title is not a row of zeros', () => {
+  // ⛔⛔ A BARE DASH IS A MONEY TOKEN HERE — it has to be, or a fund that
+  // received nothing loses its column — so a TITLE punctuated with dashes
+  // reads as a data row carrying two zeros:
+  //
+  //     FUND BALANCES - GOVERNMENTAL FUNDS - CASH BASIS
+  //
+  // That is line 4 of Hayes County FY2017. Taken as the first row of the body
+  // it puts the WHOLE CAPTION BLOCK below the "header", and all four of
+  // Hayes's funds came back unnamed off a statement that prints their names
+  // in plain text. 16 documents, 67 columns.
+  const page = fixture('hayes-fy2017-hyphen-in-the-title');
+
+  it('the title line is not mistaken for the table body', () => {
+    expect(isBodyLine('   FUND BALANCES - GOVERNMENTAL FUNDS - CASH BASIS')).toBe(false);
+    // ⚠ The row it used to be confused with — real figures, same two dashes.
+    expect(isBodyLine('  Local receipts      114,977      37,837     -     -')).toBe(true);
+  });
+
+  it('⚠ a dash still counts, so a column of zeros keeps its place', () => {
+    // Two dashes and one figure is a body row: the dashes ARE columns.
+    expect(isBodyLine('  Federal receipts      -       7,212       -')).toBe(true);
+    // Dashes alone are not enough to anchor the body on.
+    expect(isBodyLine('  SOMETHING - OR - OTHER')).toBe(false);
+  });
+
+  it('names the funds the statement prints', () => {
+    const reading = readStatementPage(page, { fiscalYear: 2017 });
+    const tree = fundTree(page, reading);
+    expect(tree.map((f) => f.receipts)).toEqual([118315200, 66744800, 1146100, 354400]);
+    expect(tree[0].fund).toBe('General Fund');
+    expect(tree[1].fund).toBe('Road Fund');
+    // ⚠⚠ THE THIRD IS STILL SHORT, AND THAT IS A DELIBERATE CHOICE, NOT AN
+    // OVERSIGHT. `Inheritance` overhangs its own column's right edge by three
+    // characters and `SPAN_MARGIN` therefore files it as a group header, so
+    // the column reads "Fund" with group "Inheritance". The proportional
+    // margin that would fix it was measured on FY2011 and fabricated four
+    // fund names — see the comment above `SPAN_MARGIN`.
+    //
+    // ⭐ Asserted AS IT IS rather than as it should be: a truncated name
+    // beside a visible `group` is a reading the next person can see is short,
+    // and the day this changes the test should say so rather than pass.
+    expect(tree[2].fund).toBe('Fund');
+    expect(tree[2].group).toBe('Inheritance');
+  });
+
+  it('⭐ and the columns still reconstruct the printed total', () => {
+    const reading = readStatementPage(page, { fiscalYear: 2017 });
+    expect(fundTreeTies(fundTree(page, reading), reading).receipts).toBe(true);
+  });
+});
+
+describe('a group header stays a group, however tempting the alternative', () => {
+  // ⛔⛔ THE GUARD ON THE FIX I DID NOT SHIP. Hayes above reads its third fund
+  // as "Fund" with group "Inheritance" because the caption overhangs its own
+  // column's right edge by three characters. A margin proportional to the
+  // caption's width reads Hayes correctly — and, measured over FY2011's 49
+  // tying fund trees, improved ONE document and wrecked FOUR, this one among
+  // them: `ROAD` + group `Special Revenue` became a fund called
+  // "SPECIAL REVENUE INHERITANCE TAX", which does not exist.
+  //
+  // ⭐ A fund TYPE glued onto a fund NAME leaves no trace in any total. That
+  // is why the truncation is the one we keep.
+  const page = fixture('deuel-fy2011-special-revenue-group-header');
+
+  it('Special Revenue spans Road and Inheritance Tax and names neither', () => {
+    const tree = fundTree(page, readStatementPage(page, { fiscalYear: 2011 }));
+    expect(tree.map((f) => f.fund))
+      .toEqual(['General', 'Road', 'Inheritance Tax', 'NonMajor Governmental Funds']);
+    expect(tree.map((f) => f.group))
+      .toEqual([null, 'Special Revenue', 'Special Revenue', null]);
+  });
+
+  it('⭐ and the funds reconstruct the printed receipts total', () => {
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    const ties = fundTreeTies(fundTree(page, reading), reading);
+    expect(ties.receipts).toBe(true);
+    // ⚠ `null`, not `false`: Deuel's disbursement block does not expose its
+    // columns, so the second check could not RUN. It is not a failure, and
+    // the distinction is the one this module exists to keep.
+    expect(ties.disbursements).toBeNull();
   });
 });
 

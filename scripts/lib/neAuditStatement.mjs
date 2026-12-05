@@ -237,13 +237,46 @@ export function numbersOnLine(line) {
     // currency sign or a decimal, or is the bare dash these statements print
     // for zero; `30` and `2011` are none of those.
     const moneyish = /[,$.]/.test(m[0]) || /^\s*-\s*$/.test(m[0]);
+    // ⚠ Whether the token carries an actual FIGURE, as opposed to being the
+    // bare dash these statements print for zero. See `isBodyLine`.
+    const digits = /\d/.test(m[0]);
     const lead = m[0].length - m[0].trimStart().length;
     const trail = m[0].length - m[0].trimEnd().length;
     const start = m.index + lead;
     const end = m.index + m[0].length - trail;
-    if (cents != null) out.push({ cents, moneyish, start, end });
+    if (cents != null) out.push({ cents, moneyish, digits, start, end });
   }
   return out;
+}
+
+/**
+ * Is this line the first row of the TABLE BODY, below the caption block?
+ *
+ * ⛔⛔ "TWO OR MORE MONEY TOKENS" IS NOT ENOUGH, AND THE SECOND WAY IT FAILS
+ * IS A HYPHEN. The bare dash these statements print for zero is counted as a
+ * money token — it has to be, or a fund that received nothing drops a column —
+ * and a TITLE punctuated with dashes therefore reads as a data row carrying
+ * two zeros:
+ *
+ *     FUND BALANCES - GOVERNMENTAL FUNDS - CASH BASIS
+ *
+ * That is line 4 of Hayes County FY2017. Taken as the first data line it puts
+ * the whole caption block BELOW the "header", so `headerBlock` returns the
+ * title and the exhibit letter, `fundTree` finds no captions at all, and all
+ * four of Hayes's funds come back unnamed — on a statement that prints
+ * `General Fund  Road Fund  Inheritance Fund  Other Governmental Funds` in
+ * plain text. Sixteen documents and 67 columns, every one of them nameable.
+ *
+ * ⚠ This is the same defect as the one already recorded for `JUNE 30, 2011`,
+ * which parses as two numbers; the fix there was to demand money SHAPE. A
+ * dash has money shape, so the extra demand here is that a body row carry at
+ * least one real FIGURE. A row whose every column is a dash exists, but it is
+ * never the first row of the body, and anchoring one line lower is a far
+ * smaller error than anchoring above the captions.
+ */
+export function isBodyLine(line) {
+  const money = numbersOnLine(line).filter((n) => n.moneyish);
+  return money.length >= 2 && money.some((n) => n.digits);
 }
 
 /**
@@ -630,6 +663,37 @@ function captionGroups(line) {
 const SPAN_MARGIN = 3;
 
 /**
+ * ⛔⛔ A PROPORTIONAL MARGIN WAS TRIED HERE 2026-12-04 AND IT FABRICATED FUND
+ * NAMES. Leaving the account, because the idea is an obvious one to have
+ * again.
+ *
+ * A column's right edge is where its FIGURES end and a caption is centred
+ * over the FIELD, so a name wider than its own column overruns the edge by a
+ * character or three and is filed as a group header:
+ *
+ *     Hayes FY2017   "Inheritance"     edge 101   overhang 8 / 3   a NAME
+ *     Grant FY2022   "Governmental"    edge 100   overhang 9 / 3   a NAME
+ *     Dundy FY2013   "Special Revenue" edge  73   overhang 6 / 9   a GROUP
+ *
+ * Dundy's smaller side is 6 against Hayes's 8, so the absolute overhang does
+ * not separate them — but the SHARE looks like it does: a header straddles
+ * its edge 40/60 while a name that merely overruns is 73/27. Requiring a
+ * third on both sides reads Hayes and Grant correctly.
+ *
+ * ⛔ AND IT IS WRONG ANYWAY. Measured over FY2011's 49 tying fund trees: one
+ * document improved (Franklin) and FOUR regressed into exactly the failure
+ * this file was built to refuse —
+ *
+ *     Deuel FY2011   was  ROAD +group SPECIAL REVENUE | INHERITANCE TAX +group SPECIAL REVENUE
+ *                    now  ROAD | "SPECIAL REVENUE INHERITANCE TAX"
+ *     Knox  FY2011   now  "GOVERNMENTAL FUND TTJES FLOWAGE EASEMENT"
+ *
+ * A truncated name beside a visible `group` is a reading the next person can
+ * see is short. A fund TYPE glued onto a fund NAME is a fund that never
+ * existed, and nothing in any total shows it. The flat margin stays.
+ */
+
+/**
  * Lines that are page furniture rather than a column caption, tested against a
  * header line holding ONE caption group.
  *
@@ -671,8 +735,7 @@ export function fundTree(page, reading) {
   const spans = reading?.receipts?.partSpans;
   if (!spans?.length) return null;
   const lines = String(page ?? '').split(/\r?\n/);
-  const firstData = lines.findIndex(
-    (l) => numbersOnLine(l).filter((n) => n.moneyish).length >= 2);
+  const firstData = lines.findIndex(isBodyLine);
   const header = headerBlock(lines, firstData < 0 ? lines.length : firstData)
     // ⚠⚠ THE TITLE IS IN THE HEADER BLOCK AND IT IS CENTRED ON THE PAGE, so it
     // lands squarely over a middle column. Unfiltered it produced funds named
@@ -860,8 +923,7 @@ export function readStatementPage(page, { fiscalYear } = {}) {
 
   // The caption block is everything above the first row carrying two or more
   // figures — i.e. above the first line of the table body.
-  const firstData = lines.findIndex(
-    (l) => numbersOnLine(l).filter((n) => n.moneyish).length >= 2);
+  const firstData = lines.findIndex(isBodyLine);
   const totalColumns = findTotalColumns(headerBlock(lines, firstData < 0 ? lines.length : firstData), { fiscalYear });
 
   // The receipts row is read first and its column becomes the anchor for
