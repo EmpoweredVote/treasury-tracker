@@ -601,9 +601,75 @@ describe('the flag a figure carries when its columns cannot be cross-footed', ()
   });
 
   it('every reason has reader-facing copy, so a new one cannot ship bare', () => {
-    for (const reason of ['total-column-first', 'single-column', 'one-part-only', 'no-row']) {
+    for (const reason of ['total-column-first', 'single-column', 'one-part-only', 'no-row',
+      'did-not-cross-foot']) {
       expect(COLUMN_CHECK_NOTES[reason]).toBeTruthy();
     }
+  });
+});
+
+// ⭐⭐ A CHECK THAT RAN AND DISAGREED CARRIED NOTHING. `COLUMNS_NOT_CROSS_FOOTED`
+// fires when the cross-foot COULD NOT RUN; the scan flags say how the page was
+// read. A cross-foot that ran and came out false fell between them, leaving
+// `status: 'UNCORROBORATED'` as its only carrier — and this project tells
+// loaders to honour FLAGS.
+//
+// MEASURED when this was added: 54 of the 838 gated FY2012-2025 readings, 6.4%,
+// and ZERO of them already carried COLUMNS_NOT_CROSS_FOOTED. All 54 are
+// UNCORROBORATED, which is structural — corroboration requires `!anyFailed`,
+// so this flag can never reach a reading that currently reads as clean.
+describe('the flag a figure carries when its columns were added up and disagreed', () => {
+  // ⚠ Built from `checkArithmetic` rather than hand-written, so the fixture
+  // cannot drift away from the shape the reader actually produces.
+  const disagreeing = () => checkArithmetic({
+    receipts: { cents: 1000, parts: [400, 300], columns: 3 },
+    disbursements: { cents: 800, parts: [300, 500], columns: 3 },
+  });
+
+  it('⭐ fires when the cross-foot RAN and came out false', () => {
+    const a = disagreeing();
+    expect(a.columnCheck.receipts).toEqual({ ran: true, reason: null });
+    expect(a.receiptColumnsTie).toBe(false);
+    expect(a.disbursementColumnsTie).toBe(true);
+    const flags = readingFlags(a);
+    expect(flags.map((f) => f.code)).toEqual(['COLUMNS_DID_NOT_CROSS_FOOT']);
+    // ⚠ Only the side that disagreed is named. Disbursements add up here, and
+    // claiming otherwise would be a second defect reported where none exists.
+    expect(flags[0].sides).toBe('receipts');
+    expect(flags[0].checksThatRan).toBe(a.ranCount);
+  });
+
+  it('names BOTH sides when both were added up and disagreed', () => {
+    const a = checkArithmetic({
+      receipts: { cents: 1000, parts: [400, 300], columns: 3 },
+      disbursements: { cents: 800, parts: [100, 200], columns: 3 },
+    });
+    expect(readingFlags(a)[0].sides).toBe('receipts and disbursements');
+  });
+
+  it('⚠⚠ stays silent when the check did not RUN — null is not a disagreement', () => {
+    // ⛔ This is the defect the whole arc began with, and it would be trivial
+    // to reintroduce here by testing `!tie` instead of `tie === false`.
+    const a = checkArithmetic({ receipts: { cents: 500, parts: [], columns: 1 } });
+    expect(a.receiptColumnsTie).toBeNull();
+    expect(readingFlags(a).map((f) => f.code)).not.toContain('COLUMNS_DID_NOT_CROSS_FOOT');
+  });
+
+  it('a reading whose columns DO add up carries no flag', () => {
+    const { arithmetic } = read('adams-fy2011-apa-report');
+    expect(arithmetic.receiptColumnsTie).toBe(true);
+    expect(readingFlags(arithmetic)).toEqual([]);
+  });
+
+  it('⚠ THE MILLEDGEVILLE RULE — a caveat, not a verdict', () => {
+    // MEASURED on FY2011: of the 8 readings this flag marks, ONE reproduces
+    // the APA's published totals exactly. So the copy may not say the figure
+    // is wrong, and may not say the county did anything.
+    const note = readingFlags(disagreeing())[0].note;
+    expect(note).not.toMatch(/\b(wrong|error|failed|incorrect|poor|unreliable|bad)\b/i);
+    // ⭐ It must offer the reading as a cause, because the reader is the most
+    // likely one and saying so is what keeps this from being an accusation.
+    expect(note).toMatch(/missed or\s+misaligned/);
   });
 });
 
@@ -772,7 +838,8 @@ describe('the scope sentence says what is published', () => {
 
   it('names every flag a published figure can carry', () => {
     // ⚠ A reader meeting a flag must be able to find it in the scope.
-    for (const code of ['READ_FROM_A_SCAN', 'COLUMNS_NOT_CROSS_FOOTED']) {
+    for (const code of ['READ_FROM_A_SCAN', 'COLUMNS_NOT_CROSS_FOOTED',
+      'COLUMNS_DID_NOT_CROSS_FOOT']) {
       expect(PUBLISHED_SCOPE).toContain(code);
     }
   });

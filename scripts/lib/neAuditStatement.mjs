@@ -1034,6 +1034,23 @@ export const COLUMN_CHECK_NOTES = {
     'Only one fund column sits beside the total, so the cross-foot would ' +
     'restate the same figure rather than test it.',
   'no-row': 'The row carrying this total did not parse into columns.',
+  // ⭐⭐ THE ONE REASON HERE THAT IS NOT A "COULD NOT RUN". Every key above
+  // explains why the cross-foot was SKIPPED; this one is emitted when it RAN
+  // and the two figures disagreed. The codes differ for exactly that reason —
+  // `COLUMNS_NOT_CROSS_FOOTED` means we could not look, and
+  // `COLUMNS_DID_NOT_CROSS_FOOT` means we looked and the page did not agree
+  // with itself. Those must never share a word.
+  //
+  // ⚠⚠ THE MILLEDGEVILLE RULE IS HARDEST HERE, because this is the flag a
+  // reader is likeliest to hear as an accusation. MEASURED on FY2011: of the
+  // 8 readings it marks, ONE reproduces the APA's published totals exactly.
+  // So it is a caveat and not a verdict, and the copy may not imply otherwise.
+  'did-not-cross-foot':
+    'The individual fund columns on this page were added up and did not come ' +
+    'to the total printed beside them. That is a disagreement between two ' +
+    'figures on the page as it was read: a column the reader missed or ' +
+    'misaligned produces it just as readily as anything in the filing itself. ' +
+    'The arithmetic checks that ran are listed beside this note.',
 };
 
 /**
@@ -1083,6 +1100,12 @@ export const PUBLISHED_SCOPE = [
   'rasterised statement page IS published and carries READ_FROM_A_SCAN',
   '(Chris, 2026-12-04 — flag them, do not exclude them), as does a reading',
   'whose fund columns cannot be cross-footed (COLUMNS_NOT_CROSS_FOOTED).',
+  '',
+  'A reading whose fund columns WERE cross-footed and did not come to the',
+  'printed total carries COLUMNS_DID_NOT_CROSS_FOOT. That is a disagreement',
+  'between two figures on the page as it was read, and a column missed or',
+  'misread produces it just as readily as anything in the filing.',
+  '',
   'Each flag describes HOW the figure was read; none is a finding against a',
   'county.',
   '',
@@ -1220,6 +1243,30 @@ export function readingFlags(arithmetic, { scan = null, pageNumber = null } = {}
       // case; the flag says so rather than claiming two separate problems.
       sides: d && !d.ran && d.reason === r.reason ? 'receipts and disbursements' : 'receipts',
       note: COLUMN_CHECK_NOTES[r.reason] ?? COLUMN_CHECK_NOTES['no-row'],
+      checksThatRan: arithmetic.ranCount,
+    });
+  }
+  // ⭐⭐ A CHECK THAT RAN AND DISAGREED PRODUCED NOTHING AT ALL UNTIL NOW.
+  // The block above fires when the cross-foot COULD NOT RUN; the scan flags
+  // below say how the page was read. A cross-foot that ran and came out false
+  // fell between them, and `status: 'UNCORROBORATED'` was its only carrier —
+  // so a loader honouring FLAGS, which is what this project tells loaders to
+  // do, saw nothing on 54 of the 838 gated readings.
+  //
+  // ⚠ Same shape as the defect this whole arc began with, inverted: not a
+  // `null` check reading as a pass, but a FAILED check reading as silence.
+  //
+  // ⚠ `=== false` on purpose. `null` means the check did not run and must not
+  // land here; `.tie === false` is the only value that means it disagreed.
+  const disagreed = [];
+  if (r?.ran && arithmetic.receiptColumnsTie === false) disagreed.push('receipts');
+  if (d?.ran && arithmetic.disbursementColumnsTie === false) disagreed.push('disbursements');
+  if (disagreed.length) {
+    flags.push({
+      code: 'COLUMNS_DID_NOT_CROSS_FOOT',
+      reason: 'did-not-cross-foot',
+      sides: disagreed.join(' and '),
+      note: COLUMN_CHECK_NOTES['did-not-cross-foot'],
       checksThatRan: arithmetic.ranCount,
     });
   }
