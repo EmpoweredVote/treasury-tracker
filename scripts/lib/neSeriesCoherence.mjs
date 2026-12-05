@@ -72,6 +72,35 @@ export const SERIES_SPREAD_MAX = 10;
 /** Below this many published years a county has no shape to be out of. */
 export const SERIES_MIN_YEARS = 4;
 
+/**
+ * ⭐ HOW FAR THE STATEMENT MOVED WITHIN THE DOCUMENT, against where this county
+ * usually files it.
+ *
+ * Webster County FY2017 is why this exists. Its figure was read off PAGE 27 —
+ * a `COMBINWG STATEMENT ... GENERAL FUND`, OCR damage to COMBINING — while
+ * every other Webster year reads page 10 or 11. The page number alone would
+ * have said something was different about that reading, and nothing did.
+ *
+ * ⚠⚠ MEASURED over 767 published county-years with four or more years each,
+ * a county's statement page is stable but NOT sharply so:
+ *
+ *     deviate by more than  1 page    62   8.1%
+ *     deviate by more than  2 pages   17   2.2%
+ *     deviate by more than  4 pages    6   0.8%
+ *     deviate by more than  7 pages    0   0.0%
+ *
+ * The largest benign deviation is SEVEN pages — Nance County, whose report
+ * genuinely moves between pages 46 and 54, and Grant, which simply flips
+ * between two stable layouts. So 10 sits above everything real while still
+ * catching Webster's jump of roughly sixteen.
+ *
+ * ⚠ IT FIRES ZERO TIMES ON THE CURRENT CORPUS, because Webster FY2017 is now
+ * refused for its combining title. That is worth saying plainly rather than
+ * presenting the check as if it were finding things: it is a guard against the
+ * case recurring, not a detector with a catch to its name.
+ */
+export const SERIES_PAGE_DEVIATION = 10;
+
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
   if (!s.length) return null;
@@ -87,6 +116,7 @@ export function seriesCoherence(readings, {
   lowRatio = SERIES_LOW_RATIO,
   spreadMax = SERIES_SPREAD_MAX,
   minYears = SERIES_MIN_YEARS,
+  pageDeviation = SERIES_PAGE_DEVIATION,
 } = {}) {
   const byCounty = new Map();
   for (const r of readings ?? []) {
@@ -97,8 +127,23 @@ export function seriesCoherence(readings, {
 
   const outliers = [];
   const counties = [];
+  const pageMoves = [];
 
   for (const [name, rows] of byCounty) {
+    // ⭐ Where this county usually files its statement, leaving the year being
+    // judged out of its own baseline.
+    const paged = rows.filter((r) => r.statementPage != null);
+    if (paged.length >= minYears) {
+      for (const r of paged) {
+        const others = paged.filter((x) => x !== r).map((x) => x.statementPage);
+        const usual = median(others);
+        const moved = Math.abs(r.statementPage - usual);
+        if (moved > pageDeviation) {
+          pageMoves.push({ name, fy: r.fy, page: r.statementPage, usual, moved });
+        }
+      }
+    }
+
     for (const quantity of ['revenue', 'disbursements']) {
       // ⚠ `!= null` — a published 0 is a value, not an absence. Dropping it
       // with a falsy test would hide exactly the readings most worth seeing.
@@ -140,5 +185,6 @@ export function seriesCoherence(readings, {
 
   outliers.sort((a, b) => a.ratio - b.ratio);
   counties.sort((a, b) => b.spread - a.spread);
-  return { outliers, counties };
+  pageMoves.sort((a, b) => b.moved - a.moved);
+  return { outliers, counties, pageMoves };
 }

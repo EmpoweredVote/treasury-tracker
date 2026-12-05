@@ -12,6 +12,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   seriesCoherence, SERIES_LOW_RATIO, SERIES_SPREAD_MAX, SERIES_MIN_YEARS,
+  SERIES_PAGE_DEVIATION,
 } from '../scripts/lib/neSeriesCoherence.mjs';
 
 /** A county whose years are all ordinary. */
@@ -75,6 +76,38 @@ describe('a year far below its own county', () => {
     const rows = steady('Short County', [5000, 5100, 10]);
     expect(rows).toHaveLength(SERIES_MIN_YEARS - 1);
     expect(seriesCoherence(rows).outliers).toEqual([]);
+  });
+});
+
+describe('a statement that moved within its document', () => {
+  const paged = (name, pages, start = 2018) =>
+    pages.map((p, i) => ({ name, fy: start + i, revenue: 5000, disbursements: 5000, statementPage: p }));
+
+  it('⭐ catches the Webster shape — page 27 where every year reads 10 or 11', () => {
+    const rows = paged('Webster County', [10, 11, 10, 11, 27]);
+    const { pageMoves } = seriesCoherence(rows);
+    expect(pageMoves).toHaveLength(1);
+    expect(pageMoves[0].fy).toBe(2022);
+    expect(pageMoves[0].page).toBe(27);
+  });
+
+  it('⚠⚠ leaves a county whose report genuinely moves alone', () => {
+    // MEASURED over 767 published county-years: 8.1% move by more than ONE
+    // page, and the largest BENIGN move is SEVEN — Nance County, whose report
+    // really does run between pages 46 and 54. A tighter cut would flag it.
+    const rows = paged('Nance County', [47, 52, 47, 54, 46, 52]);
+    expect(seriesCoherence(rows).pageMoves).toEqual([]);
+    expect(SERIES_PAGE_DEVIATION).toBeGreaterThan(7);
+  });
+
+  it('says nothing where the pages are unknown', () => {
+    const rows = [
+      { name: 'Blind County', fy: 2018, revenue: 1, disbursements: 1 },
+      { name: 'Blind County', fy: 2019, revenue: 1, disbursements: 1 },
+      { name: 'Blind County', fy: 2020, revenue: 1, disbursements: 1 },
+      { name: 'Blind County', fy: 2021, revenue: 1, disbursements: 1 },
+    ];
+    expect(seriesCoherence(rows).pageMoves).toEqual([]);
   });
 });
 

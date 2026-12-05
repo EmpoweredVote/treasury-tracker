@@ -503,6 +503,32 @@ const NET_CHANGE_RE = /NET\s+(?:INCREASE|DECREASE|CHANGE)\s+IN\s+(?:CASH\s+BASIS
 const OTHER_FIN_RE = /TOTAL\s+OTHER\s+FINANCING\s+SOURCES/i;
 
 /**
+ * How far a figure's RIGHT EDGE may sit from the total column's and still be
+ * taken as that column.
+ *
+ * ⚠ Two, because a parenthesised negative carries its closing bracket past the
+ * digits and a leading `$` can be spaced differently from row to row. It is
+ * deliberately far tighter than the 14 the CENTRE rule needed: a centre moves
+ * with the figure's own width, so it has to tolerate the width of the widest
+ * figure on the page, and that slack is what let Nance County FY2011 take a
+ * fund column 14 away as its total.
+ */
+const ANCHOR_EDGE_TOLERANCE = 2;
+
+/**
+ * Words that appear in every statement's head block and so carry no
+ * information about WHICH COLUMNS a page shows.
+ */
+const CAPTION_STOPWORDS = new Set([
+  'THE', 'AND', 'FOR', 'YEAR', 'ENDED', 'JUNE', 'STATEMENT', 'COUNTY', 'NEBRASKA',
+  'CONTINUED', 'EXHIBIT', 'CASH', 'BASIS', 'CHANGES', 'BALANCES', 'RECEIPTS',
+  'DISBURSEMENTS', 'ASSETS',
+]);
+
+/** See the fragment rule in `readAuditPdf`. */
+const CONTINUATION_CAPTION_OVERLAP = 0.60;
+
+/**
  * ⭐⭐ THE OTHER-FINANCING SECTION WHEN IT HAS NO SUBTOTAL OF ITS OWN.
  *
  * `OTHER_FIN_RE` matches a SUBTOTAL line, and five of FY2011's 58 gated pages
@@ -547,7 +573,8 @@ const END_RE = /BALANCES?\s*[-–—]?\s*ENDING|ENDING\s+(?:OF|CASH)/i;
  * and stops at a blank line, because past a blank we are in another block and
  * would be reading some other row's money.
  */
-function lastNumberOn(lines, re, { lookahead = 3, totalColumns = [], tolerance = 14, anchor = null } = {}) {
+function lastNumberOn(lines, re, { lookahead = 3, totalColumns = [], tolerance = 14,
+  anchorEnd = null } = {}) {
   for (let i = 0; i < lines.length; i++) {
     if (!re.test(lines[i])) continue;
     for (let j = i; j <= Math.min(i + lookahead, lines.length - 1); j++) {
@@ -591,15 +618,49 @@ function lastNumberOn(lines, re, { lookahead = 3, totalColumns = [], tolerance =
       // let the beginning balance come from one column and the ending balance
       // from another, and the roll-forward check would then be comparing two
       // different funds while looking perfectly healthy.
-      if (!pick && anchor != null) {
+      // ⭐⭐ THE ANCHOR MATCHES ON THE RIGHT EDGE, NOT THE CENTRE.
+      //
+      // ⛔⛔ It used to compare centres with a tolerance of 14, and Nance
+      // County FY2011 slipped through at exactly 14. Its other-financing row
+      // is TRUNCATED — the transfers net to nought, so the total column holds
+      // a zero that never made it into the text — and the nearest figure,
+      // $56,784, is a FUND column. Nance published $3,455,464 against the
+      // APA's $3,398,680, which is its TOTAL RECEIPTS read perfectly.
+      //
+      // ⭐ This module already knew the answer and recorded it a few lines
+      // below: these statements RIGHT-ALIGN every column, so the right edge is
+      // the coordinate that holds still from row to row while the centre moves
+      // with each figure's own width. On Nance the centres are 131 and 117 —
+      // 14 apart, within tolerance — and the right edges are 135 and 120.
+      //
+      // ⚠ A parenthesised negative carries its closing bracket past the
+      // digits, so the edge shifts by one or two; `ANCHOR_EDGE_TOLERANCE`
+      // allows for that and nothing more.
+      if (!pick && anchorEnd != null) {
         let best = null;
         for (const num of nums) {
-          const d = Math.abs((num.start + num.end) / 2 - anchor);
-          if (d <= tolerance && (best == null || d < best.d)) best = { d, num };
+          const d = Math.abs(num.end - anchorEnd);
+          if (d <= ANCHOR_EDGE_TOLERANCE && (best == null || d < best.d)) best = { d, num };
         }
         if (best) { pick = best.num; pickedBy = 'anchor'; }
       }
-      if (!pick && pickedBy !== 'ambiguous-sum' && totalColumns.length) {
+      // ⛔⛔ THE CAPTION IS A FALLBACK FOR A ROW WITH NO ANCHOR, NOT A SECOND
+      // GUESS AFTER THE ANCHOR SAYS NO.
+      //
+      // Nance County FY2011 is why. Its other-financing row is TRUNCATED — the
+      // transfers net to nought, so the total column holds a zero that never
+      // reached the text — and the receipts row had ALREADY identified the
+      // total column by its own arithmetic. The anchor correctly found nothing
+      // there, and the caption rule then matched a FUND column 13.5 away,
+      // because a caption is centred over its field while figures are
+      // right-aligned under it. Nance published $3,455,464 against an APA
+      // figure of $3,398,680 — which is its TOTAL RECEIPTS, read perfectly.
+      //
+      // ⚠ `anchorEnd == null` is the whole condition: the receipts row itself
+      // has no anchor and still needs the caption, which is what the rule is
+      // for. Once a column is known, a row with no figure in it has not been
+      // read — the same conclusion `last` was refused for.
+      if (!pick && pickedBy !== 'ambiguous-sum' && anchorEnd == null && totalColumns.length) {
         let best = null;
         for (const num of nums) {
           const centre = (num.start + num.end) / 2;
@@ -1031,8 +1092,8 @@ export function leavesTie(leaves, receipts) {
  * elsewhere. This is the same discipline that `pickedBy: 'last'` was refused
  * for; it must not come back in through a side door.
  */
-export function otherFinancingFromItems(lines, { anchor, tolerance = 14 } = {}) {
-  if (anchor == null) return null;
+export function otherFinancingFromItems(lines, { anchorEnd } = {}) {
+  if (anchorEnd == null) return null;
   const head = lines.findIndex((l) => OTHER_FIN_HEAD_RE.test(l));
   if (head < 0) return null;
   // ⛔ A subtotal in ANY of its spellings means this rule does not apply.
@@ -1048,8 +1109,8 @@ export function otherFinancingFromItems(lines, { anchor, tolerance = 14 } = {}) 
       || /^\s*(?:DISBURSEMENTS|RECEIPTS)\s*:?\s*$/i.test(line)) break;
     let best = null;
     for (const n of numbersOnLine(line).filter((x) => x.digits)) {
-      const d = Math.abs((n.start + n.end) / 2 - anchor);
-      if (d <= tolerance && (best == null || d < best.d)) best = { d, n };
+      const d = Math.abs(n.end - anchorEnd);
+      if (d <= ANCHOR_EDGE_TOLERANCE && (best == null || d < best.d)) best = { d, n };
     }
     if (!best) continue;                           // ⚠ nothing in the total column
     cents += best.n.cents;
@@ -1110,15 +1171,18 @@ export function readStatementPage(page, { fiscalYear } = {}) {
   // The receipts row is read first and its column becomes the anchor for
   // every row that cannot name a column from its own arithmetic.
   const receipts = identified(lastNumberOn(lines, RECEIPTS_RE, { totalColumns }));
-  const anchor = receipts?.centre ?? null;
-  const at = (re) => identified(lastNumberOn(lines, re, { totalColumns, anchor }));
+  // ⚠ THE RIGHT EDGE, not the centre — see the anchor rule in `lastNumberOn`.
+  // A figure's centre moves with its own width, so two different columns can
+  // sit 14 characters apart by centre and be plainly distinct by edge.
+  const anchorEnd = receipts?.end ?? null;
+  const at = (re) => identified(lastNumberOn(lines, re, { totalColumns, anchorEnd }));
   const disbursements = at(DISB_RE);
   const excess = at(EXCESS_RE);
   // ⭐ The subtotal if the statement prints one; otherwise its line items,
   // summed in the total column. See `otherFinancingFromItems` for why this is
   // deliberately narrow — four of the five sections without a subtotal need
   // exactly $0, because transfers are internal and net to nought.
-  const otherFinancing = at(OTHER_FIN_RE) ?? otherFinancingFromItems(lines, { anchor });
+  const otherFinancing = at(OTHER_FIN_RE) ?? otherFinancingFromItems(lines, { anchorEnd });
   const netChange = at(NET_CHANGE_RE);
   const beginning = at(BEGIN_RE);
   const ending = at(END_RE);
@@ -1809,7 +1873,68 @@ export function readAuditPdf(pdfPath, {
     return { status: 'SCAN', reason: `${chars} chars over ${pages.length} pages`, pages: pages.length };
   }
 
-  const hits = findStatementPages(pages);
+  const all = findStatementPages(pages);
+
+  // ⛔⛔ A PAGE WITH A CONTINUATION IS A FRAGMENT, AND ITS TOTAL IS NOT THE
+  // COUNTY'S.
+  //
+  // Scotts Bluff FY2011 prints its statement across pages 10 and 11. Page 10
+  // heads six MAJOR fund columns and totals $19,805,621; page 11 is titled
+  // `... GOVERNMENTAL FUNDS (CONTINUED)` and carries Capital Improvements,
+  // Other Nonmajor Governmental and the real `Total Governmental` column. The
+  // APA publishes $20,870,744 — the difference is the nonmajor funds.
+  //
+  // ⚠⚠ PAGE 10 CORROBORATES. Its six columns sum to its own total exactly,
+  // because it is an honest subtotal — the Banner County lesson for the fourth
+  // time, and no arithmetic can tell a consistent fragment from a whole. Only
+  // the fact that the statement CONTINUES can.
+  //
+  // ⚠ The continuation is KEPT as a candidate: it is the page carrying the
+  // grand total, so where its text is legible it is the right page to read.
+  // Scotts Bluff's is not — that page is a badly OCR'd scan and nothing parses
+  // from it — so the document ends up yielding no figure, which is the correct
+  // outcome and a better one than a $1,065,123 understatement.
+  // ⛔⛔ BUT MOST CONTINUATIONS ARE NOT SPLITS, AND TREATING THEM AS SUCH COST
+  // SEVENTEEN GOOD READINGS when this was first written.
+  //
+  // Hayes, Greeley, Perkins and Grant all print `EXHIBIT B (CONTINUED)` pages
+  // that repeat THE SAME COLUMN CAPTIONS and carry on DOWNWARD with the
+  // excess/deficiency and fund-balance rows. Their first page holds the whole
+  // width of the table, so its total IS the county's. Scotts Bluff's
+  // continuation carries on RIGHTWARD into new columns — Capital
+  // Improvements, Other Nonmajor Governmental, and the real Total
+  // Governmental — so its first page is only part of the width.
+  //
+  // ⭐ The captions tell the two apart and nothing else does. MEASURED on the
+  // five known cases, caption overlap between a page and its continuation:
+  //
+  //     Scotts Bluff FY2011   44%   new columns      → a fragment
+  //     Greeley FY2023        93%   same columns     → whole
+  //     Hayes, Perkins, Grant 100%  same columns     → whole
+  //
+  // ⚠ The cut sits at 0.60, nearer the LOW cluster on purpose: excluding a
+  // good page deletes a figure, while keeping a fragment leaves one that the
+  // series and cross-foot checks still have a chance at.
+  const captionsOf = (i) => {
+    const lines = String(pages[i] ?? '').split(/\r?\n/);
+    const fd = lines.findIndex(isBodyLine);
+    return new Set(headerBlock(lines, fd < 0 ? lines.length : fd, { captionLines: 8 })
+      .join(' ').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/)
+      .filter((w) => w.length > 2 && !CAPTION_STOPWORDS.has(w)));
+  };
+  const titleOf = (i) => String(pages[i] ?? '').split(/\r?\n/)
+    .filter((l) => l.trim()).slice(0, 6).join(' ');
+  const hits = all.filter((h) => {
+    const next = h.index + 1;
+    if (!all.some((x) => x.index === next)) return true;
+    if (!/\(?CONTINUED\)?/i.test(titleOf(next))) return true;
+    const mine = captionsOf(h.index);
+    if (!mine.size) return true;
+    const theirs = captionsOf(next);
+    const shared = [...mine].filter((w) => theirs.has(w)).length / mine.size;
+    return shared >= CONTINUATION_CAPTION_OVERLAP;   // same columns → not a fragment
+  });
+
   if (hits.length === 0) {
     return { status: 'NO_STATEMENT', reason: 'no governmental-funds cash statement page matched', pages: pages.length };
   }

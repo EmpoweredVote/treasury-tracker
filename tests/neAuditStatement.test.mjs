@@ -924,6 +924,34 @@ describe('a guessed total column is refused rather than published', () => {
     expect(reading.receipts).toBeNull();
   });
 
+  it('⭐⭐ a TRUNCATED row is not filled from the column next door', () => {
+    // Nance County FY2011. Its transfers net to NOUGHT, so the total column
+    // of the other-financing row holds a zero that never reached the text —
+    // the row is truncated. The receipts row had already identified the total
+    // column by its own arithmetic, so the anchor correctly found nothing.
+    //
+    // ⛔⛔ TWO RULES THEN TRIED TO FILL THE GAP AND BOTH WERE WRONG. By CENTRE
+    // the nearest fund column sits 14 away — exactly the old tolerance — and
+    // the caption sits 13.5 away, because a caption is centred over its field
+    // while the figures are right-aligned under it. Nance published
+    // $3,455,464 against an APA figure of $3,398,680, which is its TOTAL
+    // RECEIPTS read perfectly.
+    const page = [
+      '          NANCE COUNTY, NEBRASKA',
+      '  STATEMENT OF CASH RECEIPTS, DISBURSEMENTS',
+      '  AND CHANGES IN CASH BASIS FUND BALANCES',
+      '      GOVERNMENTAL FUNDS',
+      '                       General        Road         Other         Total',
+      '  Total Receipts     2,307,586     693,512       247,281     3,398,680',
+      '  Total Other Financing   (828,994)   751,916      56,784',
+    ].join('\n');
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    expect(reading.receipts.cents).toBe(339868000);
+    // ⭐ No figure sits in the total column on that row, so there is no figure
+    // to report — NOT the nearest one.
+    expect(reading.otherFinancing).toBeNull();
+  });
+
   it('⚠ a guessed RECEIPTS row must not become every other row\'s anchor', () => {
     // ⛔ This is how Johnson's disbursements came back `pickedBy: 'anchor'`
     // off a receipts row that was itself a guess — one wrong column silently

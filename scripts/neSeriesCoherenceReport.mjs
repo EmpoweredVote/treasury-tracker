@@ -14,8 +14,8 @@
  * Usage:  node scripts/neSeriesCoherenceReport.mjs <corpus.json>
  */
 import fs from 'node:fs';
-import { seriesCoherence, SERIES_LOW_RATIO, SERIES_SPREAD_MAX, SERIES_MIN_YEARS }
-  from './lib/neSeriesCoherence.mjs';
+import { seriesCoherence, SERIES_LOW_RATIO, SERIES_SPREAD_MAX, SERIES_MIN_YEARS,
+  SERIES_PAGE_DEVIATION } from './lib/neSeriesCoherence.mjs';
 import { PUBLISHED_SCOPE } from './lib/neAuditStatement.mjs';
 
 const file = process.argv[2];
@@ -32,7 +32,7 @@ const gated = rows.filter((r) => r.status === 'OK' || r.status === 'UNCORROBORAT
 console.log(`\n═══ SCOPE — what is published ═══\n`);
 console.log(PUBLISHED_SCOPE.split('\n').map((l) => `  ${l}`.trimEnd()).join('\n'));
 
-const { outliers, counties } = seriesCoherence(gated);
+const { outliers, counties, pageMoves } = seriesCoherence(gated);
 
 const d = (c) => (c == null ? '—' : `$${(c / 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}`);
 
@@ -72,5 +72,28 @@ for (const c of bad) {
   console.log(`   ${c.name.replace(' County', '').padEnd(18)}${c.quantity.padEnd(15)}` +
     `${(Number.isFinite(c.spread) ? c.spread.toFixed(1) + 'x' : 'a published 0').padStart(14)}` +
     `   ${d(c.min)} … ${d(c.max)}  over ${c.years} years`);
+}
+
+console.log(`\n═══ A STATEMENT THAT MOVED WITHIN ITS DOCUMENT ═══\n`);
+console.log(`  ⭐ Webster County FY2017 is why this exists: its figure came off`);
+console.log(`     PAGE 27 — a combining schedule for the General Fund, whose title`);
+console.log(`     OCR had mangled — while every other Webster year reads page 10`);
+console.log(`     or 11. The page number alone would have said something differed.`);
+console.log('');
+console.log(`  ⚠⚠ MEASURED over 767 published county-years: a county's statement`);
+console.log(`     page is stable but NOT sharply so. 8.1% move by more than one`);
+console.log(`     page and the largest BENIGN move is SEVEN — Nance, whose report`);
+console.log(`     genuinely runs between pages 46 and 54. So the cut is ${SERIES_PAGE_DEVIATION}.`);
+console.log('');
+console.log(`  moved by more than ${SERIES_PAGE_DEVIATION} pages   ${pageMoves.length}`);
+if (!pageMoves.length) {
+  console.log(`\n  (none) — ⚠ AND THAT IS THE EXPECTED RESULT, not a clean bill of`);
+  console.log(`  health. Webster FY2017 is now refused for its combining title, so`);
+  console.log(`  this check has no catch to its name. It is a guard against the case`);
+  console.log(`  recurring, and it is reported so nobody mistakes it for a detector.`);
+}
+for (const p of pageMoves) {
+  console.log(`   ${(p.name.replace(' County', '') + ' FY' + p.fy).padEnd(24)}` +
+    `page ${String(p.page).padStart(3)}   this county usually ${p.usual}   (${p.moved} away)`);
 }
 console.log('');
