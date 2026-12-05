@@ -36,6 +36,9 @@ for (const line of lines) {
     name, fy: +fy, url,
     apaProduced: /APA_Reports/.test(url),
     status: r.status, reason: r.reason ?? null,
+    // ⭐ The caveats that must travel with the figure. Stored beside it so a
+    // loader reading this file cannot publish a flagged reading bare.
+    flags: r.flags ?? [],
     arithmetic: r.arithmetic ?? null,
     revenue: r.revenue ?? null, disbursements: r.disbursements ?? null,
   });
@@ -73,5 +76,23 @@ console.log(`  APA's own reports:   ${apa.filter(produced).length}/${apa.length}
   ` ${apa.filter(gated).length} gated`);
 console.log(`  Private audit firms: ${firm.filter(produced).length}/${firm.length} produced (${pct(firm.filter(produced).length, firm.length)}),` +
   ` ${firm.filter(gated).length} gated`);
+
+// ⭐⭐ FLAGGED, NOT EXCLUDED (Chris, 2026-12-04). A reading whose columns cannot
+// be cross-footed stays in the set and carries its caveat. Printing the count
+// here means the caveat cannot go quiet the way the `null` check did.
+const flagged = all.filter((r) => r.flags?.length);
+console.log('\nFlags carried by the figures (these are PUBLISHED, with the caveat):');
+if (!flagged.length) console.log('  none');
+const byCode = flagged.reduce((a, r) => {
+  for (const f of r.flags) {
+    const k = `${f.code}  ${f.reason}`;
+    (a[k] ??= []).push(`${r.name.replace(' County', '')} FY${r.fy}`);
+  }
+  return a;
+}, {});
+for (const [k, where] of Object.entries(byCode).sort((a, b) => b[1].length - a[1].length)) {
+  console.log(`  ${String(where.length).padStart(5)}  ${k}`);
+  console.log(`         ${where.join(', ')}`);
+}
 
 if (JSON_OUT) { fs.writeFileSync(JSON_OUT, JSON.stringify(rows, null, 2)); console.log(`\nFull results: ${JSON_OUT}`); }

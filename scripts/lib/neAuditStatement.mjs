@@ -834,6 +834,75 @@ export function readStatementPage(page, { fiscalYear } = {}) {
 }
 
 /**
+ * WHY a column check could not run — read off the row, never assumed.
+ *
+ * ⭐⭐ A `null` CHECK IS A CLAIM ABOUT THE DOCUMENT AND IT HAS TO CARRY ITS
+ * REASON. `receiptColumnsTie === null` was the only trace five gated readings
+ * left, and a bare `null` cannot be told apart from a bug. Naming the reason
+ * turns "we don't know" into "here is what the statement does", which is what
+ * a reader is owed and what a maintainer needs to spot a regression.
+ *
+ * ⛔⛔ THE REASON IS NOT "WE READ IT WRONG". Measured 2026-12-04 by RENDERING
+ * the pages — Gage FY2012 p9, Pawnee FY2013 p10, Johnson FY2013 p10 — all five
+ * affected statements print the SAME shape:
+ *
+ *     Total                                                Inheritance
+ *     Governmental        General          Road                Tax
+ *     Funds               Fund             Fund               Fund
+ *
+ * TOTAL GOVERNMENTAL FUNDS IS THE FIRST COLUMN, and the columns beside it are
+ * the county's MAJOR funds only. Pawnee's own Note 1 says so: *"All remaining
+ * governmental funds are aggregated and reported as non-major funds."* Those
+ * nonmajor funds are inside the total and have NO COLUMN OF THEIR OWN:
+ *
+ *     Gage FY2012      12,512,303  vs  9,530,129 + 1,847,340 + 324,416   -810,418
+ *     Pawnee FY2013     3,106,778  vs  2,019,191 +   640,943 + 285,804   -160,840
+ *     Johnson FY2013    4,225,131  vs  3,015,598 +   908,275             -301,258
+ *
+ * ⚠⚠ SO THE CHECK MUST NOT BE MADE TO RUN. Summing the displayed columns would
+ * REFUTE a reading that is CORRECT — Gage really did receive $12,512,303, and
+ * its statement really does show three of its funds. A check that fires on a
+ * statement it does not describe is worse than one that abstains, because the
+ * abstention is honest and the refutation is not. The fix is to SAY SO.
+ *
+ * ⚠ The same shape with the total LAST would be refuted, and `columnsTie`
+ * would return false. Measured over the corpus: ZERO of the 744 OK documents
+ * do that, so no reading is currently being thrown away this way.
+ */
+export function columnCheckStatus(row) {
+  if (!row || !Array.isArray(row.parts)) return { ran: false, reason: 'no-row' };
+  if (row.parts.length >= 2) return { ran: true, reason: null };
+  if ((row.columns ?? 0) <= 1) return { ran: false, reason: 'single-column' };
+  // `parts` is everything LEFT of the chosen total, so an empty `parts` on a
+  // multi-figure row means the total is the LEFTMOST figure.
+  if (row.parts.length === 0) return { ran: false, reason: 'total-column-first' };
+  return { ran: false, reason: 'one-part-only' };
+}
+
+/**
+ * Reader-facing sentences for each reason, kept beside the rule that emits
+ * them so a new reason cannot ship without copy.
+ *
+ * ⚠ THE MILLEDGEVILLE RULE: these describe what the statement DOES. None of
+ * them says the county got anything wrong, because none of them has shown that.
+ */
+export const COLUMN_CHECK_NOTES = {
+  'total-column-first':
+    'This county prints Total Governmental Funds as the first column of its ' +
+    'statement and shows only its major funds beside it. The remaining funds ' +
+    'are inside the total without a column of their own, so the displayed ' +
+    'columns do not add up to it and the per-fund cross-check does not apply. ' +
+    'The total itself is the figure the statement prints.',
+  'single-column':
+    'The statement presents one column, so there is nothing to cross-foot ' +
+    'against the total.',
+  'one-part-only':
+    'Only one fund column sits beside the total, so the cross-foot would ' +
+    'restate the same figure rather than test it.',
+  'no-row': 'The row carrying this total did not parse into columns.',
+};
+
+/**
  * The document's own arithmetic, run against itself.
  *
  * ⭐ This is the only corroboration that will exist in FY2012, so it is the
@@ -888,12 +957,44 @@ export function checkArithmetic(reading) {
     columnsAgree: reading.columnsAgree ?? null,
   };
   const ran = Object.values(checks).filter((c) => c !== null);
+  // ⭐ Every `null` above is a check that did not run; these two say WHY, so a
+  // gate can publish the figure WITH its caveat instead of choosing between
+  // dropping it and pretending it was checked.
+  const columnCheck = {
+    receipts: columnCheckStatus(reading.receipts),
+    disbursements: columnCheckStatus(reading.disbursements),
+  };
   return {
     ...checks,
+    columnCheck,
     allRan: ran.length === Object.keys(checks).length,
     anyFailed: ran.some((c) => c === false),
     ranCount: ran.length,
   };
+}
+
+/**
+ * The caveats that must travel with a figure, derived from the checks alone.
+ *
+ * ⚠ ONE FLAG PER THING A READER WOULD WANT TOLD, each carrying its own copy.
+ * Returning `[]` is the normal case and means every applicable check ran.
+ */
+export function readingFlags(arithmetic) {
+  const flags = [];
+  const r = arithmetic?.columnCheck?.receipts;
+  const d = arithmetic?.columnCheck?.disbursements;
+  if (r && !r.ran) {
+    flags.push({
+      code: 'COLUMNS_NOT_CROSS_FOOTED',
+      reason: r.reason,
+      // ⚠ Both sides fail for the same structural reason on every measured
+      // case; the flag says so rather than claiming two separate problems.
+      sides: d && !d.ran && d.reason === r.reason ? 'receipts and disbursements' : 'receipts',
+      note: COLUMN_CHECK_NOTES[r.reason] ?? COLUMN_CHECK_NOTES['no-row'],
+      checksThatRan: arithmetic.ranCount,
+    });
+  }
+  return flags;
 }
 
 /**
@@ -964,6 +1065,12 @@ export function readAuditPdf(pdfPath, { bin, fiscalYear } = {}) {
 
   return {
     status: corroborated.length ? 'OK' : 'UNCORROBORATED',
+    // ⭐⭐ FLAG IT, DO NOT DROP IT (Chris, 2026-12-04). Five gated readings rest
+    // on fewer checks than the rest and the gate said nothing about it. The
+    // answer is not to exclude them — the figures are the ones the statements
+    // print — it is to make the caveat TRAVEL WITH THE FIGURE, so no loader can
+    // publish one of these without the sentence that belongs beside it.
+    flags: readingFlags(chosen.arithmetic),
     pages: pages.length,
     candidates: readings.length,
     corroborated: corroborated.length,

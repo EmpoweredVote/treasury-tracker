@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import {
   parseStatementNumber, numbersOnLine, findStatementPages, findTotalColumns,
   headerBlock, readStatementPage, checkArithmetic, receiptLeaves, leavesTie,
-  fundTree, fundTreeTies,
+  fundTree, fundTreeTies, columnCheckStatus, readingFlags, COLUMN_CHECK_NOTES,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -474,5 +474,71 @@ describe('checkArithmetic', () => {
     });
     expect(a.netChangeTies).toBe(false);
     expect(a.anyFailed).toBe(true);
+  });
+});
+
+describe('the flag a figure carries when its columns cannot be cross-footed', () => {
+  // ⭐⭐ Chris, 2026-12-04: FLAG THE FIVE, DO NOT EXCLUDE THEM. The figures are
+  // the ones the statements print; what is missing is one of the five checks,
+  // and the gate used to say nothing about that.
+  it('names WHY the column check did not run, rather than returning a bare null', () => {
+    const { reading, arithmetic } = read('pawnee-fy2013-total-column-first');
+    expect(reading.receipts.cents).toBe(310677800);
+    // The check itself still abstains — that has not changed.
+    expect(arithmetic.receiptColumnsTie).toBeNull();
+    expect(arithmetic.disbursementColumnsTie).toBeNull();
+    // What is new is that the abstention carries its reason.
+    expect(arithmetic.columnCheck.receipts).toEqual({ ran: false, reason: 'total-column-first' });
+    expect(arithmetic.columnCheck.disbursements.reason).toBe('total-column-first');
+  });
+
+  it('⛔ does NOT make the check run — the columns would refute a correct reading', () => {
+    // Pawnee prints Total Governmental Funds FIRST and only its MAJOR funds
+    // beside it; the nonmajor funds are inside the total with no column. So
+    // the displayed columns are SHORT of the total BY CONSTRUCTION, and a
+    // cross-foot would report a defect that is not there.
+    const { reading } = read('pawnee-fy2013-total-column-first');
+    expect(reading.receipts.parts).toEqual([]);
+    const displayed = reading.receipts.all.slice(1).reduce((s, c) => s + c, 0);
+    expect(displayed).toBeLessThan(reading.receipts.cents);
+    expect(reading.receipts.cents - displayed).toBe(16084000); // the nonmajor funds
+  });
+
+  it('⚠ the flag travels with the figure and carries its own copy', () => {
+    const { arithmetic } = read('pawnee-fy2013-total-column-first');
+    const flags = readingFlags(arithmetic);
+    expect(flags).toHaveLength(1);
+    expect(flags[0].code).toBe('COLUMNS_NOT_CROSS_FOOTED');
+    expect(flags[0].sides).toBe('receipts and disbursements');
+    expect(flags[0].checksThatRan).toBe(arithmetic.ranCount);
+    // ⚠ THE MILLEDGEVILLE RULE: the copy describes the statement, and never
+    // says the county got anything wrong.
+    expect(flags[0].note).toMatch(/first column/i);
+    expect(flags[0].note).not.toMatch(/\b(wrong|error|failed|incorrect)\b/i);
+  });
+
+  it('a reading whose columns DO cross-foot carries no flag', () => {
+    const { arithmetic } = read('adams-fy2011-apa-report');
+    expect(arithmetic.columnCheck.receipts).toEqual({ ran: true, reason: null });
+    expect(readingFlags(arithmetic)).toEqual([]);
+  });
+
+  it('tells a single-column statement apart from a leading total column', () => {
+    const one = checkArithmetic({ receipts: { cents: 500, parts: [], columns: 1 } });
+    expect(one.columnCheck.receipts.reason).toBe('single-column');
+    const lead = checkArithmetic({ receipts: { cents: 500, parts: [], columns: 4 } });
+    expect(lead.columnCheck.receipts.reason).toBe('total-column-first');
+    const none = checkArithmetic({});
+    expect(none.columnCheck.receipts.reason).toBe('no-row');
+    // One column beside the total restates it rather than testing it.
+    expect(columnCheckStatus({ cents: 500, parts: [500], columns: 2 }).reason).toBe('one-part-only');
+    expect(columnCheckStatus({ cents: 500, parts: [200, 300], columns: 3 }))
+      .toEqual({ ran: true, reason: null });
+  });
+
+  it('every reason has reader-facing copy, so a new one cannot ship bare', () => {
+    for (const reason of ['total-column-first', 'single-column', 'one-part-only', 'no-row']) {
+      expect(COLUMN_CHECK_NOTES[reason]).toBeTruthy();
+    }
   });
 });
