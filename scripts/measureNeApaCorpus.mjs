@@ -39,6 +39,12 @@ for (const line of lines) {
     // ⭐ The caveats that must travel with the figure. Stored beside it so a
     // loader reading this file cannot publish a flagged reading bare.
     flags: r.flags ?? [],
+    // ⚠ The VERDICT as well as the flag: false means "looked, the statement
+    // page is typeset" and null means "never looked". An empty `flags` array
+    // cannot tell those apart, and that difference is the whole lesson here.
+    statementPageScanned: r.statementPageScanned ?? null,
+    statementPage: r.statementPage ?? null,
+    pages: r.pages ?? null,
     arithmetic: r.arithmetic ?? null,
     revenue: r.revenue ?? null, disbursements: r.disbursements ?? null,
   });
@@ -92,7 +98,10 @@ const byCode = flagged.reduce((a, r) => {
 }, {});
 for (const [k, where] of Object.entries(byCode).sort((a, b) => b[1].length - a[1].length)) {
   console.log(`  ${String(where.length).padStart(5)}  ${k}`);
-  console.log(`         ${where.join(', ')}`);
+  // ⚠ SCAN_CHECK_UNAVAILABLE fires on EVERY reading when poppler's pdfimages
+  // is missing, which is the point — but it must not bury the report.
+  console.log(`         ${where.slice(0, 30).join(', ')}` +
+    (where.length > 30 ? ` … and ${where.length - 30} more` : ''));
 }
 
 if (JSON_OUT) { fs.writeFileSync(JSON_OUT, JSON.stringify(rows, null, 2)); console.log(`\nFull results: ${JSON_OUT}`); }

@@ -39,8 +39,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
-import { pdfToLayoutText, splitPages, findStatementPages, readAuditPdf }
+import { pdfToLayoutText, splitPages, findStatementPages, readAuditPdf,
+  scannedPageCount, statementPageIsScan, resolvePdfImages }
   from './lib/neAuditStatement.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : d; };
@@ -105,61 +105,52 @@ if (unchecked.length) {
 // ⛔⛔ THE BORN-DIGITAL GATE MEASURES CHARACTERS, AND OCR PRODUCES CHARACTERS.
 // `readAuditPdf` calls a document a SCAN below 400 chars/page. A scan carrying
 // an OCR text layer is far above that, so it is read as if it were typeset.
-// `pdfimages -list` answers what the character count cannot: a full-page
-// bilevel image IS a scan, whatever text sits on top of it.
+// `pdfimages -list` answers what the character count cannot.
 //
-// ⚠ A COUPLE OF SCANNED PAGES IS NORMAL — a signed opinion letter or an
-// exhibit, inside an otherwise typeset report. The document is a scan when
-// MOST of it is images, which is why this counts pages rather than asking
-// "any".
-const PDFIMAGES = process.env.NE_PDFIMAGES ?? path.join(
-  process.env.LOCALAPPDATA ?? '', 'Microsoft/WinGet/Packages',
-  'oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe',
-  'poppler-25.07.0/Library/bin/pdfimages.exe');
-
-/** Pages carrying a full-page raster, by number. */
-export function scannedPages(file, bin = PDFIMAGES) {
-  let txt;
-  try {
-    txt = execFileSync(bin, ['-list', file],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
-  } catch { return null; }
-  const pages = new Set();
-  for (const line of txt.split(/\r?\n/).slice(2)) {
-    const p = line.trim().split(/\s+/);
-    if (p.length < 9 || p[2] !== 'image') continue;
-    // A full page at 150-400 dpi. A logo or a signature image is far smaller.
-    if (Number(p[3]) >= 1000 && Number(p[4]) >= 1200) pages.add(Number(p[0]));
-  }
-  return pages.size;
-}
-
-if (!SKIP_SCANS && fs.existsSync(PDFIMAGES)) {
+// ⭐⭐ THIS SECTION REPORTS BOTH VIEWS ON PURPOSE, because they disagree and
+// the disagreement is the finding. The flag keys on THE STATEMENT PAGE; this
+// also counts the whole document, so the gap is visible:
+//
+//   Garfield FY2016   10 rasters of 64 pages — statement page TYPESET
+//   Madison  FY2012   50 rasters of 58 pages — statement page TYPESET
+//
+// Both would have been flagged by a document-level rule, and neither figure
+// was read through OCR.
+if (!SKIP_SCANS && resolvePdfImages()) {
   const scans = [];
-  let probed = 0;
+  let probed = 0, unknown = 0;
   for (const r of inGate) {
     const f = fileFor(r);
     if (!fs.existsSync(f)) continue;
     probed++;
-    const n = scannedPages(f);
-    // ⚠ 10 pages, not "any": the 1-3 bucket is a signed letter in a typeset
-    // report, and 245 of the gated documents are in it.
-    if (n != null && n >= 10) scans.push({ r, n });
+    const whole = scannedPageCount(f);
+    const stmtPage = r.statementPage
+      ?? readAuditPdf(f, { fiscalYear: r.fy, scanProbe: false }).statementPage;
+    const page = stmtPage ? scannedPageCount(f, { page: stmtPage }) : { ran: false };
+    if (!page.ran) { unknown++; continue; }
+    if (statementPageIsScan(page) || (whole.ran && whole.pages >= 10)) {
+      scans.push({ r, stmtPage, onScan: statementPageIsScan(page), whole: whole.pages });
+    }
   }
-  console.log(`\n═══ GATED READINGS OFF A SCANNED DOCUMENT ═══\n`);
+  const flagged = scans.filter((s) => s.onScan);
+  console.log(`\n═══ GATED READINGS OFF A SCANNED STATEMENT PAGE ═══\n`);
   console.log(`  probed                           ${probed}`);
-  console.log(`  ⛔ 10+ full-page rasters          ${scans.length}` +
-    `  (${((scans.length / probed) * 100).toFixed(1)}%)`);
+  console.log(`  ⛔ statement page is a raster     ${flagged.length}` +
+    `  (${((flagged.length / probed) * 100).toFixed(1)}%)`);
+  if (unknown) console.log(`  ⚠ could not be probed            ${unknown}`);
   console.log('');
-  for (const { r, n } of scans.sort((a, b) => a.r.fy - b.r.fy)) {
-    console.log(`   ⛔ ${(r.name + ' FY' + r.fy).padEnd(28)} ${String(n).padStart(3)} scanned pages` +
-      `   ran ${r.arithmetic.ranCount}   colTie ${String(r.arithmetic.receiptColumnsTie).padEnd(5)}` +
-      `   receipts ${money(r.revenue)}`);
+  for (const s of scans.sort((a, b) => a.r.fy - b.r.fy)) {
+    console.log(`   ${s.onScan ? '⛔' : '· '} ${(s.r.name + ' FY' + s.r.fy).padEnd(26)}` +
+      ` p${String(s.stmtPage).padEnd(3)} ${s.onScan ? 'OCR     ' : 'typeset '}` +
+      ` doc ${String(s.whole).padStart(3)} rasters` +
+      `  ran ${s.r.arithmetic.ranCount}  receipts ${money(s.r.revenue)}`);
   }
-  console.log(`\n  ⚠ The stated scope is BORN-DIGITAL ONLY. These were read through an`);
-  console.log(`    OCR text layer, which the chars-per-page gate cannot see.`);
+  console.log(`\n  ⚠ The stated scope is BORN-DIGITAL ONLY. The ⛔ rows were read through`);
+  console.log(`    an OCR text layer, which the chars-per-page gate cannot see. The`);
+  console.log(`    "·" rows are documents that CONTAIN scans but whose statement page`);
+  console.log(`    is typeset — a document-level rule would have flagged them wrongly.`);
 } else if (!SKIP_SCANS) {
-  console.log(`\n⚠ pdfimages not found at ${PDFIMAGES} — set NE_PDFIMAGES or pass --skip-scans.`);
+  console.log(`\n⚠ pdfimages not found — set NE_PDFIMAGES or pass --skip-scans.`);
 }
 
 // ── 3. multi-candidate pages, for visibility ────────────────────────────

@@ -110,6 +110,64 @@ export function resolvePdfToText({ env = process.env, exists = fs.existsSync } =
     'Install poppler or set NE_PDFTOTEXT to a poppler pdftotext.');
 }
 
+/**
+ * Locate poppler's `pdfimages`, beside the `pdftotext` we already resolve.
+ *
+ * ⚠ RETURNS NULL rather than throwing, unlike `resolvePdfToText`. The two are
+ * not the same kind of dependency: without `pdftotext` there is no reading at
+ * all, while without `pdfimages` there is a reading whose PROVENANCE cannot be
+ * established. The first must stop the run; the second must be SAID OUT LOUD,
+ * which is what `SCAN_CHECK_UNAVAILABLE` is for.
+ */
+export function resolvePdfImages({ env = process.env, exists = fs.existsSync } = {}) {
+  if (env.NE_PDFIMAGES) return exists(env.NE_PDFIMAGES) ? env.NE_PDFIMAGES : null;
+  for (const hint of POPPLER_HINTS) {
+    const guess = hint.replace(/pdftotext(\.exe)?$/i, (m) => m.replace('pdftotext', 'pdfimages'));
+    if (guess !== hint && exists(guess)) return guess;
+  }
+  return null;
+}
+
+/**
+ * How many pages of this PDF — or of one page range of it — are a FULL-PAGE
+ * RASTER, i.e. a scan.
+ *
+ * ⛔⛔ THE BORN-DIGITAL GATE COUNTS CHARACTERS, AND OCR PRODUCES CHARACTERS.
+ * `readAuditPdf` calls a document a SCAN below 400 chars/page. A scan carrying
+ * an OCR text layer is an order of magnitude above that, so it is read as if
+ * it had been typeset. Gage County FY2012 is 41 pages of 200-dpi jbig2 with
+ * Helvetica and Times-Roman laid over the top, and no character count can see
+ * it.
+ *
+ * ⚠ 1,000 x 1,200 px is the floor for "full page": a logo, a signature image
+ * or a seal is far smaller, and counting those would call every typeset report
+ * a scan.
+ *
+ * ⚠ Returns a VERDICT OBJECT, never a bare number, so "we did not look" can
+ * never be mistaken for "we looked and found none" — the mistake that let a
+ * `null` column check pass for a passing one.
+ */
+export function scannedPageCount(pdfPath, { bin = resolvePdfImages(), page = null } = {}) {
+  if (!bin) return { ran: false, reason: 'pdfimages-not-found', pages: null };
+  const args = ['-list'];
+  if (page != null) args.push('-f', String(page), '-l', String(page));
+  args.push(pdfPath);
+  let txt;
+  try {
+    txt = execFileSync(bin, args,
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  } catch (err) {
+    return { ran: false, reason: `pdfimages failed: ${String(err.message).slice(0, 60)}`, pages: null };
+  }
+  const imaged = new Set();
+  for (const line of txt.split(/\r?\n/).slice(2)) {
+    const p = line.trim().split(/\s+/);
+    if (p.length < 9 || p[2] !== 'image') continue;
+    if (Number(p[3]) >= 1000 && Number(p[4]) >= 1200) imaged.add(Number(p[0]));
+  }
+  return { ran: true, reason: null, pages: imaged.size };
+}
+
 /** Run `pdftotext -layout`, one page range at a time. */
 export function pdfToLayoutText(pdfPath, { bin = resolvePdfToText(), first, last } = {}) {
   const args = ['-layout'];
@@ -903,6 +961,26 @@ export const COLUMN_CHECK_NOTES = {
 };
 
 /**
+ * Reader-facing copy for a figure read off a scanned filing.
+ *
+ * ⚠ THE MILLEDGEVILLE RULE AGAIN, and it bites harder here than anywhere
+ * else: it is very tempting to write "the county filed a poor-quality
+ * document". The county filed what its records office produced, and ten of the
+ * fifteen cross-foot perfectly at five checks. The copy says HOW the figure
+ * was read, and stops.
+ */
+export const SCAN_NOTES = {
+  scanned:
+    'This audit was filed as a scanned document rather than as a typeset ' +
+    'file, so the figures here were read from a text layer produced by ' +
+    'optical character recognition. The arithmetic checks that ran are listed ' +
+    'beside this note and were run against those figures.',
+  'pdfimages-not-found':
+    'Whether this audit was filed as a scan or as a typeset file could not be ' +
+    'determined when the figures were read.',
+};
+
+/**
  * The document's own arithmetic, run against itself.
  *
  * ⭐ This is the only corroboration that will exist in FY2012, so it is the
@@ -979,7 +1057,47 @@ export function checkArithmetic(reading) {
  * ⚠ ONE FLAG PER THING A READER WOULD WANT TOLD, each carrying its own copy.
  * Returning `[]` is the normal case and means every applicable check ran.
  */
-export function readingFlags(arithmetic) {
+/**
+ * ⭐⭐ THE FLAG IS ABOUT **THE PAGE THE FIGURE CAME OFF**, not about the
+ * document. That is a correction, and the measurement forced it.
+ *
+ * My first rule was "10+ full-page rasters in the document". Swept over the
+ * 548 gated readings it gave a clean-looking bimodal split — 283 documents
+ * with none, 246 under 10%, then 13 at 90%+ — with almost nothing between. It
+ * also produced TWO WRONG ANSWERS at the edges:
+ *
+ *   ⛔ Garfield FY2016  10 rasters of 64 pages (16%) — FLAGGED, and its
+ *                       statement page is TYPESET. The ten are exhibits.
+ *   ⛔ Madison FY2012   50 rasters of 58 pages (86%) — a scan by any document
+ *                       measure, yet its STATEMENT PAGE is TYPESET too.
+ *
+ * A reader is owed a claim about the number in front of them. "Parts of this
+ * audit were scanned" is not that claim; "this figure was read through OCR"
+ * is. So the probe asks about ONE page — which is also an order of magnitude
+ * cheaper than listing every image in a 60-page file.
+ *
+ * ⚠ A COUPLE OF SCANNED PAGES IS NORMAL. A typeset audit routinely carries a
+ * signed opinion letter, a map or an exhibit as an image; 246 of the 548 do.
+ * None of that touches the statement page.
+ *
+ * ⭐⭐⭐ MADISON FY2012 IS BOTH THE PROOF THAT THE PAGE IS THE RIGHT UNIT AND
+ * THE PROOF THAT OCR CAN CORRUPT A FIGURE. It carries the SAME statement
+ * twice — page 12 scanned, page 13 typeset:
+ *
+ *     p12  raster     $1,910,041,784   ran 4  anyFailed TRUE
+ *     p13  typeset       $19,004,784   ran 5  anyFailed false
+ *
+ * The OCR read $19,004,784 as **a hundred times larger**. `readAuditPdf`
+ * already rejects p12 on the document's own arithmetic, which is why Madison
+ * publishes the right figure — but a document-level rule would then have
+ * flagged the CORRECT, typeset figure as "read from a scan", and said nothing
+ * at all about the page where the damage actually was.
+ */
+export function statementPageIsScan(scan) {
+  return Boolean(scan?.ran && scan.pages > 0);
+}
+
+export function readingFlags(arithmetic, { scan = null, pageNumber = null } = {}) {
   const flags = [];
   const r = arithmetic?.columnCheck?.receipts;
   const d = arithmetic?.columnCheck?.disbursements;
@@ -994,6 +1112,25 @@ export function readingFlags(arithmetic) {
       checksThatRan: arithmetic.ranCount,
     });
   }
+  if (scan && !scan.ran) {
+    // ⚠⚠ "WE DID NOT LOOK" IS ITS OWN FLAG. Leaving this silent would repeat
+    // exactly the mistake the column flag exists to undo: a reading that was
+    // never checked reading as a reading that passed.
+    flags.push({
+      code: 'SCAN_CHECK_UNAVAILABLE',
+      reason: scan.reason,
+      note: SCAN_NOTES['pdfimages-not-found'],
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  } else if (statementPageIsScan(scan)) {
+    flags.push({
+      code: 'READ_FROM_A_SCAN',
+      reason: 'ocr-text-layer',
+      note: SCAN_NOTES.scanned,
+      statementPage: pageNumber,
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
   return flags;
 }
 
@@ -1003,7 +1140,7 @@ export function readingFlags(arithmetic) {
  * Returns a verdict, never a throw, so a 93-document sweep reports every
  * failure mode instead of stopping on the first.
  */
-export function readAuditPdf(pdfPath, { bin, fiscalYear } = {}) {
+export function readAuditPdf(pdfPath, { bin, fiscalYear, scanProbe = true } = {}) {
   let text;
   try {
     text = pdfToLayoutText(pdfPath, { bin });
@@ -1054,6 +1191,12 @@ export function readAuditPdf(pdfPath, { bin, fiscalYear } = {}) {
     };
   }
 
+  // ⛔⛔ THE CHARACTER GATE ABOVE CANNOT SEE AN OCR'D SCAN — it counts
+  // characters, and OCR produces characters. This asks the only question that
+  // settles it, about THE ONE PAGE the figure comes off, and only for a
+  // document that is about to yield a figure.
+  const scan = scanProbe ? scannedPageCount(pdfPath, { page: chosen.page }) : null;
+
   if (chosen.reading.receipts == null || chosen.reading.disbursements == null) {
     return {
       status: 'NO_TOTALS',
@@ -1070,7 +1213,15 @@ export function readAuditPdf(pdfPath, { bin, fiscalYear } = {}) {
     // answer is not to exclude them — the figures are the ones the statements
     // print — it is to make the caveat TRAVEL WITH THE FIGURE, so no loader can
     // publish one of these without the sentence that belongs beside it.
-    flags: readingFlags(chosen.arithmetic),
+    // ⭐⭐ FLAG THE SCANS TOO (Chris, 2026-12-04). ⚠ The probe runs HERE, not
+    // at the top: it costs a `pdfimages` pass, and a document that never
+    // produces a figure needs no provenance note. By this line we are about to
+    // hand back a number.
+    flags: readingFlags(chosen.arithmetic, { scan, pageNumber: chosen.page }),
+    // ⚠ STORED AS WELL AS FLAGGED, so a loader can tell "looked, the statement
+    // page is typeset" (false) from "never looked" (null). An empty `flags`
+    // array cannot say that.
+    statementPageScanned: scan?.ran ? scan.pages > 0 : null,
     pages: pages.length,
     candidates: readings.length,
     corroborated: corroborated.length,

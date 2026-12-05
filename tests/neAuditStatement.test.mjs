@@ -21,6 +21,7 @@ import {
   parseStatementNumber, numbersOnLine, findStatementPages, findTotalColumns,
   headerBlock, readStatementPage, checkArithmetic, receiptLeaves, leavesTie,
   fundTree, fundTreeTies, columnCheckStatus, readingFlags, COLUMN_CHECK_NOTES,
+  statementPageIsScan, resolvePdfImages,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -540,5 +541,73 @@ describe('the flag a figure carries when its columns cannot be cross-footed', ()
     for (const reason of ['total-column-first', 'single-column', 'one-part-only', 'no-row']) {
       expect(COLUMN_CHECK_NOTES[reason]).toBeTruthy();
     }
+  });
+});
+
+describe('the flag a figure carries when it was read off a scan', () => {
+  // ⭐⭐ Chris, 2026-12-04: FLAG THE 15 SCANS TOO. The born-digital gate counts
+  // CHARACTERS PER PAGE and OCR produces characters, so 15 of the 548 gated
+  // readings came off scanned filings without anything saying so.
+  const ok = () => checkArithmetic({
+    receipts: { cents: 1000, parts: [400, 600], columns: 3 },
+    disbursements: { cents: 800, parts: [300, 500], columns: 3 },
+    otherFinancing: { cents: 0 }, netChange: { cents: 200 },
+  });
+
+  it('⚠ the claim is about THE STATEMENT PAGE, not about the document', () => {
+    // ⛔ The document-level rule I tried first got both edges wrong.
+    // Garfield FY2016 is 10 rasters in 64 pages and Madison FY2012 is 50 in
+    // 58 — and BOTH have a TYPESET statement page. Neither may be flagged.
+    expect(statementPageIsScan({ ran: true, pages: 0 })).toBe(false);
+    expect(readingFlags(ok(), { scan: { ran: true, pages: 0 }, pageNumber: 10 })).toEqual([]);
+    // Gage FY2012 p9 measured: a 1698x2197 jbig2 raster.
+    expect(statementPageIsScan({ ran: true, pages: 1 })).toBe(true);
+  });
+
+  it('flags a figure read off a rasterised statement page', () => {
+    const flags = readingFlags(ok(), { scan: { ran: true, pages: 1 }, pageNumber: 9 });
+    expect(flags).toHaveLength(1);
+    expect(flags[0].code).toBe('READ_FROM_A_SCAN');
+    expect(flags[0].statementPage).toBe(9);
+    expect(flags[0].checksThatRan).toBe(ok().ranCount);
+  });
+
+  it('⛔ "we did not look" is its own flag, never silence', () => {
+    const flags = readingFlags(ok(), {
+      scan: { ran: false, reason: 'pdfimages-not-found', pages: null }, pageNumber: 9 });
+    expect(flags).toHaveLength(1);
+    expect(flags[0].code).toBe('SCAN_CHECK_UNAVAILABLE');
+    expect(flags[0].note).toMatch(/could not be determined/i);
+    // ⚠ And `statementPageIsScan` must not read "did not run" as "clean".
+    expect(statementPageIsScan({ ran: false, pages: null })).toBe(false);
+  });
+
+  it('⚠ the copy says HOW the figure was read and stops', () => {
+    const flags = readingFlags(ok(), { scan: { ran: true, pages: 1 }, pageNumber: 9 });
+    expect(flags[0].note).toMatch(/optical character recognition/i);
+    // THE MILLEDGEVILLE RULE. Most of these cross-foot at five checks — a
+    // scanned filing is not a bad one.
+    expect(flags[0].note).not.toMatch(/\b(wrong|error|failed|poor|unreliable|bad)\b/i);
+  });
+
+  it('both flags can ride together — Gage FY2012 carries each', () => {
+    const a = checkArithmetic({
+      receipts: { cents: 1251230300, parts: [], columns: 4 },
+      disbursements: { cents: 1224630800, parts: [], columns: 4 },
+      beginning: { cents: 577642600 }, ending: { cents: 604242100 },
+      excess: { cents: 26599500 },
+    });
+    const flags = readingFlags(a, { scan: { ran: true, pages: 1 }, pageNumber: 9 });
+    expect(flags.map((f) => f.code))
+      .toEqual(['COLUMNS_NOT_CROSS_FOOTED', 'READ_FROM_A_SCAN']);
+  });
+
+  it('⚠ a missing pdfimages returns null rather than throwing', () => {
+    // Unlike pdftotext: without it there is still a reading, just one whose
+    // provenance is unknown — and the flag above says so.
+    expect(resolvePdfImages({ env: {}, exists: () => false })).toBeNull();
+    expect(resolvePdfImages({ env: { NE_PDFIMAGES: 'C:/nope.exe' }, exists: () => false })).toBeNull();
+    expect(resolvePdfImages({ env: { NE_PDFIMAGES: 'C:/yes.exe' }, exists: () => true }))
+      .toBe('C:/yes.exe');
   });
 });
