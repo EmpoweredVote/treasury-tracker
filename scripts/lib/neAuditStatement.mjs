@@ -501,6 +501,34 @@ const DISB_RE = /^\s*TOTAL\s+(?:CASH\s+)?DISBURSEMENTS\b/i;
 const EXCESS_RE = /\b(?:EXCESS|DEFICIENCY)\b.*\bDISBURSEMENTS\b|^\s*EXCESS\s*\(?DEFICIENCY/i;
 const NET_CHANGE_RE = /NET\s+(?:INCREASE|DECREASE|CHANGE)\s+IN\s+(?:CASH\s+BASIS\s+)?FUND\s+BALANCES?/i;
 const OTHER_FIN_RE = /TOTAL\s+OTHER\s+FINANCING\s+SOURCES/i;
+
+/**
+ * ⭐⭐ THE OTHER-FINANCING SECTION WHEN IT HAS NO SUBTOTAL OF ITS OWN.
+ *
+ * `OTHER_FIN_RE` matches a SUBTOTAL line, and five of FY2011's 58 gated pages
+ * carry an other-financing heading without one. ⚠⚠ BUT THEY ARE NOT ONE CASE,
+ * and measuring that is what kept this fix narrow:
+ *
+ *   Keya Paha, Rock   a subtotal exists, spelled `Total Financing Sources
+ *                     (Uses)` — no "OTHER"
+ *   Boyd, Grant       `Total Receipts and Transfers`, a combined quantity
+ *   Dundy             one line item, genuinely no subtotal
+ *
+ * ⛔⛔ AND FOUR OF THE FIVE NEED EXACTLY $0. Measured against the APA's own
+ * FY2011 figures, Boyd, Grant, Keya Paha and Rock are ALREADY CORRECT with no
+ * other financing at all, because their sections hold only TRANSFERS — which
+ * are internal to the county and net to zero in the total column. Relaxing the
+ * regex to catch `Total Financing Sources` would start reading a figure that
+ * should be nought, and would break four correct readings to fix one.
+ *
+ * ⭐ Dundy is the only real case and it is not a transfer: `Passed Through to
+ * Component Unit (1,671,400)` is money LEAVING the reporting entity. Adding it
+ * gives $4,063,783 - $1,671,400 = $2,392,383, the APA's published figure to
+ * the cent.
+ */
+const OTHER_FIN_HEAD_RE = /^\s*OTHER\s+FINANCING\b/i;
+const OTHER_FIN_ANY_TOTAL_RE =
+  /^\s*TOTAL\s+(?:OTHER\s+)?FINANCING|^\s*TOTAL\s+RECEIPTS\s+AND\s+TRANSFERS/i;
 const BEGIN_RE = /BALANCES?\s*[-–—]?\s*BEGINNING|BEGINNING\s+(?:OF|CASH)/i;
 const END_RE = /BALANCES?\s*[-–—]?\s*ENDING|ENDING\s+(?:OF|CASH)/i;
 
@@ -993,6 +1021,43 @@ export function leavesTie(leaves, receipts) {
  *
  * ⚠ Takes NO expected value. See the header — this is the blindness rule.
  */
+/**
+ * Sum the other-financing LINE ITEMS, for a section that prints no subtotal.
+ *
+ * ⚠⚠ IT TAKES ONLY FIGURES IN THE TOTAL COLUMN, and takes nothing at all from
+ * a line that has none. Dundy's item line prints `(1,671,400)` TWICE — once in
+ * a fund column at centre 96.5 and once in the total at 128.5 — so a rule that
+ * grabbed the last figure, or the first, would be right here by luck and wrong
+ * elsewhere. This is the same discipline that `pickedBy: 'last'` was refused
+ * for; it must not come back in through a side door.
+ */
+export function otherFinancingFromItems(lines, { anchor, tolerance = 14 } = {}) {
+  if (anchor == null) return null;
+  const head = lines.findIndex((l) => OTHER_FIN_HEAD_RE.test(l));
+  if (head < 0) return null;
+  // ⛔ A subtotal in ANY of its spellings means this rule does not apply.
+  if (lines.some((l) => OTHER_FIN_ANY_TOTAL_RE.test(l))) return null;
+
+  let cents = 0;
+  let items = 0;
+  for (let i = head + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) break;                       // a blank line ends the section
+    if (NET_CHANGE_RE.test(line) || BEGIN_RE.test(line) || END_RE.test(line)
+      || EXCESS_RE.test(line) || RECEIPTS_RE.test(line) || DISB_RE.test(line)
+      || /^\s*(?:DISBURSEMENTS|RECEIPTS)\s*:?\s*$/i.test(line)) break;
+    let best = null;
+    for (const n of numbersOnLine(line).filter((x) => x.digits)) {
+      const d = Math.abs((n.start + n.end) / 2 - anchor);
+      if (d <= tolerance && (best == null || d < best.d)) best = { d, n };
+    }
+    if (!best) continue;                           // ⚠ nothing in the total column
+    cents += best.n.cents;
+    items += 1;
+  }
+  return items ? { cents, items, pickedBy: 'items' } : null;
+}
+
 export function readStatementPage(page, { fiscalYear } = {}) {
   const lines = String(page ?? '').split(/\r?\n/);
 
@@ -1049,7 +1114,11 @@ export function readStatementPage(page, { fiscalYear } = {}) {
   const at = (re) => identified(lastNumberOn(lines, re, { totalColumns, anchor }));
   const disbursements = at(DISB_RE);
   const excess = at(EXCESS_RE);
-  const otherFinancing = at(OTHER_FIN_RE);
+  // ⭐ The subtotal if the statement prints one; otherwise its line items,
+  // summed in the total column. See `otherFinancingFromItems` for why this is
+  // deliberately narrow — four of the five sections without a subtotal need
+  // exactly $0, because transfers are internal and net to nought.
+  const otherFinancing = at(OTHER_FIN_RE) ?? otherFinancingFromItems(lines, { anchor });
   const netChange = at(NET_CHANGE_RE);
   const beginning = at(BEGIN_RE);
   const ending = at(END_RE);
@@ -1202,6 +1271,77 @@ export const SECOND_READER_NOTES = {
 };
 
 /**
+ * ⚠⚠ THE MILLEDGEVILLE RULE. This describes the TEXT LAYER a scanner and an
+ * OCR engine produced, which is a fact about the file we were given — not
+ * about the county's bookkeeping and not about the figure being false. The
+ * copy says what was read off and stops.
+ */
+/**
+ * ⚠⚠ A FIGURE ASSEMBLED FROM TWO EXTRACTORS IS NOT A FIGURE READ OFF A PAGE,
+ * and the difference has to reach the reader. The adopted row is
+ * self-corroborating — its own columns sum to it — but the document was still
+ * read by two different programs to produce one answer.
+ *
+ * ⭐ Note that the status is DELIBERATELY NOT PROMOTED by a repair. Corroboration
+ * is computed over the candidates as the primary reader saw them, so a repaired
+ * reading stays UNCORROBORATED even when its arithmetic now passes. That is the
+ * conservative reading of "the document corroborates it", and a loader that
+ * wants the stricter set still gets one.
+ */
+export const SECOND_READER_SUPPLIED_NOTE =
+  'One of the totals here could not be located in the text produced by the ' +
+  'primary PDF reader, because the line it sits on was cut short. It was ' +
+  'taken instead from a second reader, which produced the whole line, and ' +
+  'only because the fund columns on that line add up to the total shown.';
+
+/**
+ * ⭐⭐⭐ THE THINGS WE DARE NOT FILTER ON, SAID OUT LOUD INSTEAD.
+ *
+ * ⛔ Widening `findStatementPages` is a MEASURED trap. Testing more than the
+ * title once threw out Dundy's real statement and 23 others — NO_STATEMENT
+ * went 7 to 31 — so the rules that decide WHICH PAGE to read stay narrow on
+ * purpose. But a narrow filter and a silent reader are different choices, and
+ * only the first one is forced.
+ *
+ * ⚠⚠ Each of these would have fired on Webster County FY2017, the statement
+ * that published a General-Fund-only combining schedule as a county total for
+ * a year whose neighbours run $5.8M-$7.5M. None of them could have been
+ * allowed to REJECT it — each one rejects real statements too.
+ *
+ *   scope-not-governmental-funds   the title block does not say GOVERNMENTAL
+ *                                  FUNDS. Webster's said GENERAL FUND. ⚠ Many
+ *                                  real statements name the scope elsewhere,
+ *                                  or abbreviate it, so this cannot gate.
+ *   page-unusual-for-this-county   the statement sits on a different page from
+ *                                  the one this county usually files it on.
+ *                                  Webster's was p27 against p10/p11 in every
+ *                                  other year. ⚠ Needs the corpus, so it is
+ *                                  computed by the series report, not here.
+ *   several-candidate-pages        more than one page matched and the choice
+ *                                  was made by corroboration. ⚠ Routine and
+ *                                  usually right — Sioux FY2011 and Madison
+ *                                  FY2012 are both correct resolutions — which
+ *                                  is exactly why it may only be reported.
+ */
+export const UNFILTERED_NOTES = {
+  'scope-not-governmental-funds':
+    'The title block on the page this figure was read from does not name ' +
+    'GOVERNMENTAL FUNDS as its scope. Statements name their scope in several ' +
+    'ways and many that omit the words are the right page, so this note is a ' +
+    'prompt to check rather than a finding.',
+  'several-candidate-pages':
+    'More than one page in this document matched the statement being looked ' +
+    'for. The one used was chosen because the document\'s own arithmetic ' +
+    'corroborated it; the others did not, or did not agree with themselves.',
+};
+
+export const DAMAGED_TEXT_NOTE =
+  'The line this figure was read from contains characters that optical ' +
+  'character recognition did not resolve cleanly — letters standing where ' +
+  'digits belong, or separators in unexpected places. The figures on such a ' +
+  'line may not be the ones the statement prints.';
+
+/**
  * ⭐⭐⭐ WHAT IS ACTUALLY PUBLISHED — the scope sentence, kept in ONE place.
  *
  * ⛔⛔ THE OLD SENTENCE SAID "BORN-DIGITAL DOCUMENTS ONLY" AND NO CODE EVER
@@ -1239,6 +1379,14 @@ export const PUBLISHED_SCOPE = [
   'printed total carries COLUMNS_DID_NOT_CROSS_FOOT. That is a disagreement',
   'between two figures on the page as it was read, and a column missed or',
   'misread produces it just as readily as anything in the filing.',
+  '',
+  'Four further flags describe how the reading was obtained rather than what',
+  'it says: FIGURES_READ_FROM_DAMAGED_TEXT, where OCR left letters among the',
+  'digits on the line itself; FIGURE_SUPPLIED_BY_SECOND_READER, where a total',
+  'came from the second extractor because the primary\'s line was cut short;',
+  'and SCOPE_NOT_STATED_ON_PAGE and SEVERAL_CANDIDATE_PAGES, which report',
+  'things we deliberately do NOT reject a statement for, because every rule',
+  'that would reject them also rejects real statements.',
   '',
   'Each flag describes HOW the figure was read; none is a finding against a',
   'county.',
@@ -1394,6 +1542,51 @@ export function checkArithmetic(reading) {
  * flagged the CORRECT, typeset figure as "read from a scan", and said nothing
  * at all about the page where the damage actually was.
  */
+/**
+ * ⭐⭐ HOW BADLY OCR DAMAGED **THE LINE THE FIGURE CAME OFF**.
+ *
+ * ⛔ Measured over the whole PAGE this does NOT work, and that was tried
+ * first: Scotts Bluff FY2011 scores 10% and is wrong, Rock scores 9% and is
+ * RIGHT, Keya Paha 8% and right. A page carries headings, dates and footnotes
+ * that OCR mangles harmlessly, and they drown the one line that matters.
+ *
+ * ⭐ Measured on the EVIDENCE LINE the distribution is bimodal and the signal
+ * is clean. Over FY2011's 58 gated readings:
+ *
+ *     56 readings    0% damaged      91% of them reproduce the APA exactly
+ *     Antelope      20% damaged      WRONG by $106,960
+ *     Scotts Bluff  71% damaged      WRONG by $1,065,123
+ *
+ * Scotts Bluff's total receipts line reads
+ * `$ 1),623,672  S 2.30S.S4()  S ],752.64S` — digits replaced by letters,
+ * commas by periods, brackets for parentheses. A figure WAS parsed out of
+ * that, and nothing said so.
+ *
+ * ⚠ It FLAGS and does not refuse. Two observations are not enough to delete a
+ * figure on, and the figure genuinely is on the page — what is in doubt is
+ * whether we read its digits.
+ */
+export function damagedFigureShare(line) {
+  // ⚠ Split on RUNS of whitespace: these statements separate columns by many
+  // spaces, so this yields column cells rather than words.
+  const cells = String(line ?? '').trim().split(/\s{2,}/).filter((t) => /\d/.test(t));
+  if (!cells.length) return 0;
+  const damaged = cells.filter((t) => (
+    /[A-Za-z{}[\]]/.test(t)        // a letter or brace where a digit belongs
+    || /\d\.\d{3}/.test(t)         // a period used as a thousands separator
+    || /\),/.test(t)               // `1),623,672`
+  )).length;
+  return damaged / cells.length;
+}
+
+/**
+ * ⚠ 20%, which is where the measurement puts it rather than where it looks
+ * tidy: every correct FY2011 reading scores ZERO, and the only two non-zero
+ * scores are 20% and 71%, both wrong. Anything in (0, 0.20] separates them
+ * identically on this evidence.
+ */
+export const DAMAGED_FIGURE_SHARE = 0.20;
+
 export function statementPageIsScan(scan) {
   return Boolean(scan?.ran && scan.pages > 0);
 }
@@ -1404,16 +1597,53 @@ export function statementPageIsScan(scan) {
  * ⚠ Returns a verdict object, never throws, and `ran: false` is a real answer
  * that the caller must surface rather than treat as a pass.
  */
-export function secondReaderCheck(pdfPath, { bin, page, fiscalYear, first } = {}) {
-  if (!bin) return { ran: false, reason: 'reader-not-found', sides: null };
+export function secondReading(pdfPath, { bin, page, fiscalYear } = {}) {
+  if (!bin) return { ran: false, reason: 'reader-not-found', reading: null };
   let text;
   try {
     text = pdfToTableText(pdfPath, { bin, first: page, last: page });
   } catch (err) {
-    return { ran: false, reason: 'reader-not-found', sides: null,
+    return { ran: false, reason: 'reader-not-found', reading: null,
       detail: String(err.message).slice(0, 60) };
   }
-  const second = readStatementPage(splitPages(text)[0] ?? '', { fiscalYear });
+  return { ran: true, reason: null, reading: readStatementPage(splitPages(text)[0] ?? '', { fiscalYear }) };
+}
+
+/**
+ * ⭐⭐ WHEN THE PRIMARY READER COULD NOT IDENTIFY A ROW, THE SECOND READER MAY
+ * SUPPLY IT — BUT ONLY WHERE THE ROW'S OWN ARITHMETIC NAMES THE COLUMN.
+ *
+ * Custer FY2025 is the case. Poppler TRUNCATED its disbursements row after
+ * three figures, so nothing could identify the total column and the row was
+ * refused — losing a CORRECT receipts figure with it, because the pipeline
+ * needs both. Xpdf read the whole row:
+ *
+ *     6,325,276  --  7,737,410  0  100,619  1,153,315  15,316,620
+ *
+ * and 6,325,276 + 0 + 7,737,410 + 0 + 100,619 + 1,153,315 = 15,316,620.
+ *
+ * ⚠⚠ `pickedBy === 'sum'` IS THE WHOLE CONDITION, and it is not a formality.
+ * That is the self-validating rule — the running prefix meets the figure — so
+ * a repair can only ever adopt a total the row corroborates by itself. A
+ * second reading picked by caption, by anchor, or by position is NOT taken,
+ * because then we would be preferring one guess over another guess purely
+ * because it came from the other binary.
+ */
+export function repairFromSecondReader(primary, second) {
+  const repaired = [];
+  if (!primary || !second) return { reading: primary, repaired };
+  const out = { ...primary };
+  for (const side of ['receipts', 'disbursements']) {
+    if (out[side] != null) continue;                  // the primary read it
+    if (second[side]?.pickedBy !== 'sum') continue;   // not self-corroborated
+    out[side] = second[side];
+    repaired.push(side);
+  }
+  return { reading: out, repaired };
+}
+
+export function secondReaderCheck({ first, second } = {}) {
+  if (!second) return { ran: false, reason: 'reader-not-found', sides: null };
   const differ = [];
   const unread = [];
   for (const side of ['receipts', 'disbursements']) {
@@ -1432,7 +1662,8 @@ export function secondReaderCheck(pdfPath, { bin, page, fiscalYear, first } = {}
 }
 
 export function readingFlags(arithmetic, { scan = null, pageNumber = null,
-  secondReader = null } = {}) {
+  secondReader = null, damage = null, repaired = null,
+  scopeNamed = null, candidates = null } = {}) {
   const flags = [];
   const r = arithmetic?.columnCheck?.receipts;
   const d = arithmetic?.columnCheck?.disbursements;
@@ -1487,6 +1718,45 @@ export function readingFlags(arithmetic, { scan = null, pageNumber = null,
       reason: 'ocr-text-layer',
       note: SCAN_NOTES.scanned,
       statementPage: pageNumber,
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
+  // ⚠ `=== false` — `null` means nobody looked for the scope line, which must
+  // not read the same as looking and not finding it.
+  if (scopeNamed === false) {
+    flags.push({
+      code: 'SCOPE_NOT_STATED_ON_PAGE',
+      reason: 'scope-not-governmental-funds',
+      note: UNFILTERED_NOTES['scope-not-governmental-funds'],
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
+  if (candidates != null && candidates > 1) {
+    flags.push({
+      code: 'SEVERAL_CANDIDATE_PAGES',
+      reason: 'several-candidate-pages',
+      candidates,
+      note: UNFILTERED_NOTES['several-candidate-pages'],
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
+  if (repaired?.length) {
+    flags.push({
+      code: 'FIGURE_SUPPLIED_BY_SECOND_READER',
+      reason: 'primary-row-truncated',
+      sides: repaired.join(' and '),
+      note: SECOND_READER_SUPPLIED_NOTE,
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
+  // ⚠ `>=` against a measured share, and `damage` of 0 must not flag — 56 of
+  // FY2011's 58 gated readings score exactly zero.
+  if (damage != null && damage >= DAMAGED_FIGURE_SHARE) {
+    flags.push({
+      code: 'FIGURES_READ_FROM_DAMAGED_TEXT',
+      reason: 'ocr-damaged-line',
+      share: damage,
+      note: DAMAGED_TEXT_NOTE,
       checksThatRan: arithmetic?.ranCount ?? null,
     });
   }
@@ -1560,7 +1830,7 @@ export function readAuditPdf(pdfPath, {
   // actually run, and none may have failed.
   const corroborated = readings.filter(
     (r) => r.arithmetic.ranCount >= 2 && !r.arithmetic.anyFailed);
-  const chosen = corroborated[0] ?? readings[0];
+  let chosen = corroborated[0] ?? readings[0];
 
   // ⚠⚠ TWO CORROBORATED PAGES THAT DISAGREE IS NOT A TIE-BREAK PROBLEM, IT IS
   // A REFUSAL. Both readings passed the document's own arithmetic, so there is
@@ -1584,6 +1854,21 @@ export function readAuditPdf(pdfPath, {
   // settles it, about THE ONE PAGE the figure comes off, and only for a
   // document that is about to yield a figure.
   const scan = scanProbe ? scannedPageCount(pdfPath, { page: chosen.page }) : null;
+
+  // ⚠ The second reading is taken BEFORE the totals check, because it can
+  // SUPPLY a row the primary could not identify and so decide whether this
+  // document yields a figure at all. Custer FY2025 is exactly that: a correct
+  // receipts figure was being lost along with a truncated disbursements row.
+  const secondRaw = secondReader
+    ? secondReading(pdfPath, { bin: resolveSecondPdfToText(), page: chosen.page, fiscalYear })
+    : null;
+  const { reading: mergedReading, repaired } =
+    repairFromSecondReader(chosen.reading, secondRaw?.reading);
+  chosen = { ...chosen, reading: mergedReading };
+  // ⚠ Re-run the document's own arithmetic over the REPAIRED rows. Keeping the
+  // original would report checks that were never run against the figures now
+  // being published — a `null` reading as a pass, one more time.
+  if (repaired.length) chosen.arithmetic = checkArithmetic(mergedReading);
 
   if (chosen.reading.receipts == null || chosen.reading.disbursements == null) {
     return {
@@ -1627,12 +1912,12 @@ export function readAuditPdf(pdfPath, {
     };
   }
 
-  // ⚠ RUN LAST, for the same reason the scan probe runs late: it costs a
-  // second `pdftotext` pass, and a document that is about to be refused needs
-  // no second opinion. By this line we are handing back a number.
-  const second = secondReader
-    ? secondReaderCheck(pdfPath, {
-      bin: resolveSecondPdfToText(), page: chosen.page, fiscalYear, first: chosen.reading })
+  // ⚠ Compared AFTER any repair, so a row the second reader supplied does not
+  // then get reported as a disagreement with itself.
+  const second = secondRaw
+    ? (secondRaw.ran
+      ? secondReaderCheck({ first: chosen.reading, second: secondRaw.reading })
+      : { ran: false, reason: secondRaw.reason, sides: null })
     : null;
 
   return {
@@ -1646,14 +1931,31 @@ export function readAuditPdf(pdfPath, {
     // at the top: it costs a `pdfimages` pass, and a document that never
     // produces a figure needs no provenance note. By this line we are about to
     // hand back a number.
+    // ⚠ The WORSE of the two evidence lines. A statement whose receipts row
+    // survived OCR and whose disbursements row did not is not a clean read.
     flags: readingFlags(chosen.arithmetic, {
-      scan, pageNumber: chosen.page, secondReader: second }),
+      scan, pageNumber: chosen.page, secondReader: second,
+      damage: Math.max(
+        damagedFigureShare(chosen.reading.receipts.line),
+        damagedFigureShare(chosen.reading.disbursements.line)),
+      repaired,
+      // ⚠ The TITLE BLOCK only, the same six lines `findStatementPages` judges
+      // the page by. Looking deeper would find the words in a column caption —
+      // which is the Dundy trap, in the other direction.
+      scopeNamed: /GOVERNMENTAL\s+FUNDS?/i.test(
+        String(chosen.text ?? '').split(/\r?\n/).filter((l) => l.trim()).slice(0, 6).join(' ')),
+      candidates: readings.length,
+    }),
     // ⚠ STORED AS WELL AS FLAGGED, like `statementPageScanned` below: `true`
     // means a second extractor read this page and agreed, `false` means it
     // disagreed, `null` means there was no second reading. An absent flag
     // cannot tell the first from the third.
     secondReaderAgreed: second == null ? null
       : (second.ran ? second.reason !== 'figures-differ' : null),
+    // ⚠ Which rows, if any, the PRIMARY reader could not identify and the
+    // second reader supplied. Stored so a figure assembled from two extractors
+    // can never be mistaken for one read straight off the page.
+    repairedBySecondReader: repaired.length ? repaired : null,
     // ⚠ STORED AS WELL AS FLAGGED, so a loader can tell "looked, the statement
     // page is typeset" (false) from "never looked" (null). An empty `flags`
     // array cannot say that.

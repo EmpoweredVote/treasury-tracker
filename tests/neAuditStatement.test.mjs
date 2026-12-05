@@ -22,6 +22,8 @@ import {
   headerBlock, readStatementPage, checkArithmetic, receiptLeaves, leavesTie,
   fundTree, fundTreeTies, columnCheckStatus, readingFlags, COLUMN_CHECK_NOTES,
   COUNTY_TOTAL_FLOOR_CENTS, resolveSecondPdfToText, SECOND_READER_NOTES,
+  damagedFigureShare, DAMAGED_FIGURE_SHARE, DAMAGED_TEXT_NOTE,
+  repairFromSecondReader, SECOND_READER_SUPPLIED_NOTE, UNFILTERED_NOTES,
   statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE, isBodyLine,
 } from '../scripts/lib/neAuditStatement.mjs';
 
@@ -323,20 +325,32 @@ describe('readStatementPage — the measured shapes', () => {
     expect(fixture('box-butte-fy2021-split-across-two-pages')).not.toMatch(/10,899,308/);
   });
 
-  it('Dundy: reads the statement correctly and still misses the APA figure', () => {
+  it('Dundy: TOTAL RECEIPTS is not the APA quantity, and the gap is recovered', () => {
     // ⭐⭐ THE FINDING THAT MATTERS MOST. The extractor reads Dundy's
     // TOTAL RECEIPTS exactly right — $4,063,783 — and the APA publishes
     // $2,392,383. The whole difference is a $1,671,400 "Passed Through to
-    // Component Unit", an other-financing line this statement does not
-    // subtotal. So `TOTAL RECEIPTS` IS NOT THE APA'S QUANTITY, and a reader
-    // that published it would be right about the document and wrong about
-    // the series.
+    // Component Unit". So `TOTAL RECEIPTS` IS NOT THE APA'S QUANTITY, and a
+    // reader that published it would be right about the document and wrong
+    // about the series.
     const { reading, arithmetic } = read('dundy-fy2011-total-last');
     expect(reading.receipts.cents).toBe(406378300);
     expect(reading.receipts.cents).not.toBe(APA_FY2011['dundy-fy2011-total-last'].revenue);
-    // ⚠ And the model check cannot run, because there is no subtotal to find.
-    // That `null` is the signal that this figure must not be published.
-    expect(arithmetic.netChangeTies).toBeNull();
+
+    // ⭐⭐ THIS STATEMENT PRINTS NO OTHER-FINANCING SUBTOTAL, so the line items
+    // are summed IN THE TOTAL COLUMN instead. Dundy's item line carries
+    // (1,671,400) TWICE — once in a fund column at centre 96.5 and once in the
+    // total at 128.5 — so taking the last figure, or the first, would be right
+    // here by luck. Only the column rule is right on purpose.
+    expect(reading.otherFinancing.cents).toBe(-167140000);
+    expect(reading.otherFinancing.pickedBy).toBe('items');
+    expect(reading.receipts.cents + reading.otherFinancing.cents)
+      .toBe(APA_FY2011['dundy-fy2011-total-last'].revenue);
+
+    // ⚠ This assertion was INVERTED when the line items began to be summed. It
+    // used to read `toBeNull()` — "the model check cannot run, because there is
+    // no subtotal to find" — which was a true description of a reader that
+    // could not see the section. Now the check RUNS, and passes.
+    expect(arithmetic.netChangeTies).toBe(true);
   });
 });
 
@@ -1003,6 +1017,74 @@ describe('the second extractor, which does not ask the document about itself', (
   });
 });
 
+// ⭐⭐ Four checks added 12-05, each measured on FY2011 before it shipped.
+describe('four more ways a reading can be qualified', () => {
+  const ok = () => checkArithmetic({
+    receipts: { cents: 1000, parts: [400, 600], columns: 3 },
+    disbursements: { cents: 800, parts: [300, 500], columns: 3 },
+  });
+
+  it('⭐ damage is measured on THE LINE, which is why it separates', () => {
+    // ⛔ Over the whole PAGE this does not work and it was tried first:
+    // Scotts Bluff FY2011 scores 10% and is WRONG, Rock scores 9% and is
+    // RIGHT. On the evidence line the distribution is bimodal — 56 of FY2011's
+    // 58 gated readings score exactly ZERO.
+    expect(damagedFigureShare('  Total receipts     1,243,045     669,772     1,949,495')).toBe(0);
+    // Scotts Bluff FY2011's real total receipts line.
+    const wrecked = '   Total receipts   $    1),623,672   S   2.30S.S4()   S   ],752.64S';
+    expect(damagedFigureShare(wrecked)).toBeGreaterThan(DAMAGED_FIGURE_SHARE);
+    expect(readingFlags(ok(), { damage: damagedFigureShare(wrecked) }).map((f) => f.code))
+      .toEqual(['FIGURES_READ_FROM_DAMAGED_TEXT']);
+    // ⚠ A clean line must not flag, and 0 is not "unknown".
+    expect(readingFlags(ok(), { damage: 0 })).toEqual([]);
+  });
+
+  it('⭐ a repair is only taken from a row that corroborates ITSELF', () => {
+    const truncated = { receipts: { cents: 100, pickedBy: 'sum' }, disbursements: null };
+    // `sum` — the running prefix meets the figure — so the row names its own column.
+    const bySum = { disbursements: { cents: 999, pickedBy: 'sum' } };
+    expect(repairFromSecondReader(truncated, bySum).repaired).toEqual(['disbursements']);
+    // ⛔ Anything else is one guess preferred over another purely because it
+    // came from the other binary.
+    for (const by of ['header', 'anchor', 'last']) {
+      const guess = { disbursements: { cents: 999, pickedBy: by } };
+      expect(repairFromSecondReader(truncated, guess).repaired, by).toEqual([]);
+    }
+  });
+
+  it('⚠ a repaired row never overwrites one the primary reader DID identify', () => {
+    const complete = { receipts: { cents: 100, pickedBy: 'sum' }, disbursements: { cents: 200, pickedBy: 'sum' } };
+    const other = { receipts: { cents: 7, pickedBy: 'sum' }, disbursements: { cents: 8, pickedBy: 'sum' } };
+    const { reading, repaired } = repairFromSecondReader(complete, other);
+    expect(repaired).toEqual([]);
+    expect(reading.disbursements.cents).toBe(200);
+  });
+
+  it('⚠⚠ reports what it dare not reject, and `null` is not `false`', () => {
+    // ⛔ Widening `findStatementPages` is a MEASURED trap — it once cost
+    // Dundy's real statement and 23 others. So these are REPORTED, never gated.
+    expect(readingFlags(ok(), { scopeNamed: false }).map((f) => f.code))
+      .toEqual(['SCOPE_NOT_STATED_ON_PAGE']);
+    expect(readingFlags(ok(), { scopeNamed: true })).toEqual([]);
+    // ⚠ Nobody looked — which must not read the same as looked and found nothing.
+    expect(readingFlags(ok(), { scopeNamed: null })).toEqual([]);
+
+    expect(readingFlags(ok(), { candidates: 2 }).map((f) => f.code))
+      .toEqual(['SEVERAL_CANDIDATE_PAGES']);
+    expect(readingFlags(ok(), { candidates: 1 })).toEqual([]);
+  });
+
+  it('⚠ THE MILLEDGEVILLE RULE across all the new copy', () => {
+    const notes = [DAMAGED_TEXT_NOTE, SECOND_READER_SUPPLIED_NOTE, ...Object.values(UNFILTERED_NOTES)];
+    for (const n of notes) {
+      expect(n).not.toMatch(/\b(wrong|error|failed|incorrect|poor|unreliable|bad)\b/i);
+    }
+    // ⭐ The scope note must say plainly that it is NOT a finding, because it
+    // is the one most easily read as an accusation about the filing.
+    expect(UNFILTERED_NOTES['scope-not-governmental-funds']).toMatch(/rather than a finding/);
+  });
+});
+
 describe('the scope sentence says what is published', () => {
   // ⛔⛔ THE SENTENCE AND THE GATE DISAGREED FOR AS LONG AS BOTH EXISTED.
   // "Born-digital documents only" was never implemented by anything: the only
@@ -1017,7 +1099,9 @@ describe('the scope sentence says what is published', () => {
   it('names every flag a published figure can carry', () => {
     // ⚠ A reader meeting a flag must be able to find it in the scope.
     for (const code of ['READ_FROM_A_SCAN', 'COLUMNS_NOT_CROSS_FOOTED',
-      'COLUMNS_DID_NOT_CROSS_FOOT', 'READERS_DISAGREE', 'SECOND_READER_UNAVAILABLE']) {
+      'COLUMNS_DID_NOT_CROSS_FOOT', 'READERS_DISAGREE', 'SECOND_READER_UNAVAILABLE',
+      'FIGURES_READ_FROM_DAMAGED_TEXT', 'FIGURE_SUPPLIED_BY_SECOND_READER',
+      'SCOPE_NOT_STATED_ON_PAGE', 'SEVERAL_CANDIDATE_PAGES']) {
       expect(PUBLISHED_SCOPE).toContain(code);
     }
   });
