@@ -1,0 +1,1133 @@
+/**
+ * Nebraska county audit statement reader.
+ *
+ * ⚠⚠ Every fixture here is a REAL statement page, cut from the FY2011 PDF the
+ * APA links, by the command in the PR description. None is hand-typed. That
+ * matters more than usual for this module: the defects it exists to survive —
+ * a total column that is not last, a caption stack that centres over the wrong
+ * column, a subset schedule wearing the main statement's title — are all
+ * shapes nobody would invent, and three of the four were found only by running
+ * the reader over all 93 counties and checking the answers.
+ *
+ * ⭐ The reader is BLIND by construction: nothing here passes it an expected
+ * figure. The assertions compare afterwards. See the module header.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  parseStatementNumber, numbersOnLine, findStatementPages, findTotalColumns,
+  headerBlock, readStatementPage, checkArithmetic, receiptLeaves, leavesTie,
+  fundTree, fundTreeTies, columnCheckStatus, readingFlags, COLUMN_CHECK_NOTES,
+  COUNTY_TOTAL_FLOOR_CENTS, resolveSecondPdfToText, SECOND_READER_NOTES,
+  damagedFigureShare, DAMAGED_FIGURE_SHARE, DAMAGED_TEXT_NOTE,
+  repairFromSecondReader, SECOND_READER_SUPPLIED_NOTE, UNFILTERED_NOTES,
+  statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE, isBodyLine,
+} from '../scripts/lib/neAuditStatement.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const fixture = (name) =>
+  readFileSync(resolve(here, 'fixtures/ne/statements', `${name}.txt`), 'utf8');
+
+/** What the APA's query publishes for these counties, in cents. */
+const APA_FY2011 = {
+  'adams-fy2011-apa-report': { revenue: 1959336300, expenditures: 1624122100 },
+  'boyd-fy2011-memorandum-only': { revenue: 191034000, expenditures: 172419300 },
+  'dundy-fy2011-total-last': { revenue: 239238300, expenditures: 222187100 },
+  'buffalo-fy2011-adjustments-column': { revenue: 2518716400, expenditures: 3420282900 },
+};
+
+const read = (name) => {
+  const r = readStatementPage(fixture(name), { fiscalYear: 2011 });
+  return { reading: r, arithmetic: checkArithmetic(r) };
+};
+
+describe('parseStatementNumber', () => {
+  it('reads cents as integers, not floats', () => {
+    // ⚠ A float reader needs a tolerance and a tolerance hides a mis-parse —
+    // the same rule the export reader follows.
+    expect(parseStatementNumber('1,234.56')).toBe(123456);
+    expect(Number.isInteger(parseStatementNumber('19,593,363'))).toBe(true);
+  });
+
+  it('reads the bare dash these statements print for zero', () => {
+    expect(parseStatementNumber('-')).toBe(0);
+    expect(parseStatementNumber('$ -')).toBe(0);
+  });
+
+  it('reads parentheses as negative', () => {
+    expect(parseStatementNumber('(1,127,714)')).toBe(-112771400);
+  });
+
+  it('refuses text that merely contains digits', () => {
+    expect(parseStatementNumber('Schedule 4')).toBeNull();
+    expect(parseStatementNumber('')).toBeNull();
+  });
+});
+
+describe('numbersOnLine', () => {
+  it('marks a date as NOT money', () => {
+    // ⚠⚠ "FOR THE YEAR ENDED JUNE 30, 2011" carries two parseable numbers. A
+    // body-detection rule that counts numbers lands on the TITLE, which puts
+    // the caption block above the title and finds no columns at all.
+    const nums = numbersOnLine('   For the Year Ended June 30, 2011');
+    expect(nums.length).toBe(2);
+    expect(nums.filter((n) => n.moneyish)).toHaveLength(0);
+  });
+
+  it('marks comma-grouped and currency figures as money', () => {
+    const nums = numbersOnLine('Property Taxes  $ 7,670,280   -   1,121,788');
+    expect(nums.filter((n) => n.moneyish).length).toBe(3);
+  });
+
+  it('gives a figure ITS OWN span, not the gutters on either side of it', () => {
+    // ⛔⛔ THE DEFECT UNDER EVERY POSITIONAL RULE IN THIS FILE. The pattern
+    // carries `\s*` on both sides so `$   502,535` reads as one figure, which
+    // made the raw match run from the previous column's last digit to the next
+    // column's first. Two figures in the SAME right-aligned column then had
+    // "centres" 5.5 characters apart, and on Banner FY2012 columns drifted by
+    // 11 — enough to hand a fund its neighbour's caption.
+    const body = 'Property Taxes                $   502,535       $       242,575';
+    const total = '   TOTAL RECEIPTS                 628,730               603,377';
+    const b = numbersOnLine(body);
+    const t = numbersOnLine(total);
+    expect(body.slice(b[0].start, b[0].end)).toBe('$   502,535');
+    expect(total.slice(t[0].start, t[0].end)).toBe('628,730');
+    // ⭐ The right edge is what these right-aligned statements hold fixed, so
+    // two figures in one column must agree on it.
+    expect(b[0].end).toBe(t[0].end);
+    expect(b[1].end).toBe(t[1].end);
+  });
+});
+
+describe('findStatementPages', () => {
+  it('rejects a budgetary comparison carrying the same stem', () => {
+    const page = [
+      '                 ADAMS COUNTY',
+      '  STATEMENT OF CASH RECEIPTS, DISBURSEMENTS,',
+      '  AND CHANGES IN CASH BASIS FUND BALANCES',
+      '  BUDGET AND ACTUAL',
+    ].join('\n');
+    expect(findStatementPages([page])).toHaveLength(0);
+  });
+
+  it('rejects a COMBINING statement of nonmajor funds', () => {
+    // ⚠⚠ Banner County FY2011: the real statement is $2,233,006 and this
+    // subset schedule totals $17,599. The subset is internally consistent, so
+    // NO arithmetic check can tell them apart — only the title can.
+    const page = [
+      '          BANNER COUNTY',
+      '  COMBINING STATEMENT OF RECEIPTS, DISBURSEMENTS, AND',
+      '      CHANGES IN CASH BASIS FUND BALANCES',
+      '        NONMAJOR GOVERNMENTAL FUNDS',
+    ].join('\n');
+    expect(findStatementPages([page])).toHaveLength(0);
+  });
+
+  // ⛔⛔ OCR BROKE THE ONE WORD THE COMBINING RULE MATCHES ON, and the gate
+  // published the subset. Webster County FY2017 page 27 is a REAL page, cut
+  // from the PDF the APA links: `COMBINWG STATEMENT OF RECEIPTS…` with a
+  // `GENERAL FUND` scope line and a `Total General` column. Three arithmetic
+  // checks passed on it — a combining schedule is an honest total OF ITS OWN
+  // SUBSET — so it was preferred over page 11, the real statement, which OCR
+  // damaged badly enough to FAIL arithmetic. Webster published $2,231,350 for
+  // a year whose typeset neighbours run $5.8M-$7.5M.
+  it('⛔ rejects a COMBINING statement whose title OCR mangled', () => {
+    const page = fixture('webster-fy2017-ocr-combining-title');
+    expect(page).toMatch(/COMBINWG/);          // the damage is real, not staged
+    expect(findStatementPages([page])).toHaveLength(0);
+  });
+
+  // ⚠ The match allows damage INSIDE the word and keeps both ends, because
+  // widening it to the fund-scope line is the Dundy trap below. These are the
+  // boundaries that keeps it honest.
+  it('⚠ and still admits the words that are not COMBINING', () => {
+    const titled = (t) => [
+      '          SOME COUNTY, NEBRASKA', `  ${t}`,
+      '  CHANGES IN FUND BALANCES - CASH BASIS', '      GOVERNMENTAL FUNDS',
+    ].join('\n');
+    // COMBINED ends in D — a real word on real statements, and not a subset.
+    expect(findStatementPages([titled(
+      'STATEMENT OF RECEIPTS, DISBURSEMENTS, AND COMBINED TOTALS')])).toHaveLength(1);
+    expect(findStatementPages([titled(
+      'COMBINING STATEMENT OF RECEIPTS, DISBURSEMENTS, AND')])).toHaveLength(0);
+    expect(findStatementPages([titled(
+      'COMBINWG STATEMENT OF RECEIPTS, DISBURSEMENTS, AND')])).toHaveLength(0);
+  });
+
+  it('keeps a real statement whose COLUMN is captioned NonMajor', () => {
+    // ⚠⚠ The regression this guards: testing the whole head block rather than
+    // the title threw out Dundy's real statement and 23 others with it —
+    // NO_STATEMENT went from 7 to 31 — because a COLUMN is headed "NonMajor
+    // Governmental Funds". Combining statements say so in their TITLE.
+    expect(findStatementPages([fixture('dundy-fy2011-total-last')])).toHaveLength(1);
+  });
+
+  it('finds the governmental funds statement in each fixture', () => {
+    for (const name of Object.keys(APA_FY2011)) {
+      expect(findStatementPages([fixture(name)]), name).toHaveLength(1);
+    }
+  });
+
+  // ⛔⛔ THE FIRST CANDIDATE IS NOT THE STATEMENT. A table of contents LISTS
+  // the statement's title, so it matches — Sioux County FY2011 has candidates
+  // on pages 2 and 9, and page 2 is its contents. `readAuditPdf` reads every
+  // candidate, prefers one the document's own arithmetic corroborates, and
+  // refuses outright when two corroborated pages disagree. Taking `[0]`
+  // bypasses all three of those rules.
+  //
+  // ⚠ This has now been written twice: `neGateResidueAudit.mjs` reported a
+  // contents page as the statement, and `measureNeFundTree.mjs` +
+  // `diffNeApaTreeFy2011.mjs` measured one. It mostly self-filters — a
+  // contents page exposes no column spans — and "mostly" is why it survived.
+  // So the rule is enforced on the SOURCE rather than left to a reviewer.
+  it('⭐ no script picks a statement page by taking the first candidate', () => {
+    const dir = resolve(here, '../scripts');
+    const offenders = [];
+    const walk = (d) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const p = resolve(d, e.name);
+        if (e.isDirectory()) { walk(p); continue; }
+        if (!/\.mjs$/.test(e.name)) continue;
+        const src = readFileSync(p, 'utf8');
+        // ⚠ Comments are stripped first: the defect is recorded in prose in
+        // three files on purpose, and a guard that cannot tell an account of
+        // a bug from the bug is a guard nobody can keep.
+        const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+        if (/findStatementPages\s*\([^)]*\)\s*\[\s*0\s*\]/.test(code)) offenders.push(e.name);
+      }
+    };
+    walk(dir);
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe('headerBlock', () => {
+  it('keeps the caption lines nearest the data and drops what is above them', () => {
+    // ⚠⚠ Why it is bounded at all: Boyd County is titled "...WITH COMPARATIVE
+    // TOTAL AMOUNTS FOR THE YEAR ENDED JUNE 30, 2010", so a title carries both
+    // the word TOTAL and a year at character positions no column occupies.
+    // Taking "everything above the data" hands those to the column finder as
+    // phantom columns.
+    const lines = [
+      '        BOYD COUNTY',
+      '  COMBINED STATEMENT OF RECEIPTS, DISBURSEMENTS AND CHANGES',
+      '  WITH COMPARATIVE TOTAL AMOUNTS FOR THE YEAR ENDED JUNE 30,2010',
+      '',
+      '                                 Special       (Memorandum Only)',
+      '          General                Revenue       For the Year Ended',
+      '           Fund                   Funds    June 30, 2011  June 30, 2010',
+      'Receipts:  1,000                  2,000        3,000          4,000',
+    ];
+    const block = headerBlock(lines, 7, { captionLines: 3 });
+    expect(block).toHaveLength(3);
+    expect(block.join(' ')).not.toMatch(/COMPARATIVE/);
+    expect(block.join(' ')).toMatch(/June 30, 2011/);
+  });
+
+  it('skips blank lines rather than counting them as captions', () => {
+    const lines = ['TITLE', '', '', '   General   Total', '  1,000   1,000'];
+    expect(headerBlock(lines, 4, { captionLines: 1 })).toEqual(['   General   Total']);
+  });
+});
+
+describe('findTotalColumns', () => {
+  it('treats a stacked caption as ONE column, not three', () => {
+    const cols = findTotalColumns([
+      '                              Other           Total',
+      '                           Governmental    Governmental',
+      '                              Funds           Funds',
+    ]);
+    expect(cols).toHaveLength(1);
+  });
+
+  it('refuses to read the TITLE\'s year as a column', () => {
+    // ⛔⛔ A PHANTOM COLUMN IS WORSE THAN NO COLUMN. Box Butte FY2021 splits
+    // its statement across TWO PAGES, so page one carries four fund columns
+    // and no total at all — and the only "total column" found was the title's
+    // own `For the Year Ended June 30, 2021`. It claimed the General Fund
+    // figure, reporting a $6.4M county whose real total receipts are
+    // $10,899,308 on the next page.
+    expect(findTotalColumns(
+      ['                 For the Year Ended June 30, 2021',
+        '      General Fund        Road Fund'], { fiscalYear: 2021 })).toHaveLength(0);
+    // ⚠ And the same for a title carrying the word TOTAL.
+    expect(findTotalColumns(
+      ['  COMBINED STATEMENT OF RECEIPTS WITH COMPARATIVE TOTAL AMOUNTS'],
+      { fiscalYear: 2011 })).toHaveLength(0);
+  });
+
+  it('finds a memorandum-only total captioned by its date', () => {
+    // ⚠ Boyd heads its combined column `June 30, 2011` with no word "Total".
+    const cols = findTotalColumns(
+      ['    General   Revenue    June 30, 2011   June 30, 2010'], { fiscalYear: 2011 });
+    expect(cols).toHaveLength(1);
+  });
+});
+
+describe('readStatementPage — the measured shapes', () => {
+  it('Adams: total column last, all five checks pass', () => {
+    const { reading, arithmetic } = read('adams-fy2011-apa-report');
+    expect(reading.receipts.cents).toBe(1959336300);
+    expect(reading.disbursements.cents).toBe(1624122100);
+    expect(reading.beginning.cents).toBe(371461700);
+    expect(reading.ending.cents).toBe(706675900);
+    expect(arithmetic.anyFailed).toBe(false);
+    expect(arithmetic.excessTies).toBe(true);
+    expect(arithmetic.rollForward).toBe(true);
+  });
+
+  it('Boyd: picks the CURRENT year of a memorandum-only pair, not the last column', () => {
+    // ⚠⚠ The prior-year column is the RIGHTMOST, so "last number on the row"
+    // returns a real total receipts figure for the WRONG YEAR — the most
+    // dangerous kind of wrong, because it looks entirely plausible.
+    const { reading } = read('boyd-fy2011-memorandum-only');
+    expect(reading.receipts.cents).toBe(191034000);
+    expect(reading.receipts.cents).not.toBe(151832200); // FY2010
+  });
+
+  it('Boyd: the column check ignores columns to the RIGHT of the total', () => {
+    const { arithmetic } = read('boyd-fy2011-memorandum-only');
+    expect(arithmetic.receiptColumnsTie).toBe(true);
+  });
+
+  it('Buffalo: refuses to corroborate a statement that does not tie to itself', () => {
+    // ⭐ The printed total is $25,187,184; its own columns sum to $25,167,164,
+    // and the APA publishes $25,187,164. The document is internally
+    // inconsistent, and the column check is what notices.
+    const { arithmetic } = read('buffalo-fy2011-adjustments-column');
+    expect(arithmetic.receiptColumnsTie).toBe(false);
+    expect(arithmetic.anyFailed).toBe(true);
+  });
+
+  it('Box Butte: refuses a statement SPLIT ACROSS TWO PAGES', () => {
+    // ⛔⛔ The whole county is not on this page. Four fund columns are here and
+    // the rest — with the real grand total of $10,899,308 — are on the next.
+    //
+    // ⭐⭐ THIS NOW PRODUCES NO FIGURE AT ALL, which is a STRONGER outcome than
+    // the one this test used to assert. The page carries no total caption, so
+    // nothing can identify a total column; the reader used to take the last
+    // figure on the row — $1,233,006, a fund column — and publish it, leaving
+    // the cross-foot to mark the document UNCORROBORATED afterwards. Page one
+    // is internally consistent, so `netChangeTies` PASSED on that wrong
+    // figure and only the column check dissented.
+    //
+    // ⚠ Refusing to guess removes the wrong figure instead of catching it
+    // downstream. The assertions below were relaxed deliberately when that
+    // changed: `arithmetic` can no longer run on a row that was not read, and
+    // asserting its old values would be asserting that the guess still happens.
+    const { reading } = read('box-butte-fy2021-split-across-two-pages');
+    expect(reading.receipts).toBeNull();
+    expect(reading.disbursements).toBeNull();
+    // ⚠ And the real total is still not on this page, which is the whole point.
+    expect(fixture('box-butte-fy2021-split-across-two-pages')).not.toMatch(/10,899,308/);
+  });
+
+  it('Dundy: TOTAL RECEIPTS is not the APA quantity, and the gap is recovered', () => {
+    // ⭐⭐ THE FINDING THAT MATTERS MOST. The extractor reads Dundy's
+    // TOTAL RECEIPTS exactly right — $4,063,783 — and the APA publishes
+    // $2,392,383. The whole difference is a $1,671,400 "Passed Through to
+    // Component Unit". So `TOTAL RECEIPTS` IS NOT THE APA'S QUANTITY, and a
+    // reader that published it would be right about the document and wrong
+    // about the series.
+    const { reading, arithmetic } = read('dundy-fy2011-total-last');
+    expect(reading.receipts.cents).toBe(406378300);
+    expect(reading.receipts.cents).not.toBe(APA_FY2011['dundy-fy2011-total-last'].revenue);
+
+    // ⭐⭐ THIS STATEMENT PRINTS NO OTHER-FINANCING SUBTOTAL, so the line items
+    // are summed IN THE TOTAL COLUMN instead. Dundy's item line carries
+    // (1,671,400) TWICE — once in a fund column at centre 96.5 and once in the
+    // total at 128.5 — so taking the last figure, or the first, would be right
+    // here by luck. Only the column rule is right on purpose.
+    expect(reading.otherFinancing.cents).toBe(-167140000);
+    expect(reading.otherFinancing.pickedBy).toBe('items');
+    expect(reading.receipts.cents + reading.otherFinancing.cents)
+      .toBe(APA_FY2011['dundy-fy2011-total-last'].revenue);
+
+    // ⚠ This assertion was INVERTED when the line items began to be summed. It
+    // used to read `toBeNull()` — "the model check cannot run, because there is
+    // no subtotal to find" — which was a true description of a reader that
+    // could not see the section. Now the check RUNS, and passes.
+    expect(arithmetic.netChangeTies).toBe(true);
+  });
+});
+
+describe('receiptLeaves — the tree', () => {
+  it('reads the labelled line items and they SUM to the printed total', () => {
+    // ⭐⭐ THE PROPERTY THAT MAKES A TREE SAFER THAN A BARE TOTAL: it carries
+    // its own checksum. The caller refuses any tree that does not tie.
+    const page = fixture('adams-fy2011-apa-report');
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    const leaves = receiptLeaves(page, reading);
+    expect(leaves).toHaveLength(6);
+    expect(leaves.map((l) => l.label)).toContain('Property Taxes');
+    expect(leavesTie(leaves, reading.receipts)).toBe(true);
+    expect(leaves.reduce((s, l) => s + l.cents, 0)).toBe(1959336300 - 0);
+  });
+
+  it('survives a label indented from the left margin', () => {
+    // ⚠⚠ THE REGRESSION. Collapsing on the label gutter with /\s{2,}.*$/
+    // BEFORE trimming matches the LEADING indentation and deletes the whole
+    // label. Every statement line is indented, so this emptied 18 of 59
+    // counties' trees — and they came back as "no leaves found", which reads
+    // like a document with no line items rather than a bug.
+    const page = [
+      '              ADAMS COUNTY',
+      '  STATEMENT OF CASH RECEIPTS, DISBURSEMENTS,',
+      '  AND CHANGES IN CASH BASIS FUND BALANCES',
+      '',
+      '                                             Total',
+      'Receipts:',
+      '        Property Taxes                      1,000',
+      '        Interest                            2,000',
+      '  TOTAL RECEIPTS                            3,000',
+    ].join('\n');
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    const leaves = receiptLeaves(page, reading);
+    expect(leaves.map((l) => l.label)).toEqual(['Property Taxes', 'Interest']);
+    expect(leavesTie(leaves, reading.receipts)).toBe(true);
+  });
+
+  it('reads leaves at the TOTAL column, not the last number on the line', () => {
+    // ⚠ Boyd's total sits mid-row with a prior-year column to its right, so
+    // "last number" would build the whole tree from FY2010.
+    const page = fixture('boyd-fy2011-memorandum-only');
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    const leaves = receiptLeaves(page, reading);
+    expect(leavesTie(leaves, reading.receipts)).toBe(true);
+    expect(leaves.reduce((s, l) => s + l.cents, 0)).toBe(191034000);
+  });
+
+  it('does not call an unchecked tree tied', () => {
+    expect(leavesTie(null, { cents: 100 })).toBeNull();
+    expect(leavesTie([{ label: 'x', cents: 1 }], {})).toBeNull();
+    expect(leavesTie([{ label: 'x', cents: 1 }], { cents: 2 })).toBe(false);
+  });
+});
+
+describe('fundTree — the statement read ACROSS, by fund', () => {
+  const tree = (name, fiscalYear = 2011) => {
+    const page = fixture(name);
+    const reading = readStatementPage(page, { fiscalYear });
+    return { t: fundTree(page, reading), ties: fundTreeTies(fundTree(page, reading), reading) };
+  };
+
+  it('names each fund from its caption stack and reconstructs BOTH totals', () => {
+    // ⭐⭐ The checksum is not new: these per-fund figures ARE `receipts.parts`,
+    // which `receiptColumnsTie` already verifies against the printed total.
+    const { t, ties } = tree('adams-fy2011-apa-report');
+    expect(t.map((f) => f.fund)).toEqual([
+      'General Fund', 'Escrow Holding Fund', 'Inheritance Fund',
+      'Capital Projects Fund', 'Other Governmental Funds',
+    ]);
+    expect(ties.receipts).toBe(true);
+    expect(ties.disbursements).toBe(true);
+    expect(t.reduce((s, f) => s + f.receipts, 0)).toBe(1959336300);
+  });
+
+  it('keeps the page TITLE out of the fund names', () => {
+    // ⚠⚠ The title sits in the header block and is CENTRED, so it lands over a
+    // middle column. Unfiltered, Adams' second fund came back named
+    // "GOVERNMENTAL FUNDS For the Year Ended June 30, 2011 Escrow Holding Fund"
+    // and Boyd's first as "WITH COMPARATIVE TOTAL AMOUNTS FOR THE YEAR ENDED
+    // JUNE 30,2010 General Fund".
+    for (const name of ['adams-fy2011-apa-report', 'boyd-fy2011-memorandum-only']) {
+      for (const f of tree(name).t) {
+        expect(f.fund, `${name}: ${f.fund}`).not.toMatch(/YEAR ENDED|COMPARATIVE|EXHIBIT/i);
+      }
+    }
+  });
+
+  it('does not let the TOTAL column donate its caption to the last fund', () => {
+    // ⚠⚠ Without the total column competing as a sink, "Total / Governmental /
+    // Funds" is claimed by the rightmost FUND, which read
+    // "Other Total Governmental Governmental Funds Funds".
+    const last = tree('adams-fy2011-apa-report').t.at(-1);
+    expect(last.fund).toBe('Other Governmental Funds');
+  });
+
+  it('never gives two funds the SAME disbursement figure', () => {
+    // ⚠⚠ Pairing by "first column within tolerance" handed Adams' Escrow and
+    // Inheritance funds an identical $608,793. A duplicated figure is a
+    // fabricated number, not a rounding slip, and it still SUMS plausibly.
+    for (const name of ['adams-fy2011-apa-report', 'dundy-fy2011-total-last',
+      'buffalo-fy2011-adjustments-column']) {
+      const paired = tree(name).t.map((f) => f.disbursements).filter((d) => d != null);
+      expect(new Set(paired).size, name).toBe(paired.length);
+    }
+  });
+
+  it('refuses to corroborate a tree whose columns do not tie', () => {
+    // ⭐ Buffalo's printed total disagrees with its own columns. The fund tree
+    // inherits that refusal rather than publishing a plausible decomposition.
+    expect(tree('buffalo-fy2011-adjustments-column').ties.receipts).toBe(false);
+  });
+
+  it('Banner: assigns all SEVEN columns their own caption stack', () => {
+    // ⛔⛔ THE GEOMETRY REGRESSION. Banner FY2012's caption lines sit over six
+    // funds and a total. Bounding the columns by the midpoints between their
+    // figures' CENTRES handed "Inheritance" to the ROAD column — reading
+    // "Inheritance Road Fund" — and left the Bridge fund with no name at all,
+    // because those centres move with each figure's own width. The right
+    // edges do not: every row of this page ends its columns at 65 87 103 119
+    // 134 150 167.
+    const { t, ties } = tree('banner-fy2012-seven-fund-columns', 2012);
+    expect(t.map((f) => f.fund)).toEqual([
+      'General Fund', 'Road Fund', 'Inheritance Fund',
+      'Equipment Sinking Fund', 'Bridge - WG Fund', 'Other Governmental Funds',
+    ]);
+    expect(ties.receipts).toBe(true);
+    expect(ties.disbursements).toBe(true);
+  });
+
+  it('Dawson: pairs disbursements whose block is laid out on SHIFTED edges', () => {
+    // ⚠⚠ A tolerance in characters is the wrong test and it cost a real
+    // corroboration. Dawson FY2011 ends its third column's receipts at 80 and
+    // its disbursements at 85 — the same column, five characters apart. An
+    // absolute ±4 window refused the pairing and turned a tie that HAD held
+    // into a null. The test that works is correspondence: each disbursement
+    // column must be nearer its own receipts column than to any other.
+    const { t, ties } = tree('dawson-fy2011-offset-disbursement-block');
+    expect(ties.disbursements).toBe(true);
+    expect(t.every((f) => f.disbursements != null)).toBe(true);
+    expect(new Set(t.map((f) => f.disbursements)).size).toBe(t.length);
+  });
+
+  it('keeps a caption that spans two columns OUT of either name', () => {
+    // ⭐⭐⭐ WHERE "SPECIAL REVENUE ROAD" CAME FROM. Dundy heads its Road and
+    // Inheritance Tax columns with one centred `Special Revenue` covering
+    // both. Assigned to a single column it becomes part of that column's NAME,
+    // and which column it lands on turns on rounding — so the same county can
+    // read "Special Revenue Road" one year and "Special Revenue Inheritance
+    // Tax" the next while nothing in the document changed.
+    const { t } = tree('dundy-fy2011-total-last');
+    expect(t.map((f) => f.fund)).toContain('Road');
+    expect(t.map((f) => f.fund)).not.toContain('Special Revenue Road');
+    // ⚠ Kept, not discarded — it is real information about the column.
+    expect(t.find((f) => f.fund === 'Road').group).toBe('Special Revenue');
+    expect(t.find((f) => f.fund === 'Inheritance Tax').group).toBe('Special Revenue');
+  });
+
+  it('keeps a caption line holding only ONE fragment', () => {
+    // ⚠⚠ "A caption line holds two or more groups" is not true, and taking it
+    // as the rule truncated names. Dundy's fourth caption line is the single
+    // word `Capital`, because only one column's name needed a fourth line.
+    expect(tree('dundy-fy2011-total-last').t.map((f) => f.fund))
+      .toContain('Capital Project Hospital Bond');
+  });
+
+  it('reports an unreadable fund name as null rather than dropping the column', () => {
+    // ⚠⚠ Dropping an unnamed column would break the very sum that corroborates
+    // the rest, and the loss would be invisible.
+    const t = [{ fund: null, receipts: 100, disbursements: 50 },
+      { fund: 'General', receipts: 900, disbursements: 950 }];
+    const ties = fundTreeTies(t, { receipts: { cents: 1000 }, disbursements: { cents: 1000 } });
+    expect(ties.receipts).toBe(true);
+    expect(ties.named).toBe(1);
+    expect(ties.funds).toBe(2);
+  });
+});
+
+describe('checkArithmetic', () => {
+  it('does not count a check that could not run as a pass', () => {
+    // ⚠⚠ A reading where nothing was checkable fails nothing. "Not refuted" is
+    // not "corroborated", and conflating the two publishes unchecked figures.
+    const empty = checkArithmetic({});
+    expect(empty.ranCount).toBe(0);
+    expect(empty.anyFailed).toBe(false);
+    expect(empty.allRan).toBe(false);
+  });
+
+  it('validates the revenue model, not just the column', () => {
+    const a = checkArithmetic({
+      receipts: { cents: 1000, parts: [400, 600] },
+      disbursements: { cents: 800, parts: [300, 500] },
+      otherFinancing: { cents: 50 },
+      netChange: { cents: 250 },
+      beginning: { cents: 100 },
+      ending: { cents: 350 },
+    });
+    expect(a.netChangeTies).toBe(true); // 1000 + 50 - 800 === 250
+    expect(a.rollForward).toBe(true);
+    expect(a.anyFailed).toBe(false);
+  });
+
+  it('catches a revenue model that does not reproduce the net change', () => {
+    const a = checkArithmetic({
+      receipts: { cents: 1000, parts: [400, 600] },
+      disbursements: { cents: 800, parts: [300, 500] },
+      otherFinancing: { cents: 50 },
+      netChange: { cents: 200 },
+    });
+    expect(a.netChangeTies).toBe(false);
+    expect(a.anyFailed).toBe(true);
+  });
+});
+
+describe('the flag a figure carries when its columns cannot be cross-footed', () => {
+  // ⭐⭐ Chris, 2026-12-04: FLAG THE FIVE, DO NOT EXCLUDE THEM. The figures are
+  // the ones the statements print; what is missing is one of the five checks,
+  // and the gate used to say nothing about that.
+  it('names WHY the column check did not run, rather than returning a bare null', () => {
+    const { reading, arithmetic } = read('pawnee-fy2013-total-column-first');
+    expect(reading.receipts.cents).toBe(310677800);
+    // The check itself still abstains — that has not changed.
+    expect(arithmetic.receiptColumnsTie).toBeNull();
+    expect(arithmetic.disbursementColumnsTie).toBeNull();
+    // What is new is that the abstention carries its reason.
+    expect(arithmetic.columnCheck.receipts).toEqual({ ran: false, reason: 'total-column-first' });
+    expect(arithmetic.columnCheck.disbursements.reason).toBe('total-column-first');
+  });
+
+  it('⛔ does NOT make the check run — the columns would refute a correct reading', () => {
+    // Pawnee prints Total Governmental Funds FIRST and only its MAJOR funds
+    // beside it; the nonmajor funds are inside the total with no column. So
+    // the displayed columns are SHORT of the total BY CONSTRUCTION, and a
+    // cross-foot would report a defect that is not there.
+    const { reading } = read('pawnee-fy2013-total-column-first');
+    expect(reading.receipts.parts).toEqual([]);
+    const displayed = reading.receipts.all.slice(1).reduce((s, c) => s + c, 0);
+    expect(displayed).toBeLessThan(reading.receipts.cents);
+    expect(reading.receipts.cents - displayed).toBe(16084000); // the nonmajor funds
+  });
+
+  it('⚠ the flag travels with the figure and carries its own copy', () => {
+    const { arithmetic } = read('pawnee-fy2013-total-column-first');
+    const flags = readingFlags(arithmetic);
+    expect(flags).toHaveLength(1);
+    expect(flags[0].code).toBe('COLUMNS_NOT_CROSS_FOOTED');
+    expect(flags[0].sides).toBe('receipts and disbursements');
+    expect(flags[0].checksThatRan).toBe(arithmetic.ranCount);
+    // ⚠ THE MILLEDGEVILLE RULE: the copy describes the statement, and never
+    // says the county got anything wrong.
+    expect(flags[0].note).toMatch(/first column/i);
+    expect(flags[0].note).not.toMatch(/\b(wrong|error|failed|incorrect)\b/i);
+  });
+
+  it('a reading whose columns DO cross-foot carries no flag', () => {
+    const { arithmetic } = read('adams-fy2011-apa-report');
+    expect(arithmetic.columnCheck.receipts).toEqual({ ran: true, reason: null });
+    expect(readingFlags(arithmetic)).toEqual([]);
+  });
+
+  it('tells a single-column statement apart from a leading total column', () => {
+    const one = checkArithmetic({ receipts: { cents: 500, parts: [], columns: 1 } });
+    expect(one.columnCheck.receipts.reason).toBe('single-column');
+    const lead = checkArithmetic({ receipts: { cents: 500, parts: [], columns: 4 } });
+    expect(lead.columnCheck.receipts.reason).toBe('total-column-first');
+    const none = checkArithmetic({});
+    expect(none.columnCheck.receipts.reason).toBe('no-row');
+    // One column beside the total restates it rather than testing it.
+    expect(columnCheckStatus({ cents: 500, parts: [500], columns: 2 }).reason).toBe('one-part-only');
+    expect(columnCheckStatus({ cents: 500, parts: [200, 300], columns: 3 }))
+      .toEqual({ ran: true, reason: null });
+  });
+
+  it('every reason has reader-facing copy, so a new one cannot ship bare', () => {
+    for (const reason of ['total-column-first', 'single-column', 'one-part-only', 'no-row',
+      'did-not-cross-foot']) {
+      expect(COLUMN_CHECK_NOTES[reason]).toBeTruthy();
+    }
+  });
+});
+
+// ⭐⭐ A CHECK THAT RAN AND DISAGREED CARRIED NOTHING. `COLUMNS_NOT_CROSS_FOOTED`
+// fires when the cross-foot COULD NOT RUN; the scan flags say how the page was
+// read. A cross-foot that ran and came out false fell between them, leaving
+// `status: 'UNCORROBORATED'` as its only carrier — and this project tells
+// loaders to honour FLAGS.
+//
+// MEASURED when this was added: 54 of the 838 gated FY2012-2025 readings, 6.4%,
+// and ZERO of them already carried COLUMNS_NOT_CROSS_FOOTED. All 54 are
+// UNCORROBORATED, which is structural — corroboration requires `!anyFailed`,
+// so this flag can never reach a reading that currently reads as clean.
+describe('the flag a figure carries when its columns were added up and disagreed', () => {
+  // ⚠ Built from `checkArithmetic` rather than hand-written, so the fixture
+  // cannot drift away from the shape the reader actually produces.
+  const disagreeing = () => checkArithmetic({
+    receipts: { cents: 1000, parts: [400, 300], columns: 3 },
+    disbursements: { cents: 800, parts: [300, 500], columns: 3 },
+  });
+
+  it('⭐ fires when the cross-foot RAN and came out false', () => {
+    const a = disagreeing();
+    expect(a.columnCheck.receipts).toEqual({ ran: true, reason: null });
+    expect(a.receiptColumnsTie).toBe(false);
+    expect(a.disbursementColumnsTie).toBe(true);
+    const flags = readingFlags(a);
+    expect(flags.map((f) => f.code)).toEqual(['COLUMNS_DID_NOT_CROSS_FOOT']);
+    // ⚠ Only the side that disagreed is named. Disbursements add up here, and
+    // claiming otherwise would be a second defect reported where none exists.
+    expect(flags[0].sides).toBe('receipts');
+    expect(flags[0].checksThatRan).toBe(a.ranCount);
+  });
+
+  it('names BOTH sides when both were added up and disagreed', () => {
+    const a = checkArithmetic({
+      receipts: { cents: 1000, parts: [400, 300], columns: 3 },
+      disbursements: { cents: 800, parts: [100, 200], columns: 3 },
+    });
+    expect(readingFlags(a)[0].sides).toBe('receipts and disbursements');
+  });
+
+  it('⚠⚠ stays silent when the check did not RUN — null is not a disagreement', () => {
+    // ⛔ This is the defect the whole arc began with, and it would be trivial
+    // to reintroduce here by testing `!tie` instead of `tie === false`.
+    const a = checkArithmetic({ receipts: { cents: 500, parts: [], columns: 1 } });
+    expect(a.receiptColumnsTie).toBeNull();
+    expect(readingFlags(a).map((f) => f.code)).not.toContain('COLUMNS_DID_NOT_CROSS_FOOT');
+  });
+
+  it('a reading whose columns DO add up carries no flag', () => {
+    const { arithmetic } = read('adams-fy2011-apa-report');
+    expect(arithmetic.receiptColumnsTie).toBe(true);
+    expect(readingFlags(arithmetic)).toEqual([]);
+  });
+
+  it('⚠ the floor is DERIVED, and its margin is the whole safety property', () => {
+    // ⭐⭐ Measured over the APA's own FY2001-FY2011 publications — 1,023
+    // county-years with a figure. The smallest ever reported:
+    //     revenue       $414,159  Arthur County FY2002 (pop. ~460)
+    //     expenditures  $408,024
+    // The floor may only ever reject a reading that could not have been real,
+    // so this asserts the MARGIN rather than the number. Raising the floor
+    // past the smallest real county-year is a decision to be re-measured.
+    expect(COUNTY_TOTAL_FLOOR_CENTS).toBe(10_000_000);          // $100,000
+    expect(COUNTY_TOTAL_FLOOR_CENTS).toBeLessThan(40_802_400);  // $408,024
+    expect(40_802_400 / COUNTY_TOTAL_FLOOR_CENTS).toBeGreaterThan(4);
+  });
+
+  it('⚠ THE MILLEDGEVILLE RULE — a caveat, not a verdict', () => {
+    // MEASURED on FY2011: of the 8 readings this flag marks, ONE reproduces
+    // the APA's published totals exactly. So the copy may not say the figure
+    // is wrong, and may not say the county did anything.
+    const note = readingFlags(disagreeing())[0].note;
+    expect(note).not.toMatch(/\b(wrong|error|failed|incorrect|poor|unreliable|bad)\b/i);
+    // ⭐ It must offer the reading as a cause, because the reader is the most
+    // likely one and saying so is what keeps this from being an accusation.
+    expect(note).toMatch(/missed or\s+misaligned/);
+  });
+});
+
+describe('the flag a figure carries when it was read off a scan', () => {
+  // ⭐⭐ Chris, 2026-12-04: FLAG THE SCANS TOO. The character gate counts
+  // CHARACTERS PER PAGE and OCR produces characters, so 13 of the 548 gated
+  // readings came off scanned filings without anything saying so.
+  const ok = () => checkArithmetic({
+    receipts: { cents: 1000, parts: [400, 600], columns: 3 },
+    disbursements: { cents: 800, parts: [300, 500], columns: 3 },
+    otherFinancing: { cents: 0 }, netChange: { cents: 200 },
+  });
+
+  it('⚠ the claim is about THE STATEMENT PAGE, not about the document', () => {
+    // ⛔ The document-level rule I tried first got both edges wrong.
+    // Garfield FY2016 is 10 rasters in 64 pages and Madison FY2012 is 50 in
+    // 58 — and BOTH have a TYPESET statement page. Neither may be flagged.
+    expect(statementPageIsScan({ ran: true, pages: 0 })).toBe(false);
+    expect(readingFlags(ok(), { scan: { ran: true, pages: 0 }, pageNumber: 10 })).toEqual([]);
+    // Gage FY2012 p9 measured: a 1698x2197 jbig2 raster.
+    expect(statementPageIsScan({ ran: true, pages: 1 })).toBe(true);
+  });
+
+  it('flags a figure read off a rasterised statement page', () => {
+    const flags = readingFlags(ok(), { scan: { ran: true, pages: 1 }, pageNumber: 9 });
+    expect(flags).toHaveLength(1);
+    expect(flags[0].code).toBe('READ_FROM_A_SCAN');
+    expect(flags[0].statementPage).toBe(9);
+    expect(flags[0].checksThatRan).toBe(ok().ranCount);
+  });
+
+  it('⛔ "we did not look" is its own flag, never silence', () => {
+    const flags = readingFlags(ok(), {
+      scan: { ran: false, reason: 'pdfimages-not-found', pages: null }, pageNumber: 9 });
+    expect(flags).toHaveLength(1);
+    expect(flags[0].code).toBe('SCAN_CHECK_UNAVAILABLE');
+    expect(flags[0].note).toMatch(/could not be determined/i);
+    // ⚠ And `statementPageIsScan` must not read "did not run" as "clean".
+    expect(statementPageIsScan({ ran: false, pages: null })).toBe(false);
+  });
+
+  it('⚠ the copy says HOW the figure was read and stops', () => {
+    const flags = readingFlags(ok(), { scan: { ran: true, pages: 1 }, pageNumber: 9 });
+    expect(flags[0].note).toMatch(/optical character recognition/i);
+    // THE MILLEDGEVILLE RULE. Most of these cross-foot at five checks — a
+    // scanned filing is not a bad one.
+    expect(flags[0].note).not.toMatch(/\b(wrong|error|failed|poor|unreliable|bad)\b/i);
+  });
+
+  it('both flags can ride together — Gage FY2012 carries each', () => {
+    const a = checkArithmetic({
+      receipts: { cents: 1251230300, parts: [], columns: 4 },
+      disbursements: { cents: 1224630800, parts: [], columns: 4 },
+      beginning: { cents: 577642600 }, ending: { cents: 604242100 },
+      excess: { cents: 26599500 },
+    });
+    const flags = readingFlags(a, { scan: { ran: true, pages: 1 }, pageNumber: 9 });
+    expect(flags.map((f) => f.code))
+      .toEqual(['COLUMNS_NOT_CROSS_FOOTED', 'READ_FROM_A_SCAN']);
+  });
+
+  it('⚠ a missing pdfimages returns null rather than throwing', () => {
+    // Unlike pdftotext: without it there is still a reading, just one whose
+    // provenance is unknown — and the flag above says so.
+    expect(resolvePdfImages({ env: {}, exists: () => false })).toBeNull();
+    expect(resolvePdfImages({ env: { NE_PDFIMAGES: 'C:/nope.exe' }, exists: () => false })).toBeNull();
+    expect(resolvePdfImages({ env: { NE_PDFIMAGES: 'C:/yes.exe' }, exists: () => true }))
+      .toBe('C:/yes.exe');
+  });
+});
+
+describe('a hyphen in the title is not a row of zeros', () => {
+  // ⛔⛔ A BARE DASH IS A MONEY TOKEN HERE — it has to be, or a fund that
+  // received nothing loses its column — so a TITLE punctuated with dashes
+  // reads as a data row carrying two zeros:
+  //
+  //     FUND BALANCES - GOVERNMENTAL FUNDS - CASH BASIS
+  //
+  // That is line 4 of Hayes County FY2017. Taken as the first row of the body
+  // it puts the WHOLE CAPTION BLOCK below the "header", and all four of
+  // Hayes's funds came back unnamed off a statement that prints their names
+  // in plain text. 16 documents, 67 columns.
+  const page = fixture('hayes-fy2017-hyphen-in-the-title');
+
+  it('the title line is not mistaken for the table body', () => {
+    expect(isBodyLine('   FUND BALANCES - GOVERNMENTAL FUNDS - CASH BASIS')).toBe(false);
+    // ⚠ The row it used to be confused with — real figures, same two dashes.
+    expect(isBodyLine('  Local receipts      114,977      37,837     -     -')).toBe(true);
+  });
+
+  it('⚠ a dash still counts, so a column of zeros keeps its place', () => {
+    // Two dashes and one figure is a body row: the dashes ARE columns.
+    expect(isBodyLine('  Federal receipts      -       7,212       -')).toBe(true);
+    // Dashes alone are not enough to anchor the body on.
+    expect(isBodyLine('  SOMETHING - OR - OTHER')).toBe(false);
+  });
+
+  it('names the funds the statement prints', () => {
+    const reading = readStatementPage(page, { fiscalYear: 2017 });
+    const tree = fundTree(page, reading);
+    expect(tree.map((f) => f.receipts)).toEqual([118315200, 66744800, 1146100, 354400]);
+    expect(tree[0].fund).toBe('General Fund');
+    expect(tree[1].fund).toBe('Road Fund');
+    // ⚠⚠ THE THIRD IS STILL SHORT, AND THAT IS A DELIBERATE CHOICE, NOT AN
+    // OVERSIGHT. `Inheritance` overhangs its own column's right edge by three
+    // characters and `SPAN_MARGIN` therefore files it as a group header, so
+    // the column reads "Fund" with group "Inheritance". The proportional
+    // margin that would fix it was measured on FY2011 and fabricated four
+    // fund names — see the comment above `SPAN_MARGIN`.
+    //
+    // ⭐ Asserted AS IT IS rather than as it should be: a truncated name
+    // beside a visible `group` is a reading the next person can see is short,
+    // and the day this changes the test should say so rather than pass.
+    expect(tree[2].fund).toBe('Fund');
+    expect(tree[2].group).toBe('Inheritance');
+  });
+
+  it('⭐ and the columns still reconstruct the printed total', () => {
+    const reading = readStatementPage(page, { fiscalYear: 2017 });
+    expect(fundTreeTies(fundTree(page, reading), reading).receipts).toBe(true);
+  });
+});
+
+describe('a group header stays a group, however tempting the alternative', () => {
+  // ⛔⛔ THE GUARD ON THE FIX I DID NOT SHIP. Hayes above reads its third fund
+  // as "Fund" with group "Inheritance" because the caption overhangs its own
+  // column's right edge by three characters. A margin proportional to the
+  // caption's width reads Hayes correctly — and, measured over FY2011's 49
+  // tying fund trees, improved ONE document and wrecked FOUR, this one among
+  // them: `ROAD` + group `Special Revenue` became a fund called
+  // "SPECIAL REVENUE INHERITANCE TAX", which does not exist.
+  //
+  // ⭐ A fund TYPE glued onto a fund NAME leaves no trace in any total. That
+  // is why the truncation is the one we keep.
+  const page = fixture('deuel-fy2011-special-revenue-group-header');
+
+  it('Special Revenue spans Road and Inheritance Tax and names neither', () => {
+    const tree = fundTree(page, readStatementPage(page, { fiscalYear: 2011 }));
+    expect(tree.map((f) => f.fund))
+      .toEqual(['General', 'Road', 'Inheritance Tax', 'NonMajor Governmental Funds']);
+    expect(tree.map((f) => f.group))
+      .toEqual([null, 'Special Revenue', 'Special Revenue', null]);
+  });
+
+  it('⭐ and the funds reconstruct the printed receipts total', () => {
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    const ties = fundTreeTies(fundTree(page, reading), reading);
+    expect(ties.receipts).toBe(true);
+    // ⚠ `null`, not `false`: Deuel's disbursement block does not expose its
+    // columns, so the second check could not RUN. It is not a failure, and
+    // the distinction is the one this module exists to keep.
+    expect(ties.disbursements).toBeNull();
+  });
+});
+
+// ⭐⭐ THE ONLY INDEPENDENT WITNESS FY2012-FY2025 HAS. Every other check in
+// this module asks the document about itself, so they all share one blind
+// spot: a page the READER mangles the same way every time it is read. Webster
+// FY2017 was exactly that. Xpdf and poppler are separate implementations, so
+// comparing them asks a question the document cannot answer about itself.
+//
+// MEASURED before any of this was built — FY2011 57/57 agree exactly (100%),
+// FY2012-2025 803/809 (99.3%). That rate is the whole case for the check: a
+// second reader that disagreed often would make every disagreement noise.
+// ⭐⭐ BOTH OF THE SECOND READER'S FINDINGS WERE THE SAME BUG: the reader fell
+// through to `last` — the last figure on the row — and said nothing. MEASURED
+// on FY2011, which has an answer key: of 114 rows read, exactly ONE used
+// `last`, and it was wrong. Custer FY2025 and Johnson FY2012 make it nought
+// for three on every case anyone has inspected.
+describe('a guessed total column is refused rather than published', () => {
+  it('⭐ finds a caption stack TWENTY lines above the first body row', () => {
+    // Johnson County FY2012, page 10, a REAL page cut from the PDF the APA
+    // links. It heads its FIRST column `Total / Governmental / Funds`, but the
+    // page is OCR'd and scatters single figures onto lines of their own, so
+    // the first line carrying two figures is line 31. Six caption lines never
+    // reached the caption, so no total column was found and the reader took
+    // the last figure on the row — the ROAD FUND.
+    const page = fixture('johnson-fy2012-total-column-far-above');
+    const lines = page.split(/\r?\n/);
+    expect(lines.findIndex(isBodyLine)).toBe(31);          // the caption is far above
+    expect(findTotalColumns(headerBlock(lines, 31), { fiscalYear: 2012 })).toEqual([]);
+
+    const reading = readStatementPage(page, { fiscalYear: 2012 });
+    // ⚠ The county total, NOT the Road Fund's $1,145,287.
+    expect(reading.receipts.cents).toBe(431653800);
+    expect(reading.disbursements.cents).toBe(395563800);
+    expect(reading.receipts.pickedBy).toBe('header');
+  });
+
+  it('⚠⚠ the wider retry cannot touch a page that already found a column', () => {
+    // ⛔ This is the Box Butte FY2021 hazard: a title line inside the header
+    // block plants a phantom column. The retry runs ONLY when the normal
+    // window found none, so every document that was working is untouched.
+    const page = fixture('dundy-fy2011-total-last');
+    const lines = page.split(/\r?\n/);
+    const bound = lines.findIndex(isBodyLine);
+    const narrow = findTotalColumns(headerBlock(lines, bound), { fiscalYear: 2011 });
+    expect(narrow.length).toBeGreaterThan(0);
+    expect(readStatementPage(page, { fiscalYear: 2011 }).totalColumns).toEqual(narrow);
+  });
+
+  it('⛔ refuses a row whose column nothing can identify', () => {
+    // No running prefix sums to any figure, no caption, no anchor — so there
+    // is no evidence for ANY column, and the honest output is no figure.
+    const page = [
+      '            SOME COUNTY, NEBRASKA',
+      '  STATEMENT OF CASH RECEIPTS, DISBURSEMENTS',
+      '  AND CHANGES IN CASH BASIS FUND BALANCES',
+      '          GOVERNMENTAL FUNDS',
+      '  Taxes                    111       222       333',
+      '  Total Receipts           444       555       777',
+    ].join('\n');
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    expect(reading.receipts).toBeNull();
+  });
+
+  it('⚠ a guessed RECEIPTS row must not become every other row\'s anchor', () => {
+    // ⛔ This is how Johnson's disbursements came back `pickedBy: 'anchor'`
+    // off a receipts row that was itself a guess — one wrong column silently
+    // became the column for the whole statement.
+    const page = [
+      '            SOME COUNTY, NEBRASKA',
+      '  STATEMENT OF CASH RECEIPTS, DISBURSEMENTS',
+      '  AND CHANGES IN CASH BASIS FUND BALANCES',
+      '          GOVERNMENTAL FUNDS',
+      '  Total Receipts           444       555       777',
+      '  Total Disbursements      111       222       999',
+    ].join('\n');
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    expect(reading.receipts).toBeNull();
+    expect(reading.disbursements).toBeNull();
+  });
+});
+
+describe('the second extractor, which does not ask the document about itself', () => {
+  const agreeing = () => checkArithmetic({
+    receipts: { cents: 1000, parts: [400, 600], columns: 3 },
+    disbursements: { cents: 800, parts: [300, 500], columns: 3 },
+  });
+
+  it('⛔⛔ REFUSES to hand back the same binary as the primary reader', () => {
+    // ⛔ Comparing poppler against poppler would agree 100% of the time, prove
+    // NOTHING, and read in every report as a corroborated figure. That is
+    // worse than having no second reader, so the identity is CHECKED.
+    // ⚠ `exists` admits ONLY the duplicate, so there is no other candidate to
+    // fall through to. Without that the hardcoded hint satisfies the call and
+    // the assertion passes without testing anything — which is how this test
+    // was first written, and it failed for that reason rather than this one.
+    const only = 'C:/tools/pdftotext.exe';
+    const same = resolveSecondPdfToText({
+      env: { NE_PDFTOTEXT: only, NE_PDFTOTEXT_2: only },
+      exists: (p) => p === only,
+    });
+    expect(same).toBeNull();
+    const different = resolveSecondPdfToText({
+      env: { NE_PDFTOTEXT: 'C:/poppler/pdftotext.exe', NE_PDFTOTEXT_2: 'C:/xpdf/pdftotext.exe' },
+      exists: () => true,
+    });
+    expect(different).toBe('C:/xpdf/pdftotext.exe');
+  });
+
+  it('⚠ returns null rather than throwing when there is no second reader', () => {
+    // Same shape as `resolvePdfImages`: without it there is a reading whose
+    // CROSS-CHECK could not run, which must be said out loud, not crash.
+    expect(resolveSecondPdfToText({ env: {}, exists: () => false })).toBeNull();
+  });
+
+  it('⭐ flags a genuine conflict', () => {
+    const flags = readingFlags(agreeing(), {
+      secondReader: { ran: true, reason: 'figures-differ', sides: 'disbursements' },
+    });
+    expect(flags.map((f) => f.code)).toEqual(['READERS_DISAGREE']);
+    expect(flags[0].sides).toBe('disbursements');
+  });
+
+  it('⚠⚠ a second reader that came up EMPTY is not a conflict', () => {
+    // ⛔ Reporting these under one code would be the same defect as letting
+    // "could not cross-foot" and "did not cross-foot" share a word.
+    const flags = readingFlags(agreeing(), {
+      secondReader: { ran: false, reason: 'no-total-parsed', sides: 'receipts' },
+    });
+    expect(flags.map((f) => f.code)).toEqual(['SECOND_READER_UNAVAILABLE']);
+    expect(flags[0].note).toMatch(/limit of the second reader/);
+  });
+
+  it('says so when no second reader existed at all', () => {
+    const flags = readingFlags(agreeing(), {
+      secondReader: { ran: false, reason: 'reader-not-found', sides: null },
+    });
+    expect(flags.map((f) => f.code)).toEqual(['SECOND_READER_UNAVAILABLE']);
+    expect(flags[0].note).toMatch(/Only one PDF text extractor/);
+  });
+
+  it('two readers that agree carry no flag at all', () => {
+    expect(readingFlags(agreeing(), { secondReader: { ran: true, reason: null, sides: null } }))
+      .toEqual([]);
+    // ⚠ And a caller that never ran the check must not look like agreement.
+    expect(readingFlags(agreeing(), { secondReader: null })).toEqual([]);
+  });
+
+  it('⚠ THE MILLEDGEVILLE RULE — a tool disagreement is not a county fault', () => {
+    for (const note of Object.values(SECOND_READER_NOTES)) {
+      expect(note).not.toMatch(/\b(wrong|error|failed|incorrect|poor|unreliable|bad)\b/i);
+    }
+    // ⭐ And it must not pretend we know which reader is right, because we do not.
+    expect(SECOND_READER_NOTES['figures-differ']).toMatch(/has not been established/);
+  });
+});
+
+// ⭐⭐ Four checks added 12-05, each measured on FY2011 before it shipped.
+describe('four more ways a reading can be qualified', () => {
+  const ok = () => checkArithmetic({
+    receipts: { cents: 1000, parts: [400, 600], columns: 3 },
+    disbursements: { cents: 800, parts: [300, 500], columns: 3 },
+  });
+
+  it('⭐ damage is measured on THE LINE, which is why it separates', () => {
+    // ⛔ Over the whole PAGE this does not work and it was tried first:
+    // Scotts Bluff FY2011 scores 10% and is WRONG, Rock scores 9% and is
+    // RIGHT. On the evidence line the distribution is bimodal — 56 of FY2011's
+    // 58 gated readings score exactly ZERO.
+    expect(damagedFigureShare('  Total receipts     1,243,045     669,772     1,949,495')).toBe(0);
+    // Scotts Bluff FY2011's real total receipts line.
+    const wrecked = '   Total receipts   $    1),623,672   S   2.30S.S4()   S   ],752.64S';
+    expect(damagedFigureShare(wrecked)).toBeGreaterThan(DAMAGED_FIGURE_SHARE);
+    expect(readingFlags(ok(), { damage: damagedFigureShare(wrecked) }).map((f) => f.code))
+      .toEqual(['FIGURES_READ_FROM_DAMAGED_TEXT']);
+    // ⚠ A clean line must not flag, and 0 is not "unknown".
+    expect(readingFlags(ok(), { damage: 0 })).toEqual([]);
+  });
+
+  it('⭐ a repair is only taken from a row that corroborates ITSELF', () => {
+    const truncated = { receipts: { cents: 100, pickedBy: 'sum' }, disbursements: null };
+    // `sum` — the running prefix meets the figure — so the row names its own column.
+    const bySum = { disbursements: { cents: 999, pickedBy: 'sum' } };
+    expect(repairFromSecondReader(truncated, bySum).repaired).toEqual(['disbursements']);
+    // ⛔ Anything else is one guess preferred over another purely because it
+    // came from the other binary.
+    for (const by of ['header', 'anchor', 'last']) {
+      const guess = { disbursements: { cents: 999, pickedBy: by } };
+      expect(repairFromSecondReader(truncated, guess).repaired, by).toEqual([]);
+    }
+  });
+
+  it('⚠ a repaired row never overwrites one the primary reader DID identify', () => {
+    const complete = { receipts: { cents: 100, pickedBy: 'sum' }, disbursements: { cents: 200, pickedBy: 'sum' } };
+    const other = { receipts: { cents: 7, pickedBy: 'sum' }, disbursements: { cents: 8, pickedBy: 'sum' } };
+    const { reading, repaired } = repairFromSecondReader(complete, other);
+    expect(repaired).toEqual([]);
+    expect(reading.disbursements.cents).toBe(200);
+  });
+
+  it('⚠⚠ reports what it dare not reject, and `null` is not `false`', () => {
+    // ⛔ Widening `findStatementPages` is a MEASURED trap — it once cost
+    // Dundy's real statement and 23 others. So these are REPORTED, never gated.
+    expect(readingFlags(ok(), { scopeNamed: false }).map((f) => f.code))
+      .toEqual(['SCOPE_NOT_STATED_ON_PAGE']);
+    expect(readingFlags(ok(), { scopeNamed: true })).toEqual([]);
+    // ⚠ Nobody looked — which must not read the same as looked and found nothing.
+    expect(readingFlags(ok(), { scopeNamed: null })).toEqual([]);
+
+    expect(readingFlags(ok(), { candidates: 2 }).map((f) => f.code))
+      .toEqual(['SEVERAL_CANDIDATE_PAGES']);
+    expect(readingFlags(ok(), { candidates: 1 })).toEqual([]);
+  });
+
+  it('⚠ THE MILLEDGEVILLE RULE across all the new copy', () => {
+    const notes = [DAMAGED_TEXT_NOTE, SECOND_READER_SUPPLIED_NOTE, ...Object.values(UNFILTERED_NOTES)];
+    for (const n of notes) {
+      expect(n).not.toMatch(/\b(wrong|error|failed|incorrect|poor|unreliable|bad)\b/i);
+    }
+    // ⭐ The scope note must say plainly that it is NOT a finding, because it
+    // is the one most easily read as an accusation about the filing.
+    expect(UNFILTERED_NOTES['scope-not-governmental-funds']).toMatch(/rather than a finding/);
+  });
+});
+
+describe('the scope sentence says what is published', () => {
+  // ⛔⛔ THE SENTENCE AND THE GATE DISAGREED FOR AS LONG AS BOTH EXISTED.
+  // "Born-digital documents only" was never implemented by anything: the only
+  // filter was a character count, and OCR produces characters. Thirteen
+  // readings off scanned pages were published under a sentence that said they
+  // could not be. These assertions exist so the sentence cannot drift back.
+
+  it('does NOT claim born-digital only, because that is not what ships', () => {
+    expect(PUBLISHED_SCOPE).not.toMatch(/born[- ]digital/i);
+  });
+
+  it('names every flag a published figure can carry', () => {
+    // ⚠ A reader meeting a flag must be able to find it in the scope.
+    for (const code of ['READ_FROM_A_SCAN', 'COLUMNS_NOT_CROSS_FOOTED',
+      'COLUMNS_DID_NOT_CROSS_FOOT', 'READERS_DISAGREE', 'SECOND_READER_UNAVAILABLE',
+      'FIGURES_READ_FROM_DAMAGED_TEXT', 'FIGURE_SUPPLIED_BY_SECOND_READER',
+      'SCOPE_NOT_STATED_ON_PAGE', 'SEVERAL_CANDIDATE_PAGES']) {
+      expect(PUBLISHED_SCOPE).toContain(code);
+    }
+  });
+
+  it('⭐ says the floor is a REFUSAL, because that is the one thing we drop', () => {
+    // ⚠ "Flag it, do not drop it" protects figures the statement PRINTS. A
+    // statement does not print that a county received $0, so the scope has to
+    // say plainly that this case is refused rather than flagged — otherwise
+    // the sentence and the code disagree again.
+    expect(PUBLISHED_SCOPE).toContain('IMPLAUSIBLE_TOTAL');
+    expect(PUBLISHED_SCOPE).toMatch(/refused rather than flagged/);
+    expect(PUBLISHED_SCOPE).toMatch(/\$100,000/);
+  });
+
+  it('states what is OUT of scope, not only what is in', () => {
+    expect(PUBLISHED_SCOPE).toMatch(/OUT of scope/);
+    // The one filter that genuinely runs — `readAuditPdf`'s chars-per-page
+    // test — must be the one the sentence describes.
+    expect(PUBLISHED_SCOPE).toMatch(/400 chars/);
+  });
+
+  it('⚠ says no OCR has been paid for, which is a spend claim', () => {
+    expect(PUBLISHED_SCOPE).toMatch(/no OCR has been\s+paid for/);
+  });
+
+  it('⚠ THE MILLEDGEVILLE RULE — the scope blames no county either', () => {
+    expect(PUBLISHED_SCOPE).not.toMatch(/\b(wrong|error|failed|poor|unreliable|bad)\b/i);
+  });
+});

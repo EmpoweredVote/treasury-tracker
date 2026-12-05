@@ -1,0 +1,53 @@
+                                                   DAWSON COUNTY
+                                    STATEMENT OF CASH RECEIPTS, DISBURSEMENTS,
+                                      AND CHANGES IN CASH BASIS FUND BALANCES
+                                              GOVERNMENTAL FUNDS
+                                             For the Year Ended June 30, 2011
+
+                                                                                          County         Other           Total
+                                       General                         Inheritance       Insurance    Governmental    Governmental
+                                        Fund          Road Fund           Fund          Claim Fund       Funds           Funds
+RECEIPTS
+Property Taxes                       $ 6,962,289      $        -       $ 688,102        $         -   $     714,104   $ 8,364,495
+Licenses and Permits                      97,273               -               -                  -               -        97,273
+Interest                                  43,113               -               -              3,676           6,458        53,247
+Intergovernmental                      1,274,862       1,918,497               -                  -         434,934     3,628,293
+Charges for Services                   1,620,953               -               -                  -         204,253     1,825,206
+Miscellaneous                            127,183       2,767,198               -            289,054         246,599     3,430,034
+   TOTAL RECEIPTS                    10,125,673        4,685,695         688,102            292,730       1,606,348    17,398,548
+
+DISBURSEMENTS
+General Government                     3,818,396               -                4,094    1,460,996         143,395       5,426,881
+Public Safety                          3,485,989               -                    -            -         844,839       4,330,828
+Public Works                             168,181       6,635,668                    -            -         179,346       6,983,195
+Public Assistance                        160,993               -                    -            -         125,094         286,087
+Culture and Recreation                         -               -                    -            -         187,580         187,580
+Debt Service:
+ Principal Payments                            -         535,000                    -            -          444,000        979,000
+ Interest and Fiscal Charges                   -          37,574                    -            -           13,287         50,861
+  TOTAL DISBURSEMENTS                  7,633,559       7,208,242                4,094    1,460,996        1,937,541     18,244,432
+
+EXCESS (DEFICIENCY)
+  OF RECEIPTS OVER
+  DISBURSEMENTS                        2,492,114       (2,522,547)         684,008      (1,168,266)       (331,193)       (845,884)
+
+OTHER FINANCING
+ SOURCES (USES)
+Transfers in                                 119          416,338                 -      1,468,168         373,374       2,257,999
+Transfers out                         (2,048,288)               -           (17,000)             -        (192,711)     (2,257,999)
+  TOTAL OTHER FINANCING
+    SOURCES (USES)                    (2,048,169)         416,338           (17,000)     1,468,168         180,663               -
+
+Net Change in Fund Balances              443,945       (2,106,209)         667,008          299,902       (150,530)       (845,884)
+CASH BASIS FUND
+ BALANCES - BEGINNING                  1,456,145       2,563,316          1,438,977         413,750       1,484,497      7,356,685
+
+CASH BASIS FUND
+ BALANCES - ENDING                   $ 1,900,090      $ 457,107        $ 2,105,985      $ 713,652     $ 1,333,967     $ 6,510,801
+
+The notes to the financial statements are an integral part of this statement.
+
+
+
+
+                                                                    -7-

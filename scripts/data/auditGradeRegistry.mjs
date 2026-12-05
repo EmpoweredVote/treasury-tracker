@@ -1783,6 +1783,85 @@ export const AUDIT_GRADE_REGISTRY = [
         + 'reissued opinion is the one read here.',
     },
   },
+  {
+    // ⭐⭐ NEBRASKA APA, AUDIT BRANCH. Two entries, not one branching entry,
+    // because the APA publishes its "Filing Type" on EVERY row — so the branch
+    // can travel in the data_source string the way Florida's
+    // `…, audit-reconciled` does, rather than needing a branch() that has to
+    // re-resolve an entity-year it cannot see.
+    //
+    // ⚠⚠ WHY THIS SPLIT IS WORTH THE SECOND ENTRY. Measured FY2001-FY2011:
+    // Counties are 1,023 Audit and 0 Waiver — every Nebraska county, every
+    // year. Cities and Villages are 3,068 Audit against 2,769 Waiver. One
+    // family would have to take the weaker branch under the "mixed source takes
+    // the weaker branch" rule, publishing all 93 fully-audited counties as
+    // `self_reported_unaudited` and understating assurance on ~4,100 of 6,860
+    // entity-years.
+    //
+    // ⚠ COMPILED_FROM_AUDITED, not AUDITED_OCBOA. TT's figure is the APA's own
+    // summary table, not a line read off the audited statement — the audit
+    // exists and stands behind it, but a transcription step sits between. That
+    // is exactly what compiled_from_audited is for, and it is the weaker of the
+    // two honest readings.
+    id: 'ne-apa-audit-filing',
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \(audit filing\)$/,
+    value: AUDIT_GRADE.COMPILED_FROM_AUDITED,
+    evidence: {
+      document: 'Adams County, Nebraska, audit report for July 1 2010 through June 30 2011, '
+        + 'https://auditors.nebraska.gov/APA_Reports/2011/'
+        + 'CO01-10202011-July_1_2010_through_June_30_2011_Audit_Report.pdf — the document '
+        + 'the Audit (Actual) Data Query itself links for that entity-year.',
+      // ⚠⚠ THIS ENTRY WAS NOT WRITTEN ON THE STRENGTH OF THE "Filing Type"
+      // COLUMN SAYING "Audit". That only establishes that an audit happened,
+      // not that TT's figure came OUT of it — and Florida's entry above rests
+      // on DFS documenting that it reconciles its AFR to the audited
+      // statements, which Nebraska publishes no equivalent of. So the link was
+      // reconciled directly instead, which is stronger than the documentary
+      // claim: not "the publisher says it does this" but "the publisher's
+      // figure IS the audited figure, to the dollar".
+      figures: 'RECONCILED 2026-12-03, Adams County FY2011, query figures against the '
+        + 'linked audit report: TOTAL RECEIPTS 19,593,363 and TOTAL DISBURSEMENTS '
+        + '16,241,221 in the Statement of Cash Receipts, Disbursements and Changes in Cash '
+        + 'Basis Fund Balances appear verbatim as the query\'s Total Revenue/Receipts and '
+        + 'Expenditures, and the largest revenue component, Property Taxes 9,144,959, '
+        + 'matches the loaded category to the dollar. The report carries a clean unmodified '
+        + 'opinion ("present fairly, in all material respects, the respective cash balances '
+        + '... for the primary government of Adams County, as of June 30, 2011"). '
+        + '⚠ The APA\'s FOUR-WAY revenue grouping is NOT the audit\'s line-item grouping — '
+        + 'the statement itemises Property Taxes, Licenses and Permits, Interest, '
+        + 'Intergovernmental, Charges for Services and Miscellaneous, and the query folds '
+        + 'them into four. The TOTALS and Property Taxes tie exactly; the intermediate '
+        + 'groupings are the APA\'s own and were not reconciled line by line. '
+        + 'Scale: FY2001-FY2011 Counties are 1,023 of 1,023 "Audit"; Cities and Villages '
+        + '3,068 "Audit" against 2,769 "Waiver".',
+    },
+  },
+  {
+    // ⭐⭐ NEBRASKA APA, WAIVER BRANCH. A "waiver" is a small subdivision
+    // excused from a full audit; it still files its actual receipts and
+    // disbursements, but nobody opines on them.
+    //
+    // ⚠⚠ AND THE DATA ITSELF SHOWS THE DIFFERENCE, which is why this is not
+    // merely a label. Every one of the 4,091 Audit filings has four revenue
+    // components summing EXACTLY to its own printed total. Waivers tie through
+    // FY2003 and then stop: from FY2004 about 70% of waiver rows carry
+    // components summing to LESS than their own total, 1,423 rows in all. The
+    // unaudited branch is measurably the less complete one.
+    id: 'ne-apa-waiver-filing',
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \(waiver filing\)$/,
+    value: AUDIT_GRADE.SELF_REPORTED_UNAUDITED,
+    evidence: {
+      document: 'Nebraska Auditor of Public Accounts, Audit (Actual) Data Query — the '
+        + '"Filing Type" column, value "Waiver" (a subdivision excused from the audit '
+        + 'requirement, which files an unaudited statement instead).',
+      figures: 'Measured FY2001-FY2011 across Cities and Villages + Counties, 6,868 '
+        + 'columns: 4,091 of 4,091 Audit filings have their four revenue components sum '
+        + 'exactly to their own printed Total Revenue/Receipts, in all eleven years. Waiver '
+        + 'filings tie in FY2001-FY2003 (757 of 757) and then break — 172 to 183 per year '
+        + 'from FY2004, 1,423 in total, always summing to LESS than the printed total. No '
+        + 'waiver row is audited and none carries an independent opinion.',
+    },
+  },
 ];
 
 /**

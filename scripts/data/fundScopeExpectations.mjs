@@ -844,4 +844,27 @@ export const EXPECTED_ROWS = Object.freeze({
   // ⚠ 18,884 and not 18,917 because 33 city-years are all-zero across both
   // datasets and are skipped rather than written as $0.
   'ia-dom-city-flat': 19822,
+  // ⭐ NEBRASKA APA — Counties + Cities and Villages + Townships, FY2001-FY2011,
+  // measured in the live table 2026-12-04 after the township load:
+  //
+  //     2,046  county    (93 x 11 years x 2 datasets)
+  //     3,248  city
+  //     8,426  village
+  //     9,330  township
+  //    23,050  total, both filing branches, which is what THIS pattern claims
+  //
+  // Both filing branches share one fund_scope entry — the audit/waiver split is
+  // about assurance, not about which funds are in the figure.
+  //
+  // = 11,525 entity-years x 2 datasets (revenue + operating). The entity-year
+  // counts are not (governments x 11) because the roster is the UNION of eleven
+  // years and governments enter and leave it — Elkhorn was annexed by Omaha
+  // after FY2007.
+  //
+  // ⚠⚠ THE TOWNSHIP FIGURE IS 9,330 AND NOT 9,748. 209 township-years report
+  // every financial field as zero — revenue, expenditures, both fund balances
+  // and capital assets — which is the publisher's placeholder for nothing
+  // filed, not a government that spent $0. They are skipped; see isEmptyFiling
+  // in scripts/lib/neApaExport.mjs. Counties and cities have ZERO such rows.
+  'ne-apa-audit-data-query': 23050,
 });

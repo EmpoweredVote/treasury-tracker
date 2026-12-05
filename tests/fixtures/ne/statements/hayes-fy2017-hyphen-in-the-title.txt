@@ -1,0 +1,39 @@
+                                                                                                                           EXHIBIT B
+                                                        HAYES COUNTY, NEBRASKA
+                                               STATEMENT OF ASSETS AND FUND BALANCES AND
+                                          STATEMENT OF RECEIPTS, DISBURSEMENTS, AND CHANGES IN
+                                            FUND BALANCES - GOVERNMENTAL FUNDS - CASH BASIS
+                                                    FOR THE YEAR ENDED JUNE 30, 2017
+
+
+
+
+                                                                                                              Other         Total
+                                                                     General      Road       Inheritance   Governmental Governmental
+                                                                      Fund        Fund          Fund          Funds        Funds
+     RECEIPTS
+       Taxes                                                         971,643                   10,946                      982,589
+       Local receipts                                                114,977      37,837          515         3,544        156,873
+       State receipts                                                 96,532     622,399                                   718,931
+       Federal receipts                                                            7,212                                     7,212
+         Total receipts                                            1,183,152     667,448       11,461         3,544      1,865,605
+
+01
+     DISBURSEMENTS
+       General Government                                            605,126                                               605,126
+       Public Safety                                                 147,881                                   3,790       151,671
+       Public Works                                                   16,463     917,595                                   934,058
+       Public Health and Welfare                                       2,100                                                 2,100
+         Total disbursements                                         771,570     917,595                       3,790     1,692,955
+
+
+     EXCESS (DEFICIENCY) OF RECEIPTS
+       OVER DISBURSEMENTS                                            411,582     (250,147)     11,461           (246)      172,650
+
+
+     OTHER FINANCING SOURCES (USES)
+       Operating transfers in                                                    437,124                                   437,124
+       Operating transfers out                                       (437,124)   ---
+                                                                                                                          (437,124)
+          Total other financing sources
+               (uses)                                                (437,124)   437,124

@@ -1,0 +1,2020 @@
+/**
+ * Nebraska county audit PDF — cash-basis governmental funds statement reader.
+ *
+ * NO SHEBANG — tests import from here.
+ *
+ * PURE apart from `pdfToLayoutText`: every rule below takes text and returns a
+ * reading, so it is testable from a committed fixture.
+ *
+ * ── ⭐⭐ THE EXTRACTOR IS BLIND, AND THAT IS THE WHOLE POINT ────────────────
+ *
+ * TT already holds the FY2011 answer for all 93 counties, from the APA's query.
+ * It would be trivial — and worthless — to search a FY2011 PDF for the number
+ * the query already gave us and declare the extraction a success. That measures
+ * nothing about FY2012, where no answer exists.
+ *
+ * So NOTHING in this module may take the expected figure as an input. It reads
+ * the document, picks a column by rule, and returns what it found. The caller
+ * compares. A rule that cannot find the right column without being told the
+ * answer has no business being pointed at FY2012.
+ *
+ * ── ⭐⭐ THE TOOL MATTERS MORE THAN THE DOCUMENT ───────────────────────────
+ *
+ * MEASURED 2026-12-04 on Adams County FY2011, one PDF, two extractors:
+ *
+ *   Xpdf 4.00 `pdftotext -layout`   columns DESYNCED from their labels — the
+ *                                   figure 19,593,363 lands on the line ABOVE
+ *                                   `TOTAL RECEIPTS`, and the receipts block's
+ *                                   numbers are rotated against their captions.
+ *   Poppler 25.07 `pdftotext -layout`  clean aligned table, label and all six
+ *                                   columns on one line.
+ *
+ * ⚠⚠ The Xpdf build is what sits first on PATH on this machine (`/mingw64/bin`).
+ * A reader that just calls `pdftotext` gets the BAD one and concludes the
+ * document is unusable. `resolvePdfToText` therefore prefers poppler explicitly
+ * and REFUSES to fall back silently — a scrambled read that still parses is the
+ * failure mode in auto-memory reference_acfr_shape_defects_tie_at_zero, where
+ * five defects tied and were wrong.
+ *
+ * ── ⚠ WHICH STATEMENT, AND WHICH COLUMN ────────────────────────────────────
+ *
+ * A county audit contains SEVERAL things that say "TOTAL RECEIPTS":
+ *
+ *   - the fund-level STATEMENT OF CASH RECEIPTS, DISBURSEMENTS AND CHANGES IN
+ *     CASH BASIS FUND BALANCES, GOVERNMENTAL FUNDS      <- the one we want
+ *   - the same statement BUDGET AND ACTUAL (a budgetary comparison)
+ *   - per-fund supplementary schedules, one per fund
+ *   - the county-official fee schedules
+ *
+ * Adams County FY2011 carries 13 `TOTAL RECEIPTS` lines. Twelve are wrong.
+ * `findStatementPages` therefore anchors on the TITLE BLOCK and rejects any
+ * page whose title mentions BUDGET, and the caller refuses a document where
+ * more than one page survives rather than guessing between them.
+ *
+ * The column is the LAST on the row: `Total Governmental Funds`. Verified
+ * against the export for Adams FY2011 — receipts 19,593,363, disbursements
+ * 16,241,221, net change 3,352,142, beginning 3,714,617, ending 7,066,759, all
+ * six exact. ⚠ The APA's FOUR-WAY revenue split is NOT the statement's line
+ * items (the statement's Intergovernmental 4,827,927 against the query's
+ * 5,285,179), so only TOTALS and fund balances are comparable — never the
+ * categories. That was already known; it is restated here because the near-miss
+ * is the dangerous kind.
+ *
+ * ── ⭐ THE SELF-CHECK IS WHAT MAKES A BLIND READ SAFE ──────────────────────
+ *
+ * "Last number on the line" is a heuristic, and a heuristic needs a witness.
+ * The statement carries its own arithmetic, and `checkArithmetic` runs it
+ * WITHOUT reference to any external answer:
+ *
+ *     receipts - disbursements            == excess
+ *     beginning + netChange               == ending
+ *
+ * A column picked from the wrong place fails these. A reading that passes both
+ * has been corroborated by the document itself, which is the only corroboration
+ * available in FY2012.
+ */
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** Where winget drops poppler on this machine. */
+const POPPLER_HINTS = [
+  path.join(
+    process.env.LOCALAPPDATA ?? '',
+    'Microsoft/WinGet/Packages',
+    'oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe',
+    'poppler-25.07.0/Library/bin/pdftotext.exe'),
+];
+
+/**
+ * Where the SECOND extractor lives. Xpdf ships with Git for Windows, which is
+ * why one is already on this machine — and why it sits first on PATH, which is
+ * the hazard `resolvePdfToText` exists to avoid.
+ */
+const XPDF_HINTS = [
+  'C:/Program Files/Git/mingw64/bin/pdftotext.exe',
+];
+
+/**
+ * Locate a POPPLER `pdftotext`.
+ *
+ * ⚠⚠ REFUSES rather than falling back to whatever is on PATH. On this machine
+ * PATH resolves to Xpdf 4.00, which desyncs the columns of exactly the
+ * statement this module reads. Silently using it would produce confident
+ * nonsense. `NE_PDFTOTEXT` overrides for another machine.
+ */
+export function resolvePdfToText({ env = process.env, exists = fs.existsSync } = {}) {
+  if (env.NE_PDFTOTEXT) {
+    if (!exists(env.NE_PDFTOTEXT)) {
+      throw new Error(`NE_PDFTOTEXT is set to "${env.NE_PDFTOTEXT}" but that file does not exist.`);
+    }
+    return env.NE_PDFTOTEXT;
+  }
+  for (const hint of POPPLER_HINTS) {
+    if (hint && exists(hint)) return hint;
+  }
+  throw new Error(
+    'No poppler pdftotext found. ⚠ The `pdftotext` on PATH here is Xpdf 4.00, ' +
+    'which scrambles this statement\'s columns — it is NOT a safe fallback. ' +
+    'Install poppler or set NE_PDFTOTEXT to a poppler pdftotext.');
+}
+
+/**
+ * Locate poppler's `pdfimages`, beside the `pdftotext` we already resolve.
+ *
+ * ⚠ RETURNS NULL rather than throwing, unlike `resolvePdfToText`. The two are
+ * not the same kind of dependency: without `pdftotext` there is no reading at
+ * all, while without `pdfimages` there is a reading whose PROVENANCE cannot be
+ * established. The first must stop the run; the second must be SAID OUT LOUD,
+ * which is what `SCAN_CHECK_UNAVAILABLE` is for.
+ */
+export function resolvePdfImages({ env = process.env, exists = fs.existsSync } = {}) {
+  if (env.NE_PDFIMAGES) return exists(env.NE_PDFIMAGES) ? env.NE_PDFIMAGES : null;
+  for (const hint of POPPLER_HINTS) {
+    const guess = hint.replace(/pdftotext(\.exe)?$/i, (m) => m.replace('pdftotext', 'pdfimages'));
+    if (guess !== hint && exists(guess)) return guess;
+  }
+  return null;
+}
+
+/**
+ * How many pages of this PDF — or of one page range of it — are a FULL-PAGE
+ * RASTER, i.e. a scan.
+ *
+ * ⛔⛔ THE BORN-DIGITAL GATE COUNTS CHARACTERS, AND OCR PRODUCES CHARACTERS.
+ * `readAuditPdf` calls a document a SCAN below 400 chars/page. A scan carrying
+ * an OCR text layer is an order of magnitude above that, so it is read as if
+ * it had been typeset. Gage County FY2012 is 41 pages of 200-dpi jbig2 with
+ * Helvetica and Times-Roman laid over the top, and no character count can see
+ * it.
+ *
+ * ⚠ 1,000 x 1,200 px is the floor for "full page": a logo, a signature image
+ * or a seal is far smaller, and counting those would call every typeset report
+ * a scan.
+ *
+ * ⚠ Returns a VERDICT OBJECT, never a bare number, so "we did not look" can
+ * never be mistaken for "we looked and found none" — the mistake that let a
+ * `null` column check pass for a passing one.
+ */
+export function scannedPageCount(pdfPath, { bin = resolvePdfImages(), page = null } = {}) {
+  if (!bin) return { ran: false, reason: 'pdfimages-not-found', pages: null };
+  const args = ['-list'];
+  if (page != null) args.push('-f', String(page), '-l', String(page));
+  args.push(pdfPath);
+  let txt;
+  try {
+    txt = execFileSync(bin, args,
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  } catch (err) {
+    return { ran: false, reason: `pdfimages failed: ${String(err.message).slice(0, 60)}`, pages: null };
+  }
+  const imaged = new Set();
+  for (const line of txt.split(/\r?\n/).slice(2)) {
+    const p = line.trim().split(/\s+/);
+    if (p.length < 9 || p[2] !== 'image') continue;
+    if (Number(p[3]) >= 1000 && Number(p[4]) >= 1200) imaged.add(Number(p[0]));
+  }
+  return { ran: true, reason: null, pages: imaged.size };
+}
+
+/**
+ * ⭐⭐ A SECOND EXTRACTOR, FROM A DIFFERENT CODEBASE — the only independent
+ * witness FY2012-FY2025 has.
+ *
+ * These years have no published answer. Every other check in this module asks
+ * the document about itself, so all of them share one blind spot: a page the
+ * READER mangles identically every time it is read. Webster FY2017 is exactly
+ * that — OCR turned COMBINING into COMBINWG and no amount of arithmetic on the
+ * resulting figures could notice.
+ *
+ * Xpdf and poppler are separate implementations with separate layout
+ * algorithms. Running both over the SAME page and comparing the totals asks a
+ * question the document cannot answer about itself.
+ *
+ * ⚠⚠ `-table`, NEVER `-layout`. Xpdf's `-layout` DESYNCS this statement's
+ * columns — see the module header, and `resolvePdfToText`, which refuses to
+ * fall back to it. `-table` is the mode Xpdf is usable for here, and it was
+ * measured before anything was built on it.
+ *
+ * MEASURED before this shipped:
+ *   FY2011        57 of 57 gated readings — both totals agree EXACTLY, 100%
+ *   FY2012-2025  803 of 809 agree exactly, 99.3%
+ *
+ * ⭐ That agreement rate is the whole case for the check. A second reader that
+ * disagreed often would make every disagreement noise; one that agrees on
+ * 99.3% makes each of the remaining six worth reading.
+ */
+export function resolveSecondPdfToText({ env = process.env, exists = fs.existsSync } = {}) {
+  const candidates = [env.NE_PDFTOTEXT_2, ...XPDF_HINTS].filter(Boolean);
+  // ⛔⛔ IT MUST NOT BE THE SAME BINARY. Comparing poppler against poppler
+  // would agree 100% of the time and prove NOTHING, while reading in every
+  // report as a corroborated figure. That is a worse outcome than having no
+  // second reader at all, so the identity is checked rather than assumed.
+  let primary = null;
+  try { primary = resolvePdfToText({ env, exists }); } catch { primary = null; }
+  for (const c of candidates) {
+    if (!exists(c)) continue;
+    if (primary && path.resolve(c) === path.resolve(primary)) continue;
+    return c;
+  }
+  return null;
+}
+
+/** Run the second extractor in TABLE mode over one page. */
+export function pdfToTableText(pdfPath, { bin, first, last } = {}) {
+  const args = ['-table'];
+  if (first != null) args.push('-f', String(first));
+  if (last != null) args.push('-l', String(last));
+  args.push(pdfPath, '-');
+  return execFileSync(bin, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+}
+
+/** Run `pdftotext -layout`, one page range at a time. */
+export function pdfToLayoutText(pdfPath, { bin = resolvePdfToText(), first, last } = {}) {
+  const args = ['-layout'];
+  if (first != null) args.push('-f', String(first));
+  if (last != null) args.push('-l', String(last));
+  args.push(pdfPath, '-');
+  return execFileSync(bin, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+}
+
+/** Form-feed is pdftotext's page separator. */
+export const splitPages = (text) => String(text ?? '').split('\f');
+
+/**
+ * Numbers as the statements print them: `1,234`, `(1,234)` for negative,
+ * `$ 1,234`, and a bare `-` for zero.
+ *
+ * ⚠ Returns CENTS, as integers. The export is integer cents too (auto-memory:
+ * Amherst FY2001 sums to 257326.46000000002 as floats). A float here would
+ * need a tolerance, and a tolerance hides a mis-parse.
+ */
+export function parseStatementNumber(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return null;
+  if (/^\$?\s*-\s*$/.test(s)) return 0;
+  const m = s.match(/^\(?\s*\$?\s*([\d,]+(?:\.\d{1,2})?)\s*\)?$/);
+  if (!m) return null;
+  const digits = m[1].replace(/,/g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(digits)) return null;
+  const cents = Math.round(Number(digits) * 100);
+  if (!Number.isFinite(cents)) return null;
+  return /^\(/.test(s) ? -cents : cents;
+}
+
+/**
+ * Every numeric token on a line, left to right, with its column position.
+ *
+ * ⛔⛔ `start` AND `end` ARE THE TOKEN'S OWN EXTENT, NOT THE MATCH'S. The
+ * pattern below carries `\s*` on both sides so that `$   502,535` and a bare
+ * `-` both read as one figure — which means the raw match SWALLOWS THE GUTTERS
+ * on either side and runs from the previous column's last digit to the next
+ * column's first. Taken at face value it made the "centre" of a figure a
+ * function of ITS NEIGHBOURS' WIDTHS:
+ *
+ *     Property Taxes      $   502,535        <- match [14,72), "centre" 43
+ *        TOTAL RECEIPTS       628,730        <- match [17,80), "centre" 48.5
+ *
+ * Two figures in the SAME right-aligned column, 5.5 characters apart, and on
+ * Banner FY2012 columns 2-4 drifted by 11. Every positional rule in this file
+ * — the anchor that keeps one row reading the same fund as the next, the
+ * header match, the fund tree's captions — was working from that noise. The
+ * tokens are trimmed here so a column's figures agree with each other, and so
+ * `end` is the RIGHT EDGE, which is the one coordinate these right-aligned
+ * statements actually hold fixed (Banner FY2012: 65 87 103 119 134 150 167 on
+ * every row of the page).
+ */
+export function numbersOnLine(line) {
+  const out = [];
+  const text = String(line ?? '');
+  const re = /\(?\s*\$?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?\s*\)?|(?<=\s)-(?=\s|$)/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const cents = parseStatementNumber(m[0]);
+    // ⚠⚠ "FOR THE YEAR ENDED JUNE 30, 2011" CONTAINS TWO NUMBERS. A rule that
+    // finds the table body by looking for "a line with two or more numbers"
+    // lands on the TITLE, which puts the caption block above the title and
+    // finds no columns at all. A money token is comma-grouped, carries a
+    // currency sign or a decimal, or is the bare dash these statements print
+    // for zero; `30` and `2011` are none of those.
+    const moneyish = /[,$.]/.test(m[0]) || /^\s*-\s*$/.test(m[0]);
+    // ⚠ Whether the token carries an actual FIGURE, as opposed to being the
+    // bare dash these statements print for zero. See `isBodyLine`.
+    const digits = /\d/.test(m[0]);
+    const lead = m[0].length - m[0].trimStart().length;
+    const trail = m[0].length - m[0].trimEnd().length;
+    const start = m.index + lead;
+    const end = m.index + m[0].length - trail;
+    if (cents != null) out.push({ cents, moneyish, digits, start, end });
+  }
+  return out;
+}
+
+/**
+ * Is this line the first row of the TABLE BODY, below the caption block?
+ *
+ * ⛔⛔ "TWO OR MORE MONEY TOKENS" IS NOT ENOUGH, AND THE SECOND WAY IT FAILS
+ * IS A HYPHEN. The bare dash these statements print for zero is counted as a
+ * money token — it has to be, or a fund that received nothing drops a column —
+ * and a TITLE punctuated with dashes therefore reads as a data row carrying
+ * two zeros:
+ *
+ *     FUND BALANCES - GOVERNMENTAL FUNDS - CASH BASIS
+ *
+ * That is line 4 of Hayes County FY2017. Taken as the first data line it puts
+ * the whole caption block BELOW the "header", so `headerBlock` returns the
+ * title and the exhibit letter, `fundTree` finds no captions at all, and all
+ * four of Hayes's funds come back unnamed — on a statement that prints
+ * `General Fund  Road Fund  Inheritance Fund  Other Governmental Funds` in
+ * plain text. Sixteen documents and 67 columns, every one of them nameable.
+ *
+ * ⚠ This is the same defect as the one already recorded for `JUNE 30, 2011`,
+ * which parses as two numbers; the fix there was to demand money SHAPE. A
+ * dash has money shape, so the extra demand here is that a body row carry at
+ * least one real FIGURE. A row whose every column is a dash exists, but it is
+ * never the first row of the body, and anchoring one line lower is a far
+ * smaller error than anchoring above the captions.
+ */
+export function isBodyLine(line) {
+  const money = numbersOnLine(line).filter((n) => n.moneyish);
+  return money.length >= 2 && money.some((n) => n.digits);
+}
+
+/**
+ * Find the page holding the governmental-funds cash-basis statement.
+ *
+ * ⚠ Anchors on the TITLE, and rejects a budgetary comparison. See the header:
+ * a county audit says "TOTAL RECEIPTS" on a dozen pages and only one is this.
+ */
+export function findStatementPages(pages) {
+  const hits = [];
+  pages.forEach((page, i) => {
+    // ⚠⚠ THE TITLE BLOCK ONLY — the first dozen non-blank lines.
+    //
+    // Boyd County FY2011 is why. Reading 1,800 characters deep matched a
+    // CONTINUATION of the management discussion, whose "FINANCIAL ANALYSIS OF
+    // THE COUNTY AS A WHOLE" table prints `Total Receipts  $1,910,340
+    // $1,518,322  25.82` — current year, PRIOR year, percent change. An
+    // extractor that lands there returns a real total receipts figure for the
+    // WRONG YEAR, which is far more dangerous than returning nothing.
+    const lines = page.split(/\r?\n/).filter((l) => l.trim()).slice(0, 12);
+    const head = lines.join(' ').toUpperCase().replace(/\s+/g, ' ');
+    // ⚠⚠ THE TITLE IS THE FIRST FEW LINES; THE COLUMN CAPTIONS FOLLOW IT, AND
+    // THE TWO MUST NOT BE SEARCHED TOGETHER FOR DISQUALIFYING WORDS. Dundy
+    // County's real statement heads a COLUMN `NonMajor Governmental Funds`.
+    // Testing the whole head block for "NONMAJOR" threw out that statement and
+    // 23 others like it — NO_STATEMENT went from 7 to 31 — while the thing it
+    // was written to catch, a COMBINING statement, says so in its title.
+    const title = lines.slice(0, 6).join(' ').toUpperCase().replace(/\s+/g, ' ');
+    const isStatement =
+      /STATEMENT OF CASH RECEIPTS, ?DISBURSEMENTS/.test(head) ||
+      /STATEMENT OF RECEIPTS, ?DISBURSEMENTS/.test(head) ||
+      /STATEMENT OF CASH RECEIPTS AND DISBURSEMENTS/.test(head);
+    if (!isStatement) return;
+    // The budgetary comparison carries the same stem plus BUDGET AND ACTUAL,
+    // and a SCHEDULE is the per-fund supplementary version of the same thing.
+    if (/BUDGET/.test(head)) return;
+    if (/\bSCHEDULE OF\b/.test(head)) return;
+    // ⚠⚠ A COMBINING STATEMENT OF NONMAJOR FUNDS IS A SUBSET WEARING THE SAME
+    // TITLE. Banner County FY2011 carries the real statement on page 9
+    // ($2,233,006) and a `COMBINING STATEMENT ... NONMAJOR GOVERNMENTAL FUNDS`
+    // on page 25 whose "Total Nonmajor" column is $17,599. The second is
+    // internally consistent — it is an honest total OF ITS OWN SUBSET — so no
+    // arithmetic check can tell them apart. Only the title can.
+    //
+    // ⛔⛔ AND OCR BREAKS THE ONE WORD THE RULE MATCHES ON. Webster County
+    // FY2017 page 27 is titled `COMBINWG STATEMENT OF RECEIPTS, DISBURSEMENTS,
+    // AND CHANGES IN FUND BALANCES - CASH BASIS / GENERAL FUND` — "INI" read
+    // as "W". `\bCOMBINING\b` did not fire, three arithmetic checks passed on
+    // the subset, so it was PREFERRED over page 11, the real statement, which
+    // OCR damaged badly enough to fail arithmetic. Webster published
+    // $2,231,350 for a year its typeset neighbours put at $5.8M-$7.5M.
+    //
+    // ⚠ So the match allows damage INSIDE the word while keeping both ends.
+    // `COMB…G` as a whole word is specific: COMBINED ends in D, and no title
+    // word in this corpus begins COMB and ends G but COMBINING. Deliberately
+    // NOT widened to the fund-scope line — see the Dundy note above, where
+    // testing more than the title cost 24 real statements.
+    if (/\bCOMB[A-Z]{2,6}G\b/.test(title)) return;
+    if (/\bNON-?MAJOR\b/.test(title)) return;
+    // Governmental funds only — a proprietary/fiduciary statement is a
+    // different population and the APA files those separately.
+    if (/\b(PROPRIETARY|FIDUCIARY|AGENCY FUNDS|TRUST)\b/.test(head)) return;
+    hits.push({ index: i, page });
+  });
+  return hits;
+}
+
+/**
+ * Locate the TOTAL column by its HEADER, not by its position.
+ *
+ * ⚠⚠ "THE LAST NUMBER ON THE ROW" IS WRONG, AND MEASURABLY SO. Three shapes,
+ * all FY2011 counties, all real:
+ *
+ *   Adams   General | Escrow | Inheritance | Capital | Other | TOTAL   <- last
+ *   Dundy   General | Road | Inheritance | Capital | NonMajor | TOTAL  <- last
+ *   Boyd    ... the total sits MID-ROW, with other columns to its right.
+ *
+ * A positional rule gets Boyd wrong while looking entirely healthy. So the
+ * column is found by reading the caption stack above it: headers are centred
+ * over their column and figures right-aligned under it, so the caption's
+ * centre lands near the figure's.
+ *
+ * ⚠ Captions stack over two or three lines ("Total" / "Governmental" /
+ * "Funds"), all at roughly one centre, so near-identical centres are one
+ * column, not three.
+ */
+export function findTotalColumns(headerLines, { fiscalYear } = {}) {
+  const centres = [];
+  const push = (m) => centres.push(m.index + m[0].length / 2);
+  for (const line of headerLines) {
+    // ⛔⛔ A TITLE LINE INSIDE THE HEADER BLOCK PLANTS A PHANTOM COLUMN, and
+    // the phantom is worse than no column at all. `headerBlock` bounds how far
+    // back it reads, but a statement with blank lines above its captions — or
+    // only a line or two of them — still reaches the title, and the title says
+    // "For the Year Ended June 30, 2021" or "WITH COMPARATIVE TOTAL AMOUNTS".
+    //
+    // Box Butte County FY2021 is the cost of leaving it in. Its statement is
+    // SPLIT ACROSS TWO PAGES, so page one carries four fund columns and NO
+    // total; the only "total column" found was the TITLE'S YEAR, which claimed
+    // the General Fund figure and reported a $6.4M county whose real total
+    // receipts are $10,899,308 on the next page. It then passed `netChangeTies`
+    // — page one is internally consistent — while the column check that had
+    // been catching it could no longer run, because a total picked as the FIRST
+    // figure on the row has nothing to its left to check.
+    //
+    // ⚠ Boyd County still works: its legitimate `June 30, 2011` COLUMN caption
+    // sits on a line of its own, and the line carrying the words "For the Year
+    // Ended" carries no year digits.
+    if (/FOR THE (?:YEAR|FISCAL)|YEAR ENDED|STATEMENT OF|COMBIN(?:ED|ING)/i.test(line)) continue;
+    let m;
+    const totals = /\bTOTALS?\b/gi;
+    while ((m = totals.exec(line)) !== null) push(m);
+
+    // ⚠⚠ A "MEMORANDUM ONLY" TOTAL IS CAPTIONED BY ITS DATE, NOT BY THE WORD
+    // "TOTAL". Boyd County FY2011 heads its two right-hand columns
+    // `(Memorandum Only) / For the Year Ended / June 30, 2011   June 30, 2010`
+    // — the combined total for THIS year and the same for LAST year, side by
+    // side. There is no "Total" caption over either, and the prior-year column
+    // is the rightmost, so both a word-match and a positional rule land on
+    // 2010. Only the requested year's caption identifies the right column.
+    //
+    // ⚠ Knowing which year we asked for is not the same as knowing the answer:
+    // we always know the year, in FY2011 and in FY2012 alike. The blindness
+    // rule is about the FIGURE, not about the metadata of the request.
+    if (fiscalYear) {
+      const year = new RegExp(`\\b${fiscalYear}\\b`, 'g');
+      while ((m = year.exec(line)) !== null) push(m);
+    }
+  }
+  centres.sort((a, b) => a - b);
+  // Collapse a stacked caption into one column.
+  const cols = [];
+  for (const c of centres) {
+    if (cols.length && Math.abs(cols[cols.length - 1] - c) <= 6) continue;
+    cols.push(c);
+  }
+  return cols;
+}
+
+/**
+ * The caption lines directly above the table body.
+ *
+ * ⚠⚠ NOT "everything above the data". The TITLE must be excluded. Boyd County
+ * FY2011 is titled `COMBINED STATEMENT ... WITH COMPARATIVE TOTAL AMOUNTS FOR
+ * THE YEAR ENDED JUNE 30, 2010` — a title carrying both the word TOTAL and a
+ * year, at character positions that have nothing to do with any column. Feeding
+ * that to the column finder plants two phantom columns in the middle of the
+ * page. Captions sit in the last few lines before the body; titles do not.
+ */
+export function headerBlock(lines, dataLineIndex, { captionLines = 6 } = {}) {
+  const above = lines.slice(0, Math.max(0, dataLineIndex));
+  const kept = [];
+  for (let i = above.length - 1; i >= 0 && kept.length < captionLines; i--) {
+    if (above[i].trim()) kept.unshift(above[i]);
+  }
+  return kept;
+}
+
+const RECEIPTS_RE = /^\s*TOTAL\s+(?:CASH\s+)?RECEIPTS\b/i;
+const DISB_RE = /^\s*TOTAL\s+(?:CASH\s+)?DISBURSEMENTS\b/i;
+const EXCESS_RE = /\b(?:EXCESS|DEFICIENCY)\b.*\bDISBURSEMENTS\b|^\s*EXCESS\s*\(?DEFICIENCY/i;
+const NET_CHANGE_RE = /NET\s+(?:INCREASE|DECREASE|CHANGE)\s+IN\s+(?:CASH\s+BASIS\s+)?FUND\s+BALANCES?/i;
+const OTHER_FIN_RE = /TOTAL\s+OTHER\s+FINANCING\s+SOURCES/i;
+
+/**
+ * ⭐⭐ THE OTHER-FINANCING SECTION WHEN IT HAS NO SUBTOTAL OF ITS OWN.
+ *
+ * `OTHER_FIN_RE` matches a SUBTOTAL line, and five of FY2011's 58 gated pages
+ * carry an other-financing heading without one. ⚠⚠ BUT THEY ARE NOT ONE CASE,
+ * and measuring that is what kept this fix narrow:
+ *
+ *   Keya Paha, Rock   a subtotal exists, spelled `Total Financing Sources
+ *                     (Uses)` — no "OTHER"
+ *   Boyd, Grant       `Total Receipts and Transfers`, a combined quantity
+ *   Dundy             one line item, genuinely no subtotal
+ *
+ * ⛔⛔ AND FOUR OF THE FIVE NEED EXACTLY $0. Measured against the APA's own
+ * FY2011 figures, Boyd, Grant, Keya Paha and Rock are ALREADY CORRECT with no
+ * other financing at all, because their sections hold only TRANSFERS — which
+ * are internal to the county and net to zero in the total column. Relaxing the
+ * regex to catch `Total Financing Sources` would start reading a figure that
+ * should be nought, and would break four correct readings to fix one.
+ *
+ * ⭐ Dundy is the only real case and it is not a transfer: `Passed Through to
+ * Component Unit (1,671,400)` is money LEAVING the reporting entity. Adding it
+ * gives $4,063,783 - $1,671,400 = $2,392,383, the APA's published figure to
+ * the cent.
+ */
+const OTHER_FIN_HEAD_RE = /^\s*OTHER\s+FINANCING\b/i;
+const OTHER_FIN_ANY_TOTAL_RE =
+  /^\s*TOTAL\s+(?:OTHER\s+)?FINANCING|^\s*TOTAL\s+RECEIPTS\s+AND\s+TRANSFERS/i;
+const BEGIN_RE = /BALANCES?\s*[-–—]?\s*BEGINNING|BEGINNING\s+(?:OF|CASH)/i;
+const END_RE = /BALANCES?\s*[-–—]?\s*ENDING|ENDING\s+(?:OF|CASH)/i;
+
+/**
+ * The last number on the first line matching `re`, with the line for evidence.
+ *
+ * ⚠⚠ CAPTIONS WRAP. These statements print a long caption over two or three
+ * lines and hang the figures off the LAST of them:
+ *
+ *     EXCESS (DEFICIENCY)
+ *       OF RECEIPTS OVER
+ *       DISBURSEMENTS            (104,952)   (608,793)  ...   3,352,142
+ *
+ * So a matched line carrying no numbers is a CONTINUATION, not a miss, and the
+ * figures are on a following line. Scanning forward is bounded (`lookahead`)
+ * and stops at a blank line, because past a blank we are in another block and
+ * would be reading some other row's money.
+ */
+function lastNumberOn(lines, re, { lookahead = 3, totalColumns = [], tolerance = 14, anchor = null } = {}) {
+  for (let i = 0; i < lines.length; i++) {
+    if (!re.test(lines[i])) continue;
+    for (let j = i; j <= Math.min(i + lookahead, lines.length - 1); j++) {
+      if (j > i && !lines[j].trim()) break; // blank line ends the caption
+      const nums = numbersOnLine(lines[j]);
+      if (!nums.length) continue;
+
+      // ── Choosing the total column ───────────────────────────────────────
+      //
+      // ⭐⭐ THE ROW'S OWN ARITHMETIC NAMES THE COLUMN, and it is a far better
+      // witness than any caption. A total equals the sum of the columns to its
+      // left, so the total is simply the figure at the index where the running
+      // prefix sum meets it. That rule is self-validating: it cannot select a
+      // column the document does not corroborate.
+      //
+      // ⚠⚠ Captions were tried first and MEASURED WORSE. Banner County FY2011
+      // heads its last two columns `Other / Governmental / Funds` and `Total /
+      // Governmental / Governmental`, three stacked lines each. The word
+      // "Total" sits at the TOP of its stack and centres nearer the Other
+      // column's figures than its own, so a caption rule reads Banner's
+      // $2,233,006 county as $17,599 — and every arithmetic check still
+      // passes, because $17,599 really is that column's honest total.
+      //
+      // ⚠ Captions are kept as the fallback, and `pickedBy` always says which
+      // rule fired, so a positional guess is never mistaken for a corroborated
+      // read.
+      let pick = null;
+      let pickedBy = null;
+      let running = 0;
+      for (let k = 1; k < nums.length; k++) {
+        running += nums[k - 1].cents;
+        if (running === nums[k].cents) {
+          if (pick) { pick = null; pickedBy = 'ambiguous-sum'; break; } // two ties: no rule
+          pick = nums[k];
+          pickedBy = 'sum';
+        }
+      }
+      // ⚠ A row whose own arithmetic does not name a column (the fund-balance
+      // rows carry no subtotal to sum) takes the column the RECEIPTS row
+      // already identified, by position. Reading each row independently would
+      // let the beginning balance come from one column and the ending balance
+      // from another, and the roll-forward check would then be comparing two
+      // different funds while looking perfectly healthy.
+      if (!pick && anchor != null) {
+        let best = null;
+        for (const num of nums) {
+          const d = Math.abs((num.start + num.end) / 2 - anchor);
+          if (d <= tolerance && (best == null || d < best.d)) best = { d, num };
+        }
+        if (best) { pick = best.num; pickedBy = 'anchor'; }
+      }
+      if (!pick && pickedBy !== 'ambiguous-sum' && totalColumns.length) {
+        let best = null;
+        for (const num of nums) {
+          const centre = (num.start + num.end) / 2;
+          for (const col of totalColumns) {
+            const d = Math.abs(centre - col);
+            if (d <= tolerance && (best == null || d < best.d)) best = { d, num };
+          }
+        }
+        if (best) { pick = best.num; pickedBy = 'header'; }
+      }
+      if (!pick) { pick = nums[nums.length - 1]; pickedBy = pickedBy ?? 'last'; }
+
+      const idx = nums.indexOf(pick);
+      return {
+        cents: pick.cents,
+        all: nums.map((n) => n.cents),
+        // ⚠ A total sums the columns to its LEFT. Anything to its right is
+        // another column entirely — Boyd County's prior-year "(Memorandum
+        // Only) June 30, 2010" sits there, and including it makes a CORRECT
+        // reading fail its own corroboration.
+        parts: nums.slice(0, idx).map((n) => n.cents),
+        // ⭐ The SAME columns with their positions kept, so a fund tree can
+        // name them from the caption stack above. `parts` stays a plain array
+        // of cents because every arithmetic check sums it.
+        partSpans: nums.slice(0, idx).map((n) => ({
+          cents: n.cents, start: n.start, end: n.end, centre: (n.start + n.end) / 2,
+        })),
+        pickedBy,
+        centre: (pick.start + pick.end) / 2,
+        // ⭐ The RIGHT EDGE of the chosen figure. These statements right-align
+        // every column, so this is the coordinate that holds still from row to
+        // row; the centre moves with the figure's own width.
+        start: pick.start,
+        end: pick.end,
+        line: lines[j].trim(),
+        columns: nums.length,
+        wrapped: j > i,
+      };
+    }
+  }
+  return null;
+}
+
+/** A line that opens the receipts block, with no figures of its own. */
+const RECEIPTS_SECTION_RE = /^\s*(?:CASH\s+)?RECEIPTS\s*:?\s*$/i;
+
+/**
+ * The LABELLED RECEIPT LINE ITEMS, read at the total column the row-level
+ * reader already chose.
+ *
+ * ⭐⭐ A TREE CARRIES ITS OWN CHECKSUM AND A TOTAL DOES NOT. The leaves must
+ * sum to the printed TOTAL RECEIPTS, and that total is independently gated by
+ * `checkArithmetic`. So a tree is not a riskier thing to publish than a total —
+ * it is a total plus a constraint, and the caller should refuse any tree whose
+ * leaves do not tie.
+ *
+ * ⚠⚠ THESE LEAVES ARE **NOT** THE APA'S FOUR REVENUE COMPONENTS, AND MUST NOT
+ * BE STORED UNDER THEIR NAMES. Measured on FY2011 over the 46 counties holding
+ * both a tied tree and the APA split: ZERO reproduce all four buckets, while
+ * 38 of 46 have deltas that CANCEL EXACTLY — the same money, filed under a
+ * different boundary (33 Intergovernmental<->Other, 6 Property<->Other Taxes).
+ * The document never states the APA's rule, so no label crosswalk can recover
+ * it. Publishing these leaves as the APA's categories would make 83% of
+ * counties appear to reclassify their revenue at the FY2011/FY2012 seam while
+ * their total stayed flat.
+ *
+ * ⚠ Receipts ONLY. The APA-comparable revenue is receipts + other financing,
+ * so a tree built from this alone sums to TOTAL RECEIPTS and will sit below
+ * the published revenue wherever a county has other financing — which is the
+ * same gap documented at `readAuditPdf`, not a new defect.
+ *
+ * ⚠ Takes NO expected value. See the header — this is the blindness rule.
+ */
+export function receiptLeaves(page, reading) {
+  const lines = String(page ?? '').split(/\r?\n/);
+  if (reading?.receipts?.end == null) return null;
+  const endIdx = lines.findIndex((l) => RECEIPTS_RE.test(l));
+  if (endIdx < 0) return null;
+
+  // Prefer an explicit `Receipts:` header; otherwise walk back over the
+  // contiguous data rows, which is where the block must begin.
+  let startIdx = -1;
+  for (let i = endIdx - 1; i >= 0; i--) {
+    if (RECEIPTS_SECTION_RE.test(lines[i])) { startIdx = i + 1; break; }
+  }
+  if (startIdx < 0) {
+    let i = endIdx - 1;
+    while (i >= 0 && (numbersOnLine(lines[i]).some((n) => n.moneyish) || !lines[i].trim())) i--;
+    startIdx = i + 1;
+  }
+
+  const leaves = [];
+  for (let i = startIdx; i < endIdx; i++) {
+    // ⚠⚠ TRIM BEFORE COLLAPSING ON THE GUTTER. These lines are INDENTED, so
+    // running /\s{2,}.*$/ against the untrimmed line matches the LEADING
+    // whitespace and deletes the whole label. That silently emptied 18 of 59
+    // counties' trees — they came back as "no leaves found", which reads like
+    // a document without line items rather than a bug.
+    const label = lines[i]
+      .replace(/[\s.]*[\d,().$-]+\s*$/, '')   // trailing figures
+      .replace(/\.{2,}/g, '')                  // dot leaders
+      .trim()
+      .replace(/\s{2,}.*$/, '')                // anything past the label gutter
+      .trim();
+    if (label.length < 3) continue;
+    const nums = numbersOnLine(lines[i]).filter((n) => n.moneyish);
+    if (!nums.length) continue;
+    // ⚠ Read at the SAME column the totals came from. Taking the last number
+    // on the line would mix per-fund figures into the total column's tree.
+    //
+    // ⭐ Matched on the RIGHT EDGE, not the centre. These columns are
+    // right-aligned, so a line item's edge sits within a character or two of
+    // its total's; its centre moves with the figure's own width, which needed
+    // a ±14 window wide enough to catch the neighbouring column. Measured on
+    // FY2011: leaves that tie to the printed total 48 -> 49 of 59.
+    let best = null;
+    for (const n of nums) {
+      const dist = Math.abs(n.end - reading.receipts.end);
+      if (dist <= 3 && (best == null || dist < best.dist)) best = { dist, n };
+    }
+    if (best) leaves.push({ label, cents: best.n.cents });
+  }
+  return leaves.length ? leaves : null;
+}
+
+/**
+ * Caption fragments on one header line, with their positions.
+ *
+ * ⚠ A column caption is a run of words separated from its neighbours by TWO OR
+ * MORE spaces — one space is a word break inside one caption ("Capital
+ * Improvement"), two or more is a column break. Splitting on single spaces
+ * shatters every multi-word fund name.
+ */
+function captionGroups(line) {
+  const out = [];
+  const re = /\S+(?: \S+)*/g;
+  let m;
+  while ((m = re.exec(String(line ?? ''))) !== null) {
+    out.push({ text: m[0].trim(), start: m.index, centre: m.index + m[0].length / 2 });
+  }
+  return out;
+}
+
+/**
+ * How far past a column edge a caption must reach, ON BOTH SIDES, before it
+ * counts as spanning that edge rather than merely touching it.
+ *
+ * ⚠⚠ THREE, AND IT WAS SWEPT, NOT CHOSEN. Measured over FY2011's 55 fund trees:
+ *
+ *     margin   every fund named   documents with a group header
+ *        0           75%                    91%      ⛔ 14 columns unnamed
+ *        1           89%                    84%      ⛔ breaks real names
+ *        2           91%                    73%      ⛔ breaks real names
+ *        3           93%                    49%      ⭐
+ *        4           95%                    44%
+ *
+ * ⛔⛔ THE NAMED PERCENTAGE IS NOT THE THING TO MAXIMISE — "Special Revenue
+ * Road" counts as named and is wrong. What ruled 1 and 2 out is that they
+ * split captions that are NOT spanning: `Inheritance / Fund` stacked over one
+ * column came back as fund "Fund" with group "Inheritance" on seven counties,
+ * and Banner's General Fund did the same. Below 3 the rule stops distinguishing
+ * a group header from the upper line of an ordinary two-line caption.
+ */
+const SPAN_MARGIN = 3;
+
+/**
+ * ⛔⛔ A PROPORTIONAL MARGIN WAS TRIED HERE 2026-12-04 AND IT FABRICATED FUND
+ * NAMES. Leaving the account, because the idea is an obvious one to have
+ * again.
+ *
+ * A column's right edge is where its FIGURES end and a caption is centred
+ * over the FIELD, so a name wider than its own column overruns the edge by a
+ * character or three and is filed as a group header:
+ *
+ *     Hayes FY2017   "Inheritance"     edge 101   overhang 8 / 3   a NAME
+ *     Grant FY2022   "Governmental"    edge 100   overhang 9 / 3   a NAME
+ *     Dundy FY2013   "Special Revenue" edge  73   overhang 6 / 9   a GROUP
+ *
+ * Dundy's smaller side is 6 against Hayes's 8, so the absolute overhang does
+ * not separate them — but the SHARE looks like it does: a header straddles
+ * its edge 40/60 while a name that merely overruns is 73/27. Requiring a
+ * third on both sides reads Hayes and Grant correctly.
+ *
+ * ⛔ AND IT IS WRONG ANYWAY. Measured over FY2011's 49 tying fund trees: one
+ * document improved (Franklin) and FOUR regressed into exactly the failure
+ * this file was built to refuse —
+ *
+ *     Deuel FY2011   was  ROAD +group SPECIAL REVENUE | INHERITANCE TAX +group SPECIAL REVENUE
+ *                    now  ROAD | "SPECIAL REVENUE INHERITANCE TAX"
+ *     Knox  FY2011   now  "GOVERNMENTAL FUND TTJES FLOWAGE EASEMENT"
+ *
+ * A truncated name beside a visible `group` is a reading the next person can
+ * see is short. A fund TYPE glued onto a fund NAME is a fund that never
+ * existed, and nothing in any total shows it. The flat margin stays.
+ */
+
+/**
+ * Lines that are page furniture rather than a column caption, tested against a
+ * header line holding ONE caption group.
+ *
+ * ⚠ Deliberately anchored on what a TITLE says — the statement's name, the
+ * fund group, the county, the period, the exhibit — rather than on what a
+ * caption looks like. A fund can be called almost anything; a title cannot.
+ */
+const TITLE_FURNITURE_RE =
+  /STATEMENT OF|COMBIN(?:ED|ING)|CHANGES IN|GOVERNMENTAL FUNDS?$|PROPRIETARY|FIDUCIARY|FOR THE (?:YEAR|FISCAL)|YEAR ENDED|JUNE 30|COUNTY|NEBRASKA|EXHIBIT|SCHEDULE|CONTINUED|^PAGE\b|^-?\d+-?$/i;
+
+/**
+ * ⭐⭐ THE FUND TREE — the statement's own structure, read ACROSS the row.
+ *
+ * Chris's choice, 2026-12-04: group by FUND rather than by kind of money.
+ * These statements are a MATRIX (receipt line items down, funds across), so
+ * the two are different products and this is the one the document is actually
+ * built from — a county treasurer would recognise it.
+ *
+ * ⭐⭐ IT INHERITS A CHECKSUM THAT ALREADY EXISTS AND IS ALREADY MEASURED.
+ * The per-fund figures ARE `receipts.parts`, and `receiptColumnsTie` /
+ * `disbursementColumnsTie` already verify that they sum to the printed totals.
+ * Nothing new has to be trusted to publish this: of the trees built, FY2011
+ * ties BOTH sides on 47 of 55 and FY2012-FY2025 on 725 of 787.
+ *
+ * ⭐ `group` IS A CAPTION THE COLUMN SHARES WITH ITS NEIGHBOURS — usually a
+ * fund TYPE ("Special Revenue" over Road and Inheritance Tax), occasionally two
+ * names the text layer fused together. It is reported separately from `fund`
+ * because gluing it onto one column invents a fund name: that is exactly what
+ * "Special Revenue Road" was, 131 times across the corpus.
+ *
+ * ⚠⚠ A FUND WHOSE NAME CANNOT BE READ IS STILL A REAL COLUMN. The figure is
+ * returned with `fund: null` rather than dropped, because silently discarding
+ * it would break the very sum that corroborates the rest. The caller decides
+ * whether an unnamed fund is publishable; it must never be invisible.
+ *
+ * ⚠ Takes NO expected value. See the header — this is the blindness rule.
+ */
+export function fundTree(page, reading) {
+  const spans = reading?.receipts?.partSpans;
+  if (!spans?.length) return null;
+  const lines = String(page ?? '').split(/\r?\n/);
+  const firstData = lines.findIndex(isBodyLine);
+  const header = headerBlock(lines, firstData < 0 ? lines.length : firstData)
+    // ⚠⚠ THE TITLE IS IN THE HEADER BLOCK AND IT IS CENTRED ON THE PAGE, so it
+    // lands squarely over a middle column. Unfiltered it produced funds named
+    // "GOVERNMENTAL FUNDS For the Year Ended June 30, 2011 Escrow Holding Fund"
+    // and "WITH COMPARATIVE TOTAL AMOUNTS FOR THE YEAR ENDED JUNE 30,2010
+    // General Fund".
+    //
+    // ⚠⚠ "A CAPTION LINE HOLDS TWO OR MORE GROUPS" IS NOT TRUE, and taking it
+    // as the rule quietly truncated names. Dundy County's fourth caption line
+    // is the single word `Capital`, because only one column's name needed a
+    // fourth line — so the Capital Project Hospital Bond Fund came back as
+    // "Project Hospital Bond". A one-group line is therefore kept unless it
+    // reads like page furniture, which is a shorter list than it looks:
+    // every title line on these statements names the statement, the fund
+    // group, the county, the year or the exhibit.
+    .filter((l) => {
+      const g = captionGroups(l);
+      if (g.length >= 2) return true;
+      if (g.length !== 1) return false;
+      const t = g[0].text;
+      return /[A-Za-z]/.test(t) && t.length <= 30 && !TITLE_FURNITURE_RE.test(t);
+    });
+
+  // ⚠⚠ THE TOTAL COLUMN COMPETES FOR ITS OWN CAPTION. Without it in the
+  // running, "Total / Governmental / Funds" is claimed by the RIGHTMOST FUND,
+  // which then reads "Other Total Governmental Governmental Funds Funds".
+  // It is included as a sink and dropped afterwards.
+  const edges = [...spans.map((s) => s.end), reading.receipts.end];
+  if (edges.some((e) => e == null)) return null;
+
+  // ⭐⭐⭐ A COLUMN'S TERRITORY RUNS FROM THE PREVIOUS COLUMN'S RIGHT EDGE TO
+  // ITS OWN. Figures are right-aligned and captions are centred over the whole
+  // field, so the right edges ARE the column boundaries — on Banner FY2012
+  // every row of the page ends its columns at 65 87 103 119 134 150 167, while
+  // the figures' centres wander by up to 11 characters with their own widths.
+  //
+  // ⚠⚠ Midpoint-of-centres bands were tried first and MEASURED WORSE. They put
+  // Banner's "Inheritance" caption over the ROAD column and left the Bridge
+  // fund unnamed, because the band edges inherited the centre drift. Reading
+  // the drift out of the coordinates (see `numbersOnLine`) and then bounding on
+  // the edges assigns all seven of Banner's captions, on every caption line.
+  //
+  // ⚠ The outer edges are bounded by the column's own width rather than left
+  // open, so page furniture ("EXHIBIT D") cannot be adopted as a fund name —
+  // and where it does fall inside the last band it is swallowed by the total
+  // sink, which is dropped.
+  const bounds = edges.map((e, i) => {
+    const prev = i === 0 ? null : edges[i - 1];
+    const next = i === edges.length - 1 ? null : edges[i + 1];
+    const width = (prev == null ? (next ?? e) - e : e - prev) || 16;
+    return {
+      lo: prev == null ? e - Math.max(12, width) : prev,
+      hi: next == null ? e + Math.max(6, width / 2) : e,
+    };
+  });
+
+  // ⭐⭐⭐ A CAPTION THAT SITS OVER TWO COLUMNS IS A GROUP HEADER, NOT A NAME.
+  // Dundy County heads its Road and Inheritance Tax columns with one centred
+  // `Special Revenue` spanning both of them. Assigned to a single column it
+  // becomes part of that column's NAME — which is where the corpus's
+  // "Special Revenue Road" comes from, a fund whose real name is "Road" and
+  // whose TYPE is special revenue. Worse, which column it lands on depends on
+  // rounding, so the same county can read "Special Revenue Road" one year and
+  // "Special Revenue Inheritance Tax" the next while nothing in the document
+  // changed.
+  //
+  // ⚠⚠ It is kept, on every column it covers, as `group` — not discarded. A
+  // spanning caption is real information about the column, and this file's
+  // rule is that a thing which cannot be read as a name must still be visible.
+  //
+  // ⚠ A caption counts as spanning only when it reaches at least three
+  // characters past a column edge on BOTH sides, so an ordinary name a little
+  // wider than its own field is not mistaken for a group header.
+  const stacks = edges.map(() => []);
+  const groups = edges.map(() => []);
+  for (const line of header) {
+    for (const g of captionGroups(line)) {
+      const ge = g.start + g.text.length;
+      const crossed = [];
+      for (let k = 0; k < edges.length - 1; k++) {
+        if (g.start + SPAN_MARGIN <= edges[k] && edges[k] <= ge - SPAN_MARGIN) crossed.push(k);
+      }
+      if (crossed.length) {
+        for (let k = crossed[0]; k <= crossed[crossed.length - 1] + 1; k++) {
+          if (k < groups.length) groups[k].push(g.text);
+        }
+        continue;
+      }
+      const c = bounds.findIndex((b) => g.centre > b.lo && g.centre <= b.hi);
+      if (c >= 0) stacks[c].push(g.text);
+    }
+  }
+
+  // ⭐⭐ PAIR THE DISBURSEMENT COLUMNS BY INDEX, BUT ONLY AFTER PROVING THE TWO
+  // ROWS SHARE A GRID. Both rows expose everything left of their own total, so
+  // once the counts match and each disbursement column lands nearest its own
+  // receipts column, column k IS column k and no search is needed — which is
+  // what makes a duplicate figure impossible rather than merely unlikely.
+  //
+  // ⚠⚠ Pairing by "first column within tolerance" once gave Adams' Escrow and
+  // Inheritance funds an identical $608,793. A duplicated figure is fabricated,
+  // not rounded, and it still summed to the printed total.
+  //
+  // ⚠ Where the grids do NOT match — a statement that leaves an empty cell
+  // blank rather than printing a dash drops columns from some rows — fall back
+  // to the nearest unclaimed right edge, and return null rather than guess.
+  //
+  // ⚠⚠⚠ "THE EDGES AGREE WITHIN N CHARACTERS" IS THE WRONG TEST and it cost a
+  // real corroboration. Dawson County FY2011 prints its third column's
+  // receipts ending at 80 and its disbursements at 85 — the same column, five
+  // characters apart, because the two blocks are laid out independently. An
+  // absolute tolerance refused the pairing and turned a tie that HAD held into
+  // a `null`. What actually has to be true is that each disbursement column is
+  // nearer its OWN receipts column than to any other, which tolerates layout
+  // noise and still refuses a genuine misalignment.
+  const dSpans = [...(reading?.disbursements?.partSpans ?? [])];
+  const nearestReceiptColumn = (end) => {
+    let best = null;
+    spans.forEach((s, j) => {
+      const d = Math.abs(s.end - end);
+      if (best == null || d < best.d) best = { d, j };
+    });
+    return best?.j;
+  };
+  const sameGrid = dSpans.length === spans.length &&
+    dSpans.every((d, i) => nearestReceiptColumn(d.end) === i);
+  const taken = new Set();
+  const pairDisbursement = (edge, i) => {
+    if (sameGrid) return dSpans[i].cents;
+    let best = null;
+    for (let k = 0; k < dSpans.length; k++) {
+      if (taken.has(k)) continue;
+      const d = Math.abs(dSpans[k].end - edge);
+      if (d <= 4 && (best == null || d < best.d)) best = { d, k };
+    }
+    if (!best) return null;
+    taken.add(best.k);
+    return dSpans[best.k].cents;
+  };
+
+  return spans.map((s, i) => ({
+    fund: stacks[i].join(' ').replace(/\s+/g, ' ').trim() || null,
+    group: groups[i].join(' ').replace(/\s+/g, ' ').trim() || null,
+    receipts: s.cents,
+    disbursements: pairDisbursement(s.end, i),
+  }));
+}
+
+/**
+ * Do the funds account for the printed totals? BOTH sides, reported
+ * separately — a tree that reconstructs receipts and not disbursements has
+ * been corroborated on one axis only, and saying so is the point.
+ *
+ * ⚠ `null` where the check could not run. A disbursement row that paired no
+ * columns is not a disbursement row that summed to zero.
+ */
+export function fundTreeTies(tree, reading) {
+  if (!tree?.length) return null;
+  const r = reading?.receipts?.cents;
+  const d = reading?.disbursements?.cents;
+  const paired = tree.filter((f) => f.disbursements != null);
+  return {
+    receipts: r == null ? null : tree.reduce((s, f) => s + f.receipts, 0) === r,
+    disbursements: d == null || paired.length !== tree.length
+      ? null
+      : paired.reduce((s, f) => s + f.disbursements, 0) === d,
+    named: tree.filter((f) => f.fund).length,
+    funds: tree.length,
+  };
+}
+
+/** Do the leaves account for the printed total? The tree's own checksum. */
+export function leavesTie(leaves, receipts) {
+  if (!leaves?.length || receipts?.cents == null) return null;
+  return leaves.reduce((s, l) => s + l.cents, 0) === receipts.cents;
+}
+
+/**
+ * Read one statement page.
+ *
+ * ⚠ Takes NO expected value. See the header — this is the blindness rule.
+ */
+/**
+ * Sum the other-financing LINE ITEMS, for a section that prints no subtotal.
+ *
+ * ⚠⚠ IT TAKES ONLY FIGURES IN THE TOTAL COLUMN, and takes nothing at all from
+ * a line that has none. Dundy's item line prints `(1,671,400)` TWICE — once in
+ * a fund column at centre 96.5 and once in the total at 128.5 — so a rule that
+ * grabbed the last figure, or the first, would be right here by luck and wrong
+ * elsewhere. This is the same discipline that `pickedBy: 'last'` was refused
+ * for; it must not come back in through a side door.
+ */
+export function otherFinancingFromItems(lines, { anchor, tolerance = 14 } = {}) {
+  if (anchor == null) return null;
+  const head = lines.findIndex((l) => OTHER_FIN_HEAD_RE.test(l));
+  if (head < 0) return null;
+  // ⛔ A subtotal in ANY of its spellings means this rule does not apply.
+  if (lines.some((l) => OTHER_FIN_ANY_TOTAL_RE.test(l))) return null;
+
+  let cents = 0;
+  let items = 0;
+  for (let i = head + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) break;                       // a blank line ends the section
+    if (NET_CHANGE_RE.test(line) || BEGIN_RE.test(line) || END_RE.test(line)
+      || EXCESS_RE.test(line) || RECEIPTS_RE.test(line) || DISB_RE.test(line)
+      || /^\s*(?:DISBURSEMENTS|RECEIPTS)\s*:?\s*$/i.test(line)) break;
+    let best = null;
+    for (const n of numbersOnLine(line).filter((x) => x.digits)) {
+      const d = Math.abs((n.start + n.end) / 2 - anchor);
+      if (d <= tolerance && (best == null || d < best.d)) best = { d, n };
+    }
+    if (!best) continue;                           // ⚠ nothing in the total column
+    cents += best.n.cents;
+    items += 1;
+  }
+  return items ? { cents, items, pickedBy: 'items' } : null;
+}
+
+export function readStatementPage(page, { fiscalYear } = {}) {
+  const lines = String(page ?? '').split(/\r?\n/);
+
+  // The caption block is everything above the first row carrying two or more
+  // figures — i.e. above the first line of the table body.
+  const firstData = lines.findIndex(isBodyLine);
+  const bound = firstData < 0 ? lines.length : firstData;
+  let totalColumns = findTotalColumns(headerBlock(lines, bound), { fiscalYear });
+
+  // ⭐⭐ IF SIX CAPTION LINES FOUND NOTHING, LOOK FURTHER UP BEFORE GUESSING.
+  //
+  // Johnson County FY2012 is why. Its statement heads the FIRST column `Total
+  // / Governmental / Funds`, but the page is OCR'd and scatters single figures
+  // onto lines of their own, so the first line carrying two figures is TWENTY
+  // lines below the caption. Six lines never reached it, no total column was
+  // found, and the reader fell through to the last figure on the row — which
+  // is the ROAD FUND. Johnson published $1,145,287 against a true $4,316,538.
+  //
+  // ⚠ THIS RETRY CANNOT CHANGE A DOCUMENT THAT ALREADY FOUND A COLUMN. It runs
+  // only when the normal window found NONE, so it strictly adds evidence where
+  // there was none, and the phantom-column hazard in `findTotalColumns` — Box
+  // Butte FY2021, where a title's year claimed a fund column — is unchanged
+  // for every document that was working.
+  if (!totalColumns.length) {
+    totalColumns = findTotalColumns(headerBlock(lines, bound, { captionLines: 24 }), { fiscalYear });
+  }
+
+  // ⛔⛔ `last` IS A GUESS AND IT IS NOT EVIDENCE.
+  //
+  // When the row's own arithmetic names no column, no anchor matches and no
+  // caption matches, `lastNumberOn` used to take the last figure on the line
+  // and say nothing. MEASURED on FY2011, which has an answer key: of 114 rows
+  // read, exactly ONE fell through to `last` — Dakota County — and it was
+  // WRONG. Custer FY2025 and Johnson FY2012 are the same failure, which makes
+  // it nought for three on every case anyone has looked at.
+  //
+  // ⚠⚠ CUSTER SHOWS WHY IT IS WORSE THAN A COIN TOSS. Its receipts row found
+  // the total column by its own arithmetic, at centre 124. Poppler TRUNCATED
+  // the disbursements row after three figures, so that row has nothing at 124
+  // — and the fallback then picked a figure at centre 62, a column we already
+  // knew was not the total. Guessing while holding the answer is not a
+  // fallback; the honest output is no figure.
+  //
+  // ⚠ Receipts is refused FIRST, on purpose. The anchor is taken from it, so a
+  // guessed receipts total silently becomes every other row's column — which
+  // is exactly how Johnson's disbursements came back `pickedBy: 'anchor'` off
+  // a receipts row that was itself a guess.
+  const identified = (row) => (row?.pickedBy === 'last' ? null : row);
+
+  // The receipts row is read first and its column becomes the anchor for
+  // every row that cannot name a column from its own arithmetic.
+  const receipts = identified(lastNumberOn(lines, RECEIPTS_RE, { totalColumns }));
+  const anchor = receipts?.centre ?? null;
+  const at = (re) => identified(lastNumberOn(lines, re, { totalColumns, anchor }));
+  const disbursements = at(DISB_RE);
+  const excess = at(EXCESS_RE);
+  // ⭐ The subtotal if the statement prints one; otherwise its line items,
+  // summed in the total column. See `otherFinancingFromItems` for why this is
+  // deliberately narrow — four of the five sections without a subtotal need
+  // exactly $0, because transfers are internal and net to nought.
+  const otherFinancing = at(OTHER_FIN_RE) ?? otherFinancingFromItems(lines, { anchor });
+  const netChange = at(NET_CHANGE_RE);
+  const beginning = at(BEGIN_RE);
+  const ending = at(END_RE);
+
+  // ⭐⭐ TWO ROWS AGREEING ON ONE COLUMN IS THE STRONGEST EVIDENCE AVAILABLE.
+  // Receipts and disbursements are independent sums over the same columns, so
+  // if each one's own arithmetic picks the same position, the column is right
+  // for reasons that have nothing to do with captions or position.
+  const columnsAgree =
+    receipts?.pickedBy === 'sum' && disbursements?.pickedBy === 'sum'
+      ? Math.abs(receipts.centre - disbursements.centre) <= 14
+      : null;
+
+  return {
+    receipts, disbursements, excess, otherFinancing, netChange, beginning, ending,
+    totalColumns, columnsAgree,
+  };
+}
+
+/**
+ * WHY a column check could not run — read off the row, never assumed.
+ *
+ * ⭐⭐ A `null` CHECK IS A CLAIM ABOUT THE DOCUMENT AND IT HAS TO CARRY ITS
+ * REASON. `receiptColumnsTie === null` was the only trace five gated readings
+ * left, and a bare `null` cannot be told apart from a bug. Naming the reason
+ * turns "we don't know" into "here is what the statement does", which is what
+ * a reader is owed and what a maintainer needs to spot a regression.
+ *
+ * ⛔⛔ THE REASON IS NOT "WE READ IT WRONG". Measured 2026-12-04 by RENDERING
+ * the pages — Gage FY2012 p9, Pawnee FY2013 p10, Johnson FY2013 p10 — all five
+ * affected statements print the SAME shape:
+ *
+ *     Total                                                Inheritance
+ *     Governmental        General          Road                Tax
+ *     Funds               Fund             Fund               Fund
+ *
+ * TOTAL GOVERNMENTAL FUNDS IS THE FIRST COLUMN, and the columns beside it are
+ * the county's MAJOR funds only. Pawnee's own Note 1 says so: *"All remaining
+ * governmental funds are aggregated and reported as non-major funds."* Those
+ * nonmajor funds are inside the total and have NO COLUMN OF THEIR OWN:
+ *
+ *     Gage FY2012      12,512,303  vs  9,530,129 + 1,847,340 + 324,416   -810,418
+ *     Pawnee FY2013     3,106,778  vs  2,019,191 +   640,943 + 285,804   -160,840
+ *     Johnson FY2013    4,225,131  vs  3,015,598 +   908,275             -301,258
+ *
+ * ⚠⚠ SO THE CHECK MUST NOT BE MADE TO RUN. Summing the displayed columns would
+ * REFUTE a reading that is CORRECT — Gage really did receive $12,512,303, and
+ * its statement really does show three of its funds. A check that fires on a
+ * statement it does not describe is worse than one that abstains, because the
+ * abstention is honest and the refutation is not. The fix is to SAY SO.
+ *
+ * ⚠ The same shape with the total LAST would be refuted, and `columnsTie`
+ * would return false. Measured over the corpus: ZERO of the 744 OK documents
+ * do that, so no reading is currently being thrown away this way.
+ */
+export function columnCheckStatus(row) {
+  if (!row || !Array.isArray(row.parts)) return { ran: false, reason: 'no-row' };
+  if (row.parts.length >= 2) return { ran: true, reason: null };
+  if ((row.columns ?? 0) <= 1) return { ran: false, reason: 'single-column' };
+  // `parts` is everything LEFT of the chosen total, so an empty `parts` on a
+  // multi-figure row means the total is the LEFTMOST figure.
+  if (row.parts.length === 0) return { ran: false, reason: 'total-column-first' };
+  return { ran: false, reason: 'one-part-only' };
+}
+
+/**
+ * Reader-facing sentences for each reason, kept beside the rule that emits
+ * them so a new reason cannot ship without copy.
+ *
+ * ⚠ THE MILLEDGEVILLE RULE: these describe what the statement DOES. None of
+ * them says the county got anything wrong, because none of them has shown that.
+ */
+export const COLUMN_CHECK_NOTES = {
+  'total-column-first':
+    'This county prints Total Governmental Funds as the first column of its ' +
+    'statement and shows only its major funds beside it. The remaining funds ' +
+    'are inside the total without a column of their own, so the displayed ' +
+    'columns do not add up to it and the per-fund cross-check does not apply. ' +
+    'The total itself is the figure the statement prints.',
+  'single-column':
+    'The statement presents one column, so there is nothing to cross-foot ' +
+    'against the total.',
+  'one-part-only':
+    'Only one fund column sits beside the total, so the cross-foot would ' +
+    'restate the same figure rather than test it.',
+  'no-row': 'The row carrying this total did not parse into columns.',
+  // ⭐⭐ THE ONE REASON HERE THAT IS NOT A "COULD NOT RUN". Every key above
+  // explains why the cross-foot was SKIPPED; this one is emitted when it RAN
+  // and the two figures disagreed. The codes differ for exactly that reason —
+  // `COLUMNS_NOT_CROSS_FOOTED` means we could not look, and
+  // `COLUMNS_DID_NOT_CROSS_FOOT` means we looked and the page did not agree
+  // with itself. Those must never share a word.
+  //
+  // ⚠⚠ THE MILLEDGEVILLE RULE IS HARDEST HERE, because this is the flag a
+  // reader is likeliest to hear as an accusation. MEASURED on FY2011: of the
+  // 8 readings it marks, ONE reproduces the APA's published totals exactly.
+  // So it is a caveat and not a verdict, and the copy may not imply otherwise.
+  'did-not-cross-foot':
+    'The individual fund columns on this page were added up and did not come ' +
+    'to the total printed beside them. That is a disagreement between two ' +
+    'figures on the page as it was read: a column the reader missed or ' +
+    'misaligned produces it just as readily as anything in the filing itself. ' +
+    'The arithmetic checks that ran are listed beside this note.',
+};
+
+/**
+ * Reader-facing copy for a figure read off a scanned filing.
+ *
+ * ⚠ THE MILLEDGEVILLE RULE AGAIN, and it bites harder here than anywhere
+ * else: it is very tempting to write "the county filed a poor-quality
+ * document". The county filed what its records office produced, and eight of
+ * the thirteen cross-foot perfectly at five checks. The copy says HOW the
+ * figure was read, and stops.
+ */
+export const SCAN_NOTES = {
+  scanned:
+    'This audit was filed as a scanned document rather than as a typeset ' +
+    'file, so the figures here were read from a text layer produced by ' +
+    'optical character recognition. The arithmetic checks that ran are listed ' +
+    'beside this note and were run against those figures.',
+  'pdfimages-not-found':
+    'Whether this audit was filed as a scan or as a typeset file could not be ' +
+    'determined when the figures were read.',
+};
+
+/**
+ * Reader-facing copy for the second-extractor check.
+ *
+ * ⚠⚠ THE MILLEDGEVILLE RULE. A disagreement between two PDF tools is a fact
+ * about the TOOLS and the page image, and says nothing whatever about the
+ * county. The copy must not let a reader conclude the filing is at fault, and
+ * must not pretend we know which reader is right — we do not. That is the
+ * entire content of the flag: two readings exist and they differ.
+ */
+export const SECOND_READER_NOTES = {
+  'figures-differ':
+    'This page was read a second time with a different PDF text extractor, ' +
+    'and the two readings did not produce the same total. Which of them is ' +
+    'right has not been established, so the figure shown is the one the ' +
+    'primary reader produced and this note records that a second reading ' +
+    'disagreed with it.',
+  'no-total-parsed':
+    'This page was read a second time with a different PDF text extractor, ' +
+    'which did not find a total on it. That is a limit of the second reader ' +
+    'rather than a disagreement about the figure, so the check could not be ' +
+    'completed either way.',
+  'reader-not-found':
+    'Only one PDF text extractor was available when this figure was read, so ' +
+    'it was not checked against a second reading.',
+};
+
+/**
+ * ⚠⚠ THE MILLEDGEVILLE RULE. This describes the TEXT LAYER a scanner and an
+ * OCR engine produced, which is a fact about the file we were given — not
+ * about the county's bookkeeping and not about the figure being false. The
+ * copy says what was read off and stops.
+ */
+/**
+ * ⚠⚠ A FIGURE ASSEMBLED FROM TWO EXTRACTORS IS NOT A FIGURE READ OFF A PAGE,
+ * and the difference has to reach the reader. The adopted row is
+ * self-corroborating — its own columns sum to it — but the document was still
+ * read by two different programs to produce one answer.
+ *
+ * ⭐ Note that the status is DELIBERATELY NOT PROMOTED by a repair. Corroboration
+ * is computed over the candidates as the primary reader saw them, so a repaired
+ * reading stays UNCORROBORATED even when its arithmetic now passes. That is the
+ * conservative reading of "the document corroborates it", and a loader that
+ * wants the stricter set still gets one.
+ */
+export const SECOND_READER_SUPPLIED_NOTE =
+  'One of the totals here could not be located in the text produced by the ' +
+  'primary PDF reader, because the line it sits on was cut short. It was ' +
+  'taken instead from a second reader, which produced the whole line, and ' +
+  'only because the fund columns on that line add up to the total shown.';
+
+/**
+ * ⭐⭐⭐ THE THINGS WE DARE NOT FILTER ON, SAID OUT LOUD INSTEAD.
+ *
+ * ⛔ Widening `findStatementPages` is a MEASURED trap. Testing more than the
+ * title once threw out Dundy's real statement and 23 others — NO_STATEMENT
+ * went 7 to 31 — so the rules that decide WHICH PAGE to read stay narrow on
+ * purpose. But a narrow filter and a silent reader are different choices, and
+ * only the first one is forced.
+ *
+ * ⚠⚠ Each of these would have fired on Webster County FY2017, the statement
+ * that published a General-Fund-only combining schedule as a county total for
+ * a year whose neighbours run $5.8M-$7.5M. None of them could have been
+ * allowed to REJECT it — each one rejects real statements too.
+ *
+ *   scope-not-governmental-funds   the title block does not say GOVERNMENTAL
+ *                                  FUNDS. Webster's said GENERAL FUND. ⚠ Many
+ *                                  real statements name the scope elsewhere,
+ *                                  or abbreviate it, so this cannot gate.
+ *   page-unusual-for-this-county   the statement sits on a different page from
+ *                                  the one this county usually files it on.
+ *                                  Webster's was p27 against p10/p11 in every
+ *                                  other year. ⚠ Needs the corpus, so it is
+ *                                  computed by the series report, not here.
+ *   several-candidate-pages        more than one page matched and the choice
+ *                                  was made by corroboration. ⚠ Routine and
+ *                                  usually right — Sioux FY2011 and Madison
+ *                                  FY2012 are both correct resolutions — which
+ *                                  is exactly why it may only be reported.
+ */
+export const UNFILTERED_NOTES = {
+  'scope-not-governmental-funds':
+    'The title block on the page this figure was read from does not name ' +
+    'GOVERNMENTAL FUNDS as its scope. Statements name their scope in several ' +
+    'ways and many that omit the words are the right page, so this note is a ' +
+    'prompt to check rather than a finding.',
+  'several-candidate-pages':
+    'More than one page in this document matched the statement being looked ' +
+    'for. The one used was chosen because the document\'s own arithmetic ' +
+    'corroborated it; the others did not, or did not agree with themselves.',
+};
+
+export const DAMAGED_TEXT_NOTE =
+  'The line this figure was read from contains characters that optical ' +
+  'character recognition did not resolve cleanly — letters standing where ' +
+  'digits belong, or separators in unexpected places. The figures on such a ' +
+  'line may not be the ones the statement prints.';
+
+/**
+ * ⭐⭐⭐ WHAT IS ACTUALLY PUBLISHED — the scope sentence, kept in ONE place.
+ *
+ * ⛔⛔ THE OLD SENTENCE SAID "BORN-DIGITAL DOCUMENTS ONLY" AND NO CODE EVER
+ * ENFORCED IT. The only filter that ran was a CHARACTER COUNT — under 400
+ * chars per page is `status: 'SCAN'` — and OCR produces characters. A scan
+ * carrying an OCR text layer therefore sailed straight through, thirteen of
+ * them into the publish set, with nothing saying so. The sentence described an
+ * INTENTION and the gate implemented something else, which is the same shape
+ * of defect as a `null` check reading as a pass. Revised 2026-12-04 to say
+ * what the gate actually does.
+ *
+ * ⚠ IT IS RESTATED NOWHERE ELSE. Both corpus reports print this string rather
+ * than paraphrasing it, so a future change to what we publish cannot leave a
+ * stale claim behind in some header comment.
+ */
+export const PUBLISHED_SCOPE = [
+  'Nebraska COUNTY audits, FY2012-FY2025, read from the PDF the APA links.',
+  '',
+  'A figure is published when the governmental-funds cash-basis statement can',
+  'be read AND the document\'s OWN arithmetic corroborates it. No external',
+  'answer exists for these years, so that is the whole of the evidence.',
+  '',
+  'The text layer may have been produced by OCR. A reading taken off a',
+  'rasterised statement page IS published and carries READ_FROM_A_SCAN',
+  '(Chris, 2026-12-04 — flag them, do not exclude them), as does a reading',
+  'whose fund columns cannot be cross-footed (COLUMNS_NOT_CROSS_FOOTED).',
+  '',
+  'Every statement page is also read a SECOND time with a different PDF text',
+  'extractor, and a reading the two do not agree on carries READERS_DISAGREE.',
+  'Which reading is right is not established by that check; the figure shown',
+  'is the primary reader\'s. Where no second reading could be taken, the flag',
+  'is SECOND_READER_UNAVAILABLE.',
+  '',
+  'A reading whose fund columns WERE cross-footed and did not come to the',
+  'printed total carries COLUMNS_DID_NOT_CROSS_FOOT. That is a disagreement',
+  'between two figures on the page as it was read, and a column missed or',
+  'misread produces it just as readily as anything in the filing.',
+  '',
+  'Four further flags describe how the reading was obtained rather than what',
+  'it says: FIGURES_READ_FROM_DAMAGED_TEXT, where OCR left letters among the',
+  'digits on the line itself; FIGURE_SUPPLIED_BY_SECOND_READER, where a total',
+  'came from the second extractor because the primary\'s line was cut short;',
+  'and SCOPE_NOT_STATED_ON_PAGE and SEVERAL_CANDIDATE_PAGES, which report',
+  'things we deliberately do NOT reject a statement for, because every rule',
+  'that would reject them also rejects real statements.',
+  '',
+  'Each flag describes HOW the figure was read; none is a finding against a',
+  'county.',
+  '',
+  'OUT of scope: a filing with no usable text layer at all (under 400 chars',
+  'per page, status SCAN). None has been put through OCR, and no OCR has been',
+  'paid for.',
+  '',
+  'Also OUT, and refused rather than flagged: a reading whose total comes to',
+  'less than $100,000 (status IMPLAUSIBLE_TOTAL). The smallest figure in the',
+  'APA\'s own 1,023 published county-years is $408,024, so a total under the',
+  'floor means the page was not read, and a page that was not read is not a',
+  'figure to publish with a note beside it.',
+].join('\n');
+
+/**
+ * ⭐⭐ THE SMALLEST TOTAL A NEBRASKA COUNTY HAS EVER ACTUALLY REPORTED, with a
+ * margin — the one plausibility check that needs no second witness.
+ *
+ * ⛔⛔ NINE DOCUMENTS PUBLISHED A TOTAL OF EXACTLY $0 AND EIGHTEEN PUBLISHED
+ * UNDER $50,000. Every one carried `UNCORROBORATED`, so no gate let them
+ * through clean — but every flag this module emits says "we could not verify
+ * this", and NONE says "this cannot be a county". Those are different claims.
+ * A statement does not report that a county received nothing; a reading that
+ * says so has FAILED, and a failed read must not be offered with a caveat.
+ *
+ * ⚠⚠ THE FLOOR IS DERIVED, NOT CHOSEN. Over the APA's own FY2001-FY2011
+ * publications — 1,023 county-years with a figure — the smallest totals are:
+ *
+ *     revenue        $414,159   Arthur County FY2002   (pop. ~460)
+ *     expenditures   $408,024
+ *
+ * $100,000 sits 4.1x BELOW the smallest figure ever observed and refuses
+ * ZERO of those 1,023 real county-years. That margin is the point: the floor
+ * may only ever reject a reading that could not have been real, so widening
+ * it is a decision to be re-measured and not a number to be nudged.
+ *
+ * ⚠ FY2012+ dollars are larger than FY2001-2011 dollars, so the margin can
+ * only have grown.
+ */
+export const COUNTY_TOTAL_FLOOR_CENTS = 10_000_000;
+
+/**
+ * The document's own arithmetic, run against itself.
+ *
+ * ⭐ This is the only corroboration that will exist in FY2012, so it is the
+ * thing that has to carry the weight. Each check is reported separately —
+ * `null` where a line was not found, so "not checked" never reads as "passed".
+ *
+ * ⚠⚠ A check that could not run is NOT a pass. `allRan` says whether the
+ * reading was actually corroborated; `anyFailed` says whether it was refuted.
+ */
+export function checkArithmetic(reading) {
+  const v = (x) => (x ? x.cents : null);
+  const r = v(reading.receipts);
+  const d = v(reading.disbursements);
+  const x = v(reading.excess);
+  const n = v(reading.netChange) ?? x;
+  const b = v(reading.beginning);
+  const e = v(reading.ending);
+
+  const f = v(reading.otherFinancing);
+  const excessTies = r != null && d != null && x != null ? r - d === x : null;
+  // ⭐⭐ VALIDATES THE REVENUE MODEL ITSELF, not just the column. If
+  // `receipts + other financing - disbursements` reproduces the statement's own
+  // net change, then the quantity this module publishes as revenue is the one
+  // the statement is built from. Where a statement prints no other-financing
+  // section, `f` is null and this does not run — it is not silently treated
+  // as zero, because "no such row" and "a row worth nothing" are different
+  // claims and only one of them has been checked.
+  const netChangeTies =
+    r != null && d != null && f != null && n != null ? r + f - d === n : null;
+  // ⚠ `excess` is BEFORE other financing, so the roll-forward keys on NET
+  // CHANGE where the statement prints one and falls back to excess otherwise
+  // (transfers net to zero across ALL governmental funds, being internal, so
+  // the two coincide on the TOTAL column — and diverge on a single fund's
+  // column, which is exactly the wrong-column case this has to catch).
+  const rollForward = b != null && e != null && n != null ? b + n === e : null;
+
+  // ⭐⭐ THE STRONGEST WITNESS TO THE COLUMN CHOICE, and the only one that
+  // tests it directly: on a row `13,939,176  -  1,140,069  4,150,650  363,468
+  // 19,593,363`, the per-fund columns must sum to the one we picked. If the
+  // last number is some other fund rather than the total, this fails. If the
+  // statement has no total column at all, it also fails — correctly, because
+  // then there is nothing here to extract.
+  const columnsTie = (row) => {
+    if (!row || !row.parts || row.parts.length < 2) return null;
+    return row.parts.reduce((s, c) => s + c, 0) === row.cents;
+  };
+  const receiptColumnsTie = columnsTie(reading.receipts);
+  const disbursementColumnsTie = columnsTie(reading.disbursements);
+
+  const checks = {
+    excessTies, netChangeTies, rollForward, receiptColumnsTie, disbursementColumnsTie,
+    columnsAgree: reading.columnsAgree ?? null,
+  };
+  const ran = Object.values(checks).filter((c) => c !== null);
+  // ⭐ Every `null` above is a check that did not run; these two say WHY, so a
+  // gate can publish the figure WITH its caveat instead of choosing between
+  // dropping it and pretending it was checked.
+  const columnCheck = {
+    receipts: columnCheckStatus(reading.receipts),
+    disbursements: columnCheckStatus(reading.disbursements),
+  };
+  return {
+    ...checks,
+    columnCheck,
+    allRan: ran.length === Object.keys(checks).length,
+    anyFailed: ran.some((c) => c === false),
+    ranCount: ran.length,
+  };
+}
+
+/**
+ * The caveats that must travel with a figure, derived from the checks alone.
+ *
+ * ⚠ ONE FLAG PER THING A READER WOULD WANT TOLD, each carrying its own copy.
+ * Returning `[]` is the normal case and means every applicable check ran.
+ */
+/**
+ * ⭐⭐ THE FLAG IS ABOUT **THE PAGE THE FIGURE CAME OFF**, not about the
+ * document. That is a correction, and the measurement forced it.
+ *
+ * My first rule was "10+ full-page rasters in the document". Swept over the
+ * 548 gated readings it gave a clean-looking bimodal split — 283 documents
+ * with none, 246 under 10%, then 13 at 90%+ — with almost nothing between. It
+ * also produced TWO WRONG ANSWERS at the edges:
+ *
+ *   ⛔ Garfield FY2016  10 rasters of 64 pages (16%) — FLAGGED, and its
+ *                       statement page is TYPESET. The ten are exhibits.
+ *   ⛔ Madison FY2012   50 rasters of 58 pages (86%) — a scan by any document
+ *                       measure, yet its STATEMENT PAGE is TYPESET too.
+ *
+ * A reader is owed a claim about the number in front of them. "Parts of this
+ * audit were scanned" is not that claim; "this figure was read through OCR"
+ * is. So the probe asks about ONE page — which is also an order of magnitude
+ * cheaper than listing every image in a 60-page file.
+ *
+ * ⚠ A COUPLE OF SCANNED PAGES IS NORMAL. A typeset audit routinely carries a
+ * signed opinion letter, a map or an exhibit as an image; 246 of the 548 do.
+ * None of that touches the statement page.
+ *
+ * ⭐⭐⭐ MADISON FY2012 IS BOTH THE PROOF THAT THE PAGE IS THE RIGHT UNIT AND
+ * THE PROOF THAT OCR CAN CORRUPT A FIGURE. It carries the SAME statement
+ * twice — page 12 scanned, page 13 typeset:
+ *
+ *     p12  raster     $1,910,041,784   ran 4  anyFailed TRUE
+ *     p13  typeset       $19,004,784   ran 5  anyFailed false
+ *
+ * The OCR read $19,004,784 as **a hundred times larger**. `readAuditPdf`
+ * already rejects p12 on the document's own arithmetic, which is why Madison
+ * publishes the right figure — but a document-level rule would then have
+ * flagged the CORRECT, typeset figure as "read from a scan", and said nothing
+ * at all about the page where the damage actually was.
+ */
+/**
+ * ⭐⭐ HOW BADLY OCR DAMAGED **THE LINE THE FIGURE CAME OFF**.
+ *
+ * ⛔ Measured over the whole PAGE this does NOT work, and that was tried
+ * first: Scotts Bluff FY2011 scores 10% and is wrong, Rock scores 9% and is
+ * RIGHT, Keya Paha 8% and right. A page carries headings, dates and footnotes
+ * that OCR mangles harmlessly, and they drown the one line that matters.
+ *
+ * ⭐ Measured on the EVIDENCE LINE the distribution is bimodal and the signal
+ * is clean. Over FY2011's 58 gated readings:
+ *
+ *     56 readings    0% damaged      91% of them reproduce the APA exactly
+ *     Antelope      20% damaged      WRONG by $106,960
+ *     Scotts Bluff  71% damaged      WRONG by $1,065,123
+ *
+ * Scotts Bluff's total receipts line reads
+ * `$ 1),623,672  S 2.30S.S4()  S ],752.64S` — digits replaced by letters,
+ * commas by periods, brackets for parentheses. A figure WAS parsed out of
+ * that, and nothing said so.
+ *
+ * ⚠ It FLAGS and does not refuse. Two observations are not enough to delete a
+ * figure on, and the figure genuinely is on the page — what is in doubt is
+ * whether we read its digits.
+ */
+export function damagedFigureShare(line) {
+  // ⚠ Split on RUNS of whitespace: these statements separate columns by many
+  // spaces, so this yields column cells rather than words.
+  const cells = String(line ?? '').trim().split(/\s{2,}/).filter((t) => /\d/.test(t));
+  if (!cells.length) return 0;
+  const damaged = cells.filter((t) => (
+    /[A-Za-z{}[\]]/.test(t)        // a letter or brace where a digit belongs
+    || /\d\.\d{3}/.test(t)         // a period used as a thousands separator
+    || /\),/.test(t)               // `1),623,672`
+  )).length;
+  return damaged / cells.length;
+}
+
+/**
+ * ⚠ 20%, which is where the measurement puts it rather than where it looks
+ * tidy: every correct FY2011 reading scores ZERO, and the only two non-zero
+ * scores are 20% and 71%, both wrong. Anything in (0, 0.20] separates them
+ * identically on this evidence.
+ */
+export const DAMAGED_FIGURE_SHARE = 0.20;
+
+export function statementPageIsScan(scan) {
+  return Boolean(scan?.ran && scan.pages > 0);
+}
+
+/**
+ * Read the chosen page again with the OTHER extractor and compare the totals.
+ *
+ * ⚠ Returns a verdict object, never throws, and `ran: false` is a real answer
+ * that the caller must surface rather than treat as a pass.
+ */
+export function secondReading(pdfPath, { bin, page, fiscalYear } = {}) {
+  if (!bin) return { ran: false, reason: 'reader-not-found', reading: null };
+  let text;
+  try {
+    text = pdfToTableText(pdfPath, { bin, first: page, last: page });
+  } catch (err) {
+    return { ran: false, reason: 'reader-not-found', reading: null,
+      detail: String(err.message).slice(0, 60) };
+  }
+  return { ran: true, reason: null, reading: readStatementPage(splitPages(text)[0] ?? '', { fiscalYear }) };
+}
+
+/**
+ * ⭐⭐ WHEN THE PRIMARY READER COULD NOT IDENTIFY A ROW, THE SECOND READER MAY
+ * SUPPLY IT — BUT ONLY WHERE THE ROW'S OWN ARITHMETIC NAMES THE COLUMN.
+ *
+ * Custer FY2025 is the case. Poppler TRUNCATED its disbursements row after
+ * three figures, so nothing could identify the total column and the row was
+ * refused — losing a CORRECT receipts figure with it, because the pipeline
+ * needs both. Xpdf read the whole row:
+ *
+ *     6,325,276  --  7,737,410  0  100,619  1,153,315  15,316,620
+ *
+ * and 6,325,276 + 0 + 7,737,410 + 0 + 100,619 + 1,153,315 = 15,316,620.
+ *
+ * ⚠⚠ `pickedBy === 'sum'` IS THE WHOLE CONDITION, and it is not a formality.
+ * That is the self-validating rule — the running prefix meets the figure — so
+ * a repair can only ever adopt a total the row corroborates by itself. A
+ * second reading picked by caption, by anchor, or by position is NOT taken,
+ * because then we would be preferring one guess over another guess purely
+ * because it came from the other binary.
+ */
+export function repairFromSecondReader(primary, second) {
+  const repaired = [];
+  if (!primary || !second) return { reading: primary, repaired };
+  const out = { ...primary };
+  for (const side of ['receipts', 'disbursements']) {
+    if (out[side] != null) continue;                  // the primary read it
+    if (second[side]?.pickedBy !== 'sum') continue;   // not self-corroborated
+    out[side] = second[side];
+    repaired.push(side);
+  }
+  return { reading: out, repaired };
+}
+
+export function secondReaderCheck({ first, second } = {}) {
+  if (!second) return { ran: false, reason: 'reader-not-found', sides: null };
+  const differ = [];
+  const unread = [];
+  for (const side of ['receipts', 'disbursements']) {
+    const mine = first?.[side]?.cents;
+    const theirs = second?.[side]?.cents;
+    if (mine == null) continue;                 // nothing of ours to compare
+    if (theirs == null) { unread.push(side); continue; }
+    if (theirs !== mine) differ.push(side);
+  }
+  // ⛔ A GENUINE CONFLICT AND A SECOND READER THAT CAME UP EMPTY ARE NOT THE
+  // SAME FINDING, and a conflict outranks an empty. Reporting them under one
+  // word is the mistake this file keeps being rewritten to undo.
+  if (differ.length) return { ran: true, reason: 'figures-differ', sides: differ.join(' and ') };
+  if (unread.length) return { ran: false, reason: 'no-total-parsed', sides: unread.join(' and ') };
+  return { ran: true, reason: null, sides: null };
+}
+
+export function readingFlags(arithmetic, { scan = null, pageNumber = null,
+  secondReader = null, damage = null, repaired = null,
+  scopeNamed = null, candidates = null } = {}) {
+  const flags = [];
+  const r = arithmetic?.columnCheck?.receipts;
+  const d = arithmetic?.columnCheck?.disbursements;
+  if (r && !r.ran) {
+    flags.push({
+      code: 'COLUMNS_NOT_CROSS_FOOTED',
+      reason: r.reason,
+      // ⚠ Both sides fail for the same structural reason on every measured
+      // case; the flag says so rather than claiming two separate problems.
+      sides: d && !d.ran && d.reason === r.reason ? 'receipts and disbursements' : 'receipts',
+      note: COLUMN_CHECK_NOTES[r.reason] ?? COLUMN_CHECK_NOTES['no-row'],
+      checksThatRan: arithmetic.ranCount,
+    });
+  }
+  // ⭐⭐ A CHECK THAT RAN AND DISAGREED PRODUCED NOTHING AT ALL UNTIL NOW.
+  // The block above fires when the cross-foot COULD NOT RUN; the scan flags
+  // below say how the page was read. A cross-foot that ran and came out false
+  // fell between them, and `status: 'UNCORROBORATED'` was its only carrier —
+  // so a loader honouring FLAGS, which is what this project tells loaders to
+  // do, saw nothing on 54 of the 838 gated readings.
+  //
+  // ⚠ Same shape as the defect this whole arc began with, inverted: not a
+  // `null` check reading as a pass, but a FAILED check reading as silence.
+  //
+  // ⚠ `=== false` on purpose. `null` means the check did not run and must not
+  // land here; `.tie === false` is the only value that means it disagreed.
+  const disagreed = [];
+  if (r?.ran && arithmetic.receiptColumnsTie === false) disagreed.push('receipts');
+  if (d?.ran && arithmetic.disbursementColumnsTie === false) disagreed.push('disbursements');
+  if (disagreed.length) {
+    flags.push({
+      code: 'COLUMNS_DID_NOT_CROSS_FOOT',
+      reason: 'did-not-cross-foot',
+      sides: disagreed.join(' and '),
+      note: COLUMN_CHECK_NOTES['did-not-cross-foot'],
+      checksThatRan: arithmetic.ranCount,
+    });
+  }
+  if (scan && !scan.ran) {
+    // ⚠⚠ "WE DID NOT LOOK" IS ITS OWN FLAG. Leaving this silent would repeat
+    // exactly the mistake the column flag exists to undo: a reading that was
+    // never checked reading as a reading that passed.
+    flags.push({
+      code: 'SCAN_CHECK_UNAVAILABLE',
+      reason: scan.reason,
+      note: SCAN_NOTES['pdfimages-not-found'],
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  } else if (statementPageIsScan(scan)) {
+    flags.push({
+      code: 'READ_FROM_A_SCAN',
+      reason: 'ocr-text-layer',
+      note: SCAN_NOTES.scanned,
+      statementPage: pageNumber,
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
+  // ⚠ `=== false` — `null` means nobody looked for the scope line, which must
+  // not read the same as looking and not finding it.
+  if (scopeNamed === false) {
+    flags.push({
+      code: 'SCOPE_NOT_STATED_ON_PAGE',
+      reason: 'scope-not-governmental-funds',
+      note: UNFILTERED_NOTES['scope-not-governmental-funds'],
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
+  if (candidates != null && candidates > 1) {
+    flags.push({
+      code: 'SEVERAL_CANDIDATE_PAGES',
+      reason: 'several-candidate-pages',
+      candidates,
+      note: UNFILTERED_NOTES['several-candidate-pages'],
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
+  if (repaired?.length) {
+    flags.push({
+      code: 'FIGURE_SUPPLIED_BY_SECOND_READER',
+      reason: 'primary-row-truncated',
+      sides: repaired.join(' and '),
+      note: SECOND_READER_SUPPLIED_NOTE,
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
+  // ⚠ `>=` against a measured share, and `damage` of 0 must not flag — 56 of
+  // FY2011's 58 gated readings score exactly zero.
+  if (damage != null && damage >= DAMAGED_FIGURE_SHARE) {
+    flags.push({
+      code: 'FIGURES_READ_FROM_DAMAGED_TEXT',
+      reason: 'ocr-damaged-line',
+      share: damage,
+      note: DAMAGED_TEXT_NOTE,
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
+  // ⭐⭐ THE ONLY CHECK HERE THAT DOES NOT ASK THE DOCUMENT ABOUT ITSELF.
+  // Every other flag above is the statement's own arithmetic or its page
+  // provenance, and all of them share one blind spot: a page the reader
+  // mangles the same way every time. A second extractor does not share it.
+  //
+  // ⚠ A CONFLICT AND AN EMPTY SECOND READING GET DIFFERENT CODES, matching the
+  // READ_FROM_A_SCAN / SCAN_CHECK_UNAVAILABLE pair above. One says the
+  // readings differ; the other says there is no second reading to compare.
+  if (secondReader?.ran && secondReader.reason === 'figures-differ') {
+    flags.push({
+      code: 'READERS_DISAGREE',
+      reason: secondReader.reason,
+      sides: secondReader.sides,
+      note: SECOND_READER_NOTES['figures-differ'],
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  } else if (secondReader && !secondReader.ran) {
+    flags.push({
+      code: 'SECOND_READER_UNAVAILABLE',
+      reason: secondReader.reason,
+      sides: secondReader.sides,
+      note: SECOND_READER_NOTES[secondReader.reason] ?? SECOND_READER_NOTES['reader-not-found'],
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
+  return flags;
+}
+
+/**
+ * Full blind read of one document.
+ *
+ * Returns a verdict, never a throw, so a 93-document sweep reports every
+ * failure mode instead of stopping on the first.
+ */
+export function readAuditPdf(pdfPath, {
+  bin, fiscalYear, scanProbe = true, secondReader = true } = {}) {
+  let text;
+  try {
+    text = pdfToLayoutText(pdfPath, { bin });
+  } catch (err) {
+    return { status: 'UNREADABLE', reason: `pdftotext failed: ${err.message}` };
+  }
+  const pages = splitPages(text);
+  const chars = text.length;
+  if (chars < pages.length * 400) {
+    // Same threshold the corpus probe used: <400 chars/page is a scan.
+    return { status: 'SCAN', reason: `${chars} chars over ${pages.length} pages`, pages: pages.length };
+  }
+
+  const hits = findStatementPages(pages);
+  if (hits.length === 0) {
+    return { status: 'NO_STATEMENT', reason: 'no governmental-funds cash statement page matched', pages: pages.length };
+  }
+
+  // ⚠ Read every candidate rather than assuming the first. A county with
+  // more than one matching page is REPORTED, not guessed at.
+  const readings = hits.map((h) => {
+    const reading = readStatementPage(h.page, { fiscalYear });
+    // ⚠ `page` is the NUMBER, `text` is the page itself. Both are kept because
+    // a caller that wants to decompose the figure by fund needs the very page
+    // this function chose, not one it re-derives. See `statementText` below.
+    return { page: h.index + 1, text: h.page, reading, arithmetic: checkArithmetic(reading) };
+  });
+
+  // Prefer a candidate the document itself corroborates.
+  // ⚠⚠ "No check failed" is NOT corroboration — a reading where nothing could
+  // be checked fails nothing. At least TWO independent checks must have
+  // actually run, and none may have failed.
+  const corroborated = readings.filter(
+    (r) => r.arithmetic.ranCount >= 2 && !r.arithmetic.anyFailed);
+  let chosen = corroborated[0] ?? readings[0];
+
+  // ⚠⚠ TWO CORROBORATED PAGES THAT DISAGREE IS NOT A TIE-BREAK PROBLEM, IT IS
+  // A REFUSAL. Both readings passed the document's own arithmetic, so there is
+  // nothing in the document left to choose between them, and picking the first
+  // would be a coin toss wearing a verdict's clothes.
+  const distinct = new Set(
+    corroborated.map((r) => `${r.reading.receipts?.cents}|${r.reading.disbursements?.cents}`));
+  if (distinct.size > 1) {
+    return {
+      status: 'AMBIGUOUS',
+      reason: `${corroborated.length} corroborated statement pages disagree`,
+      pages: pages.length,
+      candidates: readings.length,
+      corroborated: corroborated.length,
+      options: [...distinct],
+    };
+  }
+
+  // ⛔⛔ THE CHARACTER GATE ABOVE CANNOT SEE AN OCR'D SCAN — it counts
+  // characters, and OCR produces characters. This asks the only question that
+  // settles it, about THE ONE PAGE the figure comes off, and only for a
+  // document that is about to yield a figure.
+  const scan = scanProbe ? scannedPageCount(pdfPath, { page: chosen.page }) : null;
+
+  // ⚠ The second reading is taken BEFORE the totals check, because it can
+  // SUPPLY a row the primary could not identify and so decide whether this
+  // document yields a figure at all. Custer FY2025 is exactly that: a correct
+  // receipts figure was being lost along with a truncated disbursements row.
+  const secondRaw = secondReader
+    ? secondReading(pdfPath, { bin: resolveSecondPdfToText(), page: chosen.page, fiscalYear })
+    : null;
+  const { reading: mergedReading, repaired } =
+    repairFromSecondReader(chosen.reading, secondRaw?.reading);
+  chosen = { ...chosen, reading: mergedReading };
+  // ⚠ Re-run the document's own arithmetic over the REPAIRED rows. Keeping the
+  // original would report checks that were never run against the figures now
+  // being published — a `null` reading as a pass, one more time.
+  if (repaired.length) chosen.arithmetic = checkArithmetic(mergedReading);
+
+  if (chosen.reading.receipts == null || chosen.reading.disbursements == null) {
+    return {
+      status: 'NO_TOTALS',
+      reason: 'statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse',
+      pages: pages.length,
+      candidates: readings.length,
+    };
+  }
+
+  // ⛔⛔ A TOTAL NO COUNTY COULD HAVE REPORTED IS A FAILED READ, NOT A CAVEAT.
+  //
+  // ⭐ This is deliberately a REFUSAL and not a flag, and it is the one place
+  // in this module where "flag it, do not drop it" does not apply. That rule
+  // protects figures THE STATEMENT PRINTS which we merely could not verify. A
+  // statement does not print that a county received $0; where this fires, the
+  // reader failed, and offering its output with a note beside it would dress a
+  // failure as a measurement.
+  //
+  // ⚠ It is a SEPARATE STATUS from NO_TOTALS on purpose. NO_TOTALS means the
+  // line did not parse; this means it parsed into something impossible. Making
+  // them share a word is the mistake this file keeps being written to undo.
+  //
+  // ⚠ Both published quantities are tested. A county with plausible receipts
+  // and $0 of disbursements is just as unread as the other way round.
+  const revenueCents = chosen.reading.receipts.cents + (chosen.reading.otherFinancing?.cents ?? 0);
+  const smallest = Math.min(revenueCents, chosen.reading.disbursements.cents);
+  if (smallest < COUNTY_TOTAL_FLOOR_CENTS) {
+    return {
+      status: 'IMPLAUSIBLE_TOTAL',
+      reason: `read ${smallest} cents, below the ${COUNTY_TOTAL_FLOOR_CENTS}-cent floor ` +
+        '(4.1x under the smallest of 1,023 APA county-years)',
+      pages: pages.length,
+      candidates: readings.length,
+      statementPage: chosen.page,
+      // ⚠ A refusal that hides what it refused cannot be audited. These are
+      // reported so the next reader can see WHICH figure was impossible
+      // without re-running the extractor.
+      readRevenue: revenueCents,
+      readDisbursements: chosen.reading.disbursements.cents,
+    };
+  }
+
+  // ⚠ Compared AFTER any repair, so a row the second reader supplied does not
+  // then get reported as a disagreement with itself.
+  const second = secondRaw
+    ? (secondRaw.ran
+      ? secondReaderCheck({ first: chosen.reading, second: secondRaw.reading })
+      : { ran: false, reason: secondRaw.reason, sides: null })
+    : null;
+
+  return {
+    status: corroborated.length ? 'OK' : 'UNCORROBORATED',
+    // ⭐⭐ FLAG IT, DO NOT DROP IT (Chris, 2026-12-04). Five gated readings rest
+    // on fewer checks than the rest and the gate said nothing about it. The
+    // answer is not to exclude them — the figures are the ones the statements
+    // print — it is to make the caveat TRAVEL WITH THE FIGURE, so no loader can
+    // publish one of these without the sentence that belongs beside it.
+    // ⭐⭐ FLAG THE SCANS TOO (Chris, 2026-12-04). ⚠ The probe runs HERE, not
+    // at the top: it costs a `pdfimages` pass, and a document that never
+    // produces a figure needs no provenance note. By this line we are about to
+    // hand back a number.
+    // ⚠ The WORSE of the two evidence lines. A statement whose receipts row
+    // survived OCR and whose disbursements row did not is not a clean read.
+    flags: readingFlags(chosen.arithmetic, {
+      scan, pageNumber: chosen.page, secondReader: second,
+      damage: Math.max(
+        damagedFigureShare(chosen.reading.receipts.line),
+        damagedFigureShare(chosen.reading.disbursements.line)),
+      repaired,
+      // ⚠ The TITLE BLOCK only, the same six lines `findStatementPages` judges
+      // the page by. Looking deeper would find the words in a column caption —
+      // which is the Dundy trap, in the other direction.
+      scopeNamed: /GOVERNMENTAL\s+FUNDS?/i.test(
+        String(chosen.text ?? '').split(/\r?\n/).filter((l) => l.trim()).slice(0, 6).join(' ')),
+      candidates: readings.length,
+    }),
+    // ⚠ STORED AS WELL AS FLAGGED, like `statementPageScanned` below: `true`
+    // means a second extractor read this page and agreed, `false` means it
+    // disagreed, `null` means there was no second reading. An absent flag
+    // cannot tell the first from the third.
+    secondReaderAgreed: second == null ? null
+      : (second.ran ? second.reason !== 'figures-differ' : null),
+    // ⚠ Which rows, if any, the PRIMARY reader could not identify and the
+    // second reader supplied. Stored so a figure assembled from two extractors
+    // can never be mistaken for one read straight off the page.
+    repairedBySecondReader: repaired.length ? repaired : null,
+    // ⚠ STORED AS WELL AS FLAGGED, so a loader can tell "looked, the statement
+    // page is typeset" (false) from "never looked" (null). An empty `flags`
+    // array cannot say that.
+    statementPageScanned: scan?.ran ? scan.pages > 0 : null,
+    pages: pages.length,
+    candidates: readings.length,
+    corroborated: corroborated.length,
+    statementPage: chosen.page,
+    // ⭐⭐ THE PAGE THE FIGURE CAME OFF, AND THE READING TAKEN FROM IT.
+    //
+    // ⛔ `measureNeFundTree.mjs` used to open the PDF itself and take
+    // `findStatementPages(pages)[0]` — the FIRST candidate, which on these
+    // documents can be the TABLE OF CONTENTS. That is the same defect already
+    // fixed in `neGateResidueAudit.mjs`, and it meant the fund-tree numbers
+    // were measured off a different page from the one that publishes. It
+    // mostly self-filtered, because a contents page exposes no `partSpans` and
+    // `fundTree` returns `null` — but "mostly" is not a property anyone can
+    // check, and the selection rules above (corroboration first, AMBIGUOUS on
+    // a real disagreement) were simply not running.
+    //
+    // ⚠ Handing back the chosen page is what makes a second reader
+    // STRUCTURALLY the same reading rather than a re-derivation that happens to
+    // agree. No caller should ever call `findStatementPages` to pick a page to
+    // publish from or to measure; they call this and use what it chose.
+    statementText: chosen.text,
+    reading: chosen.reading,
+    receipts: chosen.reading.receipts.cents,
+    disbursements: chosen.reading.disbursements.cents,
+    otherFinancing: chosen.reading.otherFinancing?.cents ?? null,
+    // ⭐⭐ THE APA-COMPARABLE QUANTITY, AND IT IS NOT `TOTAL RECEIPTS`.
+    //
+    // MEASURED over all 93 FY2011 counties: where the extractor read the right
+    // statement and the right column, `TOTAL RECEIPTS` still disagreed with the
+    // APA's published "Total Revenue/Receipts" on nine counties, while
+    // disbursements and the beginning balance were exact on eight of them. The
+    // whole difference is OTHER FINANCING SOURCES (USES):
+    //
+    //   Stanton    +1,721,125  bond proceeds
+    //   Dundy      -1,671,400  passed through to a component unit
+    //   Kearney    +9,898,959  other financing sources
+    //   Chase        +121,818  component unit
+    //
+    // and it reconciles to the cent in every case. The APA's model is
+    // `Revenue - Expenditures = Change in Fund Balance`, which only holds if
+    // its Revenue carries other financing — and the query's own figures satisfy
+    // that identity on all 6,868 columns (see neApaExport.mjs TRAP 5).
+    //
+    // ⚠ So a FY2012 extractor must publish RECEIPTS PLUS OTHER FINANCING. An
+    // extractor that published `TOTAL RECEIPTS` would be reading the document
+    // correctly and still producing a series that does not continue the
+    // FY2001-FY2011 one.
+    revenue: chosen.reading.receipts.cents + (chosen.reading.otherFinancing?.cents ?? 0),
+    otherFinancingFound: chosen.reading.otherFinancing != null,
+    beginning: chosen.reading.beginning?.cents ?? null,
+    ending: chosen.reading.ending?.cents ?? null,
+    arithmetic: chosen.arithmetic,
+    evidence: {
+      receipts: chosen.reading.receipts.line,
+      disbursements: chosen.reading.disbursements.line,
+    },
+  };
+}

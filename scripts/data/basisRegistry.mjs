@@ -1038,4 +1038,33 @@ export const BASIS_REGISTRY = [
         + 'extractions.',
     },
   },
+  {
+    // ⭐ NEBRASKA APA — one entry for BOTH filing branches. The audit/waiver
+    // split changes the assurance (see auditGradeRegistry) but not whether the
+    // figure is an actual: a waiver filer still files what it actually
+    // received and spent, it is simply not audited on it.
+    //
+    // ⚠ The strongest evidence here is the publisher's own naming. The query
+    // is titled "Audit (Actual) Data Query" and lives at `?audit=1`; the SAME
+    // CGI serves a separate `?budget=1` form, which is where adopted figures
+    // would be. The two are distinct endpoints on one page, so "actual" is the
+    // publisher's own distinction rather than an inference from the numbers.
+    id: 'ne-apa-audit-data-query',
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \((?:audit|waiver) filing\)$/,
+    value: BASIS.ACTUAL,
+    evidence: {
+      document: 'Nebraska Auditor of Public Accounts, Audit (Actual) Data Query, '
+        + 'https://www.nebraska.gov/auditor/reports/index.cgi?audit=1, with its sibling '
+        + 'budget query at ?budget=1 on the same CGI.',
+      figures: 'The export is a post-period filing, not a plan: every row carries '
+        + 'Beginning Fund Balance, Change in Fund Balance and Ending Fund Balance alongside '
+        + 'Total Revenue/Receipts and Expenditures, and the roll-forward is an actual '
+        + 'result rather than a budgeted one. Measured FY2001-FY2011 across Cities and '
+        + 'Villages + Counties, 6,868 columns: Total Revenue/Receipts - Expenditures = '
+        + 'Change in Fund Balance on ALL 6,868, exactly — an adopted budget balances by '
+        + 'construction and would not carry a non-zero change on 6,868 of 6,868. The '
+        + 'sibling ?budget=1 query carries no year dimension and returns an empty body when '
+        + 'given one, so no adopted figure reaches this loader at all.',
+    },
+  },
 ];
