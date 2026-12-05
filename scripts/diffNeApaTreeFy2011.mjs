@@ -54,7 +54,7 @@ function main() {
     // reading a page other than the one that publishes would answer it about
     // the wrong page. `readAuditPdf` hands back the page it chose.
     let read;
-    try { read = readAuditPdf(file, { fiscalYear: 2011, scanProbe: false }); }
+    try { read = readAuditPdf(file, { fiscalYear: 2011, scanProbe: false, secondReader: false }); }
     catch { continue; }
     if (!read.statementText) continue;
     examined++;

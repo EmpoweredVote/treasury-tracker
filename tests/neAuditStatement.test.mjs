@@ -21,6 +21,7 @@ import {
   parseStatementNumber, numbersOnLine, findStatementPages, findTotalColumns,
   headerBlock, readStatementPage, checkArithmetic, receiptLeaves, leavesTie,
   fundTree, fundTreeTies, columnCheckStatus, readingFlags, COLUMN_CHECK_NOTES,
+  COUNTY_TOTAL_FLOOR_CENTS, resolveSecondPdfToText, SECOND_READER_NOTES,
   statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE, isBodyLine,
 } from '../scripts/lib/neAuditStatement.mjs';
 
@@ -661,6 +662,19 @@ describe('the flag a figure carries when its columns were added up and disagreed
     expect(readingFlags(arithmetic)).toEqual([]);
   });
 
+  it('⚠ the floor is DERIVED, and its margin is the whole safety property', () => {
+    // ⭐⭐ Measured over the APA's own FY2001-FY2011 publications — 1,023
+    // county-years with a figure. The smallest ever reported:
+    //     revenue       $414,159  Arthur County FY2002 (pop. ~460)
+    //     expenditures  $408,024
+    // The floor may only ever reject a reading that could not have been real,
+    // so this asserts the MARGIN rather than the number. Raising the floor
+    // past the smallest real county-year is a decision to be re-measured.
+    expect(COUNTY_TOTAL_FLOOR_CENTS).toBe(10_000_000);          // $100,000
+    expect(COUNTY_TOTAL_FLOOR_CENTS).toBeLessThan(40_802_400);  // $408,024
+    expect(40_802_400 / COUNTY_TOTAL_FLOOR_CENTS).toBeGreaterThan(4);
+  });
+
   it('⚠ THE MILLEDGEVILLE RULE — a caveat, not a verdict', () => {
     // MEASURED on FY2011: of the 8 readings this flag marks, ONE reproduces
     // the APA's published totals exactly. So the copy may not say the figure
@@ -825,6 +839,90 @@ describe('a group header stays a group, however tempting the alternative', () =>
   });
 });
 
+// ⭐⭐ THE ONLY INDEPENDENT WITNESS FY2012-FY2025 HAS. Every other check in
+// this module asks the document about itself, so they all share one blind
+// spot: a page the READER mangles the same way every time it is read. Webster
+// FY2017 was exactly that. Xpdf and poppler are separate implementations, so
+// comparing them asks a question the document cannot answer about itself.
+//
+// MEASURED before any of this was built — FY2011 57/57 agree exactly (100%),
+// FY2012-2025 803/809 (99.3%). That rate is the whole case for the check: a
+// second reader that disagreed often would make every disagreement noise.
+describe('the second extractor, which does not ask the document about itself', () => {
+  const agreeing = () => checkArithmetic({
+    receipts: { cents: 1000, parts: [400, 600], columns: 3 },
+    disbursements: { cents: 800, parts: [300, 500], columns: 3 },
+  });
+
+  it('⛔⛔ REFUSES to hand back the same binary as the primary reader', () => {
+    // ⛔ Comparing poppler against poppler would agree 100% of the time, prove
+    // NOTHING, and read in every report as a corroborated figure. That is
+    // worse than having no second reader, so the identity is CHECKED.
+    // ⚠ `exists` admits ONLY the duplicate, so there is no other candidate to
+    // fall through to. Without that the hardcoded hint satisfies the call and
+    // the assertion passes without testing anything — which is how this test
+    // was first written, and it failed for that reason rather than this one.
+    const only = 'C:/tools/pdftotext.exe';
+    const same = resolveSecondPdfToText({
+      env: { NE_PDFTOTEXT: only, NE_PDFTOTEXT_2: only },
+      exists: (p) => p === only,
+    });
+    expect(same).toBeNull();
+    const different = resolveSecondPdfToText({
+      env: { NE_PDFTOTEXT: 'C:/poppler/pdftotext.exe', NE_PDFTOTEXT_2: 'C:/xpdf/pdftotext.exe' },
+      exists: () => true,
+    });
+    expect(different).toBe('C:/xpdf/pdftotext.exe');
+  });
+
+  it('⚠ returns null rather than throwing when there is no second reader', () => {
+    // Same shape as `resolvePdfImages`: without it there is a reading whose
+    // CROSS-CHECK could not run, which must be said out loud, not crash.
+    expect(resolveSecondPdfToText({ env: {}, exists: () => false })).toBeNull();
+  });
+
+  it('⭐ flags a genuine conflict', () => {
+    const flags = readingFlags(agreeing(), {
+      secondReader: { ran: true, reason: 'figures-differ', sides: 'disbursements' },
+    });
+    expect(flags.map((f) => f.code)).toEqual(['READERS_DISAGREE']);
+    expect(flags[0].sides).toBe('disbursements');
+  });
+
+  it('⚠⚠ a second reader that came up EMPTY is not a conflict', () => {
+    // ⛔ Reporting these under one code would be the same defect as letting
+    // "could not cross-foot" and "did not cross-foot" share a word.
+    const flags = readingFlags(agreeing(), {
+      secondReader: { ran: false, reason: 'no-total-parsed', sides: 'receipts' },
+    });
+    expect(flags.map((f) => f.code)).toEqual(['SECOND_READER_UNAVAILABLE']);
+    expect(flags[0].note).toMatch(/limit of the second reader/);
+  });
+
+  it('says so when no second reader existed at all', () => {
+    const flags = readingFlags(agreeing(), {
+      secondReader: { ran: false, reason: 'reader-not-found', sides: null },
+    });
+    expect(flags.map((f) => f.code)).toEqual(['SECOND_READER_UNAVAILABLE']);
+    expect(flags[0].note).toMatch(/Only one PDF text extractor/);
+  });
+
+  it('two readers that agree carry no flag at all', () => {
+    expect(readingFlags(agreeing(), { secondReader: { ran: true, reason: null, sides: null } }))
+      .toEqual([]);
+    // ⚠ And a caller that never ran the check must not look like agreement.
+    expect(readingFlags(agreeing(), { secondReader: null })).toEqual([]);
+  });
+
+  it('⚠ THE MILLEDGEVILLE RULE — a tool disagreement is not a county fault', () => {
+    for (const note of Object.values(SECOND_READER_NOTES)) {
+      expect(note).not.toMatch(/\b(wrong|error|failed|incorrect|poor|unreliable|bad)\b/i);
+    }
+    // ⭐ And it must not pretend we know which reader is right, because we do not.
+    expect(SECOND_READER_NOTES['figures-differ']).toMatch(/has not been established/);
+  });
+});
+
 describe('the scope sentence says what is published', () => {
   // ⛔⛔ THE SENTENCE AND THE GATE DISAGREED FOR AS LONG AS BOTH EXISTED.
   // "Born-digital documents only" was never implemented by anything: the only
@@ -839,9 +937,19 @@ describe('the scope sentence says what is published', () => {
   it('names every flag a published figure can carry', () => {
     // ⚠ A reader meeting a flag must be able to find it in the scope.
     for (const code of ['READ_FROM_A_SCAN', 'COLUMNS_NOT_CROSS_FOOTED',
-      'COLUMNS_DID_NOT_CROSS_FOOT']) {
+      'COLUMNS_DID_NOT_CROSS_FOOT', 'READERS_DISAGREE', 'SECOND_READER_UNAVAILABLE']) {
       expect(PUBLISHED_SCOPE).toContain(code);
     }
+  });
+
+  it('⭐ says the floor is a REFUSAL, because that is the one thing we drop', () => {
+    // ⚠ "Flag it, do not drop it" protects figures the statement PRINTS. A
+    // statement does not print that a county received $0, so the scope has to
+    // say plainly that this case is refused rather than flagged — otherwise
+    // the sentence and the code disagree again.
+    expect(PUBLISHED_SCOPE).toContain('IMPLAUSIBLE_TOTAL');
+    expect(PUBLISHED_SCOPE).toMatch(/refused rather than flagged/);
+    expect(PUBLISHED_SCOPE).toMatch(/\$100,000/);
   });
 
   it('states what is OUT of scope, not only what is in', () => {

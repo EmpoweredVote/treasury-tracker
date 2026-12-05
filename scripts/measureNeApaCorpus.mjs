@@ -43,6 +43,11 @@ for (const line of lines) {
     // page is typeset" and null means "never looked". An empty `flags` array
     // cannot tell those apart, and that difference is the whole lesson here.
     statementPageScanned: r.statementPageScanned ?? null,
+    // ⚠ Same three-way distinction as the line above, for the same reason:
+    // `true` means a SECOND extractor read this page and agreed, `false` that
+    // it disagreed, `null` that no second reading was taken. An absent
+    // READERS_DISAGREE flag cannot tell the first case from the third.
+    secondReaderAgreed: r.secondReaderAgreed ?? null,
     statementPage: r.statementPage ?? null,
     pages: r.pages ?? null,
     arithmetic: r.arithmetic ?? null,

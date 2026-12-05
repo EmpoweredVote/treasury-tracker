@@ -87,6 +87,15 @@ const POPPLER_HINTS = [
 ];
 
 /**
+ * Where the SECOND extractor lives. Xpdf ships with Git for Windows, which is
+ * why one is already on this machine — and why it sits first on PATH, which is
+ * the hazard `resolvePdfToText` exists to avoid.
+ */
+const XPDF_HINTS = [
+  'C:/Program Files/Git/mingw64/bin/pdftotext.exe',
+];
+
+/**
  * Locate a POPPLER `pdftotext`.
  *
  * ⚠⚠ REFUSES rather than falling back to whatever is on PATH. On this machine
@@ -166,6 +175,58 @@ export function scannedPageCount(pdfPath, { bin = resolvePdfImages(), page = nul
     if (Number(p[3]) >= 1000 && Number(p[4]) >= 1200) imaged.add(Number(p[0]));
   }
   return { ran: true, reason: null, pages: imaged.size };
+}
+
+/**
+ * ⭐⭐ A SECOND EXTRACTOR, FROM A DIFFERENT CODEBASE — the only independent
+ * witness FY2012-FY2025 has.
+ *
+ * These years have no published answer. Every other check in this module asks
+ * the document about itself, so all of them share one blind spot: a page the
+ * READER mangles identically every time it is read. Webster FY2017 is exactly
+ * that — OCR turned COMBINING into COMBINWG and no amount of arithmetic on the
+ * resulting figures could notice.
+ *
+ * Xpdf and poppler are separate implementations with separate layout
+ * algorithms. Running both over the SAME page and comparing the totals asks a
+ * question the document cannot answer about itself.
+ *
+ * ⚠⚠ `-table`, NEVER `-layout`. Xpdf's `-layout` DESYNCS this statement's
+ * columns — see the module header, and `resolvePdfToText`, which refuses to
+ * fall back to it. `-table` is the mode Xpdf is usable for here, and it was
+ * measured before anything was built on it.
+ *
+ * MEASURED before this shipped:
+ *   FY2011        57 of 57 gated readings — both totals agree EXACTLY, 100%
+ *   FY2012-2025  803 of 809 agree exactly, 99.3%
+ *
+ * ⭐ That agreement rate is the whole case for the check. A second reader that
+ * disagreed often would make every disagreement noise; one that agrees on
+ * 99.3% makes each of the remaining six worth reading.
+ */
+export function resolveSecondPdfToText({ env = process.env, exists = fs.existsSync } = {}) {
+  const candidates = [env.NE_PDFTOTEXT_2, ...XPDF_HINTS].filter(Boolean);
+  // ⛔⛔ IT MUST NOT BE THE SAME BINARY. Comparing poppler against poppler
+  // would agree 100% of the time and prove NOTHING, while reading in every
+  // report as a corroborated figure. That is a worse outcome than having no
+  // second reader at all, so the identity is checked rather than assumed.
+  let primary = null;
+  try { primary = resolvePdfToText({ env, exists }); } catch { primary = null; }
+  for (const c of candidates) {
+    if (!exists(c)) continue;
+    if (primary && path.resolve(c) === path.resolve(primary)) continue;
+    return c;
+  }
+  return null;
+}
+
+/** Run the second extractor in TABLE mode over one page. */
+export function pdfToTableText(pdfPath, { bin, first, last } = {}) {
+  const args = ['-table'];
+  if (first != null) args.push('-f', String(first));
+  if (last != null) args.push('-l', String(last));
+  args.push(pdfPath, '-');
+  return execFileSync(bin, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
 /** Run `pdftotext -layout`, one page range at a time. */
@@ -1074,6 +1135,32 @@ export const SCAN_NOTES = {
 };
 
 /**
+ * Reader-facing copy for the second-extractor check.
+ *
+ * ⚠⚠ THE MILLEDGEVILLE RULE. A disagreement between two PDF tools is a fact
+ * about the TOOLS and the page image, and says nothing whatever about the
+ * county. The copy must not let a reader conclude the filing is at fault, and
+ * must not pretend we know which reader is right — we do not. That is the
+ * entire content of the flag: two readings exist and they differ.
+ */
+export const SECOND_READER_NOTES = {
+  'figures-differ':
+    'This page was read a second time with a different PDF text extractor, ' +
+    'and the two readings did not produce the same total. Which of them is ' +
+    'right has not been established, so the figure shown is the one the ' +
+    'primary reader produced and this note records that a second reading ' +
+    'disagreed with it.',
+  'no-total-parsed':
+    'This page was read a second time with a different PDF text extractor, ' +
+    'which did not find a total on it. That is a limit of the second reader ' +
+    'rather than a disagreement about the figure, so the check could not be ' +
+    'completed either way.',
+  'reader-not-found':
+    'Only one PDF text extractor was available when this figure was read, so ' +
+    'it was not checked against a second reading.',
+};
+
+/**
  * ⭐⭐⭐ WHAT IS ACTUALLY PUBLISHED — the scope sentence, kept in ONE place.
  *
  * ⛔⛔ THE OLD SENTENCE SAID "BORN-DIGITAL DOCUMENTS ONLY" AND NO CODE EVER
@@ -1101,6 +1188,12 @@ export const PUBLISHED_SCOPE = [
   '(Chris, 2026-12-04 — flag them, do not exclude them), as does a reading',
   'whose fund columns cannot be cross-footed (COLUMNS_NOT_CROSS_FOOTED).',
   '',
+  'Every statement page is also read a SECOND time with a different PDF text',
+  'extractor, and a reading the two do not agree on carries READERS_DISAGREE.',
+  'Which reading is right is not established by that check; the figure shown',
+  'is the primary reader\'s. Where no second reading could be taken, the flag',
+  'is SECOND_READER_UNAVAILABLE.',
+  '',
   'A reading whose fund columns WERE cross-footed and did not come to the',
   'printed total carries COLUMNS_DID_NOT_CROSS_FOOT. That is a disagreement',
   'between two figures on the page as it was read, and a column missed or',
@@ -1112,7 +1205,40 @@ export const PUBLISHED_SCOPE = [
   'OUT of scope: a filing with no usable text layer at all (under 400 chars',
   'per page, status SCAN). None has been put through OCR, and no OCR has been',
   'paid for.',
+  '',
+  'Also OUT, and refused rather than flagged: a reading whose total comes to',
+  'less than $100,000 (status IMPLAUSIBLE_TOTAL). The smallest figure in the',
+  'APA\'s own 1,023 published county-years is $408,024, so a total under the',
+  'floor means the page was not read, and a page that was not read is not a',
+  'figure to publish with a note beside it.',
 ].join('\n');
+
+/**
+ * ⭐⭐ THE SMALLEST TOTAL A NEBRASKA COUNTY HAS EVER ACTUALLY REPORTED, with a
+ * margin — the one plausibility check that needs no second witness.
+ *
+ * ⛔⛔ NINE DOCUMENTS PUBLISHED A TOTAL OF EXACTLY $0 AND EIGHTEEN PUBLISHED
+ * UNDER $50,000. Every one carried `UNCORROBORATED`, so no gate let them
+ * through clean — but every flag this module emits says "we could not verify
+ * this", and NONE says "this cannot be a county". Those are different claims.
+ * A statement does not report that a county received nothing; a reading that
+ * says so has FAILED, and a failed read must not be offered with a caveat.
+ *
+ * ⚠⚠ THE FLOOR IS DERIVED, NOT CHOSEN. Over the APA's own FY2001-FY2011
+ * publications — 1,023 county-years with a figure — the smallest totals are:
+ *
+ *     revenue        $414,159   Arthur County FY2002   (pop. ~460)
+ *     expenditures   $408,024
+ *
+ * $100,000 sits 4.1x BELOW the smallest figure ever observed and refuses
+ * ZERO of those 1,023 real county-years. That margin is the point: the floor
+ * may only ever reject a reading that could not have been real, so widening
+ * it is a decision to be re-measured and not a number to be nudged.
+ *
+ * ⚠ FY2012+ dollars are larger than FY2001-2011 dollars, so the margin can
+ * only have grown.
+ */
+export const COUNTY_TOTAL_FLOOR_CENTS = 10_000_000;
 
 /**
  * The document's own arithmetic, run against itself.
@@ -1231,7 +1357,41 @@ export function statementPageIsScan(scan) {
   return Boolean(scan?.ran && scan.pages > 0);
 }
 
-export function readingFlags(arithmetic, { scan = null, pageNumber = null } = {}) {
+/**
+ * Read the chosen page again with the OTHER extractor and compare the totals.
+ *
+ * ⚠ Returns a verdict object, never throws, and `ran: false` is a real answer
+ * that the caller must surface rather than treat as a pass.
+ */
+export function secondReaderCheck(pdfPath, { bin, page, fiscalYear, first } = {}) {
+  if (!bin) return { ran: false, reason: 'reader-not-found', sides: null };
+  let text;
+  try {
+    text = pdfToTableText(pdfPath, { bin, first: page, last: page });
+  } catch (err) {
+    return { ran: false, reason: 'reader-not-found', sides: null,
+      detail: String(err.message).slice(0, 60) };
+  }
+  const second = readStatementPage(splitPages(text)[0] ?? '', { fiscalYear });
+  const differ = [];
+  const unread = [];
+  for (const side of ['receipts', 'disbursements']) {
+    const mine = first?.[side]?.cents;
+    const theirs = second?.[side]?.cents;
+    if (mine == null) continue;                 // nothing of ours to compare
+    if (theirs == null) { unread.push(side); continue; }
+    if (theirs !== mine) differ.push(side);
+  }
+  // ⛔ A GENUINE CONFLICT AND A SECOND READER THAT CAME UP EMPTY ARE NOT THE
+  // SAME FINDING, and a conflict outranks an empty. Reporting them under one
+  // word is the mistake this file keeps being rewritten to undo.
+  if (differ.length) return { ran: true, reason: 'figures-differ', sides: differ.join(' and ') };
+  if (unread.length) return { ran: false, reason: 'no-total-parsed', sides: unread.join(' and ') };
+  return { ran: true, reason: null, sides: null };
+}
+
+export function readingFlags(arithmetic, { scan = null, pageNumber = null,
+  secondReader = null } = {}) {
   const flags = [];
   const r = arithmetic?.columnCheck?.receipts;
   const d = arithmetic?.columnCheck?.disbursements;
@@ -1289,6 +1449,31 @@ export function readingFlags(arithmetic, { scan = null, pageNumber = null } = {}
       checksThatRan: arithmetic?.ranCount ?? null,
     });
   }
+  // ⭐⭐ THE ONLY CHECK HERE THAT DOES NOT ASK THE DOCUMENT ABOUT ITSELF.
+  // Every other flag above is the statement's own arithmetic or its page
+  // provenance, and all of them share one blind spot: a page the reader
+  // mangles the same way every time. A second extractor does not share it.
+  //
+  // ⚠ A CONFLICT AND AN EMPTY SECOND READING GET DIFFERENT CODES, matching the
+  // READ_FROM_A_SCAN / SCAN_CHECK_UNAVAILABLE pair above. One says the
+  // readings differ; the other says there is no second reading to compare.
+  if (secondReader?.ran && secondReader.reason === 'figures-differ') {
+    flags.push({
+      code: 'READERS_DISAGREE',
+      reason: secondReader.reason,
+      sides: secondReader.sides,
+      note: SECOND_READER_NOTES['figures-differ'],
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  } else if (secondReader && !secondReader.ran) {
+    flags.push({
+      code: 'SECOND_READER_UNAVAILABLE',
+      reason: secondReader.reason,
+      sides: secondReader.sides,
+      note: SECOND_READER_NOTES[secondReader.reason] ?? SECOND_READER_NOTES['reader-not-found'],
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
   return flags;
 }
 
@@ -1298,7 +1483,8 @@ export function readingFlags(arithmetic, { scan = null, pageNumber = null } = {}
  * Returns a verdict, never a throw, so a 93-document sweep reports every
  * failure mode instead of stopping on the first.
  */
-export function readAuditPdf(pdfPath, { bin, fiscalYear, scanProbe = true } = {}) {
+export function readAuditPdf(pdfPath, {
+  bin, fiscalYear, scanProbe = true, secondReader = true } = {}) {
   let text;
   try {
     text = pdfToLayoutText(pdfPath, { bin });
@@ -1367,6 +1553,47 @@ export function readAuditPdf(pdfPath, { bin, fiscalYear, scanProbe = true } = {}
     };
   }
 
+  // ⛔⛔ A TOTAL NO COUNTY COULD HAVE REPORTED IS A FAILED READ, NOT A CAVEAT.
+  //
+  // ⭐ This is deliberately a REFUSAL and not a flag, and it is the one place
+  // in this module where "flag it, do not drop it" does not apply. That rule
+  // protects figures THE STATEMENT PRINTS which we merely could not verify. A
+  // statement does not print that a county received $0; where this fires, the
+  // reader failed, and offering its output with a note beside it would dress a
+  // failure as a measurement.
+  //
+  // ⚠ It is a SEPARATE STATUS from NO_TOTALS on purpose. NO_TOTALS means the
+  // line did not parse; this means it parsed into something impossible. Making
+  // them share a word is the mistake this file keeps being written to undo.
+  //
+  // ⚠ Both published quantities are tested. A county with plausible receipts
+  // and $0 of disbursements is just as unread as the other way round.
+  const revenueCents = chosen.reading.receipts.cents + (chosen.reading.otherFinancing?.cents ?? 0);
+  const smallest = Math.min(revenueCents, chosen.reading.disbursements.cents);
+  if (smallest < COUNTY_TOTAL_FLOOR_CENTS) {
+    return {
+      status: 'IMPLAUSIBLE_TOTAL',
+      reason: `read ${smallest} cents, below the ${COUNTY_TOTAL_FLOOR_CENTS}-cent floor ` +
+        '(4.1x under the smallest of 1,023 APA county-years)',
+      pages: pages.length,
+      candidates: readings.length,
+      statementPage: chosen.page,
+      // ⚠ A refusal that hides what it refused cannot be audited. These are
+      // reported so the next reader can see WHICH figure was impossible
+      // without re-running the extractor.
+      readRevenue: revenueCents,
+      readDisbursements: chosen.reading.disbursements.cents,
+    };
+  }
+
+  // ⚠ RUN LAST, for the same reason the scan probe runs late: it costs a
+  // second `pdftotext` pass, and a document that is about to be refused needs
+  // no second opinion. By this line we are handing back a number.
+  const second = secondReader
+    ? secondReaderCheck(pdfPath, {
+      bin: resolveSecondPdfToText(), page: chosen.page, fiscalYear, first: chosen.reading })
+    : null;
+
   return {
     status: corroborated.length ? 'OK' : 'UNCORROBORATED',
     // ⭐⭐ FLAG IT, DO NOT DROP IT (Chris, 2026-12-04). Five gated readings rest
@@ -1378,7 +1605,14 @@ export function readAuditPdf(pdfPath, { bin, fiscalYear, scanProbe = true } = {}
     // at the top: it costs a `pdfimages` pass, and a document that never
     // produces a figure needs no provenance note. By this line we are about to
     // hand back a number.
-    flags: readingFlags(chosen.arithmetic, { scan, pageNumber: chosen.page }),
+    flags: readingFlags(chosen.arithmetic, {
+      scan, pageNumber: chosen.page, secondReader: second }),
+    // ⚠ STORED AS WELL AS FLAGGED, like `statementPageScanned` below: `true`
+    // means a second extractor read this page and agreed, `false` means it
+    // disagreed, `null` means there was no second reading. An absent flag
+    // cannot tell the first from the third.
+    secondReaderAgreed: second == null ? null
+      : (second.ran ? second.reason !== 'figures-differ' : null),
     // ⚠ STORED AS WELL AS FLAGGED, so a loader can tell "looked, the statement
     // page is typeset" (false) from "never looked" (null). An empty `flags`
     // array cannot say that.

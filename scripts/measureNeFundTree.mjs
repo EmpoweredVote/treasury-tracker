@@ -60,7 +60,7 @@ for (const r of rows) {
   // nothing here reports it. Which readings came off a raster is the residue
   // audit's question, not this one's.
   let read;
-  try { read = readAuditPdf(f, { fiscalYear: r.fy ?? 2011, scanProbe: false }); }
+  try { read = readAuditPdf(f, { fiscalYear: r.fy ?? 2011, scanProbe: false, secondReader: false }); }
   catch { read = { status: 'UNREADABLE' }; }
   // ⚠ A document that yields no figure yields no fund tree either, and the
   // reason is TALLIED rather than swallowed — the old `continue` made the
