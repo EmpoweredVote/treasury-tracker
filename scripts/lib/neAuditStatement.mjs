@@ -999,13 +999,54 @@ export function readStatementPage(page, { fiscalYear } = {}) {
   // The caption block is everything above the first row carrying two or more
   // figures — i.e. above the first line of the table body.
   const firstData = lines.findIndex(isBodyLine);
-  const totalColumns = findTotalColumns(headerBlock(lines, firstData < 0 ? lines.length : firstData), { fiscalYear });
+  const bound = firstData < 0 ? lines.length : firstData;
+  let totalColumns = findTotalColumns(headerBlock(lines, bound), { fiscalYear });
+
+  // ⭐⭐ IF SIX CAPTION LINES FOUND NOTHING, LOOK FURTHER UP BEFORE GUESSING.
+  //
+  // Johnson County FY2012 is why. Its statement heads the FIRST column `Total
+  // / Governmental / Funds`, but the page is OCR'd and scatters single figures
+  // onto lines of their own, so the first line carrying two figures is TWENTY
+  // lines below the caption. Six lines never reached it, no total column was
+  // found, and the reader fell through to the last figure on the row — which
+  // is the ROAD FUND. Johnson published $1,145,287 against a true $4,316,538.
+  //
+  // ⚠ THIS RETRY CANNOT CHANGE A DOCUMENT THAT ALREADY FOUND A COLUMN. It runs
+  // only when the normal window found NONE, so it strictly adds evidence where
+  // there was none, and the phantom-column hazard in `findTotalColumns` — Box
+  // Butte FY2021, where a title's year claimed a fund column — is unchanged
+  // for every document that was working.
+  if (!totalColumns.length) {
+    totalColumns = findTotalColumns(headerBlock(lines, bound, { captionLines: 24 }), { fiscalYear });
+  }
+
+  // ⛔⛔ `last` IS A GUESS AND IT IS NOT EVIDENCE.
+  //
+  // When the row's own arithmetic names no column, no anchor matches and no
+  // caption matches, `lastNumberOn` used to take the last figure on the line
+  // and say nothing. MEASURED on FY2011, which has an answer key: of 114 rows
+  // read, exactly ONE fell through to `last` — Dakota County — and it was
+  // WRONG. Custer FY2025 and Johnson FY2012 are the same failure, which makes
+  // it nought for three on every case anyone has looked at.
+  //
+  // ⚠⚠ CUSTER SHOWS WHY IT IS WORSE THAN A COIN TOSS. Its receipts row found
+  // the total column by its own arithmetic, at centre 124. Poppler TRUNCATED
+  // the disbursements row after three figures, so that row has nothing at 124
+  // — and the fallback then picked a figure at centre 62, a column we already
+  // knew was not the total. Guessing while holding the answer is not a
+  // fallback; the honest output is no figure.
+  //
+  // ⚠ Receipts is refused FIRST, on purpose. The anchor is taken from it, so a
+  // guessed receipts total silently becomes every other row's column — which
+  // is exactly how Johnson's disbursements came back `pickedBy: 'anchor'` off
+  // a receipts row that was itself a guess.
+  const identified = (row) => (row?.pickedBy === 'last' ? null : row);
 
   // The receipts row is read first and its column becomes the anchor for
   // every row that cannot name a column from its own arithmetic.
-  const receipts = lastNumberOn(lines, RECEIPTS_RE, { totalColumns });
+  const receipts = identified(lastNumberOn(lines, RECEIPTS_RE, { totalColumns }));
   const anchor = receipts?.centre ?? null;
-  const at = (re) => lastNumberOn(lines, re, { totalColumns, anchor });
+  const at = (re) => identified(lastNumberOn(lines, re, { totalColumns, anchor }));
   const disbursements = at(DISB_RE);
   const excess = at(EXCESS_RE);
   const otherFinancing = at(OTHER_FIN_RE);

@@ -303,14 +303,24 @@ describe('readStatementPage — the measured shapes', () => {
   it('Box Butte: refuses a statement SPLIT ACROSS TWO PAGES', () => {
     // ⛔⛔ The whole county is not on this page. Four fund columns are here and
     // the rest — with the real grand total of $10,899,308 — are on the next.
-    // Page one is internally consistent, so `netChangeTies` PASSES; what
-    // catches it is that the columns present do not account for the figure
-    // read as the total.
-    const { reading, arithmetic } = read('box-butte-fy2021-split-across-two-pages');
-    expect(reading.receipts.cents).not.toBe(1089930800); // the real total
-    expect(arithmetic.netChangeTies).toBe(true);
-    expect(arithmetic.receiptColumnsTie).toBe(false);
-    expect(arithmetic.anyFailed).toBe(true);
+    //
+    // ⭐⭐ THIS NOW PRODUCES NO FIGURE AT ALL, which is a STRONGER outcome than
+    // the one this test used to assert. The page carries no total caption, so
+    // nothing can identify a total column; the reader used to take the last
+    // figure on the row — $1,233,006, a fund column — and publish it, leaving
+    // the cross-foot to mark the document UNCORROBORATED afterwards. Page one
+    // is internally consistent, so `netChangeTies` PASSED on that wrong
+    // figure and only the column check dissented.
+    //
+    // ⚠ Refusing to guess removes the wrong figure instead of catching it
+    // downstream. The assertions below were relaxed deliberately when that
+    // changed: `arithmetic` can no longer run on a row that was not read, and
+    // asserting its old values would be asserting that the guess still happens.
+    const { reading } = read('box-butte-fy2021-split-across-two-pages');
+    expect(reading.receipts).toBeNull();
+    expect(reading.disbursements).toBeNull();
+    // ⚠ And the real total is still not on this page, which is the whole point.
+    expect(fixture('box-butte-fy2021-split-across-two-pages')).not.toMatch(/10,899,308/);
   });
 
   it('Dundy: reads the statement correctly and still misses the APA figure', () => {
@@ -848,6 +858,76 @@ describe('a group header stays a group, however tempting the alternative', () =>
 // MEASURED before any of this was built — FY2011 57/57 agree exactly (100%),
 // FY2012-2025 803/809 (99.3%). That rate is the whole case for the check: a
 // second reader that disagreed often would make every disagreement noise.
+// ⭐⭐ BOTH OF THE SECOND READER'S FINDINGS WERE THE SAME BUG: the reader fell
+// through to `last` — the last figure on the row — and said nothing. MEASURED
+// on FY2011, which has an answer key: of 114 rows read, exactly ONE used
+// `last`, and it was wrong. Custer FY2025 and Johnson FY2012 make it nought
+// for three on every case anyone has inspected.
+describe('a guessed total column is refused rather than published', () => {
+  it('⭐ finds a caption stack TWENTY lines above the first body row', () => {
+    // Johnson County FY2012, page 10, a REAL page cut from the PDF the APA
+    // links. It heads its FIRST column `Total / Governmental / Funds`, but the
+    // page is OCR'd and scatters single figures onto lines of their own, so
+    // the first line carrying two figures is line 31. Six caption lines never
+    // reached the caption, so no total column was found and the reader took
+    // the last figure on the row — the ROAD FUND.
+    const page = fixture('johnson-fy2012-total-column-far-above');
+    const lines = page.split(/\r?\n/);
+    expect(lines.findIndex(isBodyLine)).toBe(31);          // the caption is far above
+    expect(findTotalColumns(headerBlock(lines, 31), { fiscalYear: 2012 })).toEqual([]);
+
+    const reading = readStatementPage(page, { fiscalYear: 2012 });
+    // ⚠ The county total, NOT the Road Fund's $1,145,287.
+    expect(reading.receipts.cents).toBe(431653800);
+    expect(reading.disbursements.cents).toBe(395563800);
+    expect(reading.receipts.pickedBy).toBe('header');
+  });
+
+  it('⚠⚠ the wider retry cannot touch a page that already found a column', () => {
+    // ⛔ This is the Box Butte FY2021 hazard: a title line inside the header
+    // block plants a phantom column. The retry runs ONLY when the normal
+    // window found none, so every document that was working is untouched.
+    const page = fixture('dundy-fy2011-total-last');
+    const lines = page.split(/\r?\n/);
+    const bound = lines.findIndex(isBodyLine);
+    const narrow = findTotalColumns(headerBlock(lines, bound), { fiscalYear: 2011 });
+    expect(narrow.length).toBeGreaterThan(0);
+    expect(readStatementPage(page, { fiscalYear: 2011 }).totalColumns).toEqual(narrow);
+  });
+
+  it('⛔ refuses a row whose column nothing can identify', () => {
+    // No running prefix sums to any figure, no caption, no anchor — so there
+    // is no evidence for ANY column, and the honest output is no figure.
+    const page = [
+      '            SOME COUNTY, NEBRASKA',
+      '  STATEMENT OF CASH RECEIPTS, DISBURSEMENTS',
+      '  AND CHANGES IN CASH BASIS FUND BALANCES',
+      '          GOVERNMENTAL FUNDS',
+      '  Taxes                    111       222       333',
+      '  Total Receipts           444       555       777',
+    ].join('\n');
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    expect(reading.receipts).toBeNull();
+  });
+
+  it('⚠ a guessed RECEIPTS row must not become every other row\'s anchor', () => {
+    // ⛔ This is how Johnson's disbursements came back `pickedBy: 'anchor'`
+    // off a receipts row that was itself a guess — one wrong column silently
+    // became the column for the whole statement.
+    const page = [
+      '            SOME COUNTY, NEBRASKA',
+      '  STATEMENT OF CASH RECEIPTS, DISBURSEMENTS',
+      '  AND CHANGES IN CASH BASIS FUND BALANCES',
+      '          GOVERNMENTAL FUNDS',
+      '  Total Receipts           444       555       777',
+      '  Total Disbursements      111       222       999',
+    ].join('\n');
+    const reading = readStatementPage(page, { fiscalYear: 2011 });
+    expect(reading.receipts).toBeNull();
+    expect(reading.disbursements).toBeNull();
+  });
+});
+
 describe('the second extractor, which does not ask the document about itself', () => {
   const agreeing = () => checkArithmetic({
     receipts: { cents: 1000, parts: [400, 600], columns: 3 },
