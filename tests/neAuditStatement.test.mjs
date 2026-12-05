@@ -123,6 +123,37 @@ describe('findStatementPages', () => {
     expect(findStatementPages([page])).toHaveLength(0);
   });
 
+  // ⛔⛔ OCR BROKE THE ONE WORD THE COMBINING RULE MATCHES ON, and the gate
+  // published the subset. Webster County FY2017 page 27 is a REAL page, cut
+  // from the PDF the APA links: `COMBINWG STATEMENT OF RECEIPTS…` with a
+  // `GENERAL FUND` scope line and a `Total General` column. Three arithmetic
+  // checks passed on it — a combining schedule is an honest total OF ITS OWN
+  // SUBSET — so it was preferred over page 11, the real statement, which OCR
+  // damaged badly enough to FAIL arithmetic. Webster published $2,231,350 for
+  // a year whose typeset neighbours run $5.8M-$7.5M.
+  it('⛔ rejects a COMBINING statement whose title OCR mangled', () => {
+    const page = fixture('webster-fy2017-ocr-combining-title');
+    expect(page).toMatch(/COMBINWG/);          // the damage is real, not staged
+    expect(findStatementPages([page])).toHaveLength(0);
+  });
+
+  // ⚠ The match allows damage INSIDE the word and keeps both ends, because
+  // widening it to the fund-scope line is the Dundy trap below. These are the
+  // boundaries that keeps it honest.
+  it('⚠ and still admits the words that are not COMBINING', () => {
+    const titled = (t) => [
+      '          SOME COUNTY, NEBRASKA', `  ${t}`,
+      '  CHANGES IN FUND BALANCES - CASH BASIS', '      GOVERNMENTAL FUNDS',
+    ].join('\n');
+    // COMBINED ends in D — a real word on real statements, and not a subset.
+    expect(findStatementPages([titled(
+      'STATEMENT OF RECEIPTS, DISBURSEMENTS, AND COMBINED TOTALS')])).toHaveLength(1);
+    expect(findStatementPages([titled(
+      'COMBINING STATEMENT OF RECEIPTS, DISBURSEMENTS, AND')])).toHaveLength(0);
+    expect(findStatementPages([titled(
+      'COMBINWG STATEMENT OF RECEIPTS, DISBURSEMENTS, AND')])).toHaveLength(0);
+  });
+
   it('keeps a real statement whose COLUMN is captioned NonMajor', () => {
     // ⚠⚠ The regression this guards: testing the whole head block rather than
     // the title threw out Dundy's real statement and 23 others with it —

@@ -320,7 +320,21 @@ export function findStatementPages(pages) {
     // on page 25 whose "Total Nonmajor" column is $17,599. The second is
     // internally consistent — it is an honest total OF ITS OWN SUBSET — so no
     // arithmetic check can tell them apart. Only the title can.
-    if (/\bCOMBINING\b/.test(title)) return;
+    //
+    // ⛔⛔ AND OCR BREAKS THE ONE WORD THE RULE MATCHES ON. Webster County
+    // FY2017 page 27 is titled `COMBINWG STATEMENT OF RECEIPTS, DISBURSEMENTS,
+    // AND CHANGES IN FUND BALANCES - CASH BASIS / GENERAL FUND` — "INI" read
+    // as "W". `\bCOMBINING\b` did not fire, three arithmetic checks passed on
+    // the subset, so it was PREFERRED over page 11, the real statement, which
+    // OCR damaged badly enough to fail arithmetic. Webster published
+    // $2,231,350 for a year its typeset neighbours put at $5.8M-$7.5M.
+    //
+    // ⚠ So the match allows damage INSIDE the word while keeping both ends.
+    // `COMB…G` as a whole word is specific: COMBINED ends in D, and no title
+    // word in this corpus begins COMB and ends G but COMBINING. Deliberately
+    // NOT widened to the fund-scope line — see the Dundy note above, where
+    // testing more than the title cost 24 real statements.
+    if (/\bCOMB[A-Z]{2,6}G\b/.test(title)) return;
     if (/\bNON-?MAJOR\b/.test(title)) return;
     // Governmental funds only — a proprietary/fiduciary statement is a
     // different population and the APA files those separately.
