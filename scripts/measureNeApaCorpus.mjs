@@ -15,7 +15,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { readAuditPdf } from './lib/neAuditStatement.mjs';
+import { readAuditPdf, PUBLISHED_SCOPE } from './lib/neAuditStatement.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : d; };
 const DIR = arg('--dir', 'ne-apa-pdf');
@@ -56,6 +56,11 @@ const produced = (r) => r.status === 'OK' || r.status === 'UNCORROBORATED';
 const gated = (r) => r.arithmetic?.netChangeTies === true;
 
 console.log(`\n═══ NE APA county corpus FY2012-FY2025 — ${rows.length} documents ═══`);
+// ⭐ Printed from `PUBLISHED_SCOPE`, never paraphrased here. The previous
+// scope sentence survived as a comment for as long as it did precisely
+// because it was written down in several places and revised in none.
+console.log('');
+console.log(PUBLISHED_SCOPE.split('\n').map((l) => `  ${l}`.trimEnd()).join('\n'));
 console.log('\n⚠ A FIGURE PRODUCED IS NOT A FIGURE VERIFIED. No FY2012+ answer exists.\n');
 console.log('  year     n   produced     gate(netChangeTies)   SCAN   no stmt');
 for (let fy = 2012; fy <= 2025; fy++) {

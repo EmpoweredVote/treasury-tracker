@@ -21,7 +21,7 @@ import {
   parseStatementNumber, numbersOnLine, findStatementPages, findTotalColumns,
   headerBlock, readStatementPage, checkArithmetic, receiptLeaves, leavesTie,
   fundTree, fundTreeTies, columnCheckStatus, readingFlags, COLUMN_CHECK_NOTES,
-  statementPageIsScan, resolvePdfImages,
+  statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -545,8 +545,8 @@ describe('the flag a figure carries when its columns cannot be cross-footed', ()
 });
 
 describe('the flag a figure carries when it was read off a scan', () => {
-  // ⭐⭐ Chris, 2026-12-04: FLAG THE 15 SCANS TOO. The born-digital gate counts
-  // CHARACTERS PER PAGE and OCR produces characters, so 15 of the 548 gated
+  // ⭐⭐ Chris, 2026-12-04: FLAG THE SCANS TOO. The character gate counts
+  // CHARACTERS PER PAGE and OCR produces characters, so 13 of the 548 gated
   // readings came off scanned filings without anything saying so.
   const ok = () => checkArithmetic({
     receipts: { cents: 1000, parts: [400, 600], columns: 3 },
@@ -609,5 +609,39 @@ describe('the flag a figure carries when it was read off a scan', () => {
     expect(resolvePdfImages({ env: { NE_PDFIMAGES: 'C:/nope.exe' }, exists: () => false })).toBeNull();
     expect(resolvePdfImages({ env: { NE_PDFIMAGES: 'C:/yes.exe' }, exists: () => true }))
       .toBe('C:/yes.exe');
+  });
+});
+
+describe('the scope sentence says what is published', () => {
+  // ⛔⛔ THE SENTENCE AND THE GATE DISAGREED FOR AS LONG AS BOTH EXISTED.
+  // "Born-digital documents only" was never implemented by anything: the only
+  // filter was a character count, and OCR produces characters. Thirteen
+  // readings off scanned pages were published under a sentence that said they
+  // could not be. These assertions exist so the sentence cannot drift back.
+
+  it('does NOT claim born-digital only, because that is not what ships', () => {
+    expect(PUBLISHED_SCOPE).not.toMatch(/born[- ]digital/i);
+  });
+
+  it('names every flag a published figure can carry', () => {
+    // ⚠ A reader meeting a flag must be able to find it in the scope.
+    for (const code of ['READ_FROM_A_SCAN', 'COLUMNS_NOT_CROSS_FOOTED']) {
+      expect(PUBLISHED_SCOPE).toContain(code);
+    }
+  });
+
+  it('states what is OUT of scope, not only what is in', () => {
+    expect(PUBLISHED_SCOPE).toMatch(/OUT of scope/);
+    // The one filter that genuinely runs — `readAuditPdf`'s chars-per-page
+    // test — must be the one the sentence describes.
+    expect(PUBLISHED_SCOPE).toMatch(/400 chars/);
+  });
+
+  it('⚠ says no OCR has been paid for, which is a spend claim', () => {
+    expect(PUBLISHED_SCOPE).toMatch(/no OCR has been\s+paid for/);
+  });
+
+  it('⚠ THE MILLEDGEVILLE RULE — the scope blames no county either', () => {
+    expect(PUBLISHED_SCOPE).not.toMatch(/\b(wrong|error|failed|poor|unreliable|bad)\b/i);
   });
 });

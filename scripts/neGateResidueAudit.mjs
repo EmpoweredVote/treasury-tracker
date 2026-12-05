@@ -19,10 +19,12 @@
  *      Chris, 2026-12-04: **flag them, do not exclude them.** `readingFlags`
  *      now emits the caveat and `measureNeApaCorpus.mjs` stores it beside the
  *      figure, so this section should report flags, never surprises.
- *   2. ⛔ A GATED READING OFF A SCANNED PAGE. The born-digital gate counts
+ *   2. ⛔ A GATED READING OFF A SCANNED PAGE. The character gate counts
  *      CHARACTERS PER PAGE, and OCR output is dense text, so a scan with an
- *      OCR layer sails straight through it. Fifteen do. The scope is
- *      born-digital only, so this is the line nobody knew was being crossed.
+ *      OCR layer sails straight through it. Thirteen do. ⚠ The scope sentence
+ *      used to say "born-digital only" — an intention the gate never
+ *      implemented. It now says what is published; see `PUBLISHED_SCOPE`,
+ *      which this report prints rather than paraphrases.
  *   3. ⚠ MORE THAN ONE STATEMENT PAGE. Mostly a false alarm: the TABLE OF
  *      CONTENTS lists the statement's title, so it matches `findStatementPages`.
  *      `readAuditPdf` ALREADY reads every candidate, prefers one the document
@@ -40,7 +42,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pdfToLayoutText, splitPages, findStatementPages, readAuditPdf,
-  scannedPageCount, statementPageIsScan, resolvePdfImages }
+  scannedPageCount, statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE }
   from './lib/neAuditStatement.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : d; };
@@ -62,6 +64,11 @@ const rows = JSON.parse(fs.readFileSync(RESULTS, 'utf8'));
 const inGate = rows.filter(gated);
 const fileFor = (r) => path.join(DIR, path.basename(r.url));
 const money = (c) => '$' + (c / 100).toLocaleString('en-US');
+
+// ⭐ The scope sentence, printed from the one place it lives. A report about
+// what is in the publish set has to begin by saying what the publish set IS.
+console.log(`\n═══ SCOPE — what is published ═══\n`);
+console.log(PUBLISHED_SCOPE.split('\n').map((l) => `  ${l}`.trimEnd()).join('\n'));
 
 // ── 1. columns that cannot be cross-footed ──────────────────────────────
 //
@@ -145,10 +152,11 @@ if (!SKIP_SCANS && resolvePdfImages()) {
       ` doc ${String(s.whole).padStart(3)} rasters` +
       `  ran ${s.r.arithmetic.ranCount}  receipts ${money(s.r.revenue)}`);
   }
-  console.log(`\n  ⚠ The stated scope is BORN-DIGITAL ONLY. The ⛔ rows were read through`);
-  console.log(`    an OCR text layer, which the chars-per-page gate cannot see. The`);
-  console.log(`    "·" rows are documents that CONTAIN scans but whose statement page`);
-  console.log(`    is typeset — a document-level rule would have flagged them wrongly.`);
+  console.log(`\n  ⚠ The ⛔ rows were read through an OCR text layer, which the`);
+  console.log(`    chars-per-page gate cannot see. They are PUBLISHED and carry`);
+  console.log(`    READ_FROM_A_SCAN. The "·" rows are documents that CONTAIN scans but`);
+  console.log(`    whose statement page is typeset — a document-level rule would have`);
+  console.log(`    flagged those wrongly.`);
 } else if (!SKIP_SCANS) {
   console.log(`\n⚠ pdfimages not found — set NE_PDFIMAGES or pass --skip-scans.`);
 }

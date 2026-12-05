@@ -965,9 +965,9 @@ export const COLUMN_CHECK_NOTES = {
  *
  * ⚠ THE MILLEDGEVILLE RULE AGAIN, and it bites harder here than anywhere
  * else: it is very tempting to write "the county filed a poor-quality
- * document". The county filed what its records office produced, and ten of the
- * fifteen cross-foot perfectly at five checks. The copy says HOW the figure
- * was read, and stops.
+ * document". The county filed what its records office produced, and eight of
+ * the thirteen cross-foot perfectly at five checks. The copy says HOW the
+ * figure was read, and stops.
  */
 export const SCAN_NOTES = {
   scanned:
@@ -979,6 +979,41 @@ export const SCAN_NOTES = {
     'Whether this audit was filed as a scan or as a typeset file could not be ' +
     'determined when the figures were read.',
 };
+
+/**
+ * ⭐⭐⭐ WHAT IS ACTUALLY PUBLISHED — the scope sentence, kept in ONE place.
+ *
+ * ⛔⛔ THE OLD SENTENCE SAID "BORN-DIGITAL DOCUMENTS ONLY" AND NO CODE EVER
+ * ENFORCED IT. The only filter that ran was a CHARACTER COUNT — under 400
+ * chars per page is `status: 'SCAN'` — and OCR produces characters. A scan
+ * carrying an OCR text layer therefore sailed straight through, thirteen of
+ * them into the publish set, with nothing saying so. The sentence described an
+ * INTENTION and the gate implemented something else, which is the same shape
+ * of defect as a `null` check reading as a pass. Revised 2026-12-04 to say
+ * what the gate actually does.
+ *
+ * ⚠ IT IS RESTATED NOWHERE ELSE. Both corpus reports print this string rather
+ * than paraphrasing it, so a future change to what we publish cannot leave a
+ * stale claim behind in some header comment.
+ */
+export const PUBLISHED_SCOPE = [
+  'Nebraska COUNTY audits, FY2012-FY2025, read from the PDF the APA links.',
+  '',
+  'A figure is published when the governmental-funds cash-basis statement can',
+  'be read AND the document\'s OWN arithmetic corroborates it. No external',
+  'answer exists for these years, so that is the whole of the evidence.',
+  '',
+  'The text layer may have been produced by OCR. A reading taken off a',
+  'rasterised statement page IS published and carries READ_FROM_A_SCAN',
+  '(Chris, 2026-12-04 — flag them, do not exclude them), as does a reading',
+  'whose fund columns cannot be cross-footed (COLUMNS_NOT_CROSS_FOOTED).',
+  'Each flag describes HOW the figure was read; none is a finding against a',
+  'county.',
+  '',
+  'OUT of scope: a filing with no usable text layer at all (under 400 chars',
+  'per page, status SCAN). None has been put through OCR, and no OCR has been',
+  'paid for.',
+].join('\n');
 
 /**
  * The document's own arithmetic, run against itself.
