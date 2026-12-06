@@ -1602,3 +1602,51 @@ describe('any damaged figure at all raises the flag', () => {
     expect(hall).toBeGreaterThan(DAMAGED_FIGURE_SHARE);
   });
 });
+
+describe('one part is still a check, and demanding two was a silent pass', () => {
+  it('⛔⛔ Garfield FY2024 passed as OK with NO arithmetic evidence at all', () => {
+    // ⚠⚠ THE FIXTURE IS THE REAL PAGE. It heads FIVE columns — a COVID
+    // American Rescue Plan fund, two Highway Buyback funds, Nonmajor, and
+    // Total Governmental — and its rows carry TWO figures, because the text
+    // layer dropped three:
+    //
+    //     TOTAL RECEIPTS        298,341      4,036,077
+    //
+    // `columnsTie` returned null below two parts, so BOTH sides reported "did
+    // not run" and the county passed as OK on checks that never happened. It
+    // was the last reading in the corpus able to do that.
+    const page = fixture('garfield-fy2024-columns-dropped');
+    expect(page).toMatch(/TOTAL RECEIPTS\s+298,341\s+4,036,077/);
+
+    const { arithmetic } = read('garfield-fy2024-columns-dropped');
+    expect(arithmetic.receiptColumnsTie).toBe(false);          // ⭐ it RAN, and it failed
+    expect(arithmetic.anyFailed).toBe(true);
+  });
+
+  it('⭐ a disagreement is evidence however few columns produced it', () => {
+    expect(checkArithmetic({ receipts: { cents: 500, parts: [200], columns: 2 } })
+      .receiptColumnsTie).toBe(false);
+  });
+
+  it('⚠⚠ but a single part that MATCHES is a restatement, not a test', () => {
+    // ⛔ One column beside a total says the same thing twice. Counting that as
+    // a check would hand a reading corroboration it has not earned, which is
+    // the very thing "no check failed is not corroboration" exists to prevent.
+    const a = checkArithmetic({ receipts: { cents: 500, parts: [500], columns: 2 } });
+    expect(a.receiptColumnsTie).toBeNull();
+    expect(columnCheckStatus({ cents: 500, parts: [500], columns: 2 }))
+      .toEqual({ ran: false, reason: 'one-part-only' });
+  });
+
+  it('⚠ and the caveat must name the right thing in both directions', () => {
+    // ⛔ `columnCheckStatus` has to agree with `columnsTie` exactly, or a
+    // FAILED cross-foot gets reported as an ABSENT one.
+    expect(columnCheckStatus({ cents: 500, parts: [200], columns: 2 }))
+      .toEqual({ ran: true, reason: null });
+  });
+
+  it('⚠ nought parts still reports null — there is nothing to add up', () => {
+    expect(checkArithmetic({ receipts: { cents: 500, parts: [], columns: 4 } })
+      .receiptColumnsTie).toBeNull();
+  });
+});

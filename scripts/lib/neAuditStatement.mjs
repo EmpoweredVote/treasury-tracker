@@ -1557,11 +1557,19 @@ export function readStatementPage(page, { fiscalYear } = {}) {
 export function columnCheckStatus(row) {
   if (!row || !Array.isArray(row.parts)) return { ran: false, reason: 'no-row' };
   if (row.parts.length >= 2) return { ran: true, reason: null };
+  // ⚠⚠ ONE PART CUTS BOTH WAYS, and this must match `columnsTie` exactly or
+  // the caveat names the wrong thing. Garfield FY2024's single visible column
+  // DISAGREES with its total, which is a check that ran and failed; a single
+  // column that MATCHES merely says the same thing twice.
+  if (row.parts.length === 1) {
+    return row.parts[0] === row.cents
+      ? { ran: false, reason: 'one-part-only' }
+      : { ran: true, reason: null };
+  }
   if ((row.columns ?? 0) <= 1) return { ran: false, reason: 'single-column' };
   // `parts` is everything LEFT of the chosen total, so an empty `parts` on a
   // multi-figure row means the total is the LEFTMOST figure.
-  if (row.parts.length === 0) return { ran: false, reason: 'total-column-first' };
-  return { ran: false, reason: 'one-part-only' };
+  return { ran: false, reason: 'total-column-first' };
 }
 
 /**
@@ -1852,9 +1860,33 @@ export function checkArithmetic(reading) {
   // last number is some other fund rather than the total, this fails. If the
   // statement has no total column at all, it also fails — correctly, because
   // then there is nothing here to extract.
+  // ⛔⛔ ONE PART IS STILL A CHECK, AND DEMANDING TWO WAS A SILENT PASS.
+  //
+  // Garfield FY2024 heads five columns and its rows carry TWO figures:
+  //
+  //     TOTAL RECEIPTS        298,341      4,036,077
+  //
+  // The text layer dropped three of them. With `< 2` the cross-foot reported
+  // "did not run" on both sides, so the county passed as OK with NO arithmetic
+  // evidence of any kind behind it — the last reading in the corpus able to do
+  // that. With two figures on a row, "the total is the sum of the parts" still
+  // means something: it means they are equal, and $298,341 is not $4,036,077.
+  //
+  // ⚠ MEASURED: exactly TWO rows in the whole corpus carry one part, both of
+  // them Garfield FY2024, and both fail. Nothing else is touched.
+  //
+  // ⚠⚠ Nought parts still reports null, because then there genuinely is
+  // nothing to add up — see the total-first statements above.
   const columnsTie = (row) => {
-    if (!row || !row.parts || row.parts.length < 2) return null;
-    return row.parts.reduce((s, c) => s + c, 0) === row.cents;
+    if (!row || !row.parts || row.parts.length < 1) return null;
+    const sum = row.parts.reduce((s, c) => s + c, 0);
+    // ⭐ A DISAGREEMENT IS ALWAYS EVIDENCE, however few columns produced it.
+    if (sum !== row.cents) return false;
+    // ⚠⚠ BUT A SINGLE PART THAT MATCHES IS A RESTATEMENT, NOT A TEST. One
+    // column beside a total says the same thing twice, and counting that as a
+    // check would hand a reading corroboration it has not earned — the very
+    // thing "no check failed is not corroboration" exists to prevent.
+    return row.parts.length >= 2 ? true : null;
   };
   const receiptColumnsTie = columnsTie(reading.receipts);
   const disbursementColumnsTie = columnsTie(reading.disbursements);
