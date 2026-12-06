@@ -388,6 +388,23 @@ export function titleLines(lines) {
 }
 
 /**
+ * ⚠ BOTH ENDS OF THE WORD KEPT, DAMAGE ALLOWED BETWEEN THEM — the same shape
+ * as the COMBINING rule in `findStatementPages`, and forced by the same kind
+ * of document. Cass County FY2024 page 9 is headed `STATEMENT OF CASH
+ * RECEIPTS, DISBURSEMTNS AND CHANGES IN CASH BASIS FUND BALANCES`: the E and
+ * N transposed out of the county's own title, in TYPESET text, not OCR.
+ *
+ * `DISB` + `S` is specific. No other word in these titles begins DISB and
+ * ends S, and the bounded run forbids it swallowing a neighbouring word.
+ */
+const DISBURSEMENTS = 'DISB[A-Z]{4,10}S';
+const STATEMENT_TITLE_RES = [
+  new RegExp(`STATEMENT OF CASH RECEIPTS, ?${DISBURSEMENTS}`),
+  new RegExp(`STATEMENT OF RECEIPTS, ?${DISBURSEMENTS}`),
+  new RegExp(`STATEMENT OF CASH RECEIPTS AND ${DISBURSEMENTS}`),
+];
+
+/**
  * Find the page holding the governmental-funds cash-basis statement.
  *
  * ⚠ Anchors on the TITLE, and rejects a budgetary comparison. See the header:
@@ -413,10 +430,18 @@ export function findStatementPages(pages) {
     // 23 others like it — NO_STATEMENT went from 7 to 31 — while the thing it
     // was written to catch, a COMBINING statement, says so in its title.
     const title = titleLines(lines).join(' ').toUpperCase().replace(/\s+/g, ' ');
-    const isStatement =
-      /STATEMENT OF CASH RECEIPTS, ?DISBURSEMENTS/.test(head) ||
-      /STATEMENT OF RECEIPTS, ?DISBURSEMENTS/.test(head) ||
-      /STATEMENT OF CASH RECEIPTS AND DISBURSEMENTS/.test(head);
+    // ⛔⛔ A TABLE OF CONTENTS LISTS EVERY STATEMENT TITLE IN THE DOCUMENT, so
+    // it satisfies any title test written for the statements themselves. Cass
+    // County FY2024 page 2 matched on its own contents line, `Statement of
+    // Cash Receipts, Disbursements and Changes in Fund Balances –`, and
+    // SHADOWED page 9, the real statement: the reader took the contents page,
+    // found no totals in a list of page numbers, and returned NO_TOTALS for a
+    // county whose statement is intact and cross-foots.
+    //
+    // ⚠ Refused BEFORE the title test rather than scored below it, because a
+    // contents page is not a weaker candidate — it is not a candidate.
+    if (/TABLE OF CONTENTS/.test(head)) return;
+    const isStatement = STATEMENT_TITLE_RES.some((re) => re.test(head));
     if (!isStatement) return;
     // The budgetary comparison carries the same stem plus BUDGET AND ACTUAL,
     // and a SCHEDULE is the per-fund supplementary version of the same thing.

@@ -1,0 +1,42 @@
+                                        CASS COUNTY
+  STATEMENT OF CASH RECEIPTS, DISBURSEMENTS, AND CHANGES IN CASH BASIS FUND BALANCES
+                                      FIDUCIARY FUNDS
+                                For the Year Ended June 30, 2024
+
+
+
+
+                                                 Custodial Fund                                        Custodial Fund
+                                                 Balances July 1,                                      Balances June
+                                                      2023              Receipts      Disbursements      30, 2024
+ASSETS
+
+Cash and Cash Equivalents (Note 1.D)              $   6,340,881     $ 81,922,961      $ 82,429,250     $   5,834,592
+Investments (Note 1.D)                                1,463,038          435,219           741,977         1,156,280
+TOTAL ASSETS                                      $   7,803,920     $ 82,358,180      $ 83,171,227     $   6,990,873
+
+LIABILITIES
+
+Due to other governments
+ State - Collected by County Treasurer            $     812,266     $    8,514,836    $    8,552,633   $     774,470
+ State - Collected by Other Offices                      28,643            431,711           426,177          34,177
+ Schools                                              2,462,773         52,961,242        53,678,518       1,745,497
+ Educational Service Units                                6,923            669,388           668,006           8,306
+ Technical College                                       43,093          4,165,610         4,156,984          51,719
+ Natural Resource Districts                              12,016          1,065,239         1,064,715          12,540
+ Fire Districts                                          14,747          1,455,732         1,452,266          18,213
+ Municipalities                                         130,392          5,708,284         5,724,757         113,919
+ Agricultural Society                                     3,273            311,837           311,250           3,861
+ Cemetery District                                          363             28,522            28,522             362
+ Sanitary and Improvement Districts                   4,086,468          4,467,724         4,584,484       3,969,708
+ Others - Collected by County Treasurer                  75,595            889,948           892,335          73,209
+ Others - Collected by Other Offices                    127,367          1,688,105         1,630,580         184,892
+TOTAL LIABILITIES                                     7,803,920         82,358,180        83,171,227       6,990,873
+
+TOTAL NET POSITION                                $         -       $          -      $          -     $         -
+
+
+
+
+                                See accompanying notes and independent auditor's report
+                                                        -8-

@@ -1,0 +1,48 @@
+                                          CASS COUNTY
+     STATEMENT OF CASH RECEIPTS, DISBURSEMTNS AND CHANGES IN CASH BASIS FUND BALANCES
+                                   GOVERNMENTAL FUNDS
+                                 For the year Ended June 30, 2024
+
+
+                                                                                   American                                  Total
+                                                                   Inheritance    Rescue Pland          Nonmajor         Governmental
+                              General Fund      Road Fund             Fund         Act Fund              Funds              Funds
+RECEIPTS
+Taxes                         $   14,725,509    $         -       $ 1,178,899     $         -       $     382,660    $      16,287,068
+Licenses Permits                     342,498              -               -                 -                 -                342,498
+Investment Income                    992,241              -               -              93,097             5,600            1,090,938
+Intergovernmental                  1,987,600        4,330,251             -                 -             742,193            7,060,044
+Charges for Services               2,746,574          282,445             -                 -              26,257            3,055,276
+Miscellaneous                        176,041            7,418             -                 -              99,621              283,080
+  TOTAL RECEIPTS                  20,970,463        4,620,114       1,178,899            93,097         1,256,331           28,118,904
+
+DISBURSEMENTS
+General Government                 9,729,929              -              1,055        2,458,403            10,516           12,199,903
+Public Safety                      7,543,379              -                -                -             182,365            7,725,744
+Public Works                         160,094        9,279,940              -                -             881,690           10,321,724
+Public Asistance                     125,812              -                -                -                 -                125,812
+Culture and Recreation                   -                -                -                -             279,288              279,288
+ TOTAL Disbursements              17,559,214        9,279,940            1,055        2,458,403         1,353,859           30,652,471
+
+EXCESS (DEFICIENCY)OF
+RECEIPTS OVER
+DISBURSEMENTS                      3,411,249        (4,659,826)     1,177,844         (2,365,306)         (97,528)          (2,533,567)
+
+OTHER FINANCING
+SOURCES (USES)
+Transfers in                         188,229        5,150,000              -                -               7,917            5,346,146
+Transfers out                     (4,157,917)             -         (1,000,000)        (138,229)          (50,000)          (5,346,146)
+       TOTAL OTHER
+  FINANCING SOURCES               (3,969,688)       5,150,000       (1,000,000)        (138,229)          (42,083)                 -
+
+Net change in Fund Balances         (558,439)         490,174         177,844         (2,503,535)        (139,611)          (2,533,567)
+CASH BASIS FUND
+BALANCES - BEGINNING               6,307,800           33,874       4,634,886         3,919,805         3,355,968           18,252,333
+CASH BASIS FUND
+BALANCES - ENDING             $    5,749,361    $     524,048     $ 4,812,730     $   1,416,270     $ 3,216,357      $      15,718,766
+
+
+
+
+                                  See accompanying notes and independent auditor's report
+                                                          -7-

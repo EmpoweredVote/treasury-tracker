@@ -159,6 +159,53 @@ describe('findStatementPages', () => {
       'COMBINWG STATEMENT OF RECEIPTS, DISBURSEMENTS, AND')])).toHaveLength(0);
   });
 
+  it('⛔⛔ refuses a TABLE OF CONTENTS, which lists every title in the document', () => {
+    // Cass County FY2024 page 2. It matched on its own contents line and
+    // SHADOWED page 9, the real statement, which the title typo below kept
+    // out: the only candidate in the document was a list of page numbers, so
+    // an intact county came back NO_TOTALS.
+    const page = fixture('cass-fy2024-table-of-contents');
+    expect(page).toMatch(/TABLE OF CONTENTS/);
+    expect(page).toMatch(/Statement of Cash Receipts, Disbursements and Changes/);
+    expect(findStatementPages([page])).toEqual([]);
+  });
+
+  it('⭐ reads a statement through a TYPO in the filer\'s own title', () => {
+    // `DISBURSEMTNS` — the E and N transposed away, in TYPESET text, not OCR.
+    const page = fixture('cass-fy2024-disbursemtns-typo');
+    expect(page).toMatch(/DISBURSEMTNS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⚠⚠ and the FIDUCIARY page carrying the SAME title is still refused', () => {
+    // ⭐ The guard that makes the widening safe rather than merely green.
+    // Cass page 10 is headed `STATEMENT OF CASH RECEIPTS, DISBURSEMENTS, AND
+    // CHANGES IN CASH BASIS FUND BALANCES` — the title spelled correctly, over
+    // FIDUCIARY FUNDS. It is a different population: $82M of custodial money
+    // the county holds for others, against a $28M county.
+    const page = fixture('cass-fy2024-fiduciary-same-title');
+    expect(page).toMatch(/FIDUCIARY FUNDS/);
+    expect(findStatementPages([page])).toEqual([]);
+  });
+
+  it('⚠ the damage tolerance keeps BOTH ends of DISBURSEMENTS', () => {
+    const titled = (t) => [
+      '          SOME COUNTY, NEBRASKA', `  ${t}`,
+      '  CHANGES IN FUND BALANCES - CASH BASIS', '      GOVERNMENTAL FUNDS',
+    ].join('\n');
+    expect(findStatementPages([titled(
+      'STATEMENT OF RECEIPTS, DISBURSEMTNS AND')])).toHaveLength(1);
+    // Neither end may be given up: DISB alone, or a word that does not close
+    // on S, is not the word.
+    expect(findStatementPages([titled(
+      'STATEMENT OF RECEIPTS, DISBURSEMENT AND')])).toHaveLength(0);
+    expect(findStatementPages([titled(
+      'STATEMENT OF RECEIPTS, DISB AND')])).toHaveLength(0);
+    // And the bounded run must not swallow a neighbouring word.
+    expect(findStatementPages([titled(
+      'STATEMENT OF RECEIPTS, DISBAND THE COUNTY FUNDS')])).toHaveLength(0);
+  });
+
   it('keeps a real statement whose COLUMN is captioned NonMajor', () => {
     // ⚠⚠ The regression this guards: testing the whole head block rather than
     // the title threw out Dundy's real statement and 23 others with it —
