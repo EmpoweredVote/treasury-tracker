@@ -378,8 +378,44 @@ export function isBodyLine(line) {
  */
 const SCOPE_PHRASE_RE = /NON\s*-?\s*MAJOR\s+(GOVERNMENTAL\s+)?FUNDS?\b|\bCOMB[A-Z]{2,6}G\b/i;
 
+/**
+ * ⭐⭐ THE TITLE BLOCK ENDS AT THE LINE NAMING THE PERIOD. These statements
+ * print county / title / scope / period, and the COLUMN CAPTIONS follow it.
+ *
+ * ⛔⛔ BOONE COUNTY FY2024 IS WHY, AND IT IS THE DUNDY DEFECT THROUGH A NEW
+ * DOOR. Page 9 is its real statement — `STATEMENT OF CASH RECEIPTS,
+ * DISBURSEMENTS / AND CHANGES IN FUND BALANCE - CASH BASIS / GOVERNMENTAL
+ * FUNDS / FOR YEAR ENDED JUNE 30,2024` — and the line BELOW the date holds one
+ * word, `Nonmajor`: the top of a caption stacked `Nonmajor` / `Governmental` /
+ * `Funds` over a single column.
+ *
+ * The caption test could not see it. That test asks whether a line holds TWO
+ * OR MORE short cells, and the top line of a stack holds exactly one. So the
+ * fragment stayed in the title, `NONMAJOR` matched, and the real statement was
+ * thrown out — the very loss the Dundy rule exists to prevent, costing Boone
+ * FY2023, FY2024 and FY2025 among others.
+ *
+ * ⚠⚠ CUTTING AT THE PERIOD CANNOT ADMIT A SUBSET, because a combining
+ * statement names its scope ABOVE the date, never below: Dawes FY2011 page 28
+ * reads `COMBINING STATEMENT ... / NON - MAJOR GOVERNMENTAL FUNDS / For the
+ * Year Ended June 30, 2011`. The scope line is part of the title and stays.
+ *
+ * ⚠ The cut is only taken from the THIRD line down. A date in the first two
+ * lines is part of a heading, not the end of one, and truncating there would
+ * discard the title itself.
+ */
+const PERIOD_LINE_RE = new RegExp([
+  '\\bFOR\\s+(THE\\s+)?(YEAR|FISCAL|PERIOD)\\b',
+  '\\bYEARS?\\s+E[A-Z]{3}D\\b',          // YEAR ENDED, and OCR's YEAR EUDED
+  '\\b(JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER'
+    + '|OCTOBER|NOVEMBER|DECEMBER)\\s+\\d{1,2}\\s*,?\\s*\\d{4}\\b',
+].join('|'), 'i');
+
 export function titleLines(lines) {
-  return lines.slice(0, 6).filter((l) => {
+  const head = lines.slice(0, 6);
+  const period = head.findIndex((l, i) => i >= 2 && PERIOD_LINE_RE.test(l));
+  const block = period >= 0 ? head.slice(0, period + 1) : head;
+  return block.filter((l) => {
     if (SCOPE_PHRASE_RE.test(l)) return true;
     const cells = l.trim().split(/\s{2,}/).filter(Boolean);
     const captionRow = cells.length >= 2 && cells.every((c) => c.split(/\s+/).length <= 3);
@@ -440,7 +476,14 @@ export function findStatementPages(pages) {
     //
     // ⚠ Refused BEFORE the title test rather than scored below it, because a
     // contents page is not a weaker candidate — it is not a candidate.
-    if (/TABLE OF CONTENTS/.test(head)) return;
+    //
+    // ⚠ THE NOTES PAGE IS THE SAME KIND OF IMPOSTOR. Sioux County FY2024 page
+    // 23 is `NOTES TO FINANCIAL STATEMENTS (CONTINUED)`, and its Note 9 on
+    // reclassified funds quotes enough of the statement's title to match. It
+    // loses to page 10 today only because page 10 reads cleanly and the
+    // chooser prefers a corroborated page — which is not a guarantee, it is a
+    // coincidence of this document being healthy.
+    if (/TABLE OF CONTENTS|NOTES TO (THE )?FINANCIAL STATEMENTS/.test(head)) return;
     const isStatement = STATEMENT_TITLE_RES.some((re) => re.test(head));
     if (!isStatement) return;
     // The budgetary comparison carries the same stem plus BUDGET AND ACTUAL,

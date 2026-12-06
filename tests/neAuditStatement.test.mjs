@@ -206,6 +206,48 @@ describe('findStatementPages', () => {
       'STATEMENT OF RECEIPTS, DISBAND THE COUNTY FUNDS')])).toHaveLength(0);
   });
 
+  it('⛔⛔ keeps a real statement whose caption STACK starts with Nonmajor', () => {
+    // Boone County FY2024 page 9. The line below its date holds one word,
+    // `Nonmajor`, the top of a caption stacked over a single column. The
+    // caption test asks for TWO or more short cells and a stack's top line
+    // has one, so the fragment stayed in the title and NONMAJOR threw out a
+    // real statement — the Dundy loss through a new door.
+    const page = fixture('boone-fy2024-nonmajor-caption-below-date');
+    expect(page).toMatch(/GOVERNMENTAL FUNDS/);
+    expect(page).toMatch(/Nonmajor/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⚠⚠ and a NOTES page quoting the title is still refused', () => {
+    // Sioux County FY2024 page 23: `NOTES TO FINANCIAL STATEMENTS
+    // (CONTINUED)`, whose Note 9 on reclassified funds quotes enough of the
+    // statement title to match it.
+    const page = fixture('sioux-fy2024-notes-page-quotes-title');
+    expect(page).toMatch(/NOTES TO FINANCIAL STATEMENTS/);
+    expect(findStatementPages([page])).toEqual([]);
+  });
+
+  it('⚠ the title is cut at the PERIOD, so a scope ABOVE the date still refuses', () => {
+    const lines = (...ls) => ls.join('\n');
+    // A combining statement names its scope above the date — it stays refused.
+    expect(findStatementPages([lines(
+      '      SOME COUNTY, NEBRASKA',
+      '      COMBINING STATEMENT OF RECEIPTS, DISBURSEMENTS, AND',
+      '      CHANGES IN FUND BALANCES - CASH BASIS',
+      '      NONMAJOR GOVERNMENTAL FUNDS',
+      '      For the Year Ended June 30, 2024',
+    )])).toEqual([]);
+    // The same words BELOW the date are a column caption, not a scope.
+    expect(findStatementPages([lines(
+      '      SOME COUNTY, NEBRASKA',
+      '      STATEMENT OF RECEIPTS, DISBURSEMENTS, AND',
+      '      CHANGES IN FUND BALANCES - CASH BASIS',
+      '      GOVERNMENTAL FUNDS',
+      '      For the Year Ended June 30, 2024',
+      '                                     Nonmajor',
+    )])).toHaveLength(1);
+  });
+
   it('keeps a real statement whose COLUMN is captioned NonMajor', () => {
     // ⚠⚠ The regression this guards: testing the whole head block rather than
     // the title threw out Dundy's real statement and 23 others with it —
