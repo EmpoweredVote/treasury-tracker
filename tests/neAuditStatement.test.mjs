@@ -28,6 +28,7 @@ import {
   readAuditPdf, rowSelfTotals, isFiguresOnlyContinuation, joinContinuationPage,
   otherFinancingFromItems, transfersInflateReceipts, tableReadingFor,
   TRANSFERS_INSIDE_RECEIPTS_NOTE, PAGE_READ_BY_SECOND_READER_NOTE,
+  declaredBasis, despace,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1924,5 +1925,88 @@ describe('one part is still a check, and demanding two was a silent pass', () =>
   it('⚠ nought parts still reports null — there is nothing to add up', () => {
     expect(checkArithmetic({ receipts: { cents: 500, parts: [], columns: 4 } })
       .receiptColumnsTie).toBeNull();
+  });
+});
+
+describe('the basis of accounting a filing declares', () => {
+  // ⚠⚠ EVERY FIXTURE IS A REAL PAGE cut from a cached PDF. The letter-spacing
+  // and the broken glyphs ARE the defect under test, and retyping a page would
+  // quietly repair them.
+
+  it('⛔⛔ the OCBOA sentence in a GAAP filer\'s BUDGET note is not a declaration', () => {
+    // Sarpy FY2020 page 56. This page is the reason the third attempt at this
+    // function called ALL FOURTEEN Sarpy filings CASH. Read it and the trap is
+    // plain: the subject of the sentence is the COUNTY'S BUDGET, and then
+    // "THIS BASIS is a comprehensive basis of accounting other than…".
+    const page = fixture('sarpy-fy2020-budget-note-ocboa-trap');
+    expect(page).toMatch(/prepares its budgets on the cash basis/);
+    expect(page).toMatch(/This basis is a\s+comprehensive basis of accounting other than/);
+    // ⭐ And so the page declares NOTHING about the statements.
+    expect(declaredBasis(page).basis).toBe('NOT STATED');
+  });
+
+  it('⭐ a GAAP filer is known by reconciling its funds to the Statement of Activities', () => {
+    expect(declaredBasis(fixture('douglas-fy2020-gaap-reconciliation')))
+      .toEqual({ basis: 'GAAP ACCRUAL', by: 'reconciliation to the Statement of Activities' });
+    expect(declaredBasis(fixture('sarpy-fy2020-mdna-full-accrual')))
+      .toEqual({ basis: 'GAAP ACCRUAL', by: 'government-wide reporting uses full accrual' });
+  });
+
+  it('⭐ a cash filer says THE FINANCIAL STATEMENTS are prepared on that basis', () => {
+    // Adams FY2012 and Arthur FY2016 word it passively, and neither one ever
+    // says "cash basis of accounting" — they say "the basis of cash receipts
+    // and disbursements". Matching only the modern phrase missed 561 filings.
+    for (const name of ['adams-fy2012-opinion-cash-receipts-basis',
+      'arthur-fy2016-opinion-cash-receipts-basis']) {
+      const got = declaredBasis(fixture(name));
+      expect(got.basis, name).toBe('CASH');
+      expect(got.by, name).toMatch(/^opinion:/);
+    }
+  });
+
+  it('⚠⚠ and the declaration survives a text layer that spaces out every letter', () => {
+    // Hamilton FY2016 page 4 prints the opinion one letter at a time:
+    // "in a ccord a n ce with the cash basis o f acco u nting described i n
+    // N ote 1". A reader that cannot see a declaration has NOT found its
+    // absence — the Boone lesson one level down.
+    const page = fixture('hamilton-fy2016-letter-spaced-opinion');
+    expect(page).toMatch(/cash basis o f acco u nting described i n N ote 1/);
+    expect(/cash basis of accounting described in Note 1/.test(page)).toBe(false);
+    expect(declaredBasis(page).basis).toBe('CASH');
+  });
+
+  it('⚠ and a text layer with broken glyphs, and a phrase missing "of accounting"', () => {
+    // Stanton FY2012: "As desc ribed in Note l , Stanton County prepares its
+    // financial statements on the cash basis, whic h is a comprehensive…".
+    // Requiring "cash basis OF ACCOUNTING" left this one unclassified.
+    const page = fixture('stanton-fy2012-opinion-broken-glyphs');
+    expect(page).toMatch(/prepares its financial statements on the cash basis,/);
+    expect(declaredBasis(page).basis).toBe('CASH');
+  });
+
+  it('⛔ "modified accrual" is no discriminator — 805 of 896 CASH filings say it', () => {
+    // A cash filer's Note 1 explains what it does NOT do. Classifying on the
+    // phrase is the second failure this function was rewritten to undo.
+    const page = fixture('adams-fy2012-opinion-cash-receipts-basis');
+    expect(declaredBasis(`${page}\nmodified accrual basis of accounting`).basis).toBe('CASH');
+  });
+
+  it('⭐ MODIFIED CASH is labelled exactly, and is still a kind of cash', () => {
+    expect(declaredBasis('We have audited the accompanying modified cash-basis '
+      + 'financial statements of the County.').basis).toBe('MODIFIED CASH');
+  });
+
+  it('⚠ silence reports NOT STATED with no deciding phrase, never a guess', () => {
+    expect(declaredBasis('')).toEqual({ basis: 'NOT STATED', by: null });
+    expect(declaredBasis(null)).toEqual({ basis: 'NOT STATED', by: null });
+    expect(declaredBasis('A county audit report with no basis paragraph.'))
+      .toEqual({ basis: 'NOT STATED', by: null });
+  });
+
+  it('⚠ despace removes whitespace only — order and punctuation are untouched', () => {
+    // ⛔ It must NOT strip punctuation: "Note 1." and "Note 1," are different
+    // sentences, and a gap in a pattern is bounded by the full stop.
+    expect(despace('N ote\n1. Basis')).toBe('note1.basis');
+    expect(despace('A B,C')).toBe('ab,c');
   });
 });

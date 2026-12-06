@@ -242,6 +242,99 @@ export function pdfToLayoutText(pdfPath, { bin = resolvePdfToText(), first, last
 export const splitPages = (text) => String(text ?? '').split('\f');
 
 /**
+ * Whitespace removed entirely; word order and punctuation untouched.
+ *
+ * ⚠⚠ A WHOLE YEAR OF APA FILINGS INJECTS SPACES BETWEEN LETTERS in its text
+ * layer — FY2016 prints `d escri bed i n N ote 1` and FY2012 prints
+ * `comprehensive basis of accounti ng`. Testing a phrase against the spaced
+ * text finds nothing and reports it as absent, which is the Boone lesson one
+ * level down: a reader that cannot see a declaration has not found its
+ * absence. Despacing cannot be defeated by letter-spacing and still cannot
+ * bridge a sentence boundary, because the letters must remain contiguous and
+ * in order.
+ */
+export const despace = (text) => String(text ?? '').replace(/\s+/g, '').toLowerCase();
+
+/**
+ * ⭐⭐⭐ THE BASIS OF ACCOUNTING THE FILING ITSELF DECLARES.
+ *
+ * Every phrase here was measured against BOTH populations before being used:
+ * the 896 published readings, each of which was read off a receipts and
+ * disbursements statement, and the 38 Douglas / Lancaster / Sarpy filings,
+ * whose contents pages list a Statement of Net Position and a Balance Sheet.
+ * A phrase is used only if it hits ZERO documents on the other side. Three
+ * earlier attempts failed, each in a different direction, and each looked
+ * obviously right at the time:
+ *
+ *   1. `cash basis of accounting` anywhere → called Sarpy, a GAAP filer, CASH,
+ *      because its note says the BUDGETS are prepared on the cash basis.
+ *   2. GAAP wording anywhere → called every cash filer GAAP, because an OCBOA
+ *      report carries an ADVERSE-GAAP paragraph BY STANDARD, stating that the
+ *      statements do not conform, before giving its opinion on the cash basis.
+ *   3. ⛔⛔ `comprehensive basis of accounting other than` → called ALL FOURTEEN
+ *      Sarpy filings CASH. Measured, not guessed: 312 cash hits AND 14 GAAP
+ *      hits. Sarpy's sentence is about its BUDGET and its subject is
+ *      `THIS BASIS`, two sentences after `the budget amounts`.
+ *   ⛔ `modified accrual basis of accounting` is no use either — 805 of the 896
+ *      CASH filings say it, in the note explaining what they do NOT do.
+ *
+ * ⭐ WHAT SEPARATES THEM IS THE SUBJECT OF THE SENTENCE. A cash filer says the
+ * FINANCIAL STATEMENTS are prepared on that basis. A GAAP filer reconciles its
+ * fund statements to the government-wide ones, which a cash filer never does.
+ *
+ * MODIFIED CASH is the same sentences with `modified` in front, tested only so
+ * the label is exact — it is a kind of cash basis, not a third thing.
+ *
+ * @returns {{basis: 'CASH'|'MODIFIED CASH'|'GAAP ACCRUAL'|'NOT STATED',
+ *   by: string|null}} the basis and the family of words that decided it, so a
+ *   verdict taken from a page caption is never mistaken for the auditor's own
+ *   opinion. `NOT STATED` carries a null `by`.
+ */
+export function declaredBasis(text) {
+  const d = despace(text);
+  for (const [by, re] of BASIS_CASH_DECLARATIONS) {
+    const m = d.match(re);
+    if (!m) continue;
+    return { basis: /modified/.test(m[0]) ? 'MODIFIED CASH' : 'CASH', by };
+  }
+  for (const [by, re] of BASIS_GAAP_DECLARATIONS) if (re.test(d)) return { basis: 'GAAP ACCRUAL', by };
+  return { basis: 'NOT STATED', by: null };
+}
+
+// ⚠ Ordered MOST AUTHORITATIVE FIRST: the auditor's opinion, then the note,
+// then a statement caption. All 112 unread documents were settled by an
+// opinion; only two filings in the whole corpus fall through to a caption.
+const BASIS_CASH_DECLARATIONS = [
+  ['opinion: audited the cash-basis statements',
+    /wehaveauditedthe(accompanying)?(modified)?cash-?basisfinancialstatements/],
+  ['opinion: statements prepared on the cash basis',
+    /(these|the|its|their|thebasic)?financialstatements(fortheprimarygovernment)?(were)?prepared?on(the|a)?(modified)?(cashbasis|basisofcashreceiptsanddisbursements)/],
+  ['opinion: County prepares its statements on the cash basis',
+    /prepares(its|the|their)?financialstatementson(the|a)?(modified)?(cashbasis|basisofcashreceiptsanddisbursements)/],
+  ['opinion: in accordance with the cash basis',
+    /presentationof(the|these)?financialstatementsinaccordancewiththe(modified)?cashbasisofaccounting/],
+  ['opinion: cash basis of accounting described in Note',
+    /(modified)?cashbasisofaccounting,?(as)?describedinnote/],
+  ['note: statements presented using the cash basis',
+    /financialstatementsare(prepared|presented)(on|using)(the|a)?(modified)?cashbasis/],
+  ['caption: Statement of Net Position - Cash Basis',
+    /statementofnet(position|assets)[-–—]+(modified)?cashbasis/],
+  ['caption: Statement of Activities - Cash Basis',
+    /statementofactivities[-–—]+(modified)?cashbasis/],
+];
+
+// ⚠ `the` is optional: Sarpy writes `Reconciliation of Statement of Revenues…`,
+// and requiring it is why all fourteen Sarpy filings read as NOT STATED once.
+const BASIS_GAAP_DECLARATIONS = [
+  ['reconciliation to the Statement of Activities',
+    /reconciliationof(the)?(governmentalfunds)?statementofrevenues,?expenditures[^.]{0,200}statementofactivities/],
+  ['reconciliation of the Balance Sheet to Net Position',
+    /reconciliationof(the)?(governmentalfunds)?balancesheet[^.]{0,160}statementofnetposition/],
+  ['government-wide reporting uses full accrual',
+    /usesafullaccrualbasisofaccounting/],
+];
+
+/**
  * Numbers as the statements print them: `1,234`, `(1,234)` for negative,
  * `$ 1,234`, and a bare `-` for zero.
  *
