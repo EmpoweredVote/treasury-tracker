@@ -25,7 +25,7 @@ import {
   damagedFigureShare, DAMAGED_FIGURE_SHARE, DAMAGED_TEXT_NOTE,
   repairFromSecondReader, SECOND_READER_SUPPLIED_NOTE, UNFILTERED_NOTES,
   statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE, isBodyLine,
-  readAuditPdf,
+  readAuditPdf, rowSelfTotals, isFiguresOnlyContinuation, joinContinuationPage,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1303,5 +1303,156 @@ describe('when no candidate page is corroborated', () => {
     // ⭐ The $435 is `Interest on investments`; the operating transfers above
     // it net to EXACTLY nought, as transfers internal to a county must.
     expect(r.revenue - 218897800).toBe(43500);
+  });
+});
+
+describe('one mangled letter reopens the phantom column', () => {
+  it('⛔⛔ Webster FY2013 published its GENERAL FUND as the county', () => {
+    // ⚠⚠ THE FIXTURE IS THE REAL PAGE. Its header reads
+    //
+    //     Year Euded June 30, 2013
+    //
+    // — ENDED set as EUDED. `YEAR ENDED` therefore did not match, the
+    // fiscal-year rule claimed `2013` as a column caption, and the caption
+    // rule handed back the General Fund. Webster published $2,046,992 against
+    // a real total of $4,658,783 on the NEXT page: a 56% understatement.
+    //
+    // ⛔ And NOT ONE arithmetic check could run on it — ranCount was 0 — so
+    // nothing in the document stood between that figure and publication. This
+    // is the Box Butte FY2021 defect verbatim, let back in by one character.
+    const page = fixture('webster-fy2013-year-euded-phantom-column');
+    expect(page).toMatch(/Year Euded June 30, 2013/);
+
+    // ⭐ The page carries THREE fund columns and no total of any kind.
+    expect(page).toMatch(/General Fund\s+Road Fund\s+Fund/);
+    expect(findTotalColumns(
+      headerBlock(page.split(/\r?\n/), page.split(/\r?\n/).findIndex(isBodyLine),
+        { captionLines: 24 }), { fiscalYear: 2013 })).toEqual([]);
+  });
+
+  it('⭐ so the reading is REFUSED rather than published', () => {
+    const r = readAuditPdf('does-not-exist.pdf', {
+      fiscalYear: 2013, text: fixture('webster-fy2013-year-euded-phantom-column'),
+      scanProbe: false, secondReader: false });
+    expect(r.status).toBe('NO_TOTALS');
+    expect(r.revenue).toBeUndefined();
+  });
+
+  it('⚠ and a correctly spelled date line is still skipped, as it always was', () => {
+    const lines = ['  FOR THE YEAR ENDED JUNE 30, 2013', '   General Fund    Road Fund'];
+    expect(findTotalColumns(lines, { fiscalYear: 2013 })).toEqual([]);
+  });
+
+  it('⚠⚠ Boyd FY2011 keeps its legitimate date CAPTION, which is the guard', () => {
+    // ⛔ Boyd heads two columns `(Memorandum Only) / For the Year Ended /
+    // June 30, 2011   June 30, 2010` — the date really IS the caption there,
+    // on a line of its own, and widening the skip must not swallow it.
+    const { reading } = read('boyd-fy2011-memorandum-only');
+    expect(reading.receipts.cents).toBe(APA_FY2011['boyd-fy2011-memorandum-only'].revenue);
+  });
+});
+
+/**
+ * ⭐⭐⭐ A STATEMENT TOO WIDE FOR ONE PAGE IS STILL ONE STATEMENT.
+ *
+ * ⛔⛔ MEASURED: thirty-one published readings took their total column on the
+ * word of a CAPTION alone, and eleven of those could not be cross-footed on
+ * either side — both extractors agreed there was nothing on the row to check.
+ * They are the statements that continue RIGHTWARD, with the remaining funds
+ * printed as bare figures on the next page.
+ */
+describe('a row finds its own partner across the page break', () => {
+  it('⭐⭐ one figure equal to the sum of the others, from EITHER end', () => {
+    // ⚠ The prefix rule in `lastNumberOn` can only validate a total printed
+    // LAST — there is nothing to the left of a first column to add up. Gage,
+    // Johnson, Pawnee and Thayer all print it FIRST.
+    expect(rowSelfTotals('  Total   100   40   60  ').cents).toBe(10000);   // first
+    expect(rowSelfTotals('  Total    40   60  100  ').cents).toBe(10000);   // last
+    expect(rowSelfTotals('  Total    40  100   60  ').cents).toBe(10000);   // middle
+  });
+
+  it('⛔ and NOT `.filter(moneyish)` — a figure can be too small for a comma', () => {
+    // Gage FY2012's Road/Bridge Sinking Fund took in $46. Dropping it because
+    // it carries no comma and no dollar sign left the row short by exactly
+    // that: 12,512,257 against a printed 12,512,303.
+    const line = 'Total Receipts  12,512,303  9,530,129  1,847,340  324,416  478,495  46  331,877';
+    expect(rowSelfTotals(line).cents).toBe(1251230300);
+  });
+
+  it('⚠⚠ two figures that both balance is a REFUSAL, not a tie-break', () => {
+    // ⛔ `100  100  0  0` — either 100 could be the total of the rest. A row
+    // where two columns could each be the total names neither.
+    expect(rowSelfTotals('  Row   100   100   0   0 ')).toBeNull();
+    expect(rowSelfTotals('  Row   0   0   0 ')).toBeNull();      // all nought names nothing
+  });
+
+  it('⭐ Gage FY2012 page 10 is figures and nothing else', () => {
+    expect(isFiguresOnlyContinuation(fixture('gage-fy2012-continuation-figures-only'))).toBe(true);
+    // ⛔ And a page that can be read on its own must never be swallowed.
+    expect(isFiguresOnlyContinuation(fixture('gage-fy2012-total-first-split'))).toBe(false);
+    expect(isFiguresOnlyContinuation(fixture('adams-fy2011-apa-report'))).toBe(false);
+  });
+
+  it('⛔⛔ rows are NOT joined k-th to k-th, and that is the whole lesson', () => {
+    // Gage's RECEIPTS rows line up one-for-one and its DISBURSEMENTS rows do
+    // not: page 10 splits Principal and Interest across different lines, so
+    // everything below Debt Service slips by one. Joined by position,
+    // `Total Disbursements` meets a BLANK while its figures sit on the line
+    // beneath — and a single offset cannot fix it, because the two halves of
+    // the same page need different ones.
+    //
+    // ⭐ So each row is joined to the ONE row that makes the arithmetic work.
+    const joined = joinContinuationPage(
+      fixture('gage-fy2012-total-first-split'),
+      fixture('gage-fy2012-continuation-figures-only'));
+    const receipts = joined.split('\n').find((l) => /Total Receipts/i.test(l));
+    const disbursements = joined.split('\n').find((l) => /Total Disbursements/i.test(l));
+    expect(rowSelfTotals(receipts).cents).toBe(1251230300);
+    expect(rowSelfTotals(disbursements).cents).toBe(1224630800);
+  });
+
+  it('⭐⭐ so the figure stays the same and becomes CHECKABLE', () => {
+    // ⚠ The join must not move Gage's figure — it was right all along. What
+    // it buys is the EVIDENCE: `parts` were empty, so not one arithmetic
+    // check could run on it.
+    const before = readStatementPage(fixture('gage-fy2012-total-first-split'), { fiscalYear: 2012 });
+    expect(before.receipts.cents).toBe(1251230300);
+    expect(before.receipts.pickedBy).toBe('header');        // a caption, and nothing else
+    expect(checkArithmetic(before).receiptColumnsTie).toBeNull();
+
+    const after = readStatementPage(joinContinuationPage(
+      fixture('gage-fy2012-total-first-split'),
+      fixture('gage-fy2012-continuation-figures-only')), { fiscalYear: 2012 });
+    expect(after.receipts.cents).toBe(1251230300);          // ⭐ unchanged
+    expect(after.receipts.pickedBy).toBe('row-sum');        // ⭐ now proved
+    expect(checkArithmetic(after).receiptColumnsTie).toBe(true);
+    expect(checkArithmetic(after).disbursementColumnsTie).toBe(true);
+  });
+
+  it('⭐⭐⭐ and Webster FY2013 stops publishing its General Fund', () => {
+    // The page whose `Year Euded` planted a phantom column ALSO continues
+    // rightward. Joined, its receipts row proves itself:
+    //   3,473,589 + 804,256 + 0 + 830 + 239,351 + 140,757 = 4,658,783
+    const joined = joinContinuationPage(
+      fixture('webster-fy2013-year-euded-phantom-column'),
+      fixture('webster-fy2013-continuation-figures-only'));
+    const reading = readStatementPage(joined, { fiscalYear: 2013 });
+    expect(reading.receipts.cents).toBe(465878300);
+    // ⚠ `sum` here, not `row-sum`: on the JOINED row Webster's total lands
+    // LAST, so the prefix rule proves it. Either way the row's own arithmetic
+    // named the column, which is the claim that matters.
+    expect(['sum', 'row-sum']).toContain(reading.receipts.pickedBy);
+    expect(checkArithmetic(reading).receiptColumnsTie).toBe(true);
+  });
+
+  it('⚠ a continuation that proves nothing is refused, leaving the page alone', () => {
+    // ⛔ The join is a GUESS about which rows belong together, and it is only
+    // kept where the arithmetic proves it. Pairing against an unrelated page
+    // must leave every row unjoined rather than inventing a column.
+    const joined = joinContinuationPage(
+      fixture('gage-fy2012-total-first-split'),
+      fixture('webster-fy2013-continuation-figures-only'));
+    const receipts = joined.split('\n').find((l) => /Total Receipts/i.test(l));
+    expect(rowSelfTotals(receipts)).toBeNull();
   });
 });

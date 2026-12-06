@@ -1,0 +1,50 @@
+                                  WEBSTER COUNTY, NEBRASKA
+
+                            STATEMENT OF RECEIPTS, DISBURSEMENTS, AND
+                              CHANGES IN FUND BALANCES - CASH BASIS
+                                     GOVERNMENTAL FUNDS
+
+                                        Year Euded June 30, 2013
+
+
+                                                                                     Construction
+                                                       General Fund    Road Fund        Fund
+RECEIPTS:
+ Taxes                                                   2,442,843              0               0
+ Inheritance tax                                           481,004              0               0
+ Intergovernmental                                         146,435        765,560               0
+ Local                                                     403,307         38,696               0
+   TOTAL RECEIPTS                                        3,473,589        804,256               0
+
+DISBURSEMENTS:
+ Carrent:
+   General government                                      902,525              0               0
+   Public safety                                           723,410              0               0
+   Public works                                             42,753      1,191,389          13,665
+   Public welfare and social services                       14,055              0               0
+   Public health                                                 0              0               0
+ Capital outlay                                            119,200        106,889         420,894
+ Debt service:
+   Principal                                                      0       182,57I               0
+   luterest and other charges                                     0        16,743               0
+     TOTAL DISBURSEMENTS                                  1,801,943     1,497,592         434,559
+
+RECEIPTS OVER (UNDER) DISBURSEMENTS                       1,671,646      (693,336)        (434,559)
+
+OTHER FINANCING SOURCES (USES):
+ Bond proceeds                                                    0             0               0
+ Transfers in                                               110,000       772,490         595,000
+ Transfers out                                           (1,536,597)            0               0
+  TOTAL OTHER FINANCING SOURCES (USES)                   (1,426,597)      772,490         595,000
+
+RECEIPTS OVER (UNDER) DISBURSEMENTS AND
+OTHER FINANCING SOURCES (USES)                             245,049         79,154          160,441
+
+ Fund balances - beginning of year                         759,131        414,473          30,681
+FUND BALANCES - END OF YEAR                               1,004,180       493,627          191,122
+See accompanying notes.
+
+
+
+
+                                                 -7-

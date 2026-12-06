@@ -498,7 +498,20 @@ export function findTotalColumns(headerLines, { fiscalYear } = {}) {
     // ⚠ Boyd County still works: its legitimate `June 30, 2011` COLUMN caption
     // sits on a line of its own, and the line carrying the words "For the Year
     // Ended" carries no year digits.
-    if (/FOR THE (?:YEAR|FISCAL)|YEAR ENDED|STATEMENT OF|COMBIN(?:ED|ING)/i.test(line)) continue;
+    // ⛔⛔ AND ONE MANGLED LETTER REOPENS IT. Webster County FY2013 heads its
+    // statement `Year Euded June 30, 2013` — ENDED read as EUDED — so
+    // `YEAR ENDED` did not match, the fiscal-year rule below claimed `2013` as
+    // a column caption, and the caption rule handed back the GENERAL FUND.
+    // Webster published $2,046,992 against a real total of $4,658,783 on the
+    // next page: a 56% understatement, with ZERO arithmetic checks able to run
+    // on it. It is the Box Butte defect above, verbatim, let back in by a
+    // single character.
+    //
+    // ⚠ So the match allows damage INSIDE the word while keeping both ends,
+    // exactly as `\bCOMB[A-Z]{2,6}G\b` does for COMBINING. `YEAR E???D` is
+    // specific: it is a date line's wording and nothing else in these headers
+    // reads that way.
+    if (/FOR THE (?:YEAR|FISCAL)|YEAR\s+E[A-Z]{3}D\b|STATEMENT OF|COMBIN(?:ED|ING)/i.test(line)) continue;
     let m;
     const totals = /\bTOTALS?\b/gi;
     while ((m = totals.exec(line)) !== null) push(m);
@@ -754,6 +767,31 @@ function lastNumberOn(lines, re, { lookahead = 3, totalColumns = [], tolerance =
       if (!pick) { pick = nums[nums.length - 1]; pickedBy = pickedBy ?? 'last'; }
 
       const idx = nums.indexOf(pick);
+      // ⭐⭐ A TOTAL PRINTED FIRST IS STILL A TOTAL, AND IT STILL PROVES
+      // ITSELF — just not against the columns to its LEFT, because it has
+      // none.
+      //
+      // ⛔⛔ Thirty published readings had NO arithmetic evidence of any kind
+      // for exactly this reason. Gage FY2012, Johnson, Pawnee, Thayer and the
+      // rest head their statements `Total Governmental Funds` and then list
+      // the funds, so the prefix rule above finds nothing, the caption is the
+      // only thing left, and `parts` comes back EMPTY — which is why
+      // cross-footing could not run on a single one of them.
+      //
+      // ⚠ `rowSelfTotals` asks the direction-agnostic question instead: does
+      // ONE figure equal the sum of all the others? Where it answers, the
+      // parts are all the others, and the row cross-foots like any other.
+      // ⚠ An ANCHOR pick is upgraded too, and that is not a formality. Gage
+      // FY2012's disbursements row is found by the anchor — correctly, at
+      // $12,246,308 — but an anchor is a POSITION, so `parts` came back empty
+      // and the row could not be cross-footed. Where the row's own arithmetic
+      // confirms the very figure the anchor chose, that is corroboration and
+      // the parts are known. A `sum` pick is left alone: the prefix rule
+      // already proved it against the columns that belong to it.
+      const selfTotal = pickedBy === 'sum' ? null : rowSelfTotals(lines[j]);
+      const byRowSum = selfTotal != null && selfTotal.cents === pick.cents;
+      if (byRowSum) pickedBy = 'row-sum';
+      const others = nums.filter((n) => n !== pick);
       return {
         cents: pick.cents,
         all: nums.map((n) => n.cents),
@@ -761,11 +799,14 @@ function lastNumberOn(lines, re, { lookahead = 3, totalColumns = [], tolerance =
         // another column entirely — Boyd County's prior-year "(Memorandum
         // Only) June 30, 2010" sits there, and including it makes a CORRECT
         // reading fail its own corroboration.
-        parts: nums.slice(0, idx).map((n) => n.cents),
+        // ⭐ Unless the ROW ITSELF named the total, in which case it was
+        // validated against every other figure on the line and those are the
+        // parts, wherever they sit.
+        parts: (byRowSum ? others : nums.slice(0, idx)).map((n) => n.cents),
         // ⭐ The SAME columns with their positions kept, so a fund tree can
         // name them from the caption stack above. `parts` stays a plain array
         // of cents because every arithmetic check sums it.
-        partSpans: nums.slice(0, idx).map((n) => ({
+        partSpans: (byRowSum ? others : nums.slice(0, idx)).map((n) => ({
           cents: n.cents, start: n.start, end: n.end, centre: (n.start + n.end) / 2,
         })),
         pickedBy,
@@ -1197,6 +1238,160 @@ export function otherFinancingFromItems(lines, { anchorEnd } = {}) {
     items += 1;
   }
   return items ? { cents, items, pickedBy: 'items' } : null;
+}
+
+/**
+ * ⭐⭐ DOES ONE FIGURE ON THIS ROW EQUAL THE SUM OF ALL THE OTHERS?
+ *
+ * A total and its parts sit on the same row, so the row's figures add up to
+ * TWICE the total. That one test is direction-agnostic: it finds the total
+ * whether the statement prints it LAST (most counties) or FIRST (Gage,
+ * Johnson, Pawnee, Thayer and twenty-seven others).
+ *
+ * ⚠ The prefix rule in `lastNumberOn` can only ever validate a total that
+ * comes last — there is nothing to the left of a first column to add up — and
+ * that is exactly why thirty published readings had no arithmetic evidence at
+ * all. This is the same self-validating idea, read from both ends.
+ *
+ * ⚠⚠ TWO FIGURES SATISFYING IT IS NOT A TIE-BREAK, IT IS A REFUSAL, for the
+ * same reason `ambiguous-sum` exists: a row where two columns could each be
+ * the total names neither.
+ */
+export function rowSelfTotals(line) {
+  // ⛔⛔ NOT `.filter(moneyish)`. A figure small enough to need no thousands
+  // separator — Gage FY2012's Road/Bridge Sinking Fund took in $46 — carries
+  // no comma and no dollar sign, and dropping it left the row short by exactly
+  // that: 12,512,257 against a printed 12,512,303. The prefix rule in
+  // `lastNumberOn` has always used every number on the line, and so must this.
+  const nums = numbersOnLine(line);
+  if (nums.length < 3) return null;
+  const sum = nums.reduce((a, n) => a + n.cents, 0);
+  const hits = nums.filter((n) => n.cents * 2 === sum && n.cents !== 0);
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/** A page's first body line, or its length when it has none. */
+const firstBodyLine = (lines) => {
+  const i = lines.findIndex(isBodyLine);
+  return i < 0 ? lines.length : i;
+};
+
+/**
+ * ⭐⭐ IS THIS PAGE THE RIGHT-HAND HALF OF THE PAGE BEFORE IT?
+ *
+ * A statement too wide for one page continues RIGHTWARD, and the second page
+ * carries its remaining columns as FIGURES AND NOTHING ELSE — no county name,
+ * no title, no row labels, because the labels are all on the first page.
+ * Fillmore FY2011 page 15 is the whole of it:
+ *
+ *     Nonmajor              Total
+ *     Governmental    Governmental
+ *     Funds                  Funds
+ *     193,899            3,299,652
+ *     ...
+ *     267,653            5,910,178
+ *
+ * ⚠ This is NOT the `(CONTINUED)` page the fragment rule in `readAuditPdf`
+ * already knows about. That one repeats the title and the captions and
+ * continues DOWNWARD; this one has no title to repeat.
+ */
+export function isFiguresOnlyContinuation(page) {
+  const lines = String(page ?? '').split(/\r?\n/);
+  const body = lines.filter(isBodyLine);
+  if (body.length < 3) return false;
+  if (findStatementPages([page]).length) return false;    // it has a title of its own
+  // ⚠ A row with a LABEL belongs to a page that can be read by itself.
+  //
+  // ⛔ A LABEL IS A WORD, NOT A STRAY LETTER. Johnson FY2012's continuation
+  // prints `r  38,056  312,487  65,311` — a rule or a dollar sign read as an
+  // `r` — on three of its four rows, and a test that accepted one letter
+  // followed by spaces called the page LABELLED and refused to join it.
+  const labelled = body.filter((l) => /^[^\d]*[A-Za-z]{3,}/.test(l)).length;
+  return labelled / body.length < 0.20;
+}
+
+/**
+ * ⭐⭐⭐ JOIN A STATEMENT BACK TOGETHER ACROSS THE PAGE BREAK.
+ *
+ * ⛔⛔ THIRTY PUBLISHED READINGS HAD NO ARITHMETIC EVIDENCE WHATSOEVER because
+ * of this shape. Gage FY2012 prints `Total Governmental Funds` FIRST, then
+ * General, Road and Inheritance Tax — and Courthouse Bond, Road/Bridge Sinking
+ * and Other Governmental on the NEXT page. Nothing on page one adds up to
+ * anything, in either direction, so the total column could only ever be taken
+ * on the word of its caption, and both extractors agreed there was nothing to
+ * check. Joined, the row proves itself:
+ *
+ *     9,530,129 + 1,847,340 + 324,416 + 478,495 + 46 + 331,877 = 12,512,303
+ *
+ * ⚠⚠ THE ROWS ARE ALIGNED BY POSITION, WHICH IS A GUESS — so the caller must
+ * not believe the join on its own. `rowSelfTotals` is what makes it safe: a
+ * misaligned join produces rows that do not add up, and is refused. See
+ * `readAuditPdf`, which keeps the joined reading ONLY when the join turns an
+ * uncorroborated column into a self-summing one.
+ *
+ * ⚠ Page A's lines are padded to a common width so that every column on page
+ * B shifts by the SAME amount. The captions and the figures below them move
+ * together, which is what keeps `findTotalColumns` and the right-edge anchor
+ * meaningful on the joined page.
+ */
+export function joinContinuationPage(pageA, pageB) {
+  if (!isFiguresOnlyContinuation(pageB)) return null;
+  const a = String(pageA ?? '').split(/\r?\n/);
+  const b = String(pageB ?? '').split(/\r?\n/);
+  const fdA = firstBodyLine(a);
+  const fdB = firstBodyLine(b);
+  if (fdA >= a.length || fdB >= b.length) return null;
+
+  const width = Math.max(...a.map((l) => l.length)) + 3;
+  const pad = (s) => String(s ?? '').padEnd(width);
+
+  // ⚠ Captions are aligned from the BOTTOM of each block upwards: the line
+  // immediately above the figures is the bottom of the caption stack on both
+  // pages, however many lines of title sit above it on page A.
+  const capA = a.slice(0, fdA);
+  const capB = b.slice(0, fdB);
+  const out = [];
+  const lead = capA.length - capB.length;
+  for (let i = 0; i < capA.length; i++) {
+    const j = i - lead;
+    out.push(pad(capA[i]) + (j >= 0 ? (capB[j] ?? '') : ''));
+  }
+
+  // ⛔⛔ ROWS ARE **NOT** JOINED k-TH TO k-TH, AND TRYING THAT IS WHAT FAILED
+  // FIRST. Gage FY2012's receipts rows line up one-for-one, and its
+  // DISBURSEMENTS rows do not: the second page splits Principal and Interest
+  // across different lines, so everything below Debt Service slips by one and
+  // `Total Disbursements` is joined to a BLANK while the figures that belong
+  // to it sit on the line beneath. A single offset cannot fix that, because
+  // the two halves of the same page need different ones.
+  //
+  // ⭐⭐ SO EACH ROW FINDS ITS OWN PARTNER BY PROVING THE ARITHMETIC. A row of
+  // page A is joined to the ONE row of page B that makes the combined figures
+  // add up — one figure equal to the sum of the others. Nothing is aligned,
+  // nothing is assumed about the order, and a row that cannot prove a partner
+  // simply gets none.
+  //
+  // ⚠⚠ "THE ONE ROW" IS THE WHOLE SAFETY. Where two candidates would both
+  // balance, the row is left alone rather than paired on a coin toss — the
+  // same refusal `ambiguous-sum` makes.
+  const bodyA = a.slice(fdA);
+  const bodyB = b.slice(fdB);
+  const taken = new Set();
+  for (const lineA of bodyA) {
+    if (!isBodyLine(lineA)) { out.push(pad(lineA)); continue; }
+    const matches = [];
+    for (let j = 0; j < bodyB.length; j++) {
+      if (taken.has(j) || !numbersOnLine(bodyB[j]).length) continue;
+      if (rowSelfTotals(`${pad(lineA)}${bodyB[j]}`)) matches.push(j);
+    }
+    if (matches.length === 1) {
+      taken.add(matches[0]);
+      out.push(pad(lineA) + bodyB[matches[0]]);
+    } else {
+      out.push(pad(lineA));
+    }
+  }
+  return out.join('\n');
 }
 
 export function readStatementPage(page, { fiscalYear } = {}) {
@@ -2098,6 +2293,35 @@ export function readAuditPdf(pdfPath, {
   // being published — a `null` reading as a pass, one more time.
   if (repaired.length) chosen.arithmetic = checkArithmetic(mergedReading);
 
+  // ⭐⭐⭐ A STATEMENT TOO WIDE FOR ONE PAGE IS STILL ONE STATEMENT.
+  //
+  // ⛔⛔ MEASURED: thirty-one published readings took their total column on
+  // the word of a CAPTION alone, and not one of them had a single arithmetic
+  // check that could run — both extractors agreed there was nothing on the
+  // row to check. They are the statements that continue RIGHTWARD, with the
+  // remaining funds printed as figures on the next page.
+  //
+  // ⚠ The join aligns rows BY POSITION, which is a guess. It is kept only
+  // when the guess turns an uncorroborated column into a self-summing one —
+  // so a misaligned join produces a row that does not add up and is dropped.
+  // That makes the guess safe to make.
+  const weak = (r) => r?.receipts == null || r?.disbursements == null
+    || r.receipts.pickedBy === 'header' || r.receipts.pickedBy === 'last';
+  if (weak(chosen.reading)) {
+    const next = pages[chosen.page];               // `page` is 1-based
+    const joinedText = next ? joinContinuationPage(chosen.text, next) : null;
+    if (joinedText) {
+      const joined = readStatementPage(joinedText, { fiscalYear });
+      const proved = (row) => row?.pickedBy === 'row-sum' || row?.pickedBy === 'sum';
+      // ⚠⚠ BOTH sides must be proved. Half a joined statement is the Scotts
+      // Bluff fragment again, wearing a wider page.
+      if (proved(joined.receipts) && proved(joined.disbursements)) {
+        chosen = { ...chosen, text: joinedText, reading: joined,
+          arithmetic: checkArithmetic(joined), joinedPage: chosen.page + 1 };
+      }
+    }
+  }
+
   if (chosen.reading.receipts == null || chosen.reading.disbursements == null) {
     return {
       status: 'NO_TOTALS',
@@ -2148,8 +2372,23 @@ export function readAuditPdf(pdfPath, {
       : { ran: false, reason: secondRaw.reason, sides: null })
     : null;
 
+  // ⛔⛔ THE STATUS IS ABOUT THE FIGURE BEING PUBLISHED, NOT ABOUT A PAGE THAT
+  // WAS CONSIDERED.
+  //
+  // `corroborated` is the list of candidate PAGES that passed before anything
+  // was repaired or joined, and it was deciding the status — so a reading the
+  // second extractor had patched, or one assembled across a page break, kept
+  // whatever verdict its page had worn BEFORE the figures changed. Gage FY2012
+  // joins its continuation and cross-foots on both sides; it was still being
+  // reported on the strength of the arithmetic of a different reading.
+  //
+  // ⚠ Same rule as ever — at least two checks must have RUN and none may have
+  // failed — asked of the arithmetic that actually belongs to the figure.
+  const finalArithmetic = chosen.arithmetic;
+  const corroboratedNow = finalArithmetic.ranCount >= 2 && !finalArithmetic.anyFailed;
+
   return {
-    status: corroborated.length ? 'OK' : 'UNCORROBORATED',
+    status: corroboratedNow ? 'OK' : 'UNCORROBORATED',
     // ⭐⭐ FLAG IT, DO NOT DROP IT (Chris, 2026-12-04). Five gated readings rest
     // on fewer checks than the rest and the gate said nothing about it. The
     // answer is not to exclude them — the figures are the ones the statements
@@ -2192,6 +2431,9 @@ export function readAuditPdf(pdfPath, {
     candidates: readings.length,
     corroborated: corroborated.length,
     statementPage: chosen.page,
+    // ⭐ The page whose columns were joined onto the statement, when the
+    // statement continued rightward. `null` means it stood on one page.
+    joinedPage: chosen.joinedPage ?? null,
     // ⭐⭐ THE PAGE THE FIGURE CAME OFF, AND THE READING TAKEN FROM IT.
     //
     // ⛔ `measureNeFundTree.mjs` used to open the PDF itself and take
