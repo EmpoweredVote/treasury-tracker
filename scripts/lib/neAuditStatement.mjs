@@ -1412,7 +1412,7 @@ export function otherFinancingFromItems(lines, { anchorEnd } = {}) {
  * over the published corpus this shape appears on 6 of 896 readings, so the
  * caveat travels and the decision to restate stays a decision.
  */
-export function transfersInsideReceipts(text) {
+export function transfersInflateReceipts(text) {
   // ⚠⚠ ANCHORED ON `TOTAL RECEIPTS`, NOT ON THE BLOCK HEADER. Two attempts to
   // find the header first both failed on the document this exists for: Dakota
   // FY2011's header line reads `Receipts:  Fund  Fund  Funds  Funds`, with
@@ -1430,8 +1430,42 @@ export function transfersInsideReceipts(text) {
   const lines = String(text ?? '').split(/\r?\n/);
   const total = lines.findIndex((l) => /^\s*TOTAL\s+(CASH\s+)?RECEIPTS/i.test(l));
   if (total < 0) return false;
-  return lines.slice(0, total)
-    .some((l) => /\bTRANSFERS?\b/i.test(l) && numbersOnLine(l).length > 0);
+  return lines.slice(0, total).some((line) => {
+    const nums = numbersOnLine(line);
+    if (!/\bTRANSFERS?\b/i.test(line) || !nums.length) return false;
+    // ⭐⭐ A NET TRANSFERS ROW ADDS NOTHING AND MUST NOT BE FLAGGED. Most
+    // counties print ONE row labelled plainly `Transfers`, carrying the
+    // amounts into each fund and the amount out of one as a negative:
+    //
+    //     Transfers  700,000  3,835,000  1,197,000  257,000  545,342  (6,534,342)
+    //
+    // Its figures sum to NOUGHT, so its total column is nought and TOTAL
+    // RECEIPTS is not inflated by a penny. Dakota's row is a different thing:
+    // `Transfers FROM Other Funds`, an inflow with a total of its own.
+    //
+    // ⚠⚠ MEASURED AGAINST THE FY2011 ANSWER KEY, which is the only place this
+    // could be settled. Four counties carry a transfers row in the receipts
+    // block, and the two shapes separate exactly:
+    //
+    //     Clay       nets    revenue Δ $0           disbursements Δ $0
+    //     Hitchcock  nets    revenue Δ $0           disbursements Δ $0
+    //     Buffalo    nets    revenue Δ $20          disbursements Δ $0
+    //     Dakota     does NOT net    Δ $1,176,007   Δ $1,176,007
+    //
+    // ⛔ The first rule written here flagged all four and was WRONG ON THREE.
+    if (nums.reduce((s, n) => s + n.cents, 0) === 0) return false;
+    // ⚠⚠ A ROW THAT DOES NOT ADD UP MAY SIMPLY BE UNREADABLE, and a caveat
+    // built on a misread row asserts something about a county that its
+    // statement does not say. Phelps FY2012 prints `(1 ,984,903)` with a space
+    // inside the figure and Valley FY2018 prints `944,61` with a digit gone;
+    // in both, the positives sum EXACTLY to the damaged negative, so both rows
+    // net and neither inflates anything.
+    if (damagedFigureShare(line) > 0) return false;
+    // ⭐ And the label must name a DIRECTION. A plain `Transfers` row is the
+    // net shape above; `from`/`in` is an inflow that genuinely adds. Both
+    // signals are required, so neither one failing alone can raise a finding.
+    return /\bTRANSFERS?\b[^A-Za-z]*(FROM|IN)\b/i.test(line);
+  });
 }
 
 export function rowSelfTotals(line) {
@@ -2819,7 +2853,7 @@ export function readAuditPdf(pdfPath, {
         String(chosen.text ?? '').split(/\r?\n/).filter((l) => l.trim()).slice(0, 6).join(' ')),
       candidates: readings.length,
       readBy: chosen.readBy ?? null,
-      transfersInReceipts: transfersInsideReceipts(chosen.text),
+      transfersInReceipts: transfersInflateReceipts(chosen.text),
     }),
     // ⚠ STORED AS WELL AS FLAGGED, like `statementPageScanned` below: `true`
     // means a second extractor read this page and agreed, `false` means it

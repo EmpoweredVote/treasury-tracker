@@ -26,7 +26,7 @@ import {
   repairFromSecondReader, SECOND_READER_SUPPLIED_NOTE, UNFILTERED_NOTES,
   statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE, isBodyLine,
   readAuditPdf, rowSelfTotals, isFiguresOnlyContinuation, joinContinuationPage,
-  otherFinancingFromItems, transfersInsideReceipts, tableReadingFor,
+  otherFinancingFromItems, transfersInflateReceipts, tableReadingFor,
   TRANSFERS_INSIDE_RECEIPTS_NOTE, PAGE_READ_BY_SECOND_READER_NOTE,
 } from '../scripts/lib/neAuditStatement.mjs';
 
@@ -380,7 +380,7 @@ describe('the combined one-page form needs the other extractor', () => {
   });
 });
 
-describe('transfers inside the receipts block', () => {
+describe('transfers that INFLATE the receipts total', () => {
   it('⛔⛔ a statement that counts transfers as receipts is reporting more', () => {
     // Dakota FY2011. Its receipt line items include `Transfers from Other
     // Funds`, so TOTAL RECEIPTS already contains them: $13,842,627 against the
@@ -392,7 +392,7 @@ describe('transfers inside the receipts block', () => {
     // disagreement is with the OTHER counties. Only the row block can show it.
     const page = fixture('dakota-fy2011-transfers-inside-receipts');
     expect(page).toMatch(/Transfers from Other Funds/);
-    expect(transfersInsideReceipts(page)).toBe(true);
+    expect(transfersInflateReceipts(page)).toBe(true);
   });
 
   it('⚠⚠ and transfers in the OTHER FINANCING section do NOT flag', () => {
@@ -403,20 +403,55 @@ describe('transfers inside the receipts block', () => {
     const page = fixture('hamilton-fy2015-combined-form-table')
       .split('\n').filter((l) => l.trim()).join('\n');
     expect(page).toMatch(/Operating transfers in/);
-    expect(transfersInsideReceipts(page)).toBe(false);
+    expect(transfersInflateReceipts(page)).toBe(false);
   });
 
   it('⚠ a page with no receipts total cannot be judged either way', () => {
-    expect(transfersInsideReceipts('Transfers from Other Funds   1,000')).toBe(false);
-    expect(transfersInsideReceipts('')).toBe(false);
-    expect(transfersInsideReceipts(null)).toBe(false);
+    expect(transfersInflateReceipts('Transfers from Other Funds   1,000')).toBe(false);
+    expect(transfersInflateReceipts('')).toBe(false);
+    expect(transfersInflateReceipts(null)).toBe(false);
   });
 
   it('⚠ a transfers row with NO figure is a caption, not a line item', () => {
-    expect(transfersInsideReceipts(
+    expect(transfersInflateReceipts(
       ['Receipts:', 'Transfers from Other Funds', 'TOTAL RECEIPTS   1,000'].join('\n'))).toBe(false);
-    expect(transfersInsideReceipts(
+    expect(transfersInflateReceipts(
       ['Receipts:', 'Transfers from Other Funds  137', 'TOTAL RECEIPTS   1,000'].join('\n'))).toBe(true);
+  });
+
+  it('⛔⛔ a NET transfers row adds nothing and must NOT be flagged', () => {
+    // ⚠⚠ THE FIRST RULE WRITTEN HERE FLAGGED ALL FOUR FY2011 COUNTIES WITH A
+    // TRANSFERS ROW IN THE RECEIPTS BLOCK AND WAS WRONG ON THREE. Measured
+    // against the APA's own published figures, the two shapes separate
+    // exactly: Clay Δ $0, Hitchcock Δ $0, Buffalo Δ $20 — all three print one
+    // plain `Transfers` row whose figures sum to NOUGHT — against Dakota's
+    // Δ $1,176,007 on both sides, from a `Transfers FROM Other Funds` inflow.
+    const net = ['Receipts:',
+      'Transfers  700,000  3,835,000  1,197,000  257,000  545,342  (6,534,342)',
+      'TOTAL RECEIPTS   26,326,893'].join('\n');
+    expect(transfersInflateReceipts(net)).toBe(false);
+    // ⭐ Direction alone is not enough either: an inflow row that nets to
+    // nought still contributes nothing.
+    expect(transfersInflateReceipts(['Receipts:',
+      'Transfers in  500  (500)', 'TOTAL RECEIPTS   1,000'].join('\n'))).toBe(false);
+    // ⭐ And a non-netting row with no direction is the net shape misread,
+    // not an inflow — both signals are required.
+    expect(transfersInflateReceipts(['Receipts:',
+      'Transfers  700,000  120,000', 'TOTAL RECEIPTS   1,000'].join('\n'))).toBe(false);
+  });
+
+  it('⚠⚠ a row that does not add up may simply be UNREADABLE', () => {
+    // Phelps FY2012 prints `(1 ,984,903)` with a space inside the figure and
+    // Valley FY2018 prints `944,61` with a digit gone. In both the positives
+    // sum EXACTLY to the damaged negative, so both rows net — but read
+    // literally neither does. A caveat built on a misread row asserts
+    // something about a county that its statement does not say.
+    expect(transfersInflateReceipts(['Receipts:',
+      'Transfers in  16,000  1,316,000  400,000  252,903  (1 ,984,903)',
+      'TOTAL RECEIPTS   12,517,214'].join('\n'))).toBe(false);
+    expect(transfersInflateReceipts(['Receipts:',
+      'Transfers in  717,522  944,61  45,076  (1,707,212)',
+      'TOTAL RECEIPTS   4,348,419'].join('\n'))).toBe(false);
   });
 
   it('⭐ the caveat travels with the figure, and only when it was looked for', () => {
