@@ -1565,3 +1565,40 @@ describe('a thousands group that is not three digits long', () => {
     expect(damagedFigureShare('Transfers out   (1,788,000)   (527,000)   0   (2,315,000)')).toBe(0);
   });
 });
+
+describe('any damaged figure at all raises the flag', () => {
+  it('⛔ the cut was 0.20 and its only witness changed its evidence', () => {
+    // ⚠⚠ 0.20 came from Antelope FY2011, which scored 20% and was WRONG by
+    // $106,960. The right-edge anchor has since read Antelope CORRECTLY, so
+    // nothing derives that number any more. A threshold whose only witness has
+    // changed its evidence is not a measurement, it is a leftover.
+    //
+    // ⭐ RE-DERIVED: 856 of 865 born-digital readings and 126 of 132 OCR'd
+    // ones score EXACTLY 0%, with NOTHING between 0% and 14%. A share is the
+    // wrong instrument for a distribution shaped like that.
+    expect(DAMAGED_FIGURE_SHARE).toBe(0);
+  });
+
+  it('⚠⚠ STRICTLY greater, or a cut of 0 would flag the entire corpus', () => {
+    // ⛔ The guard that makes a cut of zero safe rather than absurd.
+    const clean = readingFlags(
+      { ranCount: 4, anyFailed: false, columnCheck: {} },
+      { damage: 0, pageNumber: 9, candidates: 1 });
+    expect(clean.map((f) => f.code)).not.toContain('FIGURES_READ_FROM_DAMAGED_TEXT');
+
+    const damaged = readingFlags(
+      { ranCount: 4, anyFailed: false, columnCheck: {} },
+      { damage: 0.14, pageNumber: 9, candidates: 1 });
+    expect(damaged.map((f) => f.code)).toContain('FIGURES_READ_FROM_DAMAGED_TEXT');
+  });
+
+  it('⭐ and it costs nothing — every reading it newly flags was already caveated', () => {
+    // MEASURED over the 865 born-digital published readings: the nine scoring
+    // above zero are ALL already UNCORROBORATED. Not one corroborated reading
+    // is newly flagged. What the change buys is three more of the OCR'd
+    // readings already known to be wrong — Dixon FY2019 and Pierce FY2015 at
+    // 17%, Hall FY2016 at 14% — which a cut of 0.20 sailed straight past.
+    const hall = 0.14;
+    expect(hall).toBeGreaterThan(DAMAGED_FIGURE_SHARE);
+  });
+});

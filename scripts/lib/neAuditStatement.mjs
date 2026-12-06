@@ -2007,12 +2007,33 @@ function misgrouped(cell) {
 }
 
 /**
- * ⚠ 20%, which is where the measurement puts it rather than where it looks
- * tidy: every correct FY2011 reading scores ZERO, and the only two non-zero
- * scores are 20% and 71%, both wrong. Anything in (0, 0.20] separates them
- * identically on this evidence.
+ * ⭐⭐ ANY DAMAGED FIGURE AT ALL ON THE EVIDENCE LINE, AND THE FLAG IS RAISED.
+ *
+ * ⛔ THIS WAS 0.20 AND ITS JUSTIFICATION EXPIRED. The number came from
+ * Antelope FY2011, which scored 20% and was WRONG by $106,960 — and Antelope
+ * has since been read correctly by the right-edge anchor, so nothing derived
+ * 0.20 any more. A threshold whose only witness has changed its evidence is
+ * not a measurement; it is a leftover.
+ *
+ * ⚠⚠ RE-DERIVED on both populations, and the split is not close:
+ *
+ *     born-digital published   856 of 865 score EXACTLY 0%, 9 above
+ *     OCR'd scans             126 of 132 score EXACTLY 0%, 6 above
+ *
+ * Nothing sits between 0% and 14%. A share is the wrong instrument for a
+ * distribution shaped like that: the question these lines answer is not "how
+ * much of this row is damaged" but "is any of it".
+ *
+ * ⭐ AND IT COSTS NOTHING TO SAY SO. Every one of the nine born-digital
+ * readings above zero is ALREADY `UNCORROBORATED`; not one corroborated
+ * reading is newly flagged. What it buys is three more of the OCR'd readings
+ * already known to be wrong — Dixon FY2019 and Pierce FY2015 at 17%, Hall
+ * FY2016 at 14% — which the old cut sailed straight past.
+ *
+ * ⚠ It FLAGS and does not refuse, exactly as before. The figure genuinely is
+ * on the page; what is in doubt is whether we read its digits.
  */
-export const DAMAGED_FIGURE_SHARE = 0.20;
+export const DAMAGED_FIGURE_SHARE = 0;
 
 export function statementPageIsScan(scan) {
   return Boolean(scan?.ran && scan.pages > 0);
@@ -2176,9 +2197,10 @@ export function readingFlags(arithmetic, { scan = null, pageNumber = null,
       checksThatRan: arithmetic?.ranCount ?? null,
     });
   }
-  // ⚠ `>=` against a measured share, and `damage` of 0 must not flag — 56 of
-  // FY2011's 58 gated readings score exactly zero.
-  if (damage != null && damage >= DAMAGED_FIGURE_SHARE) {
+  // ⚠⚠ STRICTLY GREATER, so a clean line never flags. That is not a quibble:
+  // 856 of 865 born-digital readings and 126 of 132 OCR'd ones score EXACTLY
+  // zero, so `>=` against a cut of 0 would flag the entire corpus.
+  if (damage != null && damage > DAMAGED_FIGURE_SHARE) {
     flags.push({
       code: 'FIGURES_READ_FROM_DAMAGED_TEXT',
       reason: 'ocr-damaged-line',
