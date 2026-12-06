@@ -1955,8 +1955,55 @@ export function damagedFigureShare(line) {
     /[A-Za-z{}[\]]/.test(t)        // a letter or brace where a digit belongs
     || /\d\.\d{3}/.test(t)         // a period used as a thousands separator
     || /\),/.test(t)               // `1),623,672`
+    || misgrouped(t)               // a thousands group that is not three digits
   )).length;
   return damaged / cells.length;
+}
+
+/**
+ * ⭐⭐ A THOUSANDS-SEPARATED FIGURE HAS A SHAPE, AND A CELL THAT HAS COMMAS BUT
+ * NOT THAT SHAPE HAS BEEN DAMAGED.
+ *
+ * ⛔⛔ MADISON COUNTY FY2015 IS WHY. Its total receipts row OCR'd as
+ *
+ *     11,352,429   2,668,329   1,260,192   §,302,162   939,129   21,522,241
+ *
+ * — `5,302,162` with the leading FIVE read as a section sign. Every test
+ * above passed it: there is no letter, no brace, no misplaced period and no
+ * bracket. The damaged cell then broke the self-validating sum rule, the
+ * reader took the wrong column, and a $21.5M county was published at $302K
+ * with the correct total sitting on the same line. `damagedFigureShare`
+ * scored the row ZERO.
+ *
+ * ⚠⚠ AND `§` CANNOT SIMPLY BE CALLED DAMAGE: it is how these scans spell a
+ * DOLLAR SIGN, everywhere. `§ 3,645,182` is a perfectly good figure. What
+ * separates the two is POSITION — a currency mark sits before the digits and
+ * a damaged digit sits among them — so the test is not which characters
+ * appear but whether the comma groups are three digits long once the currency
+ * marks and brackets are stripped.
+ *
+ * ⚠ Cells with no comma at all are left alone. A bare `46` or `0` is an
+ * ordinary small figure, and these statements print plenty of both.
+ */
+function misgrouped(cell) {
+  // ⛔⛔ TOKEN BY TOKEN, NOT CELL BY CELL. The cells above are split on RUNS of
+  // whitespace, which is right for a typeset statement; OCR writes
+  // `$ 21,727,896 $ 7,023,115 $ 2,262,011` with SINGLE spaces, so one "cell"
+  // holds three perfectly good figures and a whole-cell test calls all three
+  // damaged. That scored sixty-nine of the OCR'd readings as damaged, most of
+  // them wrongly, including eleven at 100%.
+  return String(cell).split(/[\s$§]+/).filter((t) => /\d/.test(t)).some((token) => {
+    const core = token
+      // ⛔ A leading mark — but NOT a comma or a period. Stripping those too
+      // ate the very evidence: `§,302,162` became a well-formed `302,162` and
+      // Madison went on scoring zero.
+      .replace(/^[^\d(,.]*/, '')
+      .replace(/^\(/, '').replace(/\)$/, '')   // a parenthesised negative
+      .replace(/\.$/, '')                      // one trailing full stop is noise
+      .trim();
+    if (!core.includes(',')) return false;     // a bare 46 or 0 is an ordinary figure
+    return !/^\d{1,3}(,\d{3})*(\.\d+)?$/.test(core);
+  });
 }
 
 /**

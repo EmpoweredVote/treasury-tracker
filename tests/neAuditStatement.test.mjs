@@ -1514,3 +1514,54 @@ describe('one column of a transfers row is always a fiction', () => {
       .toBe(APA_FY2011['dundy-fy2011-total-last'].revenue);
   });
 });
+
+describe('a thousands group that is not three digits long', () => {
+  it('⛔⛔ Madison FY2015 OCR\'d a FIVE as a section sign, and scored zero', () => {
+    // The real row, from the OCR'd scan:
+    //
+    //   11,352,429  2,668,329  1,260,192  §,302,162  939,129  21,522,241
+    //
+    // `5,302,162` with its leading five read as `§`. Every earlier test passed
+    // it — no letter, no brace, no misplaced period, no bracket — and the
+    // damaged cell then broke the self-validating sum rule, so the reader took
+    // the wrong column and a $21.5M county was published at $302K with the
+    // correct total ON THE SAME LINE.
+    const line = 'Total Cash Receipts   11,352,429   2,668,329  1,260,192   §,302,162   939,129   21,522,241';
+    expect(damagedFigureShare(line)).toBeGreaterThan(0);
+  });
+
+  it('⚠⚠ but `§` as a DOLLAR SIGN is not damage — it is how these scans spell it', () => {
+    // ⛔ The whole difficulty: the same character is a currency mark before
+    // the digits and a ruined digit among them. Position tells them apart,
+    // not the character.
+    expect(damagedFigureShare('Property taxes   § 3,645,182   $ 369,131   $ 46   $ 5,933,981')).toBe(0);
+  });
+
+  it('⛔⛔ TOKEN by token, not CELL by cell — OCR separates columns with ONE space', () => {
+    // The cells above are split on RUNS of whitespace, which is right for a
+    // typeset page. OCR writes `$ 21,727,896 $ 7,023,115 $ 2,262,011`, so one
+    // "cell" holds three perfectly good figures — and a whole-cell test called
+    // all three damaged. That scored 69 of the 132 OCR'd readings as damaged,
+    // most of them wrongly, eleven of them at 100%.
+    const buffalo = 'Total receipts   $ 21,727,896 $ 7,023,115 $ 2,262,011 $    219,625 $ 6,024,325 $ (5,842,675) $ 31,414,297';
+    expect(damagedFigureShare(buffalo)).toBe(0);
+  });
+
+  it('⭐ and real damage inside such a run is still caught', () => {
+    // Wheeler FY2018: `$1,362,377,` — a trailing comma on a grouped figure.
+    const wheeler = 'Total receipts   $ 1,399,621 $1,362,377, $ 134601 $   51,259 $ (877,233) $  2,070,625';
+    expect(damagedFigureShare(wheeler)).toBeGreaterThan(0);
+  });
+
+  it('⚠ a bare small figure and a trailing full stop are left alone', () => {
+    // ⛔ `46` has no comma to be wrong about, and these statements print
+    // plenty of small figures; a single trailing dot is OCR noise, not a
+    // misread digit. Flagging either would fire on readings that are right.
+    expect(damagedFigureShare('Total   12,512,303   9,530,129   46   331,877')).toBe(0);
+    expect(damagedFigureShare('TOTAL OTHER FINANCING   (1,426,597)   772,490   24,107.   4,315,000.')).toBe(0);
+  });
+
+  it('⚠ parenthesised negatives are ordinary, not damage', () => {
+    expect(damagedFigureShare('Transfers out   (1,788,000)   (527,000)   0   (2,315,000)')).toBe(0);
+  });
+});
