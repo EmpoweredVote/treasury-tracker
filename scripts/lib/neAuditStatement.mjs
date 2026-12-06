@@ -341,6 +341,53 @@ export function isBodyLine(line) {
 }
 
 /**
+ * ⭐⭐ THE TITLE OF A STATEMENT, AS DISTINCT FROM THE CAPTIONS OF ITS COLUMNS.
+ *
+ * ⛔⛔ "THE FIRST SIX LINES" IS NOT THE TITLE, AND ON A SCAN IT IS NOT EVEN
+ * CLOSE. Dawes County FY2011 page 9 is the county's real statement:
+ *
+ *     1  DAWES COUNTY, NEBRASKA
+ *     2  STATEMENT OF RECEIPTS, DISBURSEMENTS, AND
+ *     3  CHANGES IN FUND BALANCES - CASH BASIS
+ *     4  GOVERNMENTAL FUND
+ *     5  Year Ended June 30, 2011
+ *     6  Non-major             Total          ← a COLUMN CAPTION
+ *
+ * Line 6 is the top of the caption stack, and `\bNON-?MAJOR\b` fired on it and
+ * threw the statement away. Typeset documents space the captions well below
+ * the title, so six lines happened to stop short of them; OCR drops the blank
+ * lines and the captions move up. THREE of the eighteen FY2011 scans are lost
+ * exactly this way — Dawes, Nuckolls and York — and all three OCR'd their
+ * titles PERFECTLY. The defect was never OCR quality.
+ *
+ * ⭐ A caption ROW and a title LINE are told apart by shape, not by position:
+ * a caption row carries two or more SHORT cells side by side, separated by the
+ * column gap, while a title line is one run of text however long. That is the
+ * same notion of a caption the rest of this module already uses.
+ *
+ * ⚠⚠ THE SCOPE PHRASE IS PROTECTED FROM THAT TEST. `NONMAJOR GOVERNMENTAL
+ * FUNDS` on a title line is what a combining statement calls itself, and if
+ * OCR were to widen one of its spaces the line would read as two short cells
+ * and be dropped — admitting exactly the subset-wearing-the-same-title page
+ * that Banner County taught us to refuse. So a line naming the scope stays in
+ * the title whatever its spacing. A bare `Nonmajor` cell over a column does
+ * not name a scope and is not protected.
+ *
+ * ⚠ Still capped at six lines, so this can only ever consider FEWER lines than
+ * before, never more.
+ */
+const SCOPE_PHRASE_RE = /NON\s*-?\s*MAJOR\s+(GOVERNMENTAL\s+)?FUNDS?\b|\bCOMB[A-Z]{2,6}G\b/i;
+
+export function titleLines(lines) {
+  return lines.slice(0, 6).filter((l) => {
+    if (SCOPE_PHRASE_RE.test(l)) return true;
+    const cells = l.trim().split(/\s{2,}/).filter(Boolean);
+    const captionRow = cells.length >= 2 && cells.every((c) => c.split(/\s+/).length <= 3);
+    return !captionRow;
+  });
+}
+
+/**
  * Find the page holding the governmental-funds cash-basis statement.
  *
  * ⚠ Anchors on the TITLE, and rejects a budgetary comparison. See the header:
@@ -365,7 +412,7 @@ export function findStatementPages(pages) {
     // Testing the whole head block for "NONMAJOR" threw out that statement and
     // 23 others like it — NO_STATEMENT went from 7 to 31 — while the thing it
     // was written to catch, a COMBINING statement, says so in its title.
-    const title = lines.slice(0, 6).join(' ').toUpperCase().replace(/\s+/g, ' ');
+    const title = titleLines(lines).join(' ').toUpperCase().replace(/\s+/g, ' ');
     const isStatement =
       /STATEMENT OF CASH RECEIPTS, ?DISBURSEMENTS/.test(head) ||
       /STATEMENT OF RECEIPTS, ?DISBURSEMENTS/.test(head) ||
@@ -396,7 +443,12 @@ export function findStatementPages(pages) {
     // NOT widened to the fund-scope line — see the Dundy note above, where
     // testing more than the title cost 24 real statements.
     if (/\bCOMB[A-Z]{2,6}G\b/.test(title)) return;
-    if (/\bNON-?MAJOR\b/.test(title)) return;
+    // ⚠ `NON\s*-?\s*MAJOR`, because Dawes FY2011 page 28 prints its scope line
+    // as `NON - MAJOR GOVERNMENTAL FUNDS` — spaces around the hyphen. That
+    // page is caught by COMBINING as well, so this costs nothing today; it is
+    // widened because the two spellings are the same word and only one of them
+    // was being read.
+    if (/\bNON\s*-?\s*MAJOR\b/.test(title)) return;
     // Governmental funds only — a proprietary/fiduciary statement is a
     // different population and the APA files those separately.
     if (/\b(PROPRIETARY|FIDUCIARY|AGENCY FUNDS|TRUST)\b/.test(head)) return;
@@ -500,7 +552,35 @@ const RECEIPTS_RE = /^\s*TOTAL\s+(?:CASH\s+)?RECEIPTS\b/i;
 const DISB_RE = /^\s*TOTAL\s+(?:CASH\s+)?DISBURSEMENTS\b/i;
 const EXCESS_RE = /\b(?:EXCESS|DEFICIENCY)\b.*\bDISBURSEMENTS\b|^\s*EXCESS\s*\(?DEFICIENCY/i;
 const NET_CHANGE_RE = /NET\s+(?:INCREASE|DECREASE|CHANGE)\s+IN\s+(?:CASH\s+BASIS\s+)?FUND\s+BALANCES?/i;
-const OTHER_FIN_RE = /TOTAL\s+OTHER\s+FINANCING\s+SOURCES/i;
+/**
+ * ⛔⛔ THE LABEL WRAPS, AND DEMANDING `SOURCES` ON THE SAME LINE DROPS THE ROW.
+ *
+ * Nuckolls County FY2011 prints its subtotal over two lines:
+ *
+ *     TOTAL OTHER FINANCING
+ *     SOURCES (USES)      (1,057,675)   1,115,283   0   57,608
+ *
+ * `TOTAL OTHER FINANCING SOURCES` matches neither line, so the row was never
+ * read — and `otherFinancingFromItems` then correctly REFUSED to sum the items
+ * itself, because the page plainly does print a subtotal. The two rules
+ * covered for each other into a silent $57,608 hole: Nuckolls published its
+ * TOTAL RECEIPTS of $3,890,822 against the APA's $3,948,429, a 1.459%
+ * understatement — and it carried status OK, because receipts and
+ * disbursements both cross-foot perfectly. Nothing in the page's own
+ * arithmetic could have caught it.
+ *
+ * ⚠⚠ `OTHER` IS STILL REQUIRED, and that is the whole care in this change.
+ * The note below records four counties — Boyd, Grant, Keya Paha, Rock — that
+ * are ALREADY CORRECT with no other financing at all, and relaxing as far as
+ * `TOTAL FINANCING SOURCES` would start reading a figure that should be
+ * nought and break four readings to fix one. Dropping only the trailing
+ * `SOURCES` keeps every one of those outside the match.
+ *
+ * ⚠ `lastNumberOn` already looks ahead up to three lines for a row's figures,
+ * so matching the LABEL line is all this needs; the continuation line's own
+ * arithmetic then names the total column by the self-validating sum rule.
+ */
+const OTHER_FIN_RE = /TOTAL\s+OTHER\s+FINANCING\b/i;
 
 /**
  * How far a figure's RIGHT EDGE may sit from the total column's and still be
@@ -1859,16 +1939,24 @@ export function readingFlags(arithmetic, { scan = null, pageNumber = null,
  * failure mode instead of stopping on the first.
  */
 export function readAuditPdf(pdfPath, {
-  bin, fiscalYear, scanProbe = true, secondReader = true } = {}) {
-  let text;
-  try {
-    text = pdfToLayoutText(pdfPath, { bin });
-  } catch (err) {
-    return { status: 'UNREADABLE', reason: `pdftotext failed: ${err.message}` };
+  bin, fiscalYear, scanProbe = true, secondReader = true, text: suppliedText = null } = {}) {
+  let text = suppliedText;
+  if (text == null) {
+    try {
+      text = pdfToLayoutText(pdfPath, { bin });
+    } catch (err) {
+      return { status: 'UNREADABLE', reason: `pdftotext failed: ${err.message}` };
+    }
   }
   const pages = splitPages(text);
   const chars = text.length;
-  if (chars < pages.length * 400) {
+  // ⚠⚠ THE CHARACTER GATE IS SKIPPED WHEN THE TEXT WAS SUPPLIED, AND THAT IS
+  // NOT A LOOPHOLE — it is the one case where the answer is already known.
+  // Supplied text comes from OCR, so this document IS a scan; refusing it here
+  // would refuse the only reading it can ever have. The page probe below still
+  // runs and still stamps `READ_FROM_A_SCAN` on whatever comes out, so nothing
+  // published this way loses that caveat.
+  if (suppliedText == null && chars < pages.length * 400) {
     // Same threshold the corpus probe used: <400 chars/page is a scan.
     return { status: 'SCAN', reason: `${chars} chars over ${pages.length} pages`, pages: pages.length };
   }
@@ -1955,7 +2043,22 @@ export function readAuditPdf(pdfPath, {
   // actually run, and none may have failed.
   const corroborated = readings.filter(
     (r) => r.arithmetic.ranCount >= 2 && !r.arithmetic.anyFailed);
-  let chosen = corroborated[0] ?? readings[0];
+  // ⛔⛔ AND WHEN NOTHING IS CORROBORATED, `readings[0]` IS AN ARBITRARY PAGE.
+  //
+  // Garfield FY2015 is the case that exposed it. Its real statement is page 9
+  // and it reads both totals; the page also carries OCR-damaged digits
+  // (`3 69, 200`, `(5 7,565)`), so a check RUNS and FAILS and the page is not
+  // corroborated. The fallback then took `readings[0]` — page 2, the report's
+  // COVER, which matched the title filter and holds no figures at all — and a
+  // complete reading was thrown away for a page that has nothing on it.
+  //
+  // ⚠ So among uncorroborated candidates, prefer one that actually produced
+  // the two quantities this function exists to return. That is not a quality
+  // claim about the page and it does not make the reading corroborated: it
+  // only declines to answer with a page that answers nothing. Every candidate
+  // here has already passed the title filter.
+  const complete = (r) => r.reading.receipts != null && r.reading.disbursements != null;
+  let chosen = corroborated[0] ?? readings.find(complete) ?? readings[0];
 
   // ⚠⚠ TWO CORROBORATED PAGES THAT DISAGREE IS NOT A TIE-BREAK PROBLEM, IT IS
   // A REFUSAL. Both readings passed the document's own arithmetic, so there is

@@ -1,0 +1,31 @@
+DAWES COUNTY, NEBRASKA
+COMBINING STATEMENT OF RECEIPTS, DISBURSEMENTS, AND
+CHANGES IN FUND BALANCES - CASH BASIS
+NON - MAJOR GOVERNMENTAL FUNDS
+For the Year Ended June 30, 2011
+Road                    Visitors                                         Drug Law
+Construction             Promotion          Veteran's Aid         Enforcement
+,                                                        Fund                    Fund                  Fund                  Fund
+RECEIPTS:
+Property Taxes                                                                                  0                               0                             0                                0
+Sales and miscellaneous taxes                                                0                 71,809                         0                           0
+Local                                                                            0                       0                     16                         0
+Intergovernmental                                                           0                       0                       0                         0
+Miscellaneous                                                                0                        0                       0                         0
+TOTAL RECEIPTS                                                           0                 71,809                       16                           0
+DISBURSEMENTS:
+Current:
+General government                                                      0                       0                       0                         0
+Public safety                                                                     0                         0                        0                           0
+Public health and welfare                                                0                        0                 2,280                         0
+Culture and recreation                                                     0                 51,511                        0                          0
+Debt Service:
+Principal and interest                                                   0                       0                      0                        0
+Capital Outlay                                                                0                        0                       0                         0
+TOTAL DISBURSEMENTS                                     0               51,511                2,280                       0
+RECEIPTS OVER/(UNDER)
+DISBURSEMENTS                                                        0                20,298                (2,264)                        0
+Fund balances - beginning (Note 4)                             255,000                 45,233                  3,694                    1,882                  |
+FUND BALANCES - ENDING                               255,000               65,531                 1,430                   1,882
+See accompanying notes
+-22-

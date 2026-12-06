@@ -25,6 +25,7 @@ import {
   damagedFigureShare, DAMAGED_FIGURE_SHARE, DAMAGED_TEXT_NOTE,
   repairFromSecondReader, SECOND_READER_SUPPLIED_NOTE, UNFILTERED_NOTES,
   statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE, isBodyLine,
+  readAuditPdf,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1157,5 +1158,150 @@ describe('the scope sentence says what is published', () => {
 
   it('⚠ THE MILLEDGEVILLE RULE — the scope blames no county either', () => {
     expect(PUBLISHED_SCOPE).not.toMatch(/\b(wrong|error|failed|poor|unreliable|bad)\b/i);
+  });
+});
+
+/**
+ * ⭐⭐ THE THREE DEFECTS AN OCR SAMPLE FOUND, TWO OF WHICH WERE NEVER ABOUT OCR.
+ *
+ * Measured 2026-12-05 over the EIGHTEEN FY2011 documents the reader refuses as
+ * SCAN — the only scans anywhere in this corpus whose OCR'd reading can be
+ * SCORED, because FY2011 is the only year the APA published figures for.
+ */
+describe('a column caption is not part of the title', () => {
+  it('⛔⛔ Dawes FY2011 is the county statement, and NON-MAJOR is a CAPTION', () => {
+    // The real statement, OCR'd. Line 6 is the top of the caption stack:
+    //
+    //     4  GOVERNMENTAL FUND
+    //     5  Year Ended June 30, 2011
+    //     6  Non-major             Total
+    //
+    // `lines.slice(0, 6)` swept line 6 into the "title" and `\bNON-?MAJOR\b`
+    // threw the statement away. Typeset pages space the captions well below
+    // the title so six lines stopped short of them; OCR drops the blank lines
+    // and the captions move up. Dawes, Nuckolls and York all died this way and
+    // ALL THREE OCR'd their titles perfectly — the defect was never OCR.
+    const page = fixture('dawes-fy2011-ocr-caption-row-in-title');
+    expect(page).toMatch(/Non-major\s{2,}Total/);           // it really is a caption row
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⚠⚠ and the COMBINING page of the same county is still refused', () => {
+    // ⭐ The guard that makes the test above safe rather than merely green.
+    // Dawes page 28 names its scope on a title line of its own —
+    // `NON - MAJOR GOVERNMENTAL FUNDS`, spaces around the hyphen — and that is
+    // the Banner County subset wearing the main statement's title.
+    const page = fixture('dawes-fy2011-ocr-combining-nonmajor');
+    expect(page).toMatch(/NON - MAJOR GOVERNMENTAL FUNDS/);
+    expect(findStatementPages([page])).toEqual([]);
+  });
+
+  it('⭐ a scope line stays in the title however OCR spaces it', () => {
+    // ⚠⚠ The caption test asks whether a line holds two or more SHORT cells.
+    // Widen one space inside `NONMAJOR GOVERNMENTAL FUNDS` and it would read
+    // as exactly that — and a combining statement would be admitted. So a line
+    // naming the scope is protected from the test outright.
+    const widened = [
+      'SOME COUNTY, NEBRASKA',
+      'COMBINING STATEMENT OF RECEIPTS, DISBURSEMENTS, AND',
+      'CHANGES IN FUND BALANCES - CASH BASIS',
+      'NONMAJOR    GOVERNMENTAL FUNDS',
+      'Year Ended June 30, 2011',
+      'Road          Visitors',
+      '  Taxes    1,000    2,000    3,000',
+    ].join('\n');
+    expect(findStatementPages([widened])).toEqual([]);
+  });
+});
+
+describe('a subtotal label that wraps onto the next line', () => {
+  it('⛔⛔ Nuckolls FY2011 hid $57,608 of other financing, and cross-footed anyway', () => {
+    // The page prints:
+    //
+    //     TOTAL OTHER FINANCING
+    //     SOURCES (USES)      (1,057,675)   1,115,283   0   57,608
+    //
+    // `TOTAL OTHER FINANCING SOURCES` matched NEITHER line, so the row went
+    // unread — and `otherFinancingFromItems` then correctly refused to sum the
+    // items, because the page plainly does print a subtotal. The two rules
+    // covered for each other. Nuckolls published its TOTAL RECEIPTS of
+    // $3,890,822 against the APA's $3,948,429: a 1.459% understatement
+    // carrying status OK, because both sides cross-foot perfectly.
+    //
+    // ⚠⚠ NOTHING IN THE PAGE'S OWN ARITHMETIC COULD HAVE CAUGHT THIS. It took
+    // the APA's answer, which is why the sample was drawn from FY2011.
+    const { reading, arithmetic } = read('nuckolls-fy2011-ocr-wrapped-other-financing');
+    expect(reading.receipts.cents).toBe(389082200);          // TOTAL RECEIPTS alone
+    expect(reading.otherFinancing.cents).toBe(5760800);      // the row that was lost
+    expect(reading.receipts.cents + reading.otherFinancing.cents).toBe(394843000);
+
+    // ⭐ And the column was named by the row's OWN arithmetic, not guessed:
+    // (1,057,675) + 1,115,283 + 0 = 57,608.
+    expect(reading.otherFinancing.pickedBy).toBe('sum');
+
+    // The page still cross-foots on both sides — which is exactly the point.
+    expect(arithmetic.columnsAgree).toBe(true);
+  });
+
+  it('⚠⚠ but OTHER is still required, because four counties need exactly $0', () => {
+    // ⛔ Boyd, Grant, Keya Paha and Rock are ALREADY CORRECT with no other
+    // financing at all: their sections hold only TRANSFERS, which are internal
+    // to a county and net to nought. Relaxing as far as `TOTAL FINANCING
+    // SOURCES` would start reading a figure that should be zero and break four
+    // readings to fix one. Dropping only the trailing SOURCES keeps them out.
+    const boyd = read('boyd-fy2011-memorandum-only');
+    expect(boyd.reading.otherFinancing).toBeNull();
+    expect(boyd.reading.receipts.cents).toBe(APA_FY2011['boyd-fy2011-memorandum-only'].revenue);
+  });
+});
+
+describe('reading a document from text somebody else produced', () => {
+  it('⭐ supplied text skips the chars-per-page gate, because OCR IS the scan', () => {
+    // ⚠ The gate counts characters to spot a scan. Text that arrived by OCR
+    // has already answered that question, so refusing it here would refuse the
+    // only reading such a document can ever have. This is the seam the OCR
+    // sample reads through — the SAME entry point born-digital documents use,
+    // so a measurement taken through it cannot flatter itself.
+    const page = fixture('nuckolls-fy2011-ocr-wrapped-other-financing');
+    const r = readAuditPdf('does-not-exist.pdf',
+      { fiscalYear: 2011, text: page, scanProbe: false, secondReader: false });
+    expect(r.status).not.toBe('SCAN');
+    expect(r.revenue).toBe(394843000);
+  });
+
+  it('⚠ and WITHOUT supplied text the gate is untouched', () => {
+    // ⛔ The guard that keeps the seam from becoming a loophole: a short
+    // document read the ordinary way is still called a scan.
+    const r = readAuditPdf('does-not-exist.pdf',
+      { fiscalYear: 2011, text: 'tiny\f', scanProbe: false, secondReader: false });
+    expect(r.status).not.toBe('SCAN');          // supplied — allowed through
+    expect(r.status).toBe('NO_STATEMENT');      // and then honestly finds nothing
+  });
+});
+
+describe('when no candidate page is corroborated', () => {
+  it('⛔⛔ Garfield FY2015 was answered with its COVER, which holds no figures', () => {
+    // ⚠⚠ THE FIXTURE IS THE REAL DOCUMENT'S PAGE 2 AND PAGE 9, in that order.
+    // Page 2 is the report's cover — it matches the title filter and carries
+    // nothing — and page 9 is the statement, which reads both totals.
+    //
+    // Page 9 is NOT corroborated: the text layer splits digits (`3 69, 200`,
+    // `(5 7,565)`) so a check runs and fails. The fallback was `readings[0]`,
+    // an arbitrary page, so a complete reading was thrown away for the cover.
+    //
+    // ⚠ This was latent until the other-financing label fix let a check RUN on
+    // that page at all. A figure that is right only because a check could not
+    // run is not a figure anybody chose to publish.
+    const doc = fixture('garfield-fy2015-cover-then-statement');
+    const r = readAuditPdf('does-not-exist.pdf',
+      { fiscalYear: 2015, text: doc, scanProbe: false, secondReader: false });
+
+    expect(r.status).toBe('UNCORROBORATED');     // honest: nothing corroborates it
+    expect(r.statementPage).toBe(2);             // page 9 of the real document
+    expect(r.revenue).toBe(218941300);           // $2,188,978 receipts + $435
+
+    // ⭐ The $435 is `Interest on investments`; the operating transfers above
+    // it net to EXACTLY nought, as transfers internal to a county must.
+    expect(r.revenue - 218897800).toBe(43500);
   });
 });
