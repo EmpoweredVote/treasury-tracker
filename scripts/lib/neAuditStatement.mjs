@@ -434,10 +434,32 @@ export function titleLines(lines) {
  * ends S, and the bounded run forbids it swallowing a neighbouring word.
  */
 const DISBURSEMENTS = 'DISB[A-Z]{4,10}S';
+
+/**
+ * ⭐⭐ TWENTY-SEVEN COUNTY-YEARS PRINT THE BALANCE SHEET AND THE OPERATING
+ * STATEMENT AS ONE STATEMENT, and its title names both halves:
+ *
+ *     STATEMENT OF CASH BASIS ASSETS AND FUND BALANCES AND
+ *     CASH RECEIPTS, DISBURSEMENTS, AND CHANGES IN FUND BALANCES
+ *
+ * Hamilton files this way every year from FY2015, Thurston from FY2016, and
+ * Hayes, Boyd, Merrick, Grant, Sherman, Dakota, Boone and Garfield in single
+ * years. It carries `RECEIPTS` / `Total receipts` / `DISBURSEMENTS` / `Total
+ * disbursements` over a `Total Governmental Funds` column exactly as the
+ * ordinary form does — the balance-sheet rows simply follow underneath.
+ *
+ * ⚠ FUND BALANCE IS REQUIRED IN THE MIDDLE so this cannot reach the
+ * balance-sheet-only page, which stops at `...ASSETS AND FUND BALANCES` and
+ * never reaches `RECEIPTS, DISBURSEMENTS`.
+ */
+const COMBINED_FORM =
+  `STATEMENT OF (CASH BASIS )?ASSETS[A-Z, ]{0,30}FUND BALANCES? AND (CASH )?RECEIPTS, ?${DISBURSEMENTS}`;
+
 const STATEMENT_TITLE_RES = [
   new RegExp(`STATEMENT OF CASH RECEIPTS, ?${DISBURSEMENTS}`),
   new RegExp(`STATEMENT OF RECEIPTS, ?${DISBURSEMENTS}`),
   new RegExp(`STATEMENT OF CASH RECEIPTS AND ${DISBURSEMENTS}`),
+  new RegExp(COMBINED_FORM),
 ];
 
 /**
@@ -1366,6 +1388,52 @@ export function otherFinancingFromItems(lines, { anchorEnd } = {}) {
  * same reason `ambiguous-sum` exists: a row where two columns could each be
  * the total names neither.
  */
+/**
+ * ⛔⛔ A STATEMENT THAT PRINTS TRANSFERS INSIDE ITS RECEIPTS BLOCK IS REPORTING
+ * A DIFFERENT QUANTITY, AND NOTHING ELSE IN THIS MODULE CAN TELL.
+ *
+ * Dakota County FY2011 lists `Transfers from Other Funds` among its receipt
+ * line items, so its printed TOTAL RECEIPTS already contains them. Every other
+ * county puts transfers in a separate OTHER FINANCING section, where in and
+ * out net to nought and revenue therefore equals receipts. Dakota's revenue
+ * comes out $13,842,627 against the APA's own $12,666,620 for the same year —
+ * Δ $1,176,007 on BOTH sides, the signature of a quantity that nets.
+ *
+ * ⚠⚠ IT CROSS-FOOTS PERFECTLY AND ALWAYS WILL. The fund columns sum to the
+ * printed total because the total is honest about what it contains; the
+ * disagreement is with the OTHER counties, not within the page. No arithmetic
+ * check can reach it — this is the Banner County lesson about scope, one level
+ * down, inside a row block rather than across a statement.
+ *
+ * ⚠ FLAGGED, NOT CORRECTED. Subtracting would mean reading the transfers rows
+ * at the total column, and Dakota's block also carries `Transfers to Component
+ * Unit`, which does NOT net against transfers in. A subtraction rule derived
+ * from one document would move figures on the strength of a guess; measured
+ * over the published corpus this shape appears on 6 of 896 readings, so the
+ * caveat travels and the decision to restate stays a decision.
+ */
+export function transfersInsideReceipts(text) {
+  // ⚠⚠ ANCHORED ON `TOTAL RECEIPTS`, NOT ON THE BLOCK HEADER. Two attempts to
+  // find the header first both failed on the document this exists for: Dakota
+  // FY2011's header line reads `Receipts:  Fund  Fund  Funds  Funds`, with
+  // caption fragments beside it, so a header pattern anchored at end-of-line
+  // never matched and the whole block was skipped.
+  //
+  // ⭐ A transfers row ABOVE the receipts total is inside the receipts block,
+  // and one below it is in the other-financing section where it belongs. That
+  // is the distinction, and it needs no header at all.
+  //
+  // ⚠ `isBodyLine` is NOT used. It refuses Dakota's `Transfers from Other
+  // Funds  137  491,151` — a row whose figures are too small and too few to
+  // look like a body line — and refusing it here would skip exactly the row
+  // being looked for. Carrying a figure at all is the whole requirement.
+  const lines = String(text ?? '').split(/\r?\n/);
+  const total = lines.findIndex((l) => /^\s*TOTAL\s+(CASH\s+)?RECEIPTS/i.test(l));
+  if (total < 0) return false;
+  return lines.slice(0, total)
+    .some((l) => /\bTRANSFERS?\b/i.test(l) && numbersOnLine(l).length > 0);
+}
+
 export function rowSelfTotals(line) {
   // ⛔⛔ NOT `.filter(moneyish)`. A figure small enough to need no thousands
   // separator — Gage FY2012's Road/Bridge Sinking Fund took in $46 — carries
@@ -2145,6 +2213,62 @@ export function statementPageIsScan(scan) {
  * ⚠ Returns a verdict object, never throws, and `ran: false` is a real answer
  * that the caller must surface rather than treat as a pass.
  */
+/**
+ * ⭐⭐⭐ A READER THAT CANNOT READ THE PAGE IS NOT A VERDICT ON THE PAGE.
+ *
+ * ⛔⛔ THE COMBINED ONE-PAGE FORM DEFEATS `pdftotext -layout` COMPLETELY. On
+ * Hamilton FY2024 page 15 the figures come out VERTICALLY DISPLACED from their
+ * labels — `Total receipts` carries `851,990 … 1,213,985 … 11,178,006` while
+ * `11,178,006` belongs to it and `851,990` belongs to the Interest row four
+ * lines above. Nothing on that page can be trusted and no arithmetic ties.
+ *
+ * ⭐ The SAME page read with Xpdf's `-table` is perfect:
+ *
+ *     Total receipts   7,317,181  2,014,581  632,259  1,213,985  11,178,006
+ *
+ * and 7,317,181 + 2,014,581 + 632,259 + 1,213,985 = 11,178,006 exactly, the
+ * excess ties at 502,198, and the balances roll forward 13,114,560 ->
+ * 13,616,758. Three checks, all of which the layout reading fails outright.
+ *
+ * ⚠⚠ THIS IS SELF-VALIDATING AND THAT IS THE WHOLE OF ITS SAFETY. The caller
+ * swaps in this reading ONLY where the layout reading is uncorroborated AND
+ * this one IS corroborated, so the switch can never trade a checked figure for
+ * an unchecked one. It is the module's existing rule — prefer what the
+ * document's own arithmetic corroborates — asked of the READER rather than of
+ * the page.
+ *
+ * ⚠ Deliberately NOT keyed on the title. The scrambling is a property of a
+ * PDF's text layer, not of a statement form, and a document of any form whose
+ * layer defeats one extractor should be offered to the other.
+ */
+export function tableReadingFor(pdfPath, { bin, page, fiscalYear } = {}) {
+  const empty = { ran: false, text: null, reading: null, arithmetic: null };
+  if (!bin) return { ...empty, reason: 'reader-not-found' };
+  let text;
+  try {
+    text = pdfToTableText(pdfPath, { bin, first: page, last: page });
+  } catch (err) {
+    return { ...empty, reason: 'reader-not-found', detail: String(err.message).slice(0, 60) };
+  }
+  // ⛔⛔ THE TABLE EXTRACTOR DOUBLE-SPACES EVERY ROW, AND A BLANK LINE ENDS
+  // THE WRAPPED-LABEL LOOKAHEAD. That lookahead is how a label printed on one
+  // line and its figures on the next are read together — `TOTAL OTHER
+  // FINANCING` over `SOURCES (USES)  …  4,230,000` is the common shape — and
+  // against this extractor it stopped at the padding every time, so the
+  // other-financing total went unread on every page it touched. Platte FY2021
+  // lost $4,230,000 of bond proceeds that way, and the loss was SILENT: the
+  // reading still corroborated, because receipts and disbursements were fine.
+  //
+  // ⚠ The blank lines carry nothing. This extractor emits one between every
+  // row regardless of the page, so dropping them removes padding, not
+  // structure — and it is done HERE rather than in `lastNumberOn`, because for
+  // the layout extractor a blank line genuinely does end a caption block.
+  const pageText = (splitPages(text)[0] ?? '')
+    .split(/\r?\n/).filter((l) => l.trim()).join('\n');
+  const reading = readStatementPage(pageText, { fiscalYear });
+  return { ran: true, reason: null, text: pageText, reading, arithmetic: checkArithmetic(reading) };
+}
+
 export function secondReading(pdfPath, { bin, page, fiscalYear } = {}) {
   if (!bin) return { ran: false, reason: 'reader-not-found', reading: null };
   let text;
@@ -2209,10 +2333,47 @@ export function secondReaderCheck({ first, second } = {}) {
   return { ran: true, reason: null, sides: null };
 }
 
+export const PAGE_READ_BY_SECOND_READER_NOTE =
+  'The primary PDF text extractor could not produce a usable reading of this '
+  + 'statement page — on this layout it returns the figures displaced from the '
+  + 'rows they belong to — so the page was read with a second extractor '
+  + 'instead, and the figures here are that reading\'s. It was taken only '
+  + 'because the statement\'s own arithmetic agrees with it and did not agree '
+  + 'with the first reading.';
+
+export const TRANSFERS_INSIDE_RECEIPTS_NOTE =
+  'This statement lists transfers from other funds among its receipt line '
+  + 'items, so the total receipts shown include money moved between the '
+  + 'county\'s own funds. Most counties report those transfers separately, '
+  + 'where the amounts moved in and out cancel, so this figure is not '
+  + 'measuring quite the same thing as the others and will read high by '
+  + 'roughly the amount transferred. The page\'s own columns still add up: '
+  + 'the difference is with the other counties, not within this statement.';
+
 export function readingFlags(arithmetic, { scan = null, pageNumber = null,
-  secondReader = null, damage = null, repaired = null,
-  scopeNamed = null, candidates = null } = {}) {
+  secondReader = null, damage = null, repaired = null, scopeNamed = null,
+  candidates = null, readBy = null, transfersInReceipts = null } = {}) {
   const flags = [];
+  // ⚠ `=== true` — `null` means nobody looked, which must not read the same
+  // as looking and not finding it.
+  if (transfersInReceipts === true) {
+    flags.push({
+      code: 'TRANSFERS_INSIDE_RECEIPTS',
+      reason: 'transfers-in-the-receipts-block',
+      note: TRANSFERS_INSIDE_RECEIPTS_NOTE,
+      statementPage: pageNumber,
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
+  if (readBy === 'table') {
+    flags.push({
+      code: 'PAGE_READ_BY_SECOND_READER',
+      reason: 'primary-reader-displaced-the-figures',
+      note: PAGE_READ_BY_SECOND_READER_NOTE,
+      statementPage: pageNumber,
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
   const r = arithmetic?.columnCheck?.receipts;
   const d = arithmetic?.columnCheck?.disbursements;
   if (r && !r.ran) {
@@ -2442,12 +2603,41 @@ export function readAuditPdf(pdfPath, {
     return { page: h.index + 1, text: h.page, reading, arithmetic: checkArithmetic(reading) };
   });
 
+  // ⭐⭐⭐ OFFER EVERY UNCORROBORATED PAGE TO THE OTHER EXTRACTOR.
+  //
+  // See `tableReadingFor`: the combined one-page form comes out of
+  // `pdftotext -layout` with its figures displaced from their labels, and out
+  // of Xpdf's `-table` perfectly. A page is not unreadable because the first
+  // reader could not read it.
+  //
+  // ⚠⚠ ONLY AN UNCORROBORATED READING IS REPLACED, AND ONLY BY A CORROBORATED
+  // ONE. The swap therefore cannot trade a figure the document checked for one
+  // it did not, whichever extractor happens to be better on a given page.
+  //
+  // ⚠ The layout reading is KEPT as `layoutReading`. It is the only other
+  // witness this page has, and it becomes the second reader further down —
+  // comparing the table reading against a second table reading would be a
+  // check that cannot fail, which is worse than no check at all.
+  const isCorroborated = (a) => a != null && a.ranCount >= 2 && !a.anyFailed;
+  if (secondReader) {
+    const tableBin = resolveSecondPdfToText();
+    for (const r of readings) {
+      if (isCorroborated(r.arithmetic)) continue;
+      const t = tableReadingFor(pdfPath, { bin: tableBin, page: r.page, fiscalYear });
+      if (!t.ran || !isCorroborated(t.arithmetic)) continue;
+      r.layoutReading = r.reading;
+      r.text = t.text;
+      r.reading = t.reading;
+      r.arithmetic = t.arithmetic;
+      r.readBy = 'table';
+    }
+  }
+
   // Prefer a candidate the document itself corroborates.
   // ⚠⚠ "No check failed" is NOT corroboration — a reading where nothing could
   // be checked fails nothing. At least TWO independent checks must have
   // actually run, and none may have failed.
-  const corroborated = readings.filter(
-    (r) => r.arithmetic.ranCount >= 2 && !r.arithmetic.anyFailed);
+  const corroborated = readings.filter((r) => isCorroborated(r.arithmetic));
   // ⛔⛔ AND WHEN NOTHING IS CORROBORATED, `readings[0]` IS AN ARBITRARY PAGE.
   //
   // Garfield FY2015 is the case that exposed it. Its real statement is page 9
@@ -2492,9 +2682,15 @@ export function readAuditPdf(pdfPath, {
   // SUPPLY a row the primary could not identify and so decide whether this
   // document yields a figure at all. Custer FY2025 is exactly that: a correct
   // receipts figure was being lost along with a truncated disbursements row.
-  const secondRaw = secondReader
-    ? secondReading(pdfPath, { bin: resolveSecondPdfToText(), page: chosen.page, fiscalYear })
-    : null;
+  // ⛔⛔ WHEN THE PAGE WAS READ BY THE TABLE EXTRACTOR, THE SECOND READER IS
+  // THE LAYOUT ONE. Taking another `-table` reading here would compare the
+  // chosen figures against themselves and report agreement every time — a
+  // check that cannot fail, dressed as the one check in this module that does
+  // not ask the document about itself.
+  const secondRaw = !secondReader ? null
+    : chosen.readBy === 'table'
+      ? { ran: true, reason: null, reading: chosen.layoutReading }
+      : secondReading(pdfPath, { bin: resolveSecondPdfToText(), page: chosen.page, fiscalYear });
   const { reading: mergedReading, repaired } =
     repairFromSecondReader(chosen.reading, secondRaw?.reading);
   chosen = { ...chosen, reading: mergedReading };
@@ -2622,6 +2818,8 @@ export function readAuditPdf(pdfPath, {
       scopeNamed: /GOVERNMENTAL\s+FUNDS?/i.test(
         String(chosen.text ?? '').split(/\r?\n/).filter((l) => l.trim()).slice(0, 6).join(' ')),
       candidates: readings.length,
+      readBy: chosen.readBy ?? null,
+      transfersInReceipts: transfersInsideReceipts(chosen.text),
     }),
     // ⚠ STORED AS WELL AS FLAGGED, like `statementPageScanned` below: `true`
     // means a second extractor read this page and agreed, `false` means it

@@ -26,7 +26,8 @@ import {
   repairFromSecondReader, SECOND_READER_SUPPLIED_NOTE, UNFILTERED_NOTES,
   statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE, isBodyLine,
   readAuditPdf, rowSelfTotals, isFiguresOnlyContinuation, joinContinuationPage,
-  otherFinancingFromItems,
+  otherFinancingFromItems, transfersInsideReceipts, tableReadingFor,
+  TRANSFERS_INSIDE_RECEIPTS_NOTE, PAGE_READ_BY_SECOND_READER_NOTE,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -206,6 +207,31 @@ describe('findStatementPages', () => {
       'STATEMENT OF RECEIPTS, DISBAND THE COUNTY FUNDS')])).toHaveLength(0);
   });
 
+  it('⭐⭐ admits the combined one-page form', () => {
+    // Hamilton FY2015 p17: the balance sheet and the operating statement
+    // printed as one statement, titled with both halves. 27 county-years file
+    // this way and every one of them read as NO_STATEMENT.
+    const page = fixture('hamilton-fy2015-combined-form-layout');
+    expect(page).toMatch(/STATEMENT OF CASH BASIS ASSETS AND FUND BALANCES AND/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⚠⚠ and the balance-sheet-ONLY page of the same form is refused', () => {
+    // ⭐ The guard that makes the title above safe. The same documents carry a
+    // page that stops at the assets half; it names no receipts and is not the
+    // operating statement.
+    const titled = (t) => [
+      '       SOME COUNTY, NEBRASKA', `  ${t}`,
+      '              GOVERNMENTAL FUNDS',
+      '       AS OF AND FOR THE YEAR ENDED JUNE 30, 2024',
+    ].join('\n');
+    expect(findStatementPages([titled(
+      'STATEMENT OF CASH BASIS ASSETS AND FUND BALANCES')])).toEqual([]);
+    expect(findStatementPages([titled(
+      'STATEMENT OF CASH BASIS ASSETS AND FUND BALANCES AND'
+      + ' CASH RECEIPTS, DISBURSEMENTS, AND CHANGES IN FUND BALANCES')])).toHaveLength(1);
+  });
+
   it('⛔⛔ keeps a real statement whose caption STACK starts with Nonmajor', () => {
     // Boone County FY2024 page 9. The line below its date holds one word,
     // `Nonmajor`, the top of a caption stacked over a single column. The
@@ -292,6 +318,132 @@ describe('findStatementPages', () => {
     };
     walk(dir);
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('the combined one-page form needs the other extractor', () => {
+  // ⚠⚠ BOTH FIXTURES ARE THE SAME REAL PAGE — Hamilton FY2015 page 17 — read
+  // once with `pdftotext -layout` and once with Xpdf's `-table`. That is the
+  // whole point: the page is not the problem, the reader is.
+  const layout = () => fixture('hamilton-fy2015-combined-form-layout');
+  const table = () => fixture('hamilton-fy2015-combined-form-table');
+
+  it('⭐ both extractors read the SAME totals off the page', () => {
+    const a = readStatementPage(layout(), { fiscalYear: 2015 });
+    const b = readStatementPage(table(), { fiscalYear: 2015 });
+    expect(a.receipts.cents).toBe(757872900);
+    expect(a.disbursements.cents).toBe(1005072300);
+    expect(b.receipts.cents).toBe(a.receipts.cents);
+    expect(b.disbursements.cents).toBe(a.disbursements.cents);
+  });
+
+  it('⛔⛔ but only the table reading can be CHECKED', () => {
+    // ⭐ This is why the swap is worth making and why it is safe. `-layout`
+    // displaces the figures from the rows they belong to, so a cross-foot
+    // RUNS and FAILS; `-table` keeps the row intact and it ties. The figures
+    // agree, so nothing is being restated — what changes is whether the
+    // document corroborates them.
+    const a = checkArithmetic(readStatementPage(layout(), { fiscalYear: 2015 }));
+    const b = checkArithmetic(readStatementPage(table(), { fiscalYear: 2015 }));
+    expect(a.anyFailed).toBe(true);
+    expect(b.anyFailed).toBe(false);
+    expect(b.ranCount).toBeGreaterThanOrEqual(2);
+  });
+
+  it('⛔⛔ the table extractor double-spaces, and that HID the other financing', () => {
+    // Custer FY2025 p10 as Xpdf emits it: a blank line between every row. The
+    // wrapped-label lookahead — how `TOTAL OTHER FINANCING` over `SOURCES
+    // (USES) … 263,295` is read as one row — stops at a blank line, so it
+    // stopped at the padding and the other-financing total went unread.
+    //
+    // ⚠⚠ THE LOSS WAS SILENT. Receipts and disbursements were both fine, so
+    // the reading still corroborated; only the published REVENUE was short,
+    // because revenue is receipts plus other financing. Platte FY2021 lost
+    // $4,230,000 of bond proceeds the same way.
+    const page = fixture('custer-fy2025-table-double-spaced');
+    expect(page.split('\n').filter((l) => !l.trim()).length).toBeGreaterThan(20);
+
+    const raw = readStatementPage(page, { fiscalYear: 2025 });
+    expect(raw.receipts.cents).toBe(1704881600);
+    expect(raw.otherFinancing).toBeNull();
+
+    const squeezed = readStatementPage(
+      page.split('\n').filter((l) => l.trim()).join('\n'), { fiscalYear: 2025 });
+    expect(squeezed.receipts.cents).toBe(1704881600);
+    expect(squeezed.otherFinancing.cents).toBe(26329500);
+  });
+
+  it('⚠ the table reading cross-foots to the printed total', () => {
+    const b = readStatementPage(table(), { fiscalYear: 2015 });
+    // 4,904,403 + 1,541,610 + 362,400 + 770,316 = 7,578,729
+    expect(b.receipts.parts.reduce((s, c) => s + c, 0)).toBe(b.receipts.cents);
+  });
+});
+
+describe('transfers inside the receipts block', () => {
+  it('⛔⛔ a statement that counts transfers as receipts is reporting more', () => {
+    // Dakota FY2011. Its receipt line items include `Transfers from Other
+    // Funds`, so TOTAL RECEIPTS already contains them: $13,842,627 against the
+    // APA's own $12,666,620 for the same year, Δ $1,176,007 on BOTH sides —
+    // the signature of a quantity that nets.
+    //
+    // ⚠⚠ It cross-foots perfectly and always will. The columns sum to the
+    // printed total because the total is honest about what it holds; the
+    // disagreement is with the OTHER counties. Only the row block can show it.
+    const page = fixture('dakota-fy2011-transfers-inside-receipts');
+    expect(page).toMatch(/Transfers from Other Funds/);
+    expect(transfersInsideReceipts(page)).toBe(true);
+  });
+
+  it('⚠⚠ and transfers in the OTHER FINANCING section do NOT flag', () => {
+    // ⭐ The guard that makes the rule above worth having. Hamilton FY2015
+    // carries `Operating transfers in` / `out` too — BELOW its receipts
+    // total, in the section where they belong and where they net to nought.
+    // A rule that could not tell these apart would flag the whole corpus.
+    const page = fixture('hamilton-fy2015-combined-form-table')
+      .split('\n').filter((l) => l.trim()).join('\n');
+    expect(page).toMatch(/Operating transfers in/);
+    expect(transfersInsideReceipts(page)).toBe(false);
+  });
+
+  it('⚠ a page with no receipts total cannot be judged either way', () => {
+    expect(transfersInsideReceipts('Transfers from Other Funds   1,000')).toBe(false);
+    expect(transfersInsideReceipts('')).toBe(false);
+    expect(transfersInsideReceipts(null)).toBe(false);
+  });
+
+  it('⚠ a transfers row with NO figure is a caption, not a line item', () => {
+    expect(transfersInsideReceipts(
+      ['Receipts:', 'Transfers from Other Funds', 'TOTAL RECEIPTS   1,000'].join('\n'))).toBe(false);
+    expect(transfersInsideReceipts(
+      ['Receipts:', 'Transfers from Other Funds  137', 'TOTAL RECEIPTS   1,000'].join('\n'))).toBe(true);
+  });
+
+  it('⭐ the caveat travels with the figure, and only when it was looked for', () => {
+    const a = { ranCount: 3, anyFailed: false, columnCheck: {} };
+    const flagged = readingFlags(a, { transfersInReceipts: true, pageNumber: 23 });
+    expect(flagged.map((f) => f.code)).toContain('TRANSFERS_INSIDE_RECEIPTS');
+    expect(flagged[0].note).toBe(TRANSFERS_INSIDE_RECEIPTS_NOTE);
+    expect(flagged[0].statementPage).toBe(23);
+    // ⚠ `null` means nobody looked — it must not read as "looked and found
+    // nothing", which is the mistake this module keeps being rewritten to undo.
+    expect(readingFlags(a, { transfersInReceipts: false })).toEqual([]);
+    expect(readingFlags(a, { transfersInReceipts: null })).toEqual([]);
+  });
+
+  it('⭐ a page taken from the other extractor says so', () => {
+    const a = { ranCount: 3, anyFailed: false, columnCheck: {} };
+    const flags = readingFlags(a, { readBy: 'table', pageNumber: 17 });
+    expect(flags.map((f) => f.code)).toContain('PAGE_READ_BY_SECOND_READER');
+    expect(flags[0].note).toBe(PAGE_READ_BY_SECOND_READER_NOTE);
+    expect(readingFlags(a, { readBy: null })).toEqual([]);
+  });
+
+  it('⚠ tableReadingFor reports a missing reader rather than throwing', () => {
+    const r = tableReadingFor('nope.pdf', { bin: null, page: 1, fiscalYear: 2024 });
+    expect(r.ran).toBe(false);
+    expect(r.reason).toBe('reader-not-found');
+    expect(r.reading).toBeNull();
   });
 });
 
