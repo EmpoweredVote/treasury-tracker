@@ -101,6 +101,14 @@ export const SERIES_MIN_YEARS = 4;
  */
 export const SERIES_PAGE_DEVIATION = 10;
 
+/**
+ * ⚠ How many counties a year needs before its own effect can be measured.
+ * Below this the year is left unscaled: a handful of counties cannot say what
+ * a year did, and scaling by a guess is worse than not scaling at all.
+ * Every year of FY2012-FY2025 carries 48 or more.
+ */
+export const SERIES_YEAR_EFFECT_MIN = 8;
+
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
   if (!s.length) return null;
@@ -117,6 +125,7 @@ export function seriesCoherence(readings, {
   spreadMax = SERIES_SPREAD_MAX,
   minYears = SERIES_MIN_YEARS,
   pageDeviation = SERIES_PAGE_DEVIATION,
+  yearEffectMin = SERIES_YEAR_EFFECT_MIN,
 } = {}) {
   const byCounty = new Map();
   for (const r of readings ?? []) {
@@ -126,6 +135,8 @@ export function seriesCoherence(readings, {
   }
 
   const outliers = [];
+  // ⚠ Every ratio, judged only after the year effect below is known.
+  const raw = [];
   const counties = [];
   const pageMoves = [];
 
@@ -175,11 +186,66 @@ export function seriesCoherence(readings, {
         const others = years.filter((x) => x !== r).map((x) => x[quantity]);
         const m = median(others);
         if (m == null || m <= 0) continue;
-        const ratio = r[quantity] / m;
-        if (ratio < lowRatio) {
-          outliers.push({ name, fy: r.fy, quantity, value: r[quantity], median: m, ratio });
-        }
+        // ⚠ Collected now and judged LATER, once the year effect below is
+        // known. A ratio cannot be compared to a cut until it is known how
+        // much of it is simply the year it belongs to.
+        raw.push({ name, fy: r.fy, quantity, value: r[quantity], median: m, ratio: r[quantity] / m });
       }
+    }
+  }
+
+  // ⭐⭐⭐ A YEAR IN WHICH EVERY COUNTY READS LOW IS A YEAR, NOT AN ERROR.
+  //
+  // ⛔⛔ MEASURED on the 845 published county-years of FY2012-FY2025: the
+  // median ratio of a year to its own county's other years runs
+  //
+  //     FY2012 0.71x   FY2015 0.91x   FY2020 1.03x   FY2025 1.24x
+  //
+  // — a monotone ramp, because county revenue grew by roughly three quarters
+  // over the period. Judged against a fourteen-year median, EVERY early year
+  // looks low and every late year looks high: 64% of FY2012 readings sat
+  // below 0.75x against 0% of FY2025's. So a single cut was not one cut at
+  // all. At 0.40x an FY2012 reading had to fall to 56% of its true value
+  // before it was flagged while an FY2025 reading needed only 32% — the check
+  // was TWICE as sensitive in recent years as in early ones, and blindest
+  // exactly where the documents are worst.
+  //
+  // ⭐ So each ratio is divided by the median ratio of its own year, taken
+  // across every county. That is the year effect and nothing else: a county
+  // out of step with its own year still stands out, and a year out of step
+  // with the decade no longer looks like ninety-five bad readings.
+  //
+  // ⚠⚠ MEASURED AGAINST THE APA'S OWN FY2001-FY2011 PUBLICATIONS — 2,046 real
+  // county-years with no extraction in them, and a trend of their own (year
+  // factors 0.90 rising to 1.23). Detrending RAISES the floor rather than
+  // merely moving it:
+  //
+  //     whole-series median, as it was     min 0.489   p1 0.657
+  //     DETRENDED whole-series             min 0.507   p1 0.696
+  //     neighbouring years, fy-2..fy+2     min 0.318   p1 0.602
+  //
+  // ⛔ The neighbour baseline removes the same bias and was REJECTED: a
+  // three-year window is far noisier than a fourteen-year one, so it drags
+  // the floor down to 0.318 and buys less room, not more. Detrending keeps
+  // the long baseline and takes the trend out of it.
+  const byYear = new Map();
+  for (const r of raw) {
+    if (!byYear.has(r.fy)) byYear.set(r.fy, []);
+    byYear.get(r.fy).push(r.ratio);
+  }
+  // ⚠ A year with only a handful of counties cannot say what its own effect
+  // is, so it is left alone rather than scaled by a guess.
+  const factorOf = (fy) => {
+    const xs = byYear.get(fy);
+    if (!xs || xs.length < yearEffectMin) return 1;
+    const m = median(xs);
+    return m > 0 ? m : 1;
+  };
+  for (const r of raw) {
+    const factor = factorOf(r.fy);
+    const adjusted = r.ratio / factor;
+    if (adjusted < lowRatio) {
+      outliers.push({ ...r, ratio: adjusted, rawRatio: r.ratio, yearFactor: factor });
     }
   }
 

@@ -646,6 +646,13 @@ const CONTINUATION_CAPTION_OVERLAP = 0.60;
  * the cent.
  */
 const OTHER_FIN_HEAD_RE = /^\s*OTHER\s+FINANCING\b/i;
+/**
+ * ⚠ `Transfers - in`, `Transfers In`, `Operating transfers in` — but NOT
+ * `Transfer to bonding agent`, which is a payment out of the county and not
+ * an internal move, so it has no matching row to cancel against.
+ */
+const TRANSFER_IN_RE = /\bTRANSFERS?\b[^A-Za-z]*\bIN\b/i;
+const TRANSFER_OUT_RE = /\bTRANSFERS?\b[^A-Za-z]*\bOUT\b/i;
 const OTHER_FIN_ANY_TOTAL_RE =
   /^\s*TOTAL\s+(?:OTHER\s+)?FINANCING|^\s*TOTAL\s+RECEIPTS\s+AND\s+TRANSFERS/i;
 const BEGIN_RE = /BALANCES?\s*[-–—]?\s*BEGINNING|BEGINNING\s+(?:OF|CASH)/i;
@@ -1222,6 +1229,10 @@ export function otherFinancingFromItems(lines, { anchorEnd } = {}) {
 
   let cents = 0;
   let items = 0;
+  let transfersIn = 0;
+  let transfersOut = 0;
+  let sawTransfersIn = false;
+  let sawTransfersOut = false;
   for (let i = head + 1; i < lines.length; i++) {
     const line = lines[i];
     if (!line.trim()) break;                       // a blank line ends the section
@@ -1233,10 +1244,40 @@ export function otherFinancingFromItems(lines, { anchorEnd } = {}) {
       const d = Math.abs(n.end - anchorEnd);
       if (d <= ANCHOR_EDGE_TOLERANCE && (best == null || d < best.d)) best = { d, n };
     }
+    // ⚠⚠ THE ROW IS NOTED BEFORE ITS FIGURE IS, and that order is the point:
+    // a transfers row whose total could not be read at all is exactly the
+    // Platte failure, and a guard that only looked at figures it had
+    // successfully read would never see it.
+    if (TRANSFER_IN_RE.test(line)) sawTransfersIn = true;
+    if (TRANSFER_OUT_RE.test(line)) sawTransfersOut = true;
     if (!best) continue;                           // ⚠ nothing in the total column
+    if (TRANSFER_IN_RE.test(line)) transfersIn += best.n.cents;
+    if (TRANSFER_OUT_RE.test(line)) transfersOut += best.n.cents;
     cents += best.n.cents;
     items += 1;
   }
+
+  // ⛔⛔ TRANSFERS IN AND TRANSFERS OUT MUST NET TO EXACTLY NOUGHT, AND WHERE
+  // THEY DO NOT, THE SECTION HAS NOT BEEN READ.
+  //
+  // A transfer is internal to a county: every dollar leaving one fund arrives
+  // in another, so the TOTAL column of the two rows cancels. Platte FY2024
+  // prints its transfers-in total as `13.093,394` — a FULL STOP where the
+  // thousands comma belongs — so that row's total was never read, the
+  // transfers-OUT of (13,093,394) stood alone, and the county was published
+  // at $15,463,538 against receipts of $28,553,538 that cross-foot perfectly.
+  // A 46% understatement, and the figure it produced was NEGATIVE other
+  // financing of thirteen million dollars.
+  //
+  // ⚠ This is the same lesson as the phantom transfer REVENUE already
+  // recorded for Hayes, Scotts Bluff and Thayer, with the sign reversed: one
+  // column of a transfers row, taken alone, is always a fiction.
+  //
+  // ⚠⚠ EXACTLY nought, with no tolerance. A tolerance here would be a licence
+  // to publish a transfers row that had been half-read, which is the entire
+  // failure being guarded against.
+  if (sawTransfersIn && sawTransfersOut && transfersIn + transfersOut !== 0) return null;
+
   return items ? { cents, items, pickedBy: 'items' } : null;
 }
 

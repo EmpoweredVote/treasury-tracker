@@ -26,6 +26,7 @@ import {
   repairFromSecondReader, SECOND_READER_SUPPLIED_NOTE, UNFILTERED_NOTES,
   statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE, isBodyLine,
   readAuditPdf, rowSelfTotals, isFiguresOnlyContinuation, joinContinuationPage,
+  otherFinancingFromItems,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1454,5 +1455,62 @@ describe('a row finds its own partner across the page break', () => {
       fixture('webster-fy2013-continuation-figures-only'));
     const receipts = joined.split('\n').find((l) => /Total Receipts/i.test(l));
     expect(rowSelfTotals(receipts)).toBeNull();
+  });
+});
+
+describe('one column of a transfers row is always a fiction', () => {
+  it('⛔⛔ Platte FY2024 published NEGATIVE other financing of $13,090,000', () => {
+    // ⚠⚠ THE FIXTURE IS THE REAL PAGE. Its transfers-in total is set
+    //
+    //     Transfers In   1,453,000  9,500,000  739,129  1,401,265  13.093,394
+    //
+    // — a FULL STOP where the thousands comma belongs. That row's total was
+    // therefore never read, the transfers-OUT of (13,093,394) stood alone,
+    // and `otherFinancingFromItems` returned minus thirteen million.
+    //
+    // ⛔ Platte published $15,463,538 against receipts of $28,553,538 that
+    // CROSS-FOOT PERFECTLY — the damage is nowhere near the receipts row, so
+    // no amount of checking the published figure's own arithmetic could have
+    // found it. A 46% understatement.
+    const page = fixture('platte-fy2024-transfers-in-damaged');
+    expect(page).toMatch(/13\.093,394/);          // the full stop, in the real document
+
+    const { reading } = read('platte-fy2024-transfers-in-damaged');
+    // ⭐ The section is REFUSED, so the county is published at its receipts.
+    expect(reading.otherFinancing).toBeNull();
+    expect(reading.receipts.cents).toBe(2855353800);
+  });
+
+  it('⭐ a transfers pair that nets to nought is read as normal', () => {
+    // ⚠ The guard must not refuse the ordinary case, which is nearly every
+    // case: transfers are internal to a county and cancel exactly.
+    const lines = [
+      '  OTHER FINANCING SOURCES (USES):',
+      '    Transfers - in                 100,000      500,000      600,000',
+      '    Transfers - out              (600,000)            0     (600,000)',
+      '    Sale of capital assets          25,000            0       25,000',
+    ];
+    const got = otherFinancingFromItems(lines, { anchorEnd: lines[1].length });
+    expect(got.cents).toBe(2500000);              // only the sale survives
+  });
+
+  it('⛔ and the SAME lines with one side damaged are refused outright', () => {
+    const lines = [
+      '  OTHER FINANCING SOURCES (USES):',
+      '    Transfers - in                 100,000      500,000       60O,OOO',
+      '    Transfers - out              (600,000)            0     (600,000)',
+      '    Sale of capital assets          25,000            0       25,000',
+    ];
+    expect(otherFinancingFromItems(lines, { anchorEnd: lines[2].length })).toBeNull();
+  });
+
+  it('⚠⚠ Dundy FY2011 still reads, because its section holds no transfers', () => {
+    // ⛔ The guard is about a transfers PAIR, not about other financing in
+    // general. Dundy's `Passed Through to Component Unit (1,671,400)` is money
+    // leaving the reporting entity with nothing to cancel against, and it is
+    // the whole reason `otherFinancingFromItems` exists.
+    const { reading } = read('dundy-fy2011-total-last');
+    expect(reading.receipts.cents + (reading.otherFinancing?.cents ?? 0))
+      .toBe(APA_FY2011['dundy-fy2011-total-last'].revenue);
   });
 });

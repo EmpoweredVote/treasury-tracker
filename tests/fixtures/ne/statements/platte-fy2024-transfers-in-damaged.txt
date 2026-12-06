@@ -1,0 +1,51 @@
+                                             PLATTE COUNTY, NEBRASKA
+                                     STATEMENT OF CASH RECEIPTS, DISBURSEMENTS
+                                       AND CHANGES IN FUND BALANCE ■ CASH BASIS
+                                                     GOVERNMENTAL FUNDS
+                                                   FOR YEAR ENDED KJNE 30,2024
+
+
+                                                                           Inheritance             COVID          Nonmajor
+                                     General              Road                Tax                  ARPA             Funds           Total
+CASH RECEIPTS
+  Taxes                          $ 12,570,740                                 1,499,884      $                   $ 1,301,991    $ 15,372,615
+  Licenses and Permits                194,206                                                                                        194,206
+  Investment Income                   1,453,933                                                       193,263            928       1,648,124
+  Intergovernmental                   2,713,344           5,632,169              12,116                              781,644       9,139,273
+  Charges for Services                1.493.703              10,108                                                  152,238       1,656,049
+  Miscellaneous                          68,745            430,870                                                    43,656         543,271
+     Total Cash Receipts             18,494,671           6,073,147           1,512,000               193,263      2,280,457      28,553,538
+
+CASH DISBURSEMENTS
+  General Government                  9,206,773                               1,216,986             2,945,802        421,711      13,791,272
+  Public Safety                       8,236,609                                                                      699,515       8,936,124
+  Public Works                          135,680          14,146,152                                                               14,281,832
+  Public Assistance                     372,296                                                                                      372,296
+  Culture and Recreation                                                                                             605,986         605,986
+  Debt Service
+
+   Principal Payments                                                                                                995,400         995,400
+   Interest & Fiscal Charges                                                                                          10,303          10,303
+     Total Cash Disbursements        17,951,358          14,146,152           1,216,986            2,945,802       2,732,915      38,993,213
+
+Excess of Cash Receipts Over
+    (Under) Cash Disbursements         543,313           (8,073,005)           295,014             (2,752,539)      (452,458)    (10,439,675)
+
+OTHER FINANCING
+  SOURCES (USES)
+   Transfers In                       1,453,000          9,500,000             739,129                             1,401,265      13.093,394
+   Transfers Out                     (3,901,265)                             (7,000,000)                          (2,192,129)    (13,093,394)
+     Total Other Fmancmg
+          Sources (uses)             (2,448,265)         9,500,000           (6,260.871)                            (790,864)
+
+Net Change In Fund Balance           (1,904,952)          1,426.995          (5,965,857)           (2,752,539)    (1,243,322)    (10,439,675)
+
+Fund Balance - Beginning             4,170,063           5,740,185           9,865,939             5,050,871       7.417,477      32,244,535
+
+Fund Balance - Ending            $   2,265,111       $   7,167,180           3,900,082      $      2,298,332     $ 6,174.155    $ 21,804,860
+
+
+
+
+                                      The notes are an integral part of the financial statements
+                                                                  7

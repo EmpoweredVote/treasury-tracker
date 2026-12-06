@@ -12,7 +12,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   seriesCoherence, SERIES_LOW_RATIO, SERIES_SPREAD_MAX, SERIES_MIN_YEARS,
-  SERIES_PAGE_DEVIATION,
+  SERIES_PAGE_DEVIATION, SERIES_YEAR_EFFECT_MIN,
 } from '../scripts/lib/neSeriesCoherence.mjs';
 
 /** A county whose years are all ordinary. */
@@ -159,5 +159,79 @@ describe('a county whose years cannot all be right', () => {
     const rev = seriesCoherence(rows).counties.find((c) => c.quantity === 'revenue');
     expect(rev.spread).toBe(Infinity);
     expect(rev.incoherent).toBe(true);
+  });
+});
+
+/**
+ * ⭐⭐⭐ A YEAR IN WHICH EVERY COUNTY READS LOW IS A YEAR, NOT AN ERROR.
+ *
+ * ⛔⛔ MEASURED on the 845 published county-years of FY2012-FY2025: the median
+ * ratio of a year to its own county's other years ran FY2012 0.71x, FY2015
+ * 0.91x, FY2020 1.03x, FY2025 1.24x — a monotone ramp, because county revenue
+ * grew by roughly three quarters over the period. Against a fourteen-year
+ * median EVERY early year looked low: 64% of FY2012 readings sat below 0.75x
+ * against 0% of FY2025's, and 95 readings in all. They were the calendar.
+ */
+describe('the year effect, which is not an error', () => {
+  /** A whole corpus that GROWS, with every county behaving identically. */
+  const growingCorpus = () => {
+    const rows = [];
+    for (let c = 0; c < 12; c++) {
+      for (let i = 0; i < 10; i++) {
+        const v = Math.round(1000 * (1 + (i * 0.08)));     // every county rises ~8%/yr
+        rows.push({ name: `County ${c}`, fy: 2012 + i, revenue: v, disbursements: v });
+      }
+    }
+    return rows;
+  };
+
+  it('⭐⭐ a rising corpus flags NOTHING, though its early years read low', () => {
+    const rows = growingCorpus();
+    // ⚠ The bias is real and worth seeing: against a ten-year median the first
+    // year genuinely does sit far below its own county.
+    const first = rows.find((r) => r.fy === 2012);
+    const others = rows.filter((r) => r.name === first.name && r !== first).map((r) => r.revenue);
+    const med = [...others].sort((a, b) => a - b)[Math.floor(others.length / 2)];
+    expect(first.revenue / med).toBeLessThan(0.8);          // it looks low
+    expect(seriesCoherence(rows).outliers).toEqual([]);     // ⭐ and is not flagged
+  });
+
+  it('⭐⭐⭐ but a county OUT OF STEP WITH ITS OWN YEAR still is', () => {
+    // ⚠⚠ This is the whole point: the year effect must be removed WITHOUT
+    // blinding the check. One county collapsing in a year when every other
+    // county rose is exactly what the rule exists to see.
+    const rows = growingCorpus();
+    const victim = rows.find((r) => r.name === 'County 0' && r.fy === 2018);
+    victim.revenue = Math.round(victim.revenue * 0.2);
+    const { outliers } = seriesCoherence(rows);
+    expect(outliers.some((o) => o.name === 'County 0' && o.fy === 2018)).toBe(true);
+  });
+
+  it('⚠ the adjustment is REPORTED, never silently applied', () => {
+    const rows = growingCorpus();
+    const victim = rows.find((r) => r.name === 'County 3' && r.fy === 2016);
+    victim.revenue = Math.round(victim.revenue * 0.15);
+    const o = seriesCoherence(rows).outliers.find((x) => x.name === 'County 3');
+    // ⭐ Both numbers travel with the finding, so a reader can see how much of
+    // it was the county and how much was the year.
+    expect(o.rawRatio).toBeGreaterThan(o.ratio - 1);
+    expect(o.yearFactor).toBeGreaterThan(0);
+    expect(o.ratio).toBeCloseTo(o.rawRatio / o.yearFactor, 6);
+  });
+
+  it('⚠⚠ a year with too few counties is left UNSCALED rather than guessed at', () => {
+    // ⛔ A handful of counties cannot say what a year did. Scaling by a guess
+    // would be worse than not scaling at all, so below the floor the factor
+    // is exactly 1 and the check behaves as it always did.
+    expect(SERIES_YEAR_EFFECT_MIN).toBe(8);
+    const rows = [];
+    for (let c = 0; c < 2; c++) {
+      for (let i = 0; i < 5; i++) {
+        rows.push({ name: `Tiny ${c}`, fy: 2012 + i, revenue: i === 4 ? 10 : 1000, disbursements: 1000 });
+      }
+    }
+    const o = seriesCoherence(rows).outliers.find((x) => x.quantity === 'revenue');
+    expect(o.yearFactor).toBe(1);
+    expect(o.ratio).toBe(o.rawRatio);
   });
 });
