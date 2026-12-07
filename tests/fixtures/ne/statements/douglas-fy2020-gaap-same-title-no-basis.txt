@@ -1,0 +1,53 @@
+                                                   Douglas County, Nebraska
+               Statement of Revenues, Expenditures, and Changes in Fund Balances –
+                                       Governmental Funds
+                                    Year Ended June 30, 2020
+
+                                                                                                                                   Total
+                                                                                              Health                           Governmental
+                                                         General            Road              Center           Nonmajor           Funds
+Revenues
+ Taxes:
+     Property and real estate                        $   103,641,959    $         -       $   14,868,208   $     19,927,654    $   138,437,821
+     Homestead                                             2,397,751              -              321,546            444,345          3,163,642
+     Motor vehicle                                        19,460,755            72,518            29,841             44,151         19,607,265
+     Payments in lieu of tax                               2,558,206              -              395,909            482,841          3,436,956
+     Carline and airline                                     214,468              -                2,991              4,153            221,612
+     Inheritance                                          11,965,482              -                 -                  -            11,965,482
+     Miscellaneous                                         1,610,125              -                 -             2,036,405          3,646,530
+ Charges for services                                     64,676,096         7,648,105        33,769,391          4,651,110        110,744,702
+ Intergovernmental                                        40,471,867        22,200,296        10,648,592         12,607,555         85,928,310
+ Investment earnings:
+     Dividends and interest                                3,226,713              -                 -                15,934          3,242,647
+     Net change in the fair value of investments           1,948,575              -                 -                  -             1,948,575
+         Total revenues                                  252,171,997        29,920,919        60,036,478         40,214,148        382,343,542
+Expenditures
+ Current:
+     General government                                   93,481,300              -                 -               325,449         93,806,749
+     Public safety                                        81,104,228              -                 -               371,451         81,475,679
+     Public safety judicial                               29,321,384              -                 -                27,855         29,349,239
+     Ecological services                                  14,553,028              -                 -               482,674         15,035,702
+     Transportation services                                 246,893         9,720,075              -               304,602         10,271,570
+     Public health                                              -                 -           50,556,934         19,496,413         70,053,347
+     Culture and recreation                                     -                 -                 -             6,062,737          6,062,737
+ Debt service:
+     Principal                                                  -                 -              630,000          5,155,000          5,785,000
+     Interest                                                   -                 -               77,000          2,335,638          2,412,638
+ Capital outlay                                            5,783,893        17,847,747           598,235          2,720,000         26,949,875
+          Total expenditures                             224,490,726        27,567,822        51,862,169         37,281,819        341,202,536
+          Excess (deficiency) of revenues over
+            (under) expenditures                          27,681,271         2,353,097         8,174,309          2,932,329         41,141,006
+Other Financing Sources (Uses)
+ Transfers in                                              1,725,000              -            5,000,000          5,525,000         12,250,000
+ Transfers out                                           (10,525,000)         (275,000)             -            (1,450,000)       (12,250,000)
+          Total other financing sources (uses)            (8,800,000)         (275,000)        5,000,000          4,075,000               -
+          Net change in fund balances                     18,881,271         2,078,097        13,174,309          7,007,329         41,141,006
+
+Fund Balances, Beginning of Year                          86,547,430        20,983,921         5,858,717         45,228,152        158,618,220
+
+Fund Balances, End of Year                           $   105,428,701    $   23,062,018    $   19,033,026   $     52,235,481    $   199,759,226
+
+
+
+
+     See Accompanying Notes to Basic Financial Statements                                                                                    22

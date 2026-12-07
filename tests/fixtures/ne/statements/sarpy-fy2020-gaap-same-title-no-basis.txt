@@ -1,0 +1,84 @@
+                                                                 SARPY COUNTY, NEBRASKA
+
+           STATEMENT OF REVENUES, EXPENDITURES, AND CHANGES IN FUND BALANCES - GOVERNMENTAL FUNDS
+                                       FOR THE YEAR ENDED JUNE 30, 2020
+
+
+                                                                                                                                                    Total
+                                                                                             General           Special           Non-major       Governmental
+                                                                                              Fund             Roads              Funds             Funds
+REVENUES:
+ Taxes                                                                                   $   43,032,064    $             -   $     4,858,557     $    47,890,621
+ Intergovernmental:
+   Federal                                                                                      276,704           220,990          1,833,268           2,330,962
+   State                                                                                      2,909,520        14,901,359          1,463,289          19,274,168
+   Local                                                                                     31,916,567         6,868,570          3,066,001          41,851,138
+     Total revenues                                                                          78,134,855        21,990,919         11,221,115         111,346,889
+
+EXPENDITURES:
+ Current:
+   General government                                                                        26,586,293               -            1,249,197          27,835,490
+   Special roads                                                                                    -           6,011,709                -             6,011,709
+   Public safety                                                                             33,999,912               -            8,036,116          42,036,028
+   Public health                                                                                614,118               -              295,373             909,491
+   Public welfare and social services                                                         1,439,831               -              135,605           1,575,436
+   Capital outlay                                                                             5,754,936        17,410,056            351,253          23,516,245
+ Debt service:
+   Debt service principal                                                                     1,138,928         1,810,764            850,000           3,799,692
+   Debt service interest                                                                        131,467           138,674              5,502             275,643
+    Total expenditures                                                                       69,665,485        25,371,203         10,923,046         105,959,734
+
+EXCESS (DEFICIENCY) OF REVENUES
+ OVER EXPENDITURES                                                                            8,469,370        (3,380,284)           298,069           5,387,155
+
+OTHER FINANCING SOURCES (USES):
+ Investment Income                                                                              (19,093)          (12,104)             (9,670)           (40,867)
+ Operating transfers in                                                                       1,154,959         3,300,000           3,906,634          8,361,593
+ Operating transfers out                                                                     (7,794,731)              -            (1,870,362)        (9,665,093)
+     Net other financing sources (uses)                                                      (6,658,865)        3,287,896           2,026,602         (1,344,367)
+
+NET CHANGE IN FUND BALANCES                                                                   1,810,505           (92,388)         2,324,671           4,042,788
+
+FUND BALANCES, BEGINNING OF YEAR                                                             40,343,295        10,426,174          8,306,066          59,075,535
+
+FUND BALANCES, END OF YEAR                                                               $   42,153,800    $   10,333,786    $    10,630,737     $    63,118,323
+
+RECONCILIATION:
+
+ Total net change in fund balances for the governmental funds.                                                                                   $     4,042,788
+
+   Amounts reported in the governmental activities in the government-wide statement of activities are
+    different because:
+
+     Unavailable revenues represent funds not available in the current period and, therefore, are not
+      recognized as revenues in the governmental funds.                                                                                                3,744,827
+
+     Governmental funds report capital outlays as expenditures. However, in the statement of activities,
+      the cost of those assets are allocated over their estimated useful lives as depreciation expense.
+      This is the amount by which capital outlays of $20,455,425 exceed depreciation expense of $6,204,457.                                           14,250,968
+
+     Governmental funds do not report gains or losses from the disposal of capital assets. However, they
+      do record the proceeds received from disposals of capital assets. This is the amount of losses
+      incurred from the disposals of capital assets plus proceeds, if any.                                                                            (6,912,434)
+
+     Some expenses reported in the statement of activities do not require the use of current financial resources
+      and, therefore, are not reported as expenditures in the governmental funds. These include the changes in the
+      following accounts from the prior year: non-current compensated absences ($903,024); interest payable $4,260;
+      OPEB liability $314,797; non-current accounts payable $263,046; pension related deferred outflows ($2,183,539);
+      OPEB related deferred outflows ($127,774); OPEB related deferred inflows ($321,418);
+      pension related deferred inflows ($4,981,362); net pension asset (liability) 8,367,610.                                                           432,596
+
+     Debt proceeds provide current financial resources to governmental funds, but issuing debt increases
+      long-term liabilities in the statement of net assets. Repayment of long-term debt principal is an expenditure
+      in the governmental funds, but the repayment reduces long-term debt in the statement of net position. These include
+      bond principal payments $3,020,000; amortization of bond premiums and discounts $67,926;
+      payments on notes payable $780,283; issuance of notes payable ($213,946).                                                                        3,654,263
+
+ Changes in net position of governmental activities.                                                                                             $    19,213,008
+
+
+
+
+                                                       See Accompanying Notes to the Financial Statements.
+
+                                                                                - 19 -

@@ -1,0 +1,57 @@
+Lancaster County, Nebraska
+
+Statement of Revenues, Expenditures and Changes In Fund Balances
+Governmental Funds
+Year Ended June 30, 2020
+
+                                                                                                  Nonmajor            Total
+                                                             Capital Project    Bridge and       Governmental      Governmental
+                                            General          Highway Fund      Special Road         Funds             Funds
+Revenues:
+  Taxes                                  $ 91,495,910        $           -     $           -     $    8,077,946    $ 99,573,856
+  Charges for services                     15,269,104                25,603           347,508         4,453,556      20,095,771
+  Intergovernmental                        11,851,182            10,256,461         1,828,181         4,908,217      28,844,041
+  Medicaid/Medicare/MRO
+     Reimbursements                                -                     -                 -            648,096         648,096
+  License, fees, and rental income             57,970                 4,090                -          1,107,950       1,170,010
+  Interest income                           1,181,916                97,726            44,147            55,424       1,379,213
+  Other Income                                129,459                 9,078                -          3,291,860       3,430,397
+            Total revenues                119,985,541            10,392,958         2,219,836        22,543,049     155,141,384
+
+Expenditures:
+  Current:
+    General government                     16,692,326                    -                 -          6,292,696      22,985,022
+    Public safety                          70,837,967                    -                 -          2,240,721      73,078,688
+    Public works                            3,973,407             7,950,164         4,892,746           426,830      17,243,147
+    Public health & human services          8,157,012                    -                 -          3,596,109      11,753,121
+    Culture and recreation                         -                     -                 -          4,476,034       4,476,034
+  Capital outlay                              795,687            11,266,278         6,332,280           797,276      19,191,521
+  Debt service:
+    Principal                               1,315,500                    -                 -          2,797,000       4,112,500
+    Interest                                  619,425                    -                 -          1,660,445       2,279,870
+           Total expenditures             102,391,324            19,216,442        11,225,026        22,287,111     155,119,903
+
+           Excess of revenues over
+             (under) expenditures          17,594,217            (8,823,484)       (9,005,190)         255,938          21,481
+
+Other financing sources (uses):
+Sale of capital assets                         33,560                    -                101             3,568          37,229
+Transfers in                                1,738,250             6,917,438         6,930,016         1,774,272      17,359,976
+Transfers out                             (15,931,726)                   -                 -         (1,728,250)    (17,659,976)
+            Total other financing
+              sources (uses)              (14,159,916)            6,917,438         6,930,117           49,590         (262,771)
+
+           Net change in fund balances      3,434,301            (1,906,046)       (2,075,073)         305,528         (241,290)
+
+Fund balance at beginning of year          36,997,501            11,201,179         6,304,120        18,162,455      72,665,255
+
+Fund balance at end of year              $ 40,431,802        $    9,295,133    $    4,229,047    $ 18,467,983      $ 72,423,965
+
+
+
+See notes to financial statements.
+
+
+
+
+                                                         8

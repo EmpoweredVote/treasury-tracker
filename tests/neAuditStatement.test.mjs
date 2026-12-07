@@ -2171,3 +2171,78 @@ describe('what the roll-forward check saw once it could run at all', () => {
     expect(arithmetic.anyFailed).toBe(true);
   });
 });
+
+describe('the GAAP title Cass shares, and the one word that separates them', () => {
+  // ⭐⭐ Cass files FY2012 and FY2014-FY2017 as MODIFIED CASH under a title
+  // whose first line is the STANDARD GAAP governmental-funds title, word for
+  // word. Douglas, Lancaster and Sarpy — the 38 filings held by decision —
+  // print exactly it. Only the basis qualifier tells them apart.
+  const GAAP = [
+    'douglas-fy2020-gaap-same-title-no-basis',
+    'lancaster-fy2020-gaap-same-title-no-basis',
+    'sarpy-fy2020-gaap-same-title-no-basis',
+  ];
+
+  it('reads the modified-cash statement the title test could not see', () => {
+    const page = fixture('cass-fy2014-modified-cash-basis-title');
+    expect(page).toMatch(/FUND BALANCES - GOVERNMENTAL FUNDS - MODIFIED CASH BASIS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+    const reading = readStatementPage(page, {});
+    const arithmetic = checkArithmetic(reading);
+    expect(reading.receipts.cents).toBe(2188904000);
+    expect(reading.disbursements.cents).toBe(2000200300);
+    expect(arithmetic.receiptColumnsTie).toBe(true);
+    expect(arithmetic.rollForward).toBe(true);
+    expect(arithmetic.anyFailed).toBe(false);
+  });
+
+  it('⛔⛔⛔ REFUSES all three GAAP counties, which carry the identical title', () => {
+    // MEASURED over the corpus: the BARE title admits 42 documents — 4 Cass
+    // and ALL 38 GAAP. Requiring the basis admits 4 and no GAAP at all.
+    //
+    // ⛔⛔ No arithmetic check could ever have caught the difference. A GAAP
+    // fund statement cross-foots perfectly and rolls forward perfectly; it is
+    // a correct reading of the WRONG QUANTITY. The title is the only place
+    // the two differ.
+    for (const name of GAAP) {
+      const page = fixture(name);
+      expect(findStatementPages([page]), name).toHaveLength(0);
+    }
+  });
+
+  it('⚠⚠ and the bare title really would have taken all three — this is not a hypothetical', () => {
+    const bare = /STATEMENT OF REVENUES, ?EXPENDITURES/;
+    for (const name of GAAP) {
+      const head = fixture(name).split(/\r?\n/).filter((l) => l.trim()).slice(0, 12)
+        .join(' ').toUpperCase().replace(/\s+/g, ' ');
+      expect(bare.test(head), name).toBe(true);        // the trap is live
+      expect(/CASH BASIS/.test(head), name).toBe(false); // the qualifier is what saves it
+    }
+  });
+
+  it('⚠ a statement SPLIT ACROSS TWO PAGES is still refused unless BOTH sides prove', () => {
+    // ⭐ Cass FY2012 prints four fund columns and NO total on page 12; the
+    // Non-Major and Total columns are alone on page 13. The join finds the
+    // revenue total and it cross-foots exactly:
+    //     14,051,327 + 2,581,928 + 969,850 + 814,583 + 841,677 = 19,259,365
+    //
+    // ⛔ But the EXPENDITURES row cannot prove itself, because page 12's text
+    // layer DROPPED the Inheritance column's capital outlay. The missing
+    // figure is $236,363 — 12,063,386 + 5,272,830 + 236,363 + 836,195 +
+    // 557,945 = 18,966,719, the printed total to the cent.
+    //
+    // ⚠⚠ So the join is correctly NOT kept: half a joined statement is the
+    // fragment case wearing a wider page. Cass FY2012 stays unread, honestly.
+    const left = fixture('cass-fy2012-split-left-half');
+    const right = fixture('cass-fy2012-split-right-half');
+    expect(isFiguresOnlyContinuation(right)).toBe(true);
+
+    const alone = readStatementPage(left, {});
+    expect(alone.receipts).toBeNull();               // no total column on page 12
+
+    const joined = readStatementPage(joinContinuationPage(left, right), {});
+    expect(joined.receipts.cents).toBe(1925936500);
+    expect(joined.receipts.pickedBy).toBe('sum');
+    expect(joined.disbursements).toBeNull();          // the dropped figure
+  });
+});

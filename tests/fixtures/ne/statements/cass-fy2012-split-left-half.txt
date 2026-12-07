@@ -1,0 +1,43 @@
+                                          CASSCOUNTY,NEBRASKA
+
+               STATEMENT OF REVENUES, EXPENDITURES, AND CHANGES IN
+             FUND BALANCES· GOVERNMENTAL FUNDS· MODIFIED CASH BASIS
+
+                                  FOR THE YEAR ENDED JUNE 30, 2012
+
+
+                                                 General        Road                       Debt
+                                                  Fund          Fund        Inheritance   Service
+REVENUES:
+ Property taxes                                 $9,276,610                                $758,759
+ Federal grants                                    119,296      $313,097
+ Intergovernmental                                 346,472     2,224,050                     47,469
+ Fees, fines, licenses, permits and
+  miscellaneous local receipts                   4,308,949        44,781      $969,850       8,355
+    Total revenues                              14,051,327     2,581,928       969,850     814,583
+
+
+EXPENDITURES:
+ General government                              6,793,350     3,898,811
+ Public safety                                   5,113,743
+ Public works                                       76,229
+ Public welfare and social services                 80,064
+ Debt service
+  Principal                                                                                755,000
+  Interest                                                                                  81,135
+  Miscellaneous                                                                                 60
+ Capital outlay                                                1,374,019
+   Total expenditures                           12,063,386     5,272,830                   836,195
+
+Excess (deficiency) of revenues over
+ expenditures                                    1,987,941    (2,690,902)      733,487      (21,612)
+
+OTHER FINANCING SOURCES (USES):
+ Transfers - net                                               2,700,000      (364,690)
+   Total other financing sources (uses)                        2,700,000      (364,690)
+
+NET CHANGE IN FUND BALANCES                       (250,398)        9,098       368,797     (21,612)
+
+FUND BALANCES- BEGINNING OF YEAR                 2,557,220     1,261,052     3,520,192     374,968
+
+FUND BALANCES - END OF YEAR                     ~2,306,822    ~1,270,150    ~3,888,989    ~353,356

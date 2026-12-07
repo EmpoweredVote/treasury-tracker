@@ -588,12 +588,51 @@ const COMBINED_FORM =
  */
 const REVENUE_FORM = 'STATEMENT OF REVENUES RECEIVED[,.]? ?EXPENDITURES PAID';
 
+/**
+ * ⛔⛔⛔ THE MOST DANGEROUS TITLE IN THE CORPUS, AND THE BASIS QUALIFIER IS THE
+ * ONLY THING THAT MAKES IT SAFE TO MATCH AT ALL.
+ *
+ * Cass County titles its statement, FY2012 and FY2014-FY2017:
+ *
+ *     STATEMENT OF REVENUES, EXPENDITURES, AND CHANGES IN
+ *     FUND BALANCES - GOVERNMENTAL FUNDS - MODIFIED CASH BASIS
+ *
+ * The first line of that is the STANDARD GAAP GOVERNMENTAL-FUNDS TITLE, word
+ * for word. Douglas, Lancaster and Sarpy — the 38 filings held by decision,
+ * because GAAP is a different quantity from cash — print exactly it.
+ *
+ * ⭐⭐⭐ MEASURED, and the measurement is the whole reason this line exists in
+ * the form it does. Over every born-digital document, after the rejects below:
+ *
+ *     the BARE title              admits 42 documents
+ *                                 = 4 Cass + ALL 38 GAAP (Douglas 12,
+ *                                   Lancaster 12, Sarpy 14)
+ *     requiring the basis         admits 4 documents
+ *                                 = the 4 Cass years, 0 GAAP
+ *
+ * ⛔⛔ AND NO ARITHMETIC CHECK COULD HAVE CAUGHT THE DIFFERENCE. A GAAP fund
+ * statement has a `Total Governmental Funds` column that cross-foots perfectly
+ * and rolls forward perfectly; it is a correct reading of the wrong quantity.
+ * The title is the only place the two differ. Same shape as the Banner
+ * combining-statement trap, with the stakes one level higher.
+ *
+ * ⚠ `(MODIFIED )?` — Cass declares MODIFIED CASH in these years and plain CASH
+ * from FY2018, and the reader should be able to see both.
+ *
+ * ⚠ The separator is NOT reliably a hyphen. Cass FY2012's text layer prints
+ * `FUND BALANCES· GOVERNMENTAL FUNDS· MODIFIED CASH BASIS` with MIDDOTS, so
+ * the gap is left unconstrained and merely bounded.
+ */
+const REVENUE_FORM_CASH_QUALIFIED =
+  'STATEMENT OF REVENUES, ?EXPENDITURES.{0,150}?(MODIFIED )?CASH BASIS';
+
 const STATEMENT_TITLE_RES = [
   new RegExp(`STATEMENT OF CASH RECEIPTS, ?${DISBURSEMENTS}`),
   new RegExp(`STATEMENT OF RECEIPTS, ?${DISBURSEMENTS}`),
   new RegExp(`STATEMENT OF CASH RECEIPTS AND ${DISBURSEMENTS}`),
   new RegExp(COMBINED_FORM),
   new RegExp(REVENUE_FORM),
+  new RegExp(REVENUE_FORM_CASH_QUALIFIED),
 ];
 
 /**
