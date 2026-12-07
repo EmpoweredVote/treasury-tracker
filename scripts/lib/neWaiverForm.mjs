@@ -90,11 +90,41 @@ import {
  * The fund scope of every figure this module returns.
  *
  * ⛔ NOT `total_governmental`. The form totals the village's own funds
- * including enterprise, and `fundScope.mjs` has no member meaning "all of this
- * government's funds as the village chose to list them". `unknown` is the
- * honest one and it is not inert — it is in NON_COMPARABLE_SCOPES, so nothing
- * will quietly compare a village's all-funds figure with a county's
- * governmental-funds one.
+ * including enterprise.
+ *
+ * ⚠⚠ `unknown` IS A HOLD, NOT A FINDING, AND THE REASON FIRST WRITTEN HERE WAS
+ * WRONG. It said `fundScope.mjs` has no member meaning "all of this
+ * government's funds". It has one — `all_funds` — and the APA prints that very
+ * phrase in the form's own title:
+ *
+ *     STATEMENT OF CASH RECEIPTS AND DISBURSEMENTS - ALL FUNDS - FOR THE
+ *     PERIOD 10/1/24 THROUGH 9/30/25
+ *
+ * Measured over the 42 sampled waivers: of the 16 whose title line is legible,
+ * **16 say ALL FUNDS**, FY2012 through FY2025, and the form instructs that
+ * "the activity for each Village fund should be listed separately". That is
+ * the publisher declaring the scope on its own prescribed form, which is
+ * stronger than the `data_source` label this registry refuses to classify from.
+ *
+ * ⭐ WHAT ACTUALLY STANDS IN THE WAY IS EXHAUSTIVENESS, and it is ONE
+ * MEASUREMENT. `all_funds` elsewhere in TT is tied to the dollar against an
+ * ACFR (CA SCO → Modesto FY2024); a waiver village has no second witness by
+ * construction, since the waiver is filed INSTEAD OF an audit. And the FY2001-11
+ * route already found the one way the title could lie: where a utility files
+ * its own return, the municipal filing EXCLUDES it (Hastings $30.2m against
+ * Hastings Utilities $77.6m — see NE_APA_FUND_SCOPE). Only six governments file
+ * that separate return and all are cities, which file audits rather than
+ * waivers — so the confound probably does not touch this population. PROBABLY
+ * is not a measurement. Intersect the waiver filers with the APA's "Cities and
+ * Villages - Utilities" subtype; if that intersection is empty, `all_funds` is
+ * evidenced and this constant should change.
+ *
+ * ⚠ `unknown` is not free. It is in NON_COMPARABLE_SCOPES, so it stops villages
+ * being compared WITH EACH OTHER — ~2,000 of them, one publisher, one form, one
+ * set of line definitions. fundScope.mjs's own Virginia note names that cost:
+ * "declaring two figures incomparable without evidence is the same error as
+ * declaring them comparable without evidence." Held here because the question
+ * is unmeasured, not because the answer is known to be no.
  */
 export const WAIVER_FORM_SCOPE = 'unknown';
 
