@@ -118,6 +118,21 @@ export function applyChainCorroboration(rows, { chain = null } = {}) {
     if (r.corroborated) return r;
     if (!/derived from the fund balances/.test(r.revenueBy ?? r.by ?? '')) return r;
     if (r.beginning == null || r.ending == null) return r;
+    // ⛔⛔⛔ A NEIGHBOURING FILING SUPPLIES MISSING EVIDENCE. IT NEVER EXCUSES
+    // EVIDENCE THAT FAILED.
+    //
+    // This guard was missing when the chain was first written, and it promoted
+    // THREE county-years to OK whose own arithmetic had FAILED — Banner FY2024
+    // and FY2025, Valley FY2024. Banner's fund balances do not roll forward
+    // inside its own statement (`rollForward: false`), and the chain was
+    // cheerfully answering "but next year opens where this one closes", as
+    // though an outside agreement settled an internal contradiction. It does
+    // not: it makes the document MORE puzzling, not less.
+    //
+    // ⚠ `=== false` and not `!== true`. A row that carries no arithmetic at all
+    // has not been shown to be sound, and the failure direction here is
+    // publishing a figure nobody checked.
+    if (r.arithmetic?.anyFailed !== false) return r;
     const { confirmed, reasons } = balancesConfirmedBy(c, r.name, r.fy);
     if (!confirmed) return r;
     return {

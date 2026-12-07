@@ -163,6 +163,26 @@ const REQUIRED = {
   // The SPLIT is about assurance; fund_scope and basis are identical on both
   // branches, so the axis pair passed here does not vary.
   'loadNeApa.mjs': 'Nebraska APA — unknown / actual (scope varies by entity; measured against the Utilities subtype), FY2001-FY2011, x2 filing-type families',
+  // ⭐⭐ NEBRASKA COUNTIES FY2012+ — THE SAME STATE, A DIFFERENT SCOPE, AND
+  // THAT IS WHY THE PAIR MATTERS HERE.
+  //
+  // From FY2012 the APA's query prints '*' in every financial cell and the
+  // figures live only in each county's own audit PDF. That document says what
+  // the query cannot: the figure is the "Total Governmental Funds" column of a
+  // statement headed "- GOVERNMENTAL FUNDS", so this family passes
+  // total_governmental while its FY2001-FY2011 sibling above passes `unknown`.
+  //
+  // ⚠⚠ The two never write the same government-year — the seam is exactly
+  // FY2011/FY2012 — so they cannot collide on a key. The pair is passed because
+  // the RPC keys on it and omitting it would ask for unknown/unknown, which
+  // would silently merge these rows into the older family's axis.
+  //
+  // ⚠ basis is `actual`: every row is a filed, audited actual. TWO data_source
+  // families (cash / modified cash) share this one axis pair — the basis split
+  // is about how the money was counted, not which funds are in the column, and
+  // it travels in the data_source string because the RPC has no
+  // p_accounting_basis parameter.
+  'loadNeAuditFy2012.mjs': 'Nebraska county audit PDFs — total_governmental / actual, FY2012-FY2025, x2 accounting-basis families',
   // ⭐ CITY OF LOS ANGELES AUDITED ACFR — 20 rows, general_fund / actual,
   // FY2016-FY2025 x 2 datasets. Audit-grade milestone piece 2: the AUDITED
   // series the reader switches TO.

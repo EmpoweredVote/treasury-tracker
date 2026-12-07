@@ -867,4 +867,19 @@ export const EXPECTED_ROWS = Object.freeze({
   // filed, not a government that spent $0. They are skipped; see isEmptyFiling
   // in scripts/lib/neApaExport.mjs. Counties and cities have ZERO such rows.
   'ne-apa-audit-data-query': 23050,
+
+  // ⚠⚠ ZERO BECAUSE NOTHING IS LOADED YET, AND THAT IS A MEASUREMENT RATHER
+  // THAN A PLACEHOLDER.
+  //
+  // The FY2012+ Nebraska county route (scripts/loadNeAuditFy2012.mjs) is built,
+  // dry-run and reviewed, but has written no rows. The live table holds none of
+  // its two data_source strings, so 0 is what this entry currently claims and
+  // the gate passes on it.
+  //
+  // ⭐ AND IT WILL FAIL THE MOMENT THE LOAD RUNS, WHICH IS THE POINT. This file
+  // forbids pasting a prediction to make a gate pass; the number here has to
+  // come from the table. So the load's own final step is to re-measure and
+  // replace this — rows / DISTINCT ids / strings / entities, the house style —
+  // rather than for anyone to write down beforehand what they expect to see.
+  'ne-apa-county-audit-tg': 0,
 });

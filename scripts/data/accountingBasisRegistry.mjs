@@ -190,4 +190,51 @@ export const ACCOUNTING_BASIS_REGISTRY = [
         + 'not of the state, the publisher or the region.',
     },
   },
+  {
+    // ⭐⭐⭐ NEBRASKA COUNTIES, FY2012+ — THE FIRST FAMILY HERE WHOSE BASIS WAS
+    // READ PER DOCUMENT RATHER THAN DECIDED PER PUBLISHER.
+    //
+    // Every other entry in this file names a publisher, or names entities one
+    // by one because a publisher could not be trusted to predict them. This
+    // route does neither: `ACCOUNTING_BASIS_FOR` in scripts/lib/neAuditStatement.mjs
+    // reads the basis out of each filing's own opinion paragraph, and the
+    // loader puts the answer in the data_source string. So the pattern is not
+    // a guess about Nebraska — it is a label this loader only writes once a
+    // document has said the word.
+    //
+    // ⚠⚠ WHICH IS WHY THERE ARE TWO ENTRIES AND NOT ONE. Measured 2026-12-06
+    // over 1,018 born-digital county filings: 933 CASH, 47 MODIFIED CASH, 38
+    // GAAP. TEN counties CHANGE declared basis mid-series (Box Butte, Sheridan,
+    // Dawes, Grant, Nance, Boyd, Perkins, Hooker, Sherman, Cass), so no entry
+    // keyed on a county name could be right for all its years.
+    id: 'ne-apa-county-audit-cash',
+    match: /^Nebraska Auditor of Public Accounts — County Audit Report \(cash basis\)$/,
+    value: ACCOUNTING_BASIS.CASH,
+    evidence: {
+      document: 'Each county\'s own audit report, published by the Nebraska Auditor of '
+        + 'Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit '
+        + '(Actual) Data Query. FY2012-FY2025.',
+      figures: 'The statement is TITLED "STATEMENT OF RECEIPTS, DISBURSEMENTS, AND CHANGES '
+        + 'IN FUND BALANCES - GOVERNMENTAL FUNDS - CASH BASIS", and the auditor\'s opinion '
+        + 'states the statements are prepared "on the basis of cash receipts and '
+        + 'disbursements", a basis of accounting other than U.S. GAAP. ⚠ The label is '
+        + 'written per filing from that document\'s own wording, never carried from another '
+        + 'year or another county.',
+    },
+  },
+  {
+    id: 'ne-apa-county-audit-modified-cash',
+    match: /^Nebraska Auditor of Public Accounts — County Audit Report \(modified cash basis\)$/,
+    value: ACCOUNTING_BASIS.MODIFIED_CASH,
+    evidence: {
+      document: 'Each county\'s own audit report, published by the Nebraska Auditor of '
+        + 'Public Accounts at auditors.nebraska.gov. FY2012-FY2025.',
+      figures: 'These filings declare a MODIFICATION to the cash basis in the opinion — in '
+        + 'Nebraska the acceptable one is "recording long-term investments in certificates '
+        + 'of deposit (maturities more than 90-days) at cost", since a cash equivalent is '
+        + 'one maturing in 90 days or less. ⚠ MODIFIED cash, not cash: a different '
+        + 'measurement from the sibling entry above, which is why `isComparablePair` '
+        + 'refuses those two against each other even inside one state.',
+    },
+  },
 ];

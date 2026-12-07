@@ -589,6 +589,78 @@ export function parseExport(text, { subtype, fiscalYear } = {}) {
   };
 }
 
+/**
+ * The years this query carries POINTERS for and no figures at all.
+ *
+ * ⚠ FY2026 is excluded: the form offers it, but a fiscal year that has not
+ * ended cannot have been filed. The last year with filings is FY2025.
+ */
+export const POINTER_YEARS = Object.freeze({ first: 2012, last: 2025 });
+
+/**
+ * ⭐⭐ THE SAME EXPORT READ FOR ITS POINTERS INSTEAD OF ITS FIGURES.
+ *
+ * From FY2012 the APA prints '*' in every financial cell and publishes the
+ * numbers only inside each government's own audit PDF. `parseExport` REFUSES
+ * those years, and it is right to — a figure reader that accepted them would
+ * load a state of zero-dollar governments. But the rows are not empty: they
+ * still carry the county, the subdivision type, the FILING TYPE and, usually,
+ * a link to the document. That is exactly what a PDF route needs, and there is
+ * no other published index of those documents.
+ *
+ * ⛔⛔ SO THIS ASSERTS THE OPPOSITE OF `assertYearHasFigures`, AND THAT
+ * INVERSION IS THE WHOLE POINT. A pointer year that suddenly carries figures
+ * is not a windfall to be read quietly — it means the APA started publishing
+ * again, and two routes would then be writing the same government-year from
+ * two different documents. Refusing is the only safe answer: a human has to
+ * decide which source wins before either one loads.
+ *
+ * ⚠ Returns records in the SAME shape `parseExport` returns, every financial
+ * field `null`. Nothing downstream may read a figure off one of these.
+ */
+export function parsePointerExport(text, { subtype, fiscalYear } = {}) {
+  const rows = assertNonEmptyExport(text, { subtype, fiscalYear });
+  assertTransposedLayout(rows, { subtype, fiscalYear });
+
+  const width = Math.max(...rows.slice(0, FIELD_LABELS.length).map((r) => r.length));
+  const columns = [];
+  for (let c = 1; c < width; c++) {
+    const rec = readColumn(rows, c);
+    if (rec) columns.push(rec);
+  }
+
+  const withFigures = columns.filter((e) => e.totalRevenue != null);
+  if (withFigures.length) {
+    throw new Error(
+      `NE APA FY${fiscalYear ?? '?'} "${subtype ?? '?'}": ${withFigures.length} of ` +
+      `${columns.length} columns carry REAL FIGURES, but this reader was asked for a ` +
+      'pointer-only year.\n' +
+      '  FY2012+ is supposed to publish \'*\' everywhere and keep the numbers in the audit ' +
+      'PDFs. Figures here mean the APA changed what it publishes.\n' +
+      '  REFUSING, because the PDF route and the query route would then both write this ' +
+      `government-year from different documents (first: ${withFigures[0].name}).`);
+  }
+
+  const byKey = new Map();
+  for (const rec of columns) {
+    const key = `${rec.name}|${rec.county}`;
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key).push(rec);
+  }
+  // ⚠ `pickCanonicalDuplicate` prefers the column with figures and cannot here,
+  // so a duplicate is resolved on the REPORT LINK instead: a placeholder row
+  // carries none. Where neither or both carry one the first is taken and the
+  // duplicate is REPORTED, never silently merged.
+  const entities = [];
+  const duplicatesResolved = [];
+  for (const [key, group] of byKey) {
+    if (group.length > 1) duplicatesResolved.push({ key, columns: group.length });
+    entities.push(group.find((g) => g.reportUrl) ?? group[0]);
+  }
+
+  return { entities, duplicatesResolved, raw: String(text ?? '') };
+}
+
 // ── source_url ──────────────────────────────────────────────────────────────
 
 /**
