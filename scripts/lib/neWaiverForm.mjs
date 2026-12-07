@@ -450,23 +450,74 @@ export function longestInvestmentTermDays(schedulePage) {
 /**
  * What the form says it is holding, read off the two balance rows.
  *
- * ⚠ `held: false` requires a row that was FOUND and printed zero (the form
- * prints `-`). A row that is missing yields `held: null` — "we did not look
- * successfully", which must not be read as "it holds none".
+ * ⚠ `held: false` requires a row that was FOUND and whose FIGURE WAS READ and
+ * was zero (the form prints `-`). Anything less yields `held: null` — "we did
+ * not look successfully", which must not be read as "it holds none".
+ *
+ * ⛔⛔⛔ THIS IS WHAT THE CODE DID NOT DO UNTIL 2026-12-07, AND IT PUBLISHED A
+ * FALSE SENTENCE ABOUT A REAL VILLAGE. The test was
+ *
+ *     held = amounts.some(c => c !== 0) ? true
+ *          : (beginning.found || ending.found) ? false : null;
+ *
+ * which asks whether the ROW was found, never whether its FIGURE was read. So a
+ * row found with an unparseable figure (`cents: null`) fell into `false`.
+ *
+ * ⭐ THE WITNESS IS LINDSAY FY2012. Its line 2 is found but printed over a
+ * scanner artefact — `2 Investments   \\` — and its line 27 is missing
+ * altogether, so NO figure parsed at all. The verdict was `cash`, carrying the
+ * published reason "the form carries no investments, so no modification
+ * exists", on a village whose own SCHEDULE OF INVESTMENTS totals $642,834.70.
+ *
+ * ⚠⚠ IT IS MY OWN RULE INVERTED. "A reader that cannot see X has not found its
+ * absence" caught the blind county `declaredBasis` two days ago; here the same
+ * reader could not see the FIGURE and reported a ZERO. Null is not zero —
+ * the third time this family of bug has surfaced in this corpus.
  */
 export function investmentsOnForm(formPageText) {
   const lines = String(formPageText ?? '').split(/\r?\n/);
   const read = (re) => {
     const line = lines.find((l) => re.test(l));
     if (!line) return { found: false, cents: null };
-    return { found: true, cents: totalFigureOn(line) };
+    const cents = totalFigureOn(line);
+    // ⭐ THE FORM WRITES ZERO AS A DASH, and a dash IS a reading. Without this
+    // the repair above would overshoot in the other direction and turn every
+    // village that plainly reports no investments into an undetermined one —
+    // Maskell FY2025 prints `2 Investments   -   -   -   -`.
+    return { found: true, cents, printedZero: cents == null && rowIsPrintedZero(line) };
   };
   const beginning = read(FORM_INVESTMENT_ROWS.beginning);
   const ending = read(FORM_INVESTMENT_ROWS.ending);
   const amounts = [beginning.cents, ending.cents].filter((c) => c != null);
+  // ⭐ What was READ, not what was merely FOUND: a row whose figure could not
+  // be parsed and which does not print the form's dash decides nothing.
+  const wasRead = amounts.length > 0 || beginning.printedZero || ending.printedZero;
   const held = amounts.some((c) => c !== 0) ? true
-    : (beginning.found || ending.found) ? false : null;
+    : wasRead ? false
+      : null;
   return { beginning, ending, held };
+}
+
+/**
+ * Is this row the form's own way of printing nothing?
+ *
+ * ⚠ The label has to go first or it answers about itself: row 27 is headed
+ * `27 Investments (Should agree to Schedule 1)`, which carries both digits and
+ * a dash-free label. What remains is the value area, and the form fills an
+ * empty one with `-` per column.
+ *
+ * ⛔ Lindsay FY2012's damaged row leaves `\` behind — no figure AND no dash —
+ * so it is correctly not a printed zero.
+ */
+export function rowIsPrintedZero(line) {
+  const values = String(line ?? '')
+    .replace(/^[ \t]*\d{1,2}[ \t]+/, '')               // the row number
+    // ⚠ Only a parenthetical CONTAINING A LETTER, so `(Should agree to
+    // Schedule 1)` goes and a negative figure `(1,234.56)` stays — otherwise
+    // this would hide the very digits it is about to test for.
+    .replace(/\([^)]*[A-Za-z][^)]*\)/g, ' ')
+    .replace(/[A-Za-z][A-Za-z’'&.,/]*/g, ' ');         // the label words
+  return /[-‐-―]/.test(values) && !/\d/.test(values);
 }
 
 /**
@@ -719,12 +770,28 @@ export const WAIVER_FLAG_NOTES = Object.freeze({
   // carry a schedule of investments — on one of the 13 pages of that filing
   // that hold no readable text at all. Copy claiming the document omits
   // something would be a false statement about the village's filing.
+  // ⚠⚠ SAYS "INVESTMENTS", NOT "CERTIFICATES OF DEPOSIT", SINCE 12-07. The form
+  // row is headed `Investments` and the schedules show that is not always a
+  // certificate: Danbury FY2012 lists a `Street Money Market account` beside
+  // its CDs, and Lindsay FY2012 holds a money market account, a wastewater
+  // fund and a keno fund and no certificate at all. Naming an instrument the
+  // village may not hold is a false statement about its filing.
   'basis-not-determinable':
-    'The village holds certificates of deposit, and this filing does not state '
-    + 'how long they run. Nebraska treats an investment maturing within 90 days '
-    + 'as cash and anything longer as a modification to it, so this filing '
-    + 'cannot be placed on either side of that line; its basis is recorded as '
-    + 'not determined rather than assumed.',
+    'The village reports money held as investments rather than as cash, and '
+    + 'this filing does not state how long those investments run. Nebraska '
+    + 'treats an investment maturing within 90 days as cash and anything longer '
+    + 'as a modification to it, so this filing cannot be placed on either side '
+    + 'of that line; its basis is recorded as not determined rather than assumed.',
+  // ⚠⚠ A SEPARATE NOTE, BECAUSE A SEPARATE FACT. "The village holds nothing"
+  // and "this reader could not read the line" are different claims, and
+  // Lindsay FY2012 was published as the first when it was the second.
+  'investment-rows-not-readable':
+    'This filing’s investment lines could not be read from the document’s text, '
+    + 'so this reader cannot tell whether the village held investments during '
+    + 'the year. Nebraska’s distinction between a cash basis and a modified '
+    + 'cash one turns on exactly that, so the basis is recorded as not '
+    + 'determined. The receipts and disbursements shown here were read and '
+    + 'checked in the ordinary way.',
 });
 
 /**
@@ -770,9 +837,15 @@ export function waiverFormFlags(reading, arithmetic, { scan = null, formPage = n
       basisDeclaredBy: basis.basisDeclaredBy ?? null,
     });
   } else if (basis && basis.accountingBasis === ACCOUNTING_BASIS.UNKNOWN) {
-    add('BASIS_NOT_DETERMINABLE', 'basis-not-determinable', {
-      investmentsHeld: basis.investments?.held ?? null,
-    });
+    // ⭐ WHICH undetermined. `held === null` means the investment lines could
+    // not be READ, which is not the same claim as "the village holds
+    // investments of unstated term" and must not borrow its words.
+    const unreadable = basis.investments != null && basis.investments.held == null;
+    add(
+      unreadable ? 'INVESTMENT_ROWS_NOT_READABLE' : 'BASIS_NOT_DETERMINABLE',
+      unreadable ? 'investment-rows-not-readable' : 'basis-not-determinable',
+      { investmentsHeld: basis.investments?.held ?? null },
+    );
   }
 
   const lines = [reading?.beginning?.line, reading?.receipts?.line,

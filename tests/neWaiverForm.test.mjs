@@ -7,7 +7,7 @@ import {
   checkFormArithmetic, readWaiverForm, FORM_ROWS, PAGE_1A_RE,
   WAIVER_FORM_SCOPE, ALL_FUNDS_NOTE, waiverFormFlags, WAIVER_FLAG_NOTES,
   formDamagedFigureShare, waiverAccountingBasis, longestInvestmentTermDays,
-  investmentsOnForm, cdTermInProse, investmentsHalfOf, CD_TERM_MAX_GAP,
+  investmentsOnForm, cdTermInProse, investmentsHalfOf, CD_TERM_MAX_GAP, rowIsPrintedZero,
 } from '../scripts/lib/neWaiverForm.mjs';
 import { damagedFigureShare, TRANSFERS_INSIDE_RECEIPTS_NOTE, declaredBasis }
   from '../scripts/lib/neAuditStatement.mjs';
@@ -474,5 +474,79 @@ describe('⭐⭐ the board minutes bound into the same PDF', () => {
   it('⚠ zero-width characters must not hide a term (Garland prints 362 of them)', () => {
     const zw = 'The​ board​ renewed​ the​ CD​ for​ 12​ months.';
     expect(cdTermInProse([zw]).days).toBe(360);
+  });
+});
+
+describe('⛔⛔ a row we could not READ is not a village that holds NOTHING', () => {
+  it('⛔ a found row with an unreadable figure is null, never false', () => {
+    // Lindsay FY2012's line 2 is printed over a scanner artefact and its line
+    // 27 is missing, so no figure parses at all. This returned `held: false`
+    // and published "the form carries no investments" over a SCHEDULE OF
+    // INVESTMENTS totalling $642,834.70.
+    const damaged = '     1 Net Cash Balance            19,793.86\n'
+      + '     2 Investments                  \\\n'
+      + '     3 Subtotal of Beginning Balance (Line 1 + 2)\n';
+    const inv = investmentsOnForm(damaged);
+    expect(inv.beginning.found).toBe(true);     // the row IS there
+    expect(inv.beginning.cents).toBeNull();     // and its figure is NOT readable
+    expect(inv.ending.found).toBe(false);
+    expect(inv.held).toBeNull();                // ⭐ not false
+  });
+
+  it('⭐ the form writes zero as a DASH, and a dash IS a reading', () => {
+    // ⚠ The repair must not overshoot: Maskell FY2025 prints
+    // `2 Investments  -  -  -  -`, which plainly reports none. Turning that
+    // into "undetermined" would be the same error pointed the other way.
+    const zero = '     2 Investments        -\n'
+      + '    27 Investments (Should agree to Schedule 1)      -       -       -\n';
+    const inv = investmentsOnForm(zero);
+    expect(inv.beginning.cents).toBeNull();     // a dash parses to no figure
+    expect(inv.beginning.printedZero).toBe(true);
+    expect(inv.held).toBe(false);               // read, and genuinely nothing
+  });
+
+  it('⚠ the row LABEL must not answer the question about itself', () => {
+    // `27 Investments (Should agree to Schedule 1)` carries a digit inside its
+    // own label. Stripping the parenthetical is what makes row 27 readable.
+    expect(rowIsPrintedZero('27 Investments (Should agree to Schedule 1)   -   -')).toBe(true);
+    // ...but a negative figure is in parentheses too, and must survive
+    expect(rowIsPrintedZero('2 Investments       (1,234.56)')).toBe(false);
+    expect(rowIsPrintedZero('2 Investments                  \\')).toBe(false);
+  });
+
+  it('⛔ an unreadable row must not be published as a cash basis', () => {
+    const damaged = '     2 Investments                  \\\n';
+    const v = waiverAccountingBasis([damaged], damaged);
+    expect(v.accountingBasis).toBe('unknown');
+    expect(v.basisDeclaredBy).toBeNull();
+    // ⛔ and specifically NOT the old sentence
+    expect(String(v.basisDeclaredBy)).not.toMatch(/carries no investments/);
+  });
+
+  it('⭐ the two undetermined cases carry DIFFERENT copy', () => {
+    const unreadable = waiverFormFlags({}, {}, {
+      basis: { accountingBasis: 'unknown', investments: { held: null } },
+    });
+    const unstated = waiverFormFlags({}, {}, {
+      basis: { accountingBasis: 'unknown', investments: { held: true } },
+    });
+    const code = (fs) => fs.map((f) => f.code);
+    expect(code(unreadable)).toContain('INVESTMENT_ROWS_NOT_READABLE');
+    expect(code(unreadable)).not.toContain('BASIS_NOT_DETERMINABLE');
+    expect(code(unstated)).toContain('BASIS_NOT_DETERMINABLE');
+    for (const f of [...unreadable, ...unstated]) expect(f.note, f.code).toBeTruthy();
+  });
+
+  it('⚠ neither note may name an instrument the village might not hold', () => {
+    // The form row is headed `Investments`. Danbury FY2012 lists a money
+    // market account beside its CDs; Lindsay FY2012 holds no certificate at
+    // all. Saying "certificates of deposit" would be a false statement.
+    expect(WAIVER_FLAG_NOTES['basis-not-determinable'])
+      .not.toMatch(/certificates? of deposit/i);
+    expect(WAIVER_FLAG_NOTES['investment-rows-not-readable'])
+      .not.toMatch(/certificates? of deposit/i);
+    // and the unreadable one must not claim the village holds nothing
+    expect(WAIVER_FLAG_NOTES['investment-rows-not-readable'])
+      .not.toMatch(/holds no|no investments|without investments/i);
   });
 });
