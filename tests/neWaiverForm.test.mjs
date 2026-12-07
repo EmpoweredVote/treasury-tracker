@@ -7,7 +7,7 @@ import {
   checkFormArithmetic, readWaiverForm, FORM_ROWS, PAGE_1A_RE,
   WAIVER_FORM_SCOPE, ALL_FUNDS_NOTE, waiverFormFlags, WAIVER_FLAG_NOTES,
   formDamagedFigureShare, waiverAccountingBasis, longestInvestmentTermDays,
-  investmentsOnForm,
+  investmentsOnForm, cdTermInProse, investmentsHalfOf, CD_TERM_MAX_GAP,
 } from '../scripts/lib/neWaiverForm.mjs';
 import { damagedFigureShare, TRANSFERS_INSIDE_RECEIPTS_NOTE, declaredBasis }
   from '../scripts/lib/neAuditStatement.mjs';
@@ -378,5 +378,101 @@ describe('⭐⭐⭐ the basis of accounting, which a village figure must answer 
     // and the derivation is auditable, because it is often derived
     expect(v.basisEvidence).toBeTruthy();
     expect(v.basisEvidence.endingInvestments).toBe(9795126);
+  });
+});
+
+describe('⭐⭐ the board minutes bound into the same PDF', () => {
+  const minutes = (n) => fixture(n);
+
+  it('⭐ reads the term out of a motion: "CD#2320 to renew for 12 months"', () => {
+    const got = cdTermInProse([minutes('ashton-fy2012-minutes-cd-renewed-for-12-months')]);
+    expect(got).toBeTruthy();
+    expect(got.days).toBe(360);
+    expect(got.sentence).toMatch(/CD#2320 to renew for 12 months/);
+  });
+
+  it('⛔⛔⛔ a DOCUMENT-WIDE maximum returns 2,190 days — from a STREET PLAN', () => {
+    // Ashton FY2012 carries the real CD and both decoys. Page 9 alone prints
+    // "appointments for 2 years" (730) and "1&6 year street improvement
+    // hearing" (2,190); page 8 prints the one real certificate (360).
+    const decoys = minutes('ashton-fy2012-minutes-board-terms-and-1-and-6-year-plan');
+    expect(decoys).toMatch(/appointments for 2 years/);
+    expect(decoys).toMatch(/1&6 year street improvement/);
+
+    // The naive reading, which this rule exists to refuse:
+    expect(longestInvestmentTermDays(decoys)).toBe(2190);
+
+    // ⭐ and the rule's reading: page 9 holds no certificate at all, so nothing.
+    expect(cdTermInProse([decoys])).toBeNull();
+
+    // Over BOTH pages together, the answer is the certificate's, not the plan's.
+    const both = cdTermInProse([
+      minutes('ashton-fy2012-minutes-cd-renewed-for-12-months'), decoys,
+    ]);
+    expect(both.days).toBe(360);
+  });
+
+  it('⭐ takes the LONGEST certificate when one motion renews two', () => {
+    // "...a Cemetery Certificate of Deposit into a 30 month special rate and a
+    //  Water Certificate of Deposit into a 15 month special rate."
+    const got = cdTermInProse([minutes('pleasanton-fy2012-minutes-30-and-15-month-cds')]);
+    expect(got.days).toBe(900);               // the 30-month one, not the 15
+  });
+
+  it('reads a term printed BEFORE the certificate it describes', () => {
+    // "...invest it in a 17 month CD at Farmers & Merchants Bank..."
+    const got = cdTermInProse([minutes('manley-fy2019-minutes-17-month-cd')]);
+    expect(got.days).toBe(510);
+  });
+
+  it('⚠ the term must sit BESIDE a certificate, not merely in the same sentence', () => {
+    const far = `The board approved the 1 and 6 year street plan, ${'x '.repeat(CD_TERM_MAX_GAP)}and reviewed the CD.`;
+    expect(cdTermInProse([far])).toBeNull();
+    const near = 'The board renewed the CD for 6 years.';
+    expect(cdTermInProse([near]).days).toBe(2190);
+  });
+
+  it('⛔⛔ a minuted SHORT certificate must NOT yield cash — minutes are not exhaustive', () => {
+    // The schedule lists every investment line 27 totals, so its longest term
+    // speaks for all of them. A motion speaks for ONE certificate; Lewellen
+    // FY2012 holds six. So this branch may only ever reach MODIFIED CASH.
+    const form = fixture('raymond-fy2017-exhibit-a-clean');
+    const short = 'Motion by Smith to renew the CD for 2 months, seconded by Jones.';
+    expect(cdTermInProse([short]).days).toBe(60);          // it IS read
+    const v = waiverAccountingBasis([form, short], form);
+    expect(v.accountingBasis).toBe('unknown');             // and it decides nothing
+    expect(v.declaredBasis).toBe('NOT STATED');
+  });
+
+  it('⛔ never reads the SCHEDULE OF OUTSTANDING DEBT — those maturities are owed', () => {
+    // The form prints both schedules on one sheet. Ulysses' 12/12/2054 is a
+    // water/sewer loan; a "20 Year Bond" in that table is not an investment.
+    const page = 'SCHEDULE OF INVESTMENTS\nCD 9930979644   4,305.62\n'
+      + 'SCHEDULE OF OUTSTANDING DEBT\nType of Debt  20 Year Bond  2.75%\n';
+    expect(investmentsHalfOf(page)).not.toMatch(/20 Year Bond/);
+    expect(longestInvestmentTermDays(page)).toBeNull();
+    expect(cdTermInProse([page])).toBeNull();
+  });
+
+  it('⛔ never mines the APA’s own form pages, only the village’s prose', () => {
+    const form = fixture('dalton-fy2023-schedule-of-investments-terms-printed');
+    expect(form).toMatch(/18 Month CD/);                   // the text is there
+    expect(cdTermInProse([form])).toBeNull();              // and this is not its reader
+  });
+
+  it('⭐⭐ the deciding sentence travels on the verdict, verbatim', () => {
+    const v = waiverAccountingBasis(
+      [fixture('raymond-fy2017-exhibit-a-clean'),
+        minutes('ashton-fy2012-minutes-cd-renewed-for-12-months')],
+      fixture('raymond-fy2017-exhibit-a-clean'),
+    );
+    expect(v.accountingBasis).toBe('modified_cash');
+    expect(v.prose.sentence).toMatch(/CD#2320 to renew for 12 months/);
+    expect(v.basisDeclaredBy).toMatch(/board minutes on page 2/);
+  });
+
+  it('⚠ zero-width characters must not hide a term (Garland prints 362 of them)', () => {
+    const zw = 'The​ board​ renewed​ the​ CD​ for​ 12​ months.';
+    expect(cdTermInProse([zw]).days).toBe(360);
   });
 });

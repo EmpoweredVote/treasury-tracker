@@ -401,6 +401,33 @@ export const FORM_INVESTMENT_ROWS = Object.freeze({
 });
 
 /**
+ * The village's BORROWING, printed on the SAME PAGE as its investments.
+ *
+ * ⛔⛔ THE FORM PUTS `SCHEDULE OF OUTSTANDING DEBT` DIRECTLY BELOW `SCHEDULE OF
+ * INVESTMENTS`, on one sheet, in 15 of the 15 sampled filings that have a
+ * schedule page at all. That table's columns are
+ *
+ *     Type of Debt | Date of Issuance | Interest Rate | Final Maturity Date
+ *
+ * and those maturities belong to BONDS AND LOANS THE VILLAGE OWES — Ulysses
+ * FY2024's `12/12/2054` is a water/sewer loan, Garland FY2025's `6/15/2045` a
+ * USDA drinking-water loan. Reading one as an investment term would stamp a
+ * village modified cash on the strength of its DEBT.
+ *
+ * ⚠ It has not fired yet: on the 16, whole-page and investments-only agree
+ * everywhere (null/null thirteen times, 540/540 for Dalton FY2020-23), because
+ * the debt descriptions print DATES rather than `N years`. But "has not fired"
+ * is not "cannot fire" — one filing writing `20 Year Bond` in the Type of Debt
+ * column is all it would take, so the half is cut off rather than relied on.
+ */
+export const OUTSTANDING_DEBT_RE = /SCHEDULE\s+OF\s+OUTSTANDING\s+DEBT|Type\s+of\s+Debt/i;
+
+/** The investments half of the schedule page, with the debt half cut away. */
+export function investmentsHalfOf(schedulePage) {
+  return String(schedulePage ?? '').split(OUTSTANDING_DEBT_RE)[0];
+}
+
+/**
  * The longest term printed on the schedule, in days, or null when none is.
  *
  * ⚠ NULL IS NOT ZERO. Measured over the 16: Dalton prints `6 Month CD` and
@@ -412,7 +439,7 @@ export const FORM_INVESTMENT_ROWS = Object.freeze({
  */
 export function longestInvestmentTermDays(schedulePage) {
   let best = null;
-  for (const m of String(schedulePage ?? '').matchAll(INVESTMENT_TERM_RE)) {
+  for (const m of investmentsHalfOf(schedulePage).matchAll(INVESTMENT_TERM_RE)) {
     const n = Number(m[1]);
     const days = /^y/i.test(m[2]) ? n * 365 : n * 30;
     if (best == null || days > best) best = days;
@@ -440,6 +467,115 @@ export function investmentsOnForm(formPageText) {
   const held = amounts.some((c) => c !== 0) ? true
     : (beginning.found || ending.found) ? false : null;
   return { beginning, ending, held };
+}
+
+/**
+ * ⭐⭐ THE BOARD MINUTES, WHICH ARE BOUND INTO THE SAME PDF.
+ *
+ * A waiver packet is not only the APA's form. Villages attach the minutes of
+ * the meeting that approved the waiver, and sometimes those minutes record the
+ * board buying or renewing a certificate of deposit — with its term.
+ *
+ * ⚠⚠ MEASURE FIRST, AND THE MEASUREMENT IS SOBERING. Over all 357 waiver
+ * filings on disk that hold investments:
+ *
+ *     term printed on the Schedule of Investments      8   (2.3%)
+ *     a CD-and-term sentence in the attached prose      3   (0.8%)
+ *     neither, so the basis stays unknown             346
+ *
+ * ⛔ SO THIS IS NOT WORTH BUILDING FOR ITS YIELD, AND THAT IS NOT WHY IT EXISTS.
+ * It exists because without it `basis-not-determinable` tells a reader that
+ * "this filing does not state how long they run" — and on those three filings
+ * THAT SENTENCE IS FALSE. Ashton, Manley and Pleasanton each say so plainly, in
+ * minutes bound into the same document. Publishing a false statement about a
+ * village's own filing is exactly what the Milledgeville rule forbids, so the
+ * three are read rather than described wrongly.
+ *
+ * ⚠⚠⚠ WHY THE RULE IS NARROW — THE DECOYS ARE 16 TIMES COMMONER THAN THE SIGNAL.
+ * Of 51 non-form sentences across those filings that print `<n> months/years`,
+ * only 3 are about a certificate of deposit. A term-only rule would be right
+ * 6% of the time. What it would swallow, all real:
+ *
+ *   · "Newly elected 4 YEAR TERM members to the board"        (Cowles FY2012)
+ *   · "approve the Chairman's appointments for 2 YEARS"       (Ashton FY2012)
+ *   · "a motion to approve the 1 & 6 YEAR Plan"               (Arthur FY2012)
+ *       — Nebraska's statutory one-and-six-year street plan, and the commonest
+ *         decoy in the whole corpus
+ *   · "Lease ... not less than 15 YEARS and no longer than 25 YEARS" (Lewiston FY2017)
+ *   · "utility users currently 2 MONTHS behind on their bill"  (Burchard FY2015)
+ *   · "a 9 MONTH period of construction"                       (Avoca FY2012)
+ *
+ * ⭐ ASHTON FY2012 CARRIES BOTH IN ONE FILING, which is why it is the fixture:
+ * its page 8 records the real `CD#2320 to renew for 12 months` (360 days) and
+ * its page 9 the chairman's `appointments for 2 years` (730) and the `1&6 year
+ * street improvement hearing` (2,190). A document-wide maximum returns 2,190
+ * days — from a STREET PLAN. Requiring the term to sit beside the certificate
+ * it describes returns 360.
+ *
+ * ⚠⚠ WHAT THIS EVIDENCE DOES NOT PROVE, STATED PLAINLY. The attached meeting
+ * is usually the one that APPROVED THE WAIVER, which is held AFTER the year it
+ * reports on: Ashton's minutes are dated 12-4-12 against a 9/30/2012 year end,
+ * Manley's October 10, 2019 against 9/30/2019. So a minuted term is evidence
+ * about the certificate the village holds, NOT a reading of its term at the
+ * balance-sheet date. It is accepted because the alternative on these three
+ * filings is to publish that the document says nothing when it does, and
+ * because a board rolling CD#2320 onto a fresh 12-month term is not a board
+ * holding 90-day paper. ⭐ The deciding sentence is therefore stored verbatim
+ * in `basisEvidence.minutesSentence`: whoever doubts the verdict reads the
+ * village's own words and judges for themselves, without reopening the PDF.
+ */
+export const PROSE_CD_RE = /certificates?\s+of\s+deposit|\bCDs?\b|\bC\.D\.s?\b/ig;
+
+/**
+ * How close the term must sit to the certificate it describes.
+ *
+ * ⚠ MEASURED AGAINST THE THREE REAL SENTENCES, not chosen for roundness. The
+ * widest real gap is Ashton's `CD#2320 to renew for 12 months` at 23
+ * characters; Pleasanton's `Certificate of Deposit into a 30 month` is 6 and
+ * Manley's `17 month CD` is 0. 60 leaves room for a phrasing not yet seen
+ * while still refusing a sentence that merely mentions both.
+ */
+export const CD_TERM_MAX_GAP = 60;
+
+/** Pages that are the APA's own printed form rather than the village's prose. */
+export const FORM_PAGE_RE =
+  /SCHEDULE OF INVESTMENTS|STATEMENT OF CASH RECEIPTS|Exh A Page|AUDITOR OF PUBLIC ACCOUNTS/i;
+
+/** Invisible characters Garland FY2025 prints between every word (362 of them). */
+const ZERO_WIDTH_RE = /[​‌‍⁠﻿­]/g;
+
+/**
+ * The longest CD term the attached prose states, in days, with the sentence
+ * that states it so the derivation can be audited.
+ *
+ * Returns `{ days, sentence, page }`, or null when the prose states none.
+ */
+export function cdTermInProse(pages) {
+  const list = Array.isArray(pages) ? pages : [String(pages ?? '')];
+  let best = null;
+  list.forEach((raw, index) => {
+    const page = String(raw ?? '').replace(ZERO_WIDTH_RE, '');
+    if (FORM_PAGE_RE.test(page)) return;                  // ⛔ the form, not the minutes
+    const body = investmentsHalfOf(page);                 // ⛔ never the debt table
+    for (const sentence of body.replace(/\s+/g, ' ').split(/(?<=[.!?;])\s+/)) {
+      const cds = [...sentence.matchAll(PROSE_CD_RE)];
+      if (!cds.length) continue;
+      for (const t of sentence.matchAll(INVESTMENT_TERM_RE)) {
+        const days = /^y/i.test(t[2]) ? Number(t[1]) * 365 : Number(t[1]) * 30;
+        // The term must sit beside a certificate, on either side of it.
+        const near = cds.some((c) => {
+          const gap = t.index >= c.index + c[0].length ? t.index - (c.index + c[0].length)
+            : c.index - (t.index + t[0].length);
+          return gap >= 0 && gap <= CD_TERM_MAX_GAP;
+        });
+        if (!near) continue;
+        if (best == null || days > best.days) {
+          best = { days, sentence: sentence.trim(), page: index + 1 };
+        }
+      }
+    }
+  });
+  return best;
 }
 
 /**
@@ -514,6 +650,30 @@ export function waiverAccountingBasis(pages, formPageText) {
       ? out('MODIFIED CASH', `derived: schedule of investments lists a ${term}-day term, beyond Nebraska's 90-day cash equivalent`)
       : out('CASH', `derived: every investment matures within ${CASH_EQUIVALENT_MAX_DAYS} days, so all are cash equivalents`);
   }
+
+  // 4. The board minutes bound into the same PDF, when the schedule is silent.
+  //
+  // ⛔⛔ THIS BRANCH CAN ONLY EVER REACH `MODIFIED CASH`, NEVER `CASH`, AND THE
+  // ASYMMETRY IS THE WHOLE POINT. The schedule is exhaustive: it lists every
+  // investment line 27 totals, so "the longest printed term is 60 days" is a
+  // statement about ALL of them. A minutes sentence is not exhaustive — it
+  // records ONE motion about ONE certificate. Lewellen FY2012 holds six. So a
+  // minuted 12-month CD PROVES a long-term certificate exists and the
+  // modification with it; a minuted 60-day CD proves nothing whatever about the
+  // other five, and must leave the filing undetermined rather than call it cash.
+  if (inv.held === true) {
+    const prose = cdTermInProse(Array.isArray(pages) ? pages : [text]);
+    if (prose && prose.days > CASH_EQUIVALENT_MAX_DAYS) {
+      return {
+        ...out('MODIFIED CASH',
+          `derived: the board minutes on page ${prose.page} record a ${prose.days}-day certificate of deposit, beyond Nebraska's 90-day cash equivalent`),
+        longestTermDays: prose.days,
+        prose,
+      };
+    }
+    if (prose) return { ...out('NOT STATED', null), prose };
+  }
+
   return out('NOT STATED', null);
 }
 
@@ -744,6 +904,11 @@ export function readWaiverForm(pdfPath, { bin, scanProbe = true, text: suppliedT
       endingInvestments: basis.investments?.ending?.cents ?? null,
       longestTermDays: basis.longestTermDays,
       scheduleFound: basis.scheduleFound ?? null,
+      // ⭐ THE QUOTED SENTENCE, because a derivation read out of running prose
+      // has to be checkable by hand. Whoever doubts the verdict can read the
+      // village's own words without reopening the PDF.
+      minutesSentence: basis.prose?.sentence ?? null,
+      minutesPage: basis.prose?.page ?? null,
     },
     receipts: reading.receipts.cents,
     disbursements: reading.disbursements.cents,
