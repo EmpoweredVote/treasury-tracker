@@ -5,8 +5,11 @@ import { fileURLToPath } from 'node:url';
 import {
   formNumber, figuresOn, totalFigureOn, findExhibitAPage, readFormPage,
   checkFormArithmetic, readWaiverForm, FORM_ROWS, PAGE_1A_RE,
-  WAIVER_FORM_SCOPE, ALL_FUNDS_NOTE,
+  WAIVER_FORM_SCOPE, ALL_FUNDS_NOTE, waiverFormFlags, WAIVER_FLAG_NOTES,
+  formDamagedFigureShare,
 } from '../scripts/lib/neWaiverForm.mjs';
+import { damagedFigureShare, TRANSFERS_INSIDE_RECEIPTS_NOTE }
+  from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name) =>
@@ -189,5 +192,84 @@ describe('readWaiverForm — the whole document', () => {
   it('⚠ the scan gate still applies, and supplied text still skips it', () => {
     const v = readWaiverForm('x.pdf', { text: 'tiny\f' });
     expect(v.status).toBe('NO_FORM');            // supplied — allowed through
+  });
+});
+
+describe('⭐⭐ villages publish ALONGSIDE counties, so the caveats must match', () => {
+  const read = (name) => {
+    const page = fixture(name);
+    const reading = readFormPage(page);
+    return { page, reading, flags: waiverFormFlags(reading, checkFormArithmetic(reading), { formPage: 3 }) };
+  };
+  const codes = (name) => read(name).flags.map((f) => f.code);
+
+  it('every figure carries the ALL FUNDS caveat — it is a family property', () => {
+    // Not an anomaly within villages: EVERY one of these forms totals the
+    // village's own funds including enterprise. 16 of 16 in the sample.
+    for (const n of ['lewellen-fy2012-exhibit-a-fund-type-columns',
+      'raymond-fy2017-exhibit-a-clean',
+      'maskell-fy2025-exhibit-a-named-funds-page-1a']) {
+      expect(codes(n), n).toContain('ALL_FUNDS_INCLUDING_ENTERPRISE');
+    }
+  });
+
+  it('⚠⚠ the transfers flag carries the AMOUNT, because 41% is not 4%', () => {
+    const f = read('maskell-fy2025-exhibit-a-named-funds-page-1a')
+      .flags.find((x) => x.code === 'TRANSFERS_INSIDE_RECEIPTS');
+    expect(f.transfersIn).toBe(2112872);
+    expect(f.share).toBeGreaterThan(0.4);
+    expect(f.note).toMatch(/moved between its own accounts/);
+  });
+
+  it('⚠ and it does NOT reuse the county transfers copy, which would be false', () => {
+    // The county note says most counties report transfers separately, so the
+    // flagged one "is not measuring quite the same thing as the others".
+    // Among villages that framing is backwards: every village form works this
+    // way. The difference is with the counties, not among villages.
+    const f = read('maskell-fy2025-exhibit-a-named-funds-page-1a')
+      .flags.find((x) => x.code === 'TRANSFERS_INSIDE_RECEIPTS');
+    expect(f.note).not.toBe(TRANSFERS_INSIDE_RECEIPTS_NOTE);
+    expect(f.note).toMatch(/Every village filing this form reports it the same way/);
+  });
+
+  it('⭐ the scan and damaged-text copy IS shared with the counties, verbatim', () => {
+    // A village figure sitting beside a county figure must not describe the
+    // same condition in different words.
+    expect(WAIVER_FLAG_NOTES['all-funds-including-enterprise']).toBe(ALL_FUNDS_NOTE);
+    const v = readWaiverForm(null, { text: `c\f${fixture('obert-fy2013-space-instead-of-thousands-comma')}\f` });
+    expect(v.flags.some((f) => f.code === 'THOUSANDS_SEPARATOR_REPAIRED')).toBe(true);
+  });
+
+  it('⛔⛔ the county damage score fires on 16 of 16 form rows, and it is an ARTEFACT', () => {
+    // It splits on whitespace runs and calls any digit-bearing cell with a
+    // letter damaged — which on this form is THE LABEL, `21 Total Receipts
+    // (Lines 4 through 20)`. Every clean row scored exactly 1/5 = 0.200.
+    const line = fixture('lewellen-fy2012-exhibit-a-fund-type-columns')
+      .split(/\r?\n/).find((l) => FORM_ROWS.receipts.test(l));
+    expect(damagedFigureShare(line)).toBeCloseTo(0.2, 5);   // the artefact
+    expect(formDamagedFigureShare(line)).toBe(0);           // the fix
+    // and so no clean form carries a damaged-text caveat it did not earn
+    for (const n of ['lewellen-fy2012-exhibit-a-fund-type-columns',
+      'raymond-fy2017-exhibit-a-clean',
+      'dalton-fy2021-exhibit-a-page-1a-overflow']) {
+      expect(codes(n), n).not.toContain('FIGURES_READ_FROM_DAMAGED_TEXT');
+    }
+  });
+
+  it('⚠ the page-1a overflow is flagged, not treated as a fragment', () => {
+    expect(codes('maskell-fy2025-exhibit-a-named-funds-page-1a')).toContain('FORM_CONTINUES_ON_PAGE_1A');
+    expect(codes('lewellen-fy2012-exhibit-a-fund-type-columns')).not.toContain('FORM_CONTINUES_ON_PAGE_1A');
+  });
+
+  it('every flag carries reader-facing copy — none may travel bare', () => {
+    for (const n of ['lewellen-fy2012-exhibit-a-fund-type-columns',
+      'obert-fy2013-space-instead-of-thousands-comma',
+      'naponee-fy2013-ocr-damaged-row-labels',
+      'maskell-fy2025-exhibit-a-named-funds-page-1a']) {
+      for (const f of read(n).flags) {
+        expect(f.note, `${n} ${f.code}`).toBeTruthy();
+        expect(typeof f.note, `${n} ${f.code}`).toBe('string');
+      }
+    }
   });
 });

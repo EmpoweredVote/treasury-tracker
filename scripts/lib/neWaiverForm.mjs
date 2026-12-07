@@ -81,7 +81,10 @@
  * `formNumber` therefore joins on one space and never on two.
  */
 import path from 'node:path';
-import { pdfToLayoutText, splitPages, parseStatementNumber } from './neAuditStatement.mjs';
+import {
+  pdfToLayoutText, splitPages, parseStatementNumber, scannedPageCount,
+  statementPageIsScan, damagedFigureShare, SCAN_NOTES, DAMAGED_TEXT_NOTE,
+} from './neAuditStatement.mjs';
 
 /**
  * The fund scope of every figure this module returns.
@@ -184,6 +187,35 @@ export function totalFigureOn(line) {
   return f.length ? f[f.length - 1] : null;
 }
 
+/** A money cell as this form prints it: thousands-grouped, two decimals. */
+const MONEY_CELL_RE = /^\(?\$?\s?\d{1,3}(?:[, ]\d{3})*\.\d{2}\s?\)?$/;
+
+/**
+ * ⛔⛔ THE COUNTY `damagedFigureShare` CANNOT BE POINTED AT A FORM ROW.
+ *
+ * It splits on runs of whitespace and calls any digit-bearing cell containing
+ * a letter damaged — which on this form is THE LABEL. `21 Total Receipts
+ * (Lines 4 through 20)` is one such cell, so every clean form row scored
+ * exactly 1/5 = 0.200, and 16 of 16 village figures would have carried a
+ * damage caveat that is purely an artefact of the row having a name.
+ *
+ * ⭐ So drop the cells before the first MONEY-SHAPED one and score what is
+ * left — with the county's own predicate, not a copy of it. That predicate is
+ * measured (it is what caught Madison FY2015's `§,302,162`) and duplicating it
+ * here would let the two drift.
+ */
+export function formDamagedFigureShare(line) {
+  const cells = String(line ?? '').trim().split(/\s{2,}/).filter((t) => /\d/.test(t));
+  const first = cells.findIndex((c) => MONEY_CELL_RE.test(c));
+  if (first < 0) return 0;
+  return damagedFigureShare(cells.slice(first).join('   '));
+}
+
+/** Did this row need a single space read as a damaged thousands comma? */
+export function neededSeparatorRepair(line) {
+  return /\d \d{3}\b/.test(String(line ?? ''));
+}
+
 /** Find Exhibit A page 1 among a document's pages. */
 export function findExhibitAPage(pages) {
   const list = Array.isArray(pages) ? pages : [];
@@ -251,6 +283,113 @@ export function checkFormArithmetic(reading) {
 }
 
 /**
+ * Reader-facing copy for the caveats peculiar to this form.
+ *
+ * ⚠⚠ THE MILLEDGEVILLE RULE. Every sentence here is about the DOCUMENT or the
+ * form's design, never about the village. A village that files a waiver is
+ * small, not careless, and the copy must not let a reader conclude otherwise.
+ */
+export const WAIVER_FLAG_NOTES = Object.freeze({
+  'all-funds-including-enterprise': ALL_FUNDS_NOTE,
+  // ⚠ NOT the county's transfers note. That one says "most counties report
+  // those transfers separately, so this figure is not measuring quite the same
+  // thing as the others" — true of a county that is unusual among counties.
+  // Here EVERY village's form works this way, so the odd-one-out framing would
+  // be simply false. The difference is with the counties, not among villages.
+  'transfers-inside-total-receipts':
+    'The Auditor of Public Accounts’ form totals receipts on a line that '
+    + 'includes transfers in from the village’s other funds, so this figure '
+    + 'counts money the village moved between its own accounts as well as money '
+    + 'it took in. Every village filing this form reports it the same way, and '
+    + 'the matching disbursements line includes transfers out, so the village’s '
+    + 'own totals still reconcile.',
+  'form-continues-on-page-1a':
+    'This village has more funds than the form has columns, so its figures '
+    + 'continue on a second sheet. The totals shown already include that sheet.',
+  'thousands-separator-repaired':
+    'At least one figure was printed with a space where a comma belongs — '
+    + '"28 730.17" rather than "28,730.17" — and was read as a single number. '
+    + 'The form’s own checks were run against the figures as read.',
+});
+
+/**
+ * The caveats that must travel with a waiver figure.
+ *
+ * ⭐⭐ VILLAGES PUBLISH ALONGSIDE COUNTIES (Chris, 2026-12-07), which is
+ * exactly why this exists. A village figure sitting beside a county figure
+ * must not silently LACK a caveat the county carries, nor carry one the county
+ * would not. Both readers therefore use the SAME scan note and the SAME
+ * damaged-text note, from neAuditStatement.mjs, rather than paraphrases.
+ *
+ * ⚠ MEASURED on the 16 readable sampled waivers before being written:
+ * READ_FROM_A_SCAN fires on 6 (all FY2012-13), FORM_CONTINUES_ON_PAGE_1A on 8,
+ * TRANSFERS_INSIDE_RECEIPTS on 8. Pointing the county's `damagedFigureShare`
+ * at a form row fired on 16 of 16 and was an artefact — see
+ * `formDamagedFigureShare`.
+ */
+export function waiverFormFlags(reading, arithmetic, { scan = null, formPage = null } = {}) {
+  const flags = [];
+  const ran = arithmetic?.ranCount ?? null;
+  const add = (code, reason, extra = {}) => flags.push({
+    code, reason, note: WAIVER_FLAG_NOTES[reason], formPage, checksThatRan: ran, ...extra,
+  });
+
+  // ⛔ ALWAYS. The scope differs from the counties' in every single case, so
+  // this is a property of the family and not an anomaly within it.
+  add('ALL_FUNDS_INCLUDING_ENTERPRISE', 'all-funds-including-enterprise');
+
+  if (reading?.transfersIn) {
+    add('TRANSFERS_INSIDE_RECEIPTS', 'transfers-inside-total-receipts', {
+      // ⚠ The amount, so a reader can see 41% is not 4%.
+      transfersIn: reading.transfersIn,
+      share: reading.receipts?.cents ? reading.transfersIn / reading.receipts.cents : null,
+    });
+  }
+  if (reading?.hasPage1a) add('FORM_CONTINUES_ON_PAGE_1A', 'form-continues-on-page-1a');
+
+  const lines = [reading?.beginning?.line, reading?.receipts?.line,
+    reading?.disbursements?.line, reading?.ending?.line].filter(Boolean);
+  if (lines.some(neededSeparatorRepair)) {
+    add('THOUSANDS_SEPARATOR_REPAIRED', 'thousands-separator-repaired');
+  }
+
+  // ⚠ Same three-way distinction the county reader draws: looked and found a
+  // raster, looked and found none, or never looked.
+  if (scan && !scan.ran) {
+    flags.push({
+      code: 'SCAN_CHECK_UNAVAILABLE',
+      reason: scan.reason,
+      note: SCAN_NOTES['pdfimages-not-found'],
+      formPage,
+      checksThatRan: ran,
+    });
+  } else if (statementPageIsScan(scan)) {
+    flags.push({
+      code: 'READ_FROM_A_SCAN',
+      reason: 'scanned',
+      note: SCAN_NOTES.scanned,
+      formPage,
+      checksThatRan: ran,
+    });
+  }
+
+  const damage = Math.max(
+    formDamagedFigureShare(reading?.receipts?.line),
+    formDamagedFigureShare(reading?.disbursements?.line));
+  if (damage > 0) {
+    flags.push({
+      code: 'FIGURES_READ_FROM_DAMAGED_TEXT',
+      reason: 'ocr-damaged-line',
+      share: damage,
+      note: DAMAGED_TEXT_NOTE,
+      formPage,
+      checksThatRan: ran,
+    });
+  }
+  return flags;
+}
+
+/**
  * Full blind read of one waiver filing.
  *
  * Returns a verdict, never a throw, so a 3,374-document sweep reports every
@@ -262,7 +401,7 @@ export function checkFormArithmetic(reading) {
  * is precisely why the row labels are damaged. Clearing the gate means the
  * text is readable, not that the document was typeset.
  */
-export function readWaiverForm(pdfPath, { bin, text: suppliedText = null } = {}) {
+export function readWaiverForm(pdfPath, { bin, scanProbe = true, text: suppliedText = null } = {}) {
   let text = suppliedText;
   if (text == null) {
     try {
@@ -298,11 +437,22 @@ export function readWaiverForm(pdfPath, { bin, text: suppliedText = null } = {})
 
   const arithmetic = checkFormArithmetic(reading);
   const corroborated = arithmetic.ranCount >= 1 && !arithmetic.anyFailed;
+  // ⚠ The probe runs HERE, not at the top: it costs a `pdfimages` pass, and a
+  // document that never yields a figure needs no provenance note. By this line
+  // we are about to hand back a number. Same placement as the county reader.
+  const scan = scanProbe && pdfPath ? scannedPageCount(pdfPath, { page: hit.index + 1 }) : null;
   return {
     status: corroborated ? 'OK' : 'UNCORROBORATED',
     pages: pages.length,
     formPage: hit.index + 1,
     hasPage1a: reading.hasPage1a,
+    // ⭐⭐ FLAG IT, DO NOT DROP IT. Villages publish alongside counties, so
+    // every caveat a county figure would carry has to travel here too.
+    flags: waiverFormFlags(reading, arithmetic, { scan, formPage: hit.index + 1 }),
+    // ⚠ STORED AS WELL AS FLAGGED: `false` means "looked, the form page is
+    // typeset", `null` means "never looked". An empty flags array cannot tell
+    // those apart — the lesson the county reader already carries.
+    formPageScanned: scan?.ran ? scan.pages > 0 : null,
     // ⛔⛔ ALL FUNDS, INCLUDING ENTERPRISE. Travels with the figure so no
     // loader can publish it beside a county's governmental-funds number
     // without the sentence that belongs there.
