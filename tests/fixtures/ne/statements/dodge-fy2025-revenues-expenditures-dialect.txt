@@ -1,0 +1,52 @@
+                                                              DODGE COUNTY. NEBRASKA
+                                                                 FREMONT, NEBRASKA
+                                                STATEMENT OF REVENUES RECEIVED. EXPENDITURES PAID AND
+                                                        CHANGES IN FUND BALANCES - CASH BASIS
+                                                                GOVERNMENTAL FUNDS
+                                                           FOR THE YEAR ENDED JUNE 30, 2025
+
+                                                                                                                             Formerly
+                                                                           Inheritance                          Flood       Major Fund          Other          Total
+                                          General         Road/Bridge          Tax             Interest        Control        ARPA           Governmental   Governmental
+                                           Fund              Fund             Fund               Fund           Fund          Fund              Funds          Funds
+Revenues:
+ Taxes                                  $ 12,112,152      $           -    $ 2,469,130     $               $    180,436                      $ 1,506,138    $ 16,267,856
+ Intergovernmental                         1,979,719          3,368,813              -                          143,805                          497,106       5,989,443
+ Local                                     2,059,700            113,920              -          853,421         214,977                          971,789       4,213,807
+   Total revenues received               16,151,571           3,482,733      2,469,130          853,421         539,218                        2,975,033      26,471,106
+
+Expenditures:
+ General government                       8,565,247                                                                                            1,200,343       9,765,590
+ Public safety                            6,475,127                                                                                                            6,475,127
+ Public works                               167,434           3,469,962                                         444,024                         497,642        4,579,062
+ Public health                                3,882                                                                                              11,132           15,014
+ Public welfare and social service          118,174                                                                                             202,448          320,622
+ Culture and recreation                                                                                                                         531,363          531,363
+ Capital outlay                             487,373           1,481,166                                                                         204,328        2,172,867
+ Debt service                                85,055                                                                                              61,550          146,605
+
+   Total expenditures paid               15,902,292           4,951,128                                         444,024                        2,708,806      24,006,250
+
+Excess (deficiency) of revenues
+ over expenditures                          249,279        (1,468,395)       2,469,130          853,421          95,194                         266,227        2,464,856
+
+Other financing sources (uses):
+ Transfers in                               651,617           1,015,354                                                                          245,000       1,911,971
+ Transfers out                                                              (1,211,971)                                                         (700,000)     (1,911,971)
+ Sale of property                                                58,115                                                                                           58,115
+  Net other financing sources (uses)        651,617           1,073,469     (1,211,971)                                                         (455,000)         58,115
+
+Excess (deficiency) of revenues and
+ other sources over expenditures
+ and other uses                             900,896           (394,926)      1,257,159          853,421          95,194                         (188,773)      2,522,971
+
+Fund balance, beginning of year           2,462,039            868,980       3,267,527                         2,007,418   $ 2,059,717         6,502,455      17,168,136
+
+Change within the financial reporting
+ entity (major and nonmajor funds)                                                             1,667,229                       (2,059,717)      392,488
+Fund balance, end of year               $ 3,362,935       $ 474,054       $ 4,524,686      $ 2,520,650     $ 2,102,612     $            -    $ 6,706,170    $ 19,691,107
+
+
+                                                       The accompanying notes are an integral part of these financial statements.
+
+                                                                                          -7-

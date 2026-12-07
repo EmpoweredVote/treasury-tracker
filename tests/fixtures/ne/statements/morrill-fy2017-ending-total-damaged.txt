@@ -1,0 +1,46 @@
+                                                                    MORRILL COUNTY, NEBRASKA
+                                                        STATEMENT OF RECEIPTS, DISBURSEMENTS, AND CHANGES
+                                                        IN FUND BALANCES- CASH BASIS- GOVERNMENTAL FUNDS
+                                                                 FOR THE YEAR ENDED JUNE 30, 2017
+
+
+                                                                                                       Road        Self-Insured      Other
+                                                                                                        and          Medical       Nonmajor         Total
+                                                                                         General       Bridge       Insurance     Governmental   Governmental
+                                                                                          Fund          Fund          Fund           Funds          Funds
+      RECEIPTS
+        Taxes                                                                           3,334,550                                    169,272      3,503,822
+        Local receipts                                                                    743,659        14,234      150,471          94,178      1,002,542
+        State receipts                                                                    294,649     1,260,203                      203,867      1,758,719
+        Federal receipts                                                                                167,553                                     167,553
+            Total receipts                                                              4,372,858     1,441,990      150,471         467,317      6,432,636
+
+      DISBURSEMENTS
+        General Government                                                              1,675,328                    310,789           5,652      1,991,769
+        Public Safety                                                                     921,821                                     32,363        954,184
+        Public Works                                                                                  2,369,048                                   2,369,048
+        Public Health and Welfare                                                         145,067                                     50,658        195,725
+        Culture and Recreation                                                             32,640                                      7,912         40,552
+-.J
+        Debt Service
+          Principal                                                                        25,810        10,000                      276,386        312,196
+          Interest                                                                          1,218         1,455                       59,307         61,980
+            Total disbursements                                                         2,801,884     2,380,503      310,789         432,278      5,925,454
+
+      EXCESS (DEFICIENCY} OF RECEIPTS
+        OVER DISBUR$EMENTS                                                              1,570,974      (938,513)    (160,318)         35,039        507,182
+
+      OTHER FINANCING SOURCES (USES)
+        Operating transfers in                                                                        1,056,000      549,316         120,000       1,725,316
+        Operating transfers out                                                         (1,435,412)    (189,904)                    (100,000)     (1,725,316)
+          Total other financing sources (uses)                                          (1,435,412)     866,096      549,316          20,000
+
+      EXCESS (DEFICIENCY} OF RECEIPTS
+        AND OTHER FINANCING SOURCES
+        OVER DISBURSEMENTS AND OTHER
+        FINANCING USES                                                                    135,562       (72,417)     388,998          55,039        507,182
+      FUND BALANCE, beginning of year                                                     670,329      275,896     1,187,032         955,569      3,088,826
+
+      FUND BALANCE, end of year                                                           805,891      203,479     1,576,030       1,010,608     2.!596,008
+
+      See accompanying notes to financial statements.

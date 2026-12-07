@@ -548,11 +548,52 @@ const DISBURSEMENTS = 'DISB[A-Z]{4,10}S';
 const COMBINED_FORM =
   `STATEMENT OF (CASH BASIS )?ASSETS[A-Z, ]{0,30}FUND BALANCES? AND (CASH )?RECEIPTS, ?${DISBURSEMENTS}`;
 
+/**
+ * ⭐⭐ A WHOLE DIALECT THIS READER COULD NOT SEE: REVENUES AND EXPENDITURES.
+ *
+ * Six Dodge County filings — FY2012, FY2013, FY2020, FY2021, FY2023, FY2025 —
+ * title the governmental-funds cash-basis statement
+ *
+ *     STATEMENT OF REVENUES RECEIVED, EXPENDITURES PAID AND
+ *     CHANGES IN FUND BALANCES - CASH BASIS
+ *     GOVERNMENTAL FUNDS
+ *
+ * It is the same statement on the same basis — Dodge declares the cash basis
+ * in its auditor's opinion like every other cash filer — printed in the
+ * revenue/expenditure vocabulary rather than the receipt/disbursement one.
+ * Three title forms could not see it, so all six read NO_STATEMENT.
+ *
+ * ⚠⚠ THE PUNCTUATION IS NOT RELIABLE AND MUST NOT BE REQUIRED. FY2025's text
+ * layer prints `REVENUES RECEIVED.` — the comma extracted as a FULL STOP —
+ * and FY2020 prints `EXPENDITURES PAID,` with a comma the others do not have.
+ *
+ * ⭐⭐⭐ MEASURED BEFORE IT WAS USED, over every born-digital document in the
+ * corpus and after the rejects below run: it admits SIX documents, ONE page
+ * each, all Dodge, all of them currently NO_STATEMENT. Not one page in any
+ * document that already reads. That measurement is the whole licence for this
+ * line — the same discipline that caught the OCBOA phrase hitting all
+ * fourteen Sarpy filings.
+ *
+ * ⛔⛔ AND EVERY DODGE FILING CARRIES THIS TITLE FOUR TO SIX TIMES OVER. The
+ * budgetary version is `…CHANGES IN FUND BALANCE - BUDGET AND ACTUAL - CASH
+ * BASIS - GENERAL FUND`, and FY2025's prints `Total revenues received
+ * 15,878,884  15,878,884  16,151,571  272,687` — a budget, a budget, ONE
+ * FUND's actual, and a variance. The existing `BUDGET` reject is what stands
+ * between that page and a county revenue of $272,687.
+ *
+ * ⚠ FY2020 p42 is headed `COMBINED STATEMENT OF …` — COMBINED, not COMBINING,
+ * so `COMB…G` does not fire. It is refused by NONMAJOR, which sits on the
+ * title's fourth line, above the period line. Both guards are load-bearing
+ * here and neither is redundant.
+ */
+const REVENUE_FORM = 'STATEMENT OF REVENUES RECEIVED[,.]? ?EXPENDITURES PAID';
+
 const STATEMENT_TITLE_RES = [
   new RegExp(`STATEMENT OF CASH RECEIPTS, ?${DISBURSEMENTS}`),
   new RegExp(`STATEMENT OF RECEIPTS, ?${DISBURSEMENTS}`),
   new RegExp(`STATEMENT OF CASH RECEIPTS AND ${DISBURSEMENTS}`),
   new RegExp(COMBINED_FORM),
+  new RegExp(REVENUE_FORM),
 ];
 
 /**
@@ -744,10 +785,54 @@ export function headerBlock(lines, dataLineIndex, { captionLines = 6 } = {}) {
   return kept;
 }
 
-const RECEIPTS_RE = /^\s*TOTAL\s+(?:CASH\s+)?RECEIPTS\b/i;
-const DISB_RE = /^\s*TOTAL\s+(?:CASH\s+)?DISBURSEMENTS\b/i;
-const EXCESS_RE = /\b(?:EXCESS|DEFICIENCY)\b.*\bDISBURSEMENTS\b|^\s*EXCESS\s*\(?DEFICIENCY/i;
-const NET_CHANGE_RE = /NET\s+(?:INCREASE|DECREASE|CHANGE)\s+IN\s+(?:CASH\s+BASIS\s+)?FUND\s+BALANCES?/i;
+/**
+ * ⭐⭐ THE SAME SIX ROWS, SPELLED IN THE REVENUE/EXPENDITURE DIALECT.
+ *
+ * Finding Dodge's statement page is only half of reading it. Dodge labels its
+ * rows `Total revenues received` / `Total expenditures paid` (FY2012, FY2013,
+ * FY2021, FY2023, FY2025) or `Total Revenues` / `Total Expenditures` (FY2020,
+ * a different audit firm) — and not one of the six anchors below could see
+ * either spelling. A title fix alone would have turned six NO_STATEMENT
+ * documents into six NO_TOTALS ones.
+ *
+ * ⭐⭐⭐ EVERY ALTERNATIVE ADDED HERE WAS MEASURED AGAINST EVERY STATEMENT PAGE
+ * THE READER ALREADY ACCEPTS, BEFORE IT WAS ADDED. Widening a row anchor is
+ * the most dangerous change in this module: an anchor that matches an EARLIER
+ * line silently moves which row is read, and every arithmetic check would go
+ * on passing against the wrong row. The receipts, disbursements, excess and
+ * net-change alternatives below fire on ZERO lines of ZERO already-read
+ * pages, so they cannot move a published figure. The ending/beginning and
+ * other-financing ones do fire elsewhere; their notes say what was measured.
+ */
+const RECEIPTS_RE = /^\s*TOTAL\s+(?:CASH\s+)?RECEIPTS\b|^\s*TOTAL\s+REVENUES(?:\s+RECEIVED)?\b/i;
+const DISB_RE = /^\s*TOTAL\s+(?:CASH\s+)?DISBURSEMENTS\b|^\s*TOTAL\s+EXPENDITURES(?:\s+PAID)?\b/i;
+/**
+ * ⚠⚠ `REVENUES OVER` MUST STAY ADJACENT, AND THAT IS THE WHOLE CARE HERE.
+ * Dodge FY2020 prints the excess row as `REVENUES OVER (UNDER) EXPENDITURES`
+ * and the NET CHANGE row, eight lines below, as `REVENUES AND OTHER FINANCING
+ * SOURCES / OVER (UNDER) EXPENDITURES AND OTHER FINANCING SOURCES (USES)`.
+ * Relaxing the gap between REVENUES and OVER would match both, and
+ * `lastNumberOn` takes the FIRST match — so the excess row would still be
+ * right and `netChangeTies` would be checking a figure against itself.
+ */
+const EXCESS_RE = /\b(?:EXCESS|DEFICIENCY)\b.*\bDISBURSEMENTS\b|^\s*EXCESS\s*\(?DEFICIENCY|\bREVENUES\s+OVER\s*\(?\s*UNDER\s*\)?\s+EXPENDITURES/i;
+/**
+ * ⛔⛔ WITHOUT THE NET-CHANGE ROW, A CORRECT READING FAILS ITS OWN CHECK.
+ *
+ * `checkArithmetic` falls back to the EXCESS figure when no net change was
+ * read (`n = netChange ?? excess`), which is right where a statement has no
+ * other financing and wrong the moment it does. Dodge FY2025 has both: excess
+ * $2,464,856, other financing $58,115, net change $2,522,971. Read the excess
+ * and miss the net change and `netChangeTies` computes 2,464,856 + 58,115 ≠
+ * 2,464,856 and reports FALSE — a refuted reading, on a page that is perfect.
+ *
+ * ⚠ The discriminator is `REVENUES AND` on the matched line. Dodge wraps the
+ * label over two or three lines, and the FIRST line of the excess row ends at
+ * `Excess (deficiency) of revenues` while the FIRST line of the net-change row
+ * reads `Excess (deficiency) of revenues and`. `lastNumberOn` then walks
+ * forward to the figures, which is what the wrap rule is for.
+ */
+const NET_CHANGE_RE = /NET\s+(?:INCREASE|DECREASE|CHANGE)\s+IN\s+(?:CASH\s+BASIS\s+)?FUND\s+BALANCES?|EXCESS\s*\(?DEFICIENCY\)?\s*OF\s+REVENUES\s+AND\b|^\s*REVENUES\s+AND\s+OTHER\s+FINANCING\b/i;
 /**
  * ⛔⛔ THE LABEL WRAPS, AND DEMANDING `SOURCES` ON THE SAME LINE DROPS THE ROW.
  *
@@ -776,7 +861,26 @@ const NET_CHANGE_RE = /NET\s+(?:INCREASE|DECREASE|CHANGE)\s+IN\s+(?:CASH\s+BASIS
  * so matching the LABEL line is all this needs; the continuation line's own
  * arithmetic then names the total column by the self-validating sum rule.
  */
-const OTHER_FIN_RE = /TOTAL\s+OTHER\s+FINANCING\b/i;
+/**
+ * ⚠ `NET` AS WELL AS `TOTAL`, because Dodge's subtotal is spelled `Net other
+ * financing sources (uses)` and it is not always nought. Dodge FY2025's is
+ * $58,115 — transfers in and out that cancel, plus a sale of property that
+ * does not — and FY2021's is $5,000,580.
+ *
+ * ⭐ MEASURED: `^NET OTHER FINANCING` appears on exactly THREE already-read
+ * pages — Box Butte FY2024 p16 and p17, Sheridan FY2024 p14 — and all three
+ * print a bare `-` in the total column, so the figure is nought either way
+ * and `netChangeTies` is unchanged on every one.
+ *
+ * ⚠⚠ DELIBERATELY NOT ADDED TO `OTHER_FIN_ANY_TOTAL_RE`, which is the guard
+ * that stops `otherFinancingFromItems` running when a subtotal exists. Dodge
+ * FY2012 and FY2013 print this subtotal with NO FIGURE IN THE TOTAL COLUMN at
+ * all — the row ends in the Other Governmental column — so the subtotal is
+ * unreadable there and summing the line items is the only way to learn that
+ * the section is worth nought. Adding it to that guard would refuse the
+ * fallback and leave `netChangeTies` unable to run on both years.
+ */
+const OTHER_FIN_RE = /(?:TOTAL|NET)\s+OTHER\s+FINANCING\b/i;
 
 /**
  * How far a figure's RIGHT EDGE may sit from the total column's and still be
@@ -838,8 +942,59 @@ const TRANSFER_IN_RE = /\bTRANSFERS?\b[^A-Za-z]*\bIN\b/i;
 const TRANSFER_OUT_RE = /\bTRANSFERS?\b[^A-Za-z]*\bOUT\b/i;
 const OTHER_FIN_ANY_TOTAL_RE =
   /^\s*TOTAL\s+(?:OTHER\s+)?FINANCING|^\s*TOTAL\s+RECEIPTS\s+AND\s+TRANSFERS/i;
-const BEGIN_RE = /BALANCES?\s*[-–—]?\s*BEGINNING|BEGINNING\s+(?:OF|CASH)/i;
-const END_RE = /BALANCES?\s*[-–—]?\s*ENDING|ENDING\s+(?:OF|CASH)/i;
+/**
+ * ⛔⛔⛔ A COMMA WHERE A DASH WAS EXPECTED HAS BEEN SWITCHING OFF THE
+ * ROLL-FORWARD CHECK ON HUNDREDS OF READINGS, AND NOTHING SAID SO.
+ *
+ * These two rules allowed `FUND BALANCES - ENDING` and `ENDING OF YEAR`, and
+ * the single commonest spelling in the corpus is neither:
+ *
+ *     Fund Balances, End of Year     2,622,018   1,061,010  …   8,833,106
+ *     FUND BALANCES, ENDING       $  2,622,018  …
+ *     FUND BALANCE - END OF YEAR  $  4,021,646  …
+ *
+ * MEASURED: `BALANCE[,-] END OF` alone matches a line on **485** statement
+ * pages the reader already accepts, and on every one of them `ending` came
+ * back null, so `rollForward` reported "did not run". Those readings are not
+ * wrong — they are corroborated by the cross-foot and the excess check — but
+ * a whole witness was absent for a reason that had nothing to do with the
+ * documents. ⭐ THE SAME LESSON AS THE DESPACED OPINION, ONE LEVEL DOWN: a
+ * reader that cannot see a row has not found its absence.
+ *
+ * ⚠ The comma goes in BOTH rules. `FUND BALANCES, BEGINNING` is blocked by
+ * exactly the same character, and a roll-forward needs both ends — fixing one
+ * alone would leave the check still unable to run.
+ *
+ * ⚠⚠ `END` is allowed only straight after the word BALANCE(S), never on its
+ * own. `END(?:ING)?\s+OF` loose in the line would reach prose and a title's
+ * `FOR THE YEAR ENDED`; anchored to the balance label it cannot.
+ *
+ * ⚠ This moves no published figure. `beginning` and `ending` feed nothing but
+ * `rollForward`; receipts and disbursements are read by their own anchors.
+ */
+const BEGIN_RE = /BALANCES?\s*[-–—,]?\s*BEGINNING|BEGINNING\s+(?:OF|CASH)/i;
+/**
+ * ⛔⛔ A RESTATED OPENING BALANCE IS THE ONE THE YEAR ROLLS FORWARD FROM, AND
+ * TAKING THE OTHER ONE FAILS A STATEMENT THAT IS PERFECTLY CONSISTENT.
+ *
+ * Adams FY2025 prints all three rows:
+ *
+ *     FUND BALANCE, beginning of year               21,950,972
+ *     PRIOR PERIOD ADJUSTMENT                         (646,640)
+ *     FUND BALANCE, beginning of year (RESTATED)    21,304,332
+ *     FUND BALANCE, end of year                     18,108,660
+ *
+ * 21,304,332 - 3,195,672 = 18,108,660 to the cent. `lastNumberOn` takes the
+ * FIRST line that matches, which is the unrestated one, so the roll-forward
+ * came out $646,640 short and reported FALSE on a county with nothing wrong
+ * with it. ⚠ This surfaced only when the ending balance became readable —
+ * the check had never run here, so the defect had nowhere to show.
+ *
+ * ⚠ Tried FIRST and falling back, so a page without a restatement is reached
+ * by exactly the rule that reached it before.
+ */
+const RESTATED_BEGIN_RE = /BALANCES?\s*[-–—,]?\s*BEGINNING\b.*\bRESTATED|BEGINNING\s+(?:OF|CASH)\b.*\bRESTATED/i;
+const END_RE = /BALANCES?\s*[-–—,]?\s*END(?:ING)?\b|ENDING\s+(?:OF|CASH)/i;
 
 /**
  * The last number on the first line matching `re`, with the line for evidence.
@@ -1763,7 +1918,9 @@ export function readStatementPage(page, { fiscalYear } = {}) {
   // exactly $0, because transfers are internal and net to nought.
   const otherFinancing = at(OTHER_FIN_RE) ?? otherFinancingFromItems(lines, { anchorEnd });
   const netChange = at(NET_CHANGE_RE);
-  const beginning = at(BEGIN_RE);
+  // ⭐ A RESTATED opening balance wins where the statement prints one — it is
+  // the figure this year's roll-forward actually starts from. See the rule.
+  const beginning = at(RESTATED_BEGIN_RE) ?? at(BEGIN_RE);
   const ending = at(END_RE);
 
   // ⭐⭐ TWO ROWS AGREEING ON ONE COLUMN IS THE STRONGEST EVIDENCE AVAILABLE.

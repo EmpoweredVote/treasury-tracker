@@ -2010,3 +2010,164 @@ describe('the basis of accounting a filing declares', () => {
     expect(despace('A B,C')).toBe('ab,c');
   });
 });
+
+describe('the revenue/expenditure dialect — the same statement, other words', () => {
+  // ⭐⭐ Dodge County files the governmental-funds cash-basis statement in the
+  // REVENUE/EXPENDITURE vocabulary, every born-digital year: FY2012, FY2013,
+  // FY2020, FY2021, FY2023, FY2025. Its opinion declares the cash basis like
+  // every other cash filer; only the words differ. Three title forms and six
+  // row anchors could not see it, so all six read NO_STATEMENT — a county the
+  // size of Fremont, absent for fourteen years.
+  const dodge = (name) => {
+    const page = fixture(name);
+    const reading = readStatementPage(page, {});
+    return { page, reading, arithmetic: checkArithmetic(reading) };
+  };
+
+  it('finds the page a title test written for RECEIPTS could not see', () => {
+    const page = fixture('dodge-fy2025-revenues-expenditures-dialect');
+    expect(page).toMatch(/STATEMENT OF REVENUES RECEIVED\. EXPENDITURES PAID AND/);
+    // ⚠ FY2025's text layer prints the comma after RECEIVED as a FULL STOP, so
+    // the punctuation cannot be required.
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⛔⛔ and REFUSES the budgetary page, which carries the very same title', () => {
+    // Dodge prints this title four to six times in every filing. FY2025 page
+    // 33 is `…CHANGES IN FUND BALANCE - BUDGET AND ACTUAL - CASH BASIS` and
+    // its receipts row reads `15,878,884  15,878,884  16,151,571  272,687` —
+    // a budget, a budget, ONE FUND's actual and a variance. Accepting it
+    // would publish a county revenue of $272,687.
+    const page = fixture('dodge-fy2025-same-title-budget-and-actual');
+    expect(page).toMatch(/STATEMENT OF REVENUES RECEIVED, EXPENDITURES PAID AND/);
+    expect(page).toMatch(/Total revenues received\s+15,878,884/);
+    expect(findStatementPages([page])).toHaveLength(0);
+  });
+
+  it('⛔ and the COMBINED nonmajor page, where COMBINING would not have fired', () => {
+    // ⚠ Dodge FY2020 page 42 is headed COMBINED, not COMBINING, so the
+    // `COMB…G` rule does not reach it. NONMAJOR on the title's fourth line is
+    // the only thing refusing it, and that is not redundancy.
+    const page = fixture('dodge-fy2020-combined-not-combining-nonmajor');
+    expect(page).toMatch(/COMBINED STATEMENT OF REVENUES RECEIVED/);
+    expect(/\bCOMB[A-Z]{2,6}G\b/.test(page.toUpperCase())).toBe(false);
+    expect(findStatementPages([page])).toHaveLength(0);
+  });
+
+  it('reads Total revenues received / Total expenditures paid, and ties', () => {
+    const { reading, arithmetic } = dodge('dodge-fy2025-revenues-expenditures-dialect');
+    expect(reading.receipts.cents).toBe(2647110600);
+    expect(reading.disbursements.cents).toBe(2400625000);
+    expect(reading.receipts.pickedBy).toBe('sum');
+    expect(arithmetic.anyFailed).toBe(false);
+    expect(arithmetic.excessTies).toBe(true);
+    expect(arithmetic.rollForward).toBe(true);
+    expect(arithmetic.receiptColumnsTie).toBe(true);
+  });
+
+  it('⛔⛔ the NET CHANGE row is not the EXCESS row, and reading one as both refutes a perfect page', () => {
+    // ⭐⭐ THE TRAP IN THIS DIALECT. `checkArithmetic` falls back to the excess
+    // figure when no net change was read, which is right only where there is
+    // no other financing. Dodge FY2025 has $58,115 of it — transfers that
+    // cancel plus a sale of property that does not — so a reader that missed
+    // the net-change row would compute 2,464,856 + 58,115 ≠ 2,464,856 and
+    // report `netChangeTies: false` on a statement with nothing wrong with it.
+    //
+    // ⚠ Both rows begin `Excess (deficiency) of revenues`; only the second
+    // continues `and`. That one word is the whole discriminator.
+    const { reading, arithmetic } = dodge('dodge-fy2025-revenues-expenditures-dialect');
+    expect(reading.excess.cents).toBe(246485600);
+    expect(reading.otherFinancing.cents).toBe(5811500);
+    expect(reading.netChange.cents).toBe(252297100);
+    expect(reading.netChange.cents).not.toBe(reading.excess.cents);
+    expect(arithmetic.netChangeTies).toBe(true);
+  });
+
+  it('⭐ reads the SECOND dialect too — REVENUES OVER (UNDER) EXPENDITURES', () => {
+    // Dodge changed audit firms: FY2020 prints `Total Revenues`, `Total
+    // Expenditures`, `REVENUES OVER (UNDER) EXPENDITURES` and a net-change
+    // row whose label wraps as `REVENUES AND OTHER FINANCING SOURCES / OVER
+    // (UNDER) EXPENDITURES AND OTHER FINANCING SOURCES (USES)`.
+    const { page, reading, arithmetic } = dodge('dodge-fy2020-revenues-over-under-expenditures');
+    expect(page).toMatch(/REVENUES OVER \(UNDER\) EXPENDITURES/);
+    expect(reading.receipts.cents).toBe(1955955000);
+    expect(reading.disbursements.cents).toBe(3660968600);
+    expect(reading.otherFinancing.cents).toBe(1228357300);
+    expect(reading.netChange.cents).toBe(-476656300);
+    expect(arithmetic.netChangeTies).toBe(true);
+    expect(arithmetic.rollForward).toBe(true);
+    expect(arithmetic.anyFailed).toBe(false);
+  });
+
+  it('⚠ a subtotal with NO FIGURE in the total column falls back to its line items', () => {
+    // Dodge FY2012's `Net other financing sources (uses)` row ends in the
+    // Other Governmental column — the total is simply not printed, because
+    // the transfers cancel. The subtotal is unreadable, so the items are
+    // summed at the total column instead and the section is worth nought.
+    //
+    // ⚠⚠ This is why `NET OTHER FINANCING` was NOT added to the guard that
+    // switches that fallback off when a subtotal exists.
+    const { page, reading, arithmetic } = dodge('dodge-fy2012-other-financing-no-total-column');
+    expect(page).toMatch(/Net other financing sources \(uses\)\s+349,580/);
+    expect(reading.otherFinancing.cents).toBe(0);
+    expect(reading.otherFinancing.pickedBy).toBe('items');
+    expect(arithmetic.netChangeTies).toBe(true);
+    expect(arithmetic.rollForward).toBe(true);
+  });
+
+  it('⛔⛔⛔ a COMMA had been switching off the roll-forward check on 485 pages', () => {
+    // ⭐ Arthur FY2012 prints `Fund Balances, End of Year`. The rule allowed a
+    // DASH and the word ENDING, so `ending` came back null and `rollForward`
+    // reported "did not run" — on 485 statement pages the reader was already
+    // accepting. The readings were never wrong; a whole witness was absent
+    // for a reason that had nothing to do with the documents.
+    const page = fixture('arthur-fy2012-balances-comma-end-of-year');
+    expect(page).toMatch(/Fund Balances, End of Year/);
+    expect(page).not.toMatch(/Fund Balances[ ,-]+Ending/i);
+    const reading = readStatementPage(page, {});
+    expect(reading.beginning.cents).toBe(35352600);
+    expect(reading.ending.cents).toBe(25856500);
+    expect(checkArithmetic(reading).rollForward).toBe(true);
+  });
+});
+
+describe('what the roll-forward check saw once it could run at all', () => {
+  it('⛔⛔ a RESTATED opening balance is the one the year rolls forward from', () => {
+    // Adams FY2025 prints the unrestated balance, a PRIOR PERIOD ADJUSTMENT of
+    // $(646,640) and the restated balance, in that order. `lastNumberOn` takes
+    // the FIRST match, so the roll-forward came out exactly the adjustment
+    // short and reported FALSE on a county with nothing wrong with it.
+    //
+    // ⚠ It had never shown up before, because the ending balance was
+    // unreadable and the check could not run at all.
+    const page = fixture('adams-fy2025-restated-beginning-balance');
+    expect(page).toMatch(/PRIOR PERIOD ADJUSTMENT/);
+    expect(page).toMatch(/FUND BALANCE, beginning of year \(RESTATED\)/);
+    const reading = readStatementPage(page, {});
+    expect(reading.beginning.cents).toBe(2130433200);     // restated
+    expect(reading.beginning.cents).not.toBe(2195097200); // the row above it
+    expect(reading.ending.cents).toBe(1810866000);
+    const arithmetic = checkArithmetic(reading);
+    expect(arithmetic.rollForward).toBe(true);
+    expect(arithmetic.anyFailed).toBe(false);
+  });
+
+  it('⭐⭐ and it REFUSES to corroborate a page whose own ending total is damaged', () => {
+    // Morrill FY2017 prints its grand total ending balance as `2.!596,008`.
+    // Its four funds sum to $3,596,008 and beginning + net change agrees, so
+    // the figure the text layer offers is three million short.
+    //
+    // ⭐ The receipts reading is untouched and still cross-foots — but the
+    // page disagrees with itself as read, and that is what UNCORROBORATED is
+    // for. A check that CAN run and dissents is evidence, not noise.
+    const page = fixture('morrill-fy2017-ending-total-damaged');
+    expect(page).toMatch(/2\.!596,008/);
+    const reading = readStatementPage(page, {});
+    expect(reading.receipts.cents).toBe(643263600);
+    expect(reading.receipts.pickedBy).toBe('sum');
+    const arithmetic = checkArithmetic(reading);
+    expect(arithmetic.receiptColumnsTie).toBe(true);
+    expect(arithmetic.rollForward).toBe(false);
+    expect(arithmetic.anyFailed).toBe(true);
+  });
+});

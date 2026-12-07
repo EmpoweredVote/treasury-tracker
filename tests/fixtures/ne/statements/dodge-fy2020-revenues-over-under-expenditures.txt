@@ -1,0 +1,49 @@
+                                                             DODGE COUNTY, NEBRASKA
+                                          STATEMENT OF REVENUES RECEIVED, EXPENDITURES PAID, AND CHANGE IN
+                                                 FUND BALANCE - CASH BASIS - GOVERNMENTAL FUNDS
+                                                              Year Ended June 30, 2020
+
+
+                                                                                          Major Governmental Funds
+                                                                                                      First Responders
+                                                                    General             Road/Bridge    Communication          Disaster Relief       Other             Total
+                                                                     Fund                  Fund              Fund                 Fund           Governmental      Governmental
+REVENUES
+ Taxes                                                          $   10,494,968      $             37        $            -    $             -    $   1,733,286     $   12,228,291
+ Intergovernmental                                                     441,699             2,785,219                     -                  -          253,109          3,480,027
+ Local                                                               1,974,683               205,785                     -                  -        1,279,576          3,460,044
+ Grant Revenue                                                          67,712                     -                     -                  -                -             67,712
+ Miscellaneous                                                               -                     -                     -                  -          323,476            323,476
+    Total Revenues                                                  12,979,062             2,991,041                     -                  -        3,589,447         19,559,550
+
+EXPENDITURES
+ General Government                                                  6,536,287               613,433                    -                  -            89,298          7,239,018
+ Public Safety                                                       5,033,028                 7,231                    -                  -             1,608          5,041,867
+ Public Works                                                          141,881             2,968,038               98,567         12,766,420         1,895,532         17,870,438
+ Public Health                                                           4,985                     -                    -                  -            44,917             49,902
+ Public Welfare and Social Service                                      87,432                     -                    -                  -           117,098            204,530
+ Culture and Recreation                                                      -                     -                    -                  -           196,056            196,056
+ Capital Outlay                                                              -               452,334            4,556,280                  -             1,231          5,009,845
+ Debt Service                                                                -                     -                    -                  -           998,030            998,030
+   Total Expenditures                                               11,803,613             4,041,036            4,654,847         12,766,420         3,343,770         36,609,686
+
+REVENUES OVER (UNDER) EXPENDITURES                                    1,175,449            (1,049,995)          (4,654,847)       (12,766,420)         245,677         (17,050,136)
+
+OTHER FINANCING SOURCES (USES)
+ Proceeds from Capital Debt                                                  -                     -                    -         12,317,257                  -        12,317,257
+ Transfers In (Out)                                                     28,529               973,043              (13,000)                 -         (1,022,256)          (33,684)
+  Total Other Financing Sources (Uses)                                  28,529               973,043              (13,000)        12,317,257         (1,022,256)       12,283,573
+
+REVENUES AND OTHER FINANCING SOURCES
+ OVER (UNDER) EXPENDITURES AND OTHER FINANCING SOURCES (USES)         1,203,978              (76,952)           (4,667,847)         (449,163)         (776,579)         (4,766,563)
+
+FUND BALANCE - BEGINNING OF YEAR                                      2,817,668              417,260            9,442,754            660,423         5,087,039         18,425,144
+
+FUND BALANCE - END OF YEAR                                      $     4,021,646     $        340,308        $   4,774,907     $      211,260     $   4,310,460     $   13,658,581
+
+
+
+
+                                                           The accompanying notes to financial statements
+                                                               are an integral part of these statements
+                                                                                 -7 -
