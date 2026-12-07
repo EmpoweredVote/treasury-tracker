@@ -74,7 +74,7 @@
 import { parseArgs } from 'node:util';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 import { neApaMonthFor } from './lib/loaderFiscalCalendars.mjs';
-import { BASIS } from './lib/budgetAxes.mjs';
+import { ACCOUNTING_BASIS, BASIS } from './lib/budgetAxes.mjs';
 import { SCOPE } from './lib/fundScope.mjs';
 import {
   fetchExport, sourceUrlFor, centsToDollars,
@@ -125,6 +125,34 @@ export { DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor };
  */
 export const NE_APA_BASIS = BASIS.ACTUAL;
 export const NE_APA_FUND_SCOPE = SCOPE.UNKNOWN;
+
+/**
+ * ⚠⚠ accounting_basis = UNKNOWN FOR THIS ROUTE, AND IT MUST STAY THAT WAY.
+ *
+ * All 23,050 rows this loader has written carry `unknown`, and that is the
+ * honest value rather than an unexamined one: the query publishes ONE revenue
+ * figure and ONE expenditure figure per government-year with no basis column
+ * anywhere in the export. The two FY2023 audits read so far (Alda, Shelton)
+ * both print MODIFIED CASH BASIS, but two documents do not describe 1,075
+ * governments, and the APA does not say which basis any given filer used.
+ *
+ * ⛔⛔ DO NOT BACKFILL THIS FROM THE FY2012+ PDF ROUTE. That route reads the
+ * basis from each filing's own opinion and so knows it per document — see
+ * `ACCOUNTING_BASIS_FOR` in scripts/lib/neAuditStatement.mjs, measured
+ * 2026-12-06 over 1,018 born-digital county filings (933 CASH, 47 MODIFIED
+ * CASH, 38 GAAP). Those are DIFFERENT DOCUMENTS from different years. A county
+ * that declares modified cash in FY2015 says nothing about what it did in
+ * FY2004, and ten counties are already known to CHANGE declared basis
+ * mid-series (Box Butte, Sheridan, Dawes, Grant, Nance, Boyd, Perkins, Hooker,
+ * Sherman, Cass). Carrying a basis backwards across that seam would be a claim
+ * about a document nobody has read.
+ *
+ * ⚠ Not passed to the RPC because `treasury_sync_city_budget` has no
+ * `p_accounting_basis` parameter — the axis is stamped from `data_source` by
+ * ACCOUNTING_BASIS_REGISTRY. Declared here anyway so the decision is recorded
+ * where the next person will look for it, exactly as NE_APA_FUND_SCOPE is.
+ */
+export const NE_APA_ACCOUNTING_BASIS = ACCOUNTING_BASIS.UNKNOWN;
 
 /**
  * The APA's own identity for a government, used as `sourceEntityKey` so a

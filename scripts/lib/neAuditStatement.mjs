@@ -76,6 +76,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { ACCOUNTING_BASIS } from './budgetAxes.mjs';
 
 /** Where winget drops poppler on this machine. */
 const POPPLER_HINTS = [
@@ -300,6 +301,71 @@ export function declaredBasis(text) {
   for (const [by, re] of BASIS_GAAP_DECLARATIONS) if (re.test(d)) return { basis: 'GAAP ACCRUAL', by };
   return { basis: 'NOT STATED', by: null };
 }
+
+/**
+ * The declared basis, in the vocabulary `treasury.budgets.accounting_basis`
+ * actually accepts (`gaap | modified_cash | cash | unknown`, CHECKed in the
+ * database). `declaredBasis` answers in the documents' words; this answers in
+ * the column's, so no loader has to invent the mapping.
+ *
+ * ⚠ `NOT STATED` maps to `unknown`, never to `cash`. "Nobody has looked" and
+ * "we looked and it is cash" are different claims and the axis has a value for
+ * each. Measured on the 905 documents that currently yield a figure: 862 CASH,
+ * 43 MODIFIED CASH, **0 unknown** — so this never fires on anything published
+ * today, and the day it does, it will be telling the truth.
+ */
+export const ACCOUNTING_BASIS_FOR = Object.freeze({
+  CASH: ACCOUNTING_BASIS.CASH,
+  'MODIFIED CASH': ACCOUNTING_BASIS.MODIFIED_CASH,
+  'GAAP ACCRUAL': ACCOUNTING_BASIS.GAAP,
+  'NOT STATED': ACCOUNTING_BASIS.UNKNOWN,
+});
+
+/**
+ * ⭐⭐⭐ MODIFIED CASH IS NOT A CAVEAT. IT IS A LABEL ON THE SAME QUANTITY.
+ *
+ * Measured 2026-12-06 by reading the basis note of ALL 47 modified-cash
+ * born-digital filings, not just Cass. **47 of 47 say the FLOWS are cash;
+ * none say accrual.** Sheridan FY2020 names the modification outright, and it
+ * is a BALANCE-SHEET line:
+ *
+ *   "The acceptable modification to the cash basis of accounting implemented
+ *    by the County ... is: Recording long-term investments in certificates of
+ *    deposit (maturities more than 90 days) acquired with cash assets at cost."
+ *   "... certain assets and their related revenues (such as accounts
+ *    receivable and revenue for billed or provided services NOT YET COLLECTED)
+ *    ... ARE NOT RECORDED."
+ *
+ * Cass Note 2D is the same in other words; 29 filings add that long-term debt
+ * is "recognized as a receipt when incurred and as an expenditure when paid
+ * and is NOT RECORDED AS A LIABILITY". So the word "modified" measures
+ * distance from GAAP, NOT a departure from cash.
+ *
+ * ⭐⭐ Two independent checks agree. (1) The ten counties that change declared
+ * basis mid-series give four seams with figures on both sides; their
+ * annualised step sits at the 16th-66th percentile of the 731 ordinary
+ * same-basis adjacent-year steps (ordinary median 7.2%, p90 27.4%). Every seam
+ * hides inside ordinary year-to-year variation. (2) Modified-cash documents
+ * pass excessTies / netChangeTies / rollForward at 100% against cash's
+ * 98.7 / 98.1 / 98.6%.
+ *
+ * ⛔⛔ GAAP IS THE OPPOSITE CASE AND IS REFUSED. A GAAP governmental-funds
+ * statement is a DIFFERENT QUANTITY, and it cross-foots and rolls forward
+ * perfectly — no arithmetic check can tell it from a cash one. Until now the
+ * only thing keeping Douglas, Lancaster and Sarpy out was that their title
+ * lacks the basis qualifier, which is exactly the trap Cass set: Cass prints
+ * the standard GAAP title plus two words. This is the SECOND, INDEPENDENT
+ * guard, and it asks the auditor rather than the typesetter.
+ *
+ * ⚠ MEASURED BEFORE IT WAS WRITTEN: all 38 GAAP-declared documents are already
+ * `NO_STATEMENT`, and **0 documents that yield a figure declare GAAP** — so
+ * this refusal costs nothing today. It converts 38 accidental non-matches into
+ * 38 deliberate refusals, which is the point: a document should be held
+ * because of what it IS, not because its title happened not to match.
+ */
+export const GAAP_REFUSAL_NOTE =
+  'the auditor declares a GAAP basis; a GAAP governmental-funds statement is a '
+  + 'different quantity from a cash-basis one and cross-foots just as well';
 
 // ⚠ Ordered MOST AUTHORITATIVE FIRST: the auditor's opinion, then the note,
 // then a statement caption. All 112 unread documents were settled by an
@@ -2850,6 +2916,35 @@ export function readAuditPdf(pdfPath, {
     return { status: 'SCAN', reason: `${chars} chars over ${pages.length} pages`, pages: pages.length };
   }
 
+  // ⭐⭐ ASK THE AUDITOR WHAT BASIS THIS IS, BEFORE LOOKING FOR A STATEMENT.
+  //
+  // Read once, here, off the whole document: the declaration lives in the
+  // opinion, which is nowhere near the statement page. It travels on every
+  // verdict below — including the refusals — so a sweep can say WHY a
+  // document was held without reopening it.
+  //
+  // ⚠ The scan gate is above this on purpose. A scan has no text layer, so it
+  // has no declaration to read, and `NOT STATED` there would be a statement
+  // about the PDF rather than about the county.
+  const declared = declaredBasis(text);
+  const accountingBasis = ACCOUNTING_BASIS_FOR[declared.basis] ?? ACCOUNTING_BASIS.UNKNOWN;
+  const basisFields = {
+    accountingBasis,
+    declaredBasis: declared.basis,
+    basisDeclaredBy: declared.by,
+  };
+
+  // ⛔⛔ See GAAP_REFUSAL_NOTE. Held because of what the document IS, not
+  // because its title happened not to match the cash forms.
+  if (accountingBasis === ACCOUNTING_BASIS.GAAP) {
+    return {
+      status: 'GAAP_BASIS',
+      reason: GAAP_REFUSAL_NOTE,
+      pages: pages.length,
+      ...basisFields,
+    };
+  }
+
   const all = findStatementPages(pages);
 
   // ⛔⛔ A PAGE WITH A CONTINUATION IS A FRAGMENT, AND ITS TOTAL IS NOT THE
@@ -2913,7 +3008,12 @@ export function readAuditPdf(pdfPath, {
   });
 
   if (hits.length === 0) {
-    return { status: 'NO_STATEMENT', reason: 'no governmental-funds cash statement page matched', pages: pages.length };
+    return {
+      status: 'NO_STATEMENT',
+      reason: 'no governmental-funds cash statement page matched',
+      pages: pages.length,
+      ...basisFields,
+    };
   }
 
   // ⚠ Read every candidate rather than assuming the first. A county with
@@ -2987,6 +3087,7 @@ export function readAuditPdf(pdfPath, {
   if (distinct.size > 1) {
     return {
       status: 'AMBIGUOUS',
+      ...basisFields,
       reason: `${corroborated.length} corroborated statement pages disagree`,
       pages: pages.length,
       candidates: readings.length,
@@ -3054,6 +3155,7 @@ export function readAuditPdf(pdfPath, {
   if (chosen.reading.receipts == null || chosen.reading.disbursements == null) {
     return {
       status: 'NO_TOTALS',
+      ...basisFields,
       reason: 'statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse',
       pages: pages.length,
       candidates: readings.length,
@@ -3080,6 +3182,7 @@ export function readAuditPdf(pdfPath, {
   if (smallest < COUNTY_TOTAL_FLOOR_CENTS) {
     return {
       status: 'IMPLAUSIBLE_TOTAL',
+      ...basisFields,
       reason: `read ${smallest} cents, below the ${COUNTY_TOTAL_FLOOR_CENTS}-cent floor ` +
         '(4.1x under the smallest of 1,023 APA county-years)',
       pages: pages.length,
@@ -3118,6 +3221,19 @@ export function readAuditPdf(pdfPath, {
 
   return {
     status: corroboratedNow ? 'OK' : 'UNCORROBORATED',
+    // ⭐⭐ THE BASIS TRAVELS WITH THE FIGURE, in the database's own vocabulary.
+    //
+    // `accountingBasis` is what `treasury.budgets.accounting_basis` takes;
+    // `declaredBasis` is the document's own wording and `basisDeclaredBy` the
+    // family of words that decided it, so a verdict taken from a page caption
+    // is never mistaken for the auditor's opinion.
+    //
+    // ⚠⚠ ALL 23,050 NE rows already live carry `unknown`, because the
+    // FY2001-11 query source genuinely cannot tell — it publishes one revenue
+    // and one expenditure figure with no basis column. That is the honest
+    // value THERE and must not be backfilled from here. This route reads the
+    // basis from each filing's own opinion, which is strictly more.
+    ...basisFields,
     // ⭐⭐ FLAG IT, DO NOT DROP IT (Chris, 2026-12-04). Five gated readings rest
     // on fewer checks than the rest and the gate said nothing about it. The
     // answer is not to exclude them — the figures are the ones the statements

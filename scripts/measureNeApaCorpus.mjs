@@ -48,6 +48,22 @@ for (const line of lines) {
     // it disagreed, `null` that no second reading was taken. An absent
     // READERS_DISAGREE flag cannot tell the first case from the third.
     secondReaderAgreed: r.secondReaderAgreed ?? null,
+    // ⭐⭐ THE BASIS THE AUDITOR DECLARED, in the database's own vocabulary.
+    //
+    // ⚠⚠ This row is built field by field rather than spread, which is the
+    // right call — it is a stable file format, not a dump of whatever the
+    // reader happens to return. The cost is that a NEW field on the verdict
+    // reaches nothing until it is named HERE. `accountingBasis` was carried
+    // correctly by the reader and absent from all 905 figure-yielding rows of
+    // this file, which is wiring that looks finished and goes nowhere.
+    //
+    // ⚠ `declaredBasis` is the document's own wording and `basisDeclaredBy`
+    // the family of words that decided it, kept beside the mapped value so a
+    // verdict taken from a page CAPTION is never mistaken for one taken from
+    // the auditor's opinion.
+    accountingBasis: r.accountingBasis ?? null,
+    declaredBasis: r.declaredBasis ?? null,
+    basisDeclaredBy: r.basisDeclaredBy ?? null,
     statementPage: r.statementPage ?? null,
     pages: r.pages ?? null,
     arithmetic: r.arithmetic ?? null,
@@ -72,7 +88,13 @@ for (let fy = 2012; fy <= 2025; fy++) {
   const y = rows.filter((r) => r.fy === fy);
   const p = y.filter(produced), g = y.filter(gated);
   const sc = y.filter((r) => r.status === 'SCAN').length;
-  const ns = y.filter((r) => r.status === 'NO_STATEMENT' || r.status === 'NO_TOTALS').length;
+  // ⚠ GAAP_BASIS counts HERE. Those 38 documents used to read NO_STATEMENT
+  // because their title did not match a cash form; they now refuse explicitly
+  // on the basis their own auditor declares. Leaving them out would show this
+  // column dropping by 38 with no rise in `produced` — a refusal dressed as
+  // an improvement.
+  const ns = y.filter((r) => r.status === 'NO_STATEMENT' || r.status === 'NO_TOTALS'
+    || r.status === 'GAAP_BASIS').length;
   console.log(`  ${fy}  ${String(y.length).padStart(4)}   ${String(p.length).padStart(3)} ${pct(p.length, y.length).padStart(5)}` +
     `        ${String(g.length).padStart(3)} ${pct(g.length, y.length).padStart(5)}` +
     `        ${String(sc).padStart(4)}  ${String(ns).padStart(6)}`);

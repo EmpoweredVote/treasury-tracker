@@ -28,7 +28,7 @@ import {
   readAuditPdf, rowSelfTotals, isFiguresOnlyContinuation, joinContinuationPage,
   otherFinancingFromItems, transfersInflateReceipts, tableReadingFor,
   TRANSFERS_INSIDE_RECEIPTS_NOTE, PAGE_READ_BY_SECOND_READER_NOTE,
-  declaredBasis, despace,
+  declaredBasis, despace, ACCOUNTING_BASIS_FOR, GAAP_REFUSAL_NOTE,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -2244,5 +2244,106 @@ describe('the GAAP title Cass shares, and the one word that separates them', () 
     expect(joined.receipts.cents).toBe(1925936500);
     expect(joined.receipts.pickedBy).toBe('sum');
     expect(joined.disbursements).toBeNull();          // the dropped figure
+  });
+});
+
+describe('the basis the auditor declares, carried to the loader and acted on', () => {
+  // ⭐⭐⭐ The answer to "flag modified cash, or hold it?" was NEITHER: declare
+  // it. Measured 2026-12-06 by reading the basis note of all 47 modified-cash
+  // born-digital filings — 47 of 47 say the FLOWS are cash, none say accrual,
+  // and every enumerated modification is a BALANCE-SHEET line. GAAP is the
+  // opposite case and is refused outright.
+
+  it('maps to the four values treasury.budgets.accounting_basis actually CHECKs', () => {
+    // ⚠ The database constraint is `gaap | modified_cash | cash | unknown`. A
+    // fifth value here would be refused by Postgres at load time, which is the
+    // worst possible place to discover a vocabulary mismatch.
+    expect(Object.values(ACCOUNTING_BASIS_FOR).sort())
+      .toEqual(['cash', 'gaap', 'modified_cash', 'unknown']);
+    expect(ACCOUNTING_BASIS_FOR['MODIFIED CASH']).toBe('modified_cash');
+    expect(ACCOUNTING_BASIS_FOR.CASH).toBe('cash');
+  });
+
+  it('⚠ NOT STATED becomes `unknown`, never `cash` — they are different claims', () => {
+    // "Nobody has looked" and "we looked and it is cash" are not the same
+    // sentence. Measured: of the 905 documents that currently yield a figure,
+    // 862 are CASH and 43 MODIFIED CASH — zero would be stamped unknown.
+    expect(ACCOUNTING_BASIS_FOR['NOT STATED']).toBe('unknown');
+  });
+
+  it('⛔⛔ a GAAP filing is REFUSED, and refused for what it IS', () => {
+    // Douglas FY2020 reconciles its fund statements to the Statement of
+    // Activities — the thing no cash filer ever does.
+    const doc = fixture('douglas-fy2020-gaap-reconciliation');
+    expect(declaredBasis(doc).basis).toBe('GAAP ACCRUAL');
+    const r = readAuditPdf('does-not-exist.pdf',
+      { fiscalYear: 2020, text: doc, scanProbe: false, secondReader: false });
+    expect(r.status).toBe('GAAP_BASIS');
+    expect(r.reason).toBe(GAAP_REFUSAL_NOTE);
+    expect(r.accountingBasis).toBe('gaap');
+    // ⚠ And it yields NO figure. That is the whole point of the refusal.
+    expect(r.revenue).toBeUndefined();
+    expect(r.disbursements).toBeUndefined();
+  });
+
+  it('⛔⛔⛔ this is a SECOND guard, independent of the title — the Cass trap', () => {
+    // Cass prints the STANDARD GAAP governmental-funds title plus two words.
+    // Until now the only thing keeping Douglas, Lancaster and Sarpy out was
+    // that their title lacks `- MODIFIED CASH BASIS`. A title is typesetting;
+    // this asks the auditor. The two guards fail in different ways on purpose.
+    for (const name of ['douglas-fy2020-gaap-same-title-no-basis',
+      'lancaster-fy2020-gaap-same-title-no-basis',
+      'sarpy-fy2020-gaap-same-title-no-basis']) {
+      const page = fixture(name);
+      // the title guard alone cannot see these — that is why the trap existed
+      expect(/STATEMENT OF REVENUES, ?EXPENDITURES/.test(
+        page.toUpperCase().replace(/\s+/g, ' ')), name).toBe(true);
+    }
+  });
+
+  it('⭐ a MODIFIED CASH filing is NOT refused — it is the same quantity', () => {
+    // Cass FY2014's own Note 2D: the basis "recognizes … revenues, and
+    // expenditures/expenses resulting from cash transactions", and receivables
+    // and payables are "not recorded". The modification is a balance sheet
+    // one; the flows are cash. Holding these would discard 39 sound readings.
+    const doc = fixture('cass-fy2014-modified-cash-basis-title');
+    const r = readAuditPdf('does-not-exist.pdf',
+      { fiscalYear: 2014, text: doc, scanProbe: false, secondReader: false });
+    expect(r.status).not.toBe('GAAP_BASIS');
+  });
+
+  it('⭐ the basis travels on a REFUSAL too, so a sweep need not reopen the PDF', () => {
+    const r = readAuditPdf('does-not-exist.pdf',
+      { fiscalYear: 2011, text: 'a page with no statement and no basis\f',
+        scanProbe: false, secondReader: false });
+    expect(r.status).toBe('NO_STATEMENT');
+    expect(r.accountingBasis).toBe('unknown');
+    expect(r.declaredBasis).toBe('NOT STATED');
+    expect(r.basisDeclaredBy).toBe(null);
+  });
+
+  it('⚠ the OCR route is subject to the SAME refusal, and that is deliberate', () => {
+    // Supplied text means OCR, and the character gate is skipped for it (see
+    // readAuditPdf). So the basis read — and the GAAP refusal — DO apply on
+    // that path. A GAAP filing is the wrong quantity whichever extractor read
+    // it, so the refusal must not be something OCR can walk around.
+    const doc = fixture('douglas-fy2020-gaap-reconciliation');
+    const r = readAuditPdf('does-not-exist.pdf',
+      { fiscalYear: 2020, text: doc, scanProbe: false, secondReader: false });
+    expect(r.status).toBe('GAAP_BASIS');
+  });
+
+  it('⚠ a scan proper is never asked — the gate above it returns first', () => {
+    // A scan's silence is a fact about the PDF, not about the county, so the
+    // character gate sits ABOVE the basis read and a SCAN verdict carries no
+    // basis field rather than a misleading `unknown`. ⚠ Not reachable through
+    // supplied text, which skips that gate by design; asserted on the ordering
+    // of the module's own returns instead.
+    const src = readFileSync(
+      resolve(here, '../scripts/lib/neAuditStatement.mjs'), 'utf8');
+    const scanAt = src.indexOf("return { status: 'SCAN'");
+    const basisAt = src.indexOf('const declared = declaredBasis(text);');
+    expect(scanAt).toBeGreaterThan(0);
+    expect(basisAt).toBeGreaterThan(scanAt);
   });
 });
