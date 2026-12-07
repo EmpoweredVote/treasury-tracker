@@ -7,7 +7,7 @@ import {
   checkFormArithmetic, readWaiverForm, FORM_ROWS, PAGE_1A_RE,
   WAIVER_FORM_SCOPE, ALL_FUNDS_NOTE, waiverFormFlags, WAIVER_FLAG_NOTES,
   formDamagedFigureShare, waiverAccountingBasis, longestInvestmentTermDays,
-  investmentsOnForm, cdTermInProse, investmentsHalfOf, CD_TERM_MAX_GAP, rowIsPrintedZero,
+  investmentsOnForm, cdTermInProse, investmentsHalfOf, CD_TERM_MAX_GAP, rowIsPrintedZero, scheduleInvestmentTotal,
 } from '../scripts/lib/neWaiverForm.mjs';
 import { damagedFigureShare, TRANSFERS_INSIDE_RECEIPTS_NOTE, declaredBasis }
   from '../scripts/lib/neAuditStatement.mjs';
@@ -535,6 +535,43 @@ describe('⛔⛔ a row we could not READ is not a village that holds NOTHING', (
     expect(code(unreadable)).not.toContain('BASIS_NOT_DETERMINABLE');
     expect(code(unstated)).toContain('BASIS_NOT_DETERMINABLE');
     for (const f of [...unreadable, ...unstated]) expect(f.note, f.code).toBeTruthy();
+  });
+
+  it('⛔⛔ BOTH rows, not either — line 2 opens the year and line 27 closes it', () => {
+    // Talmage FY2012: line 2 prints `-`, line 27 is not on the page at all,
+    // and the SCHEDULE — dated September 30, so the ENDING balance — lists
+    // four CDs totalling $137,524.95. The village began with nothing and
+    // finished holding certificates. Reading the opening row alone published
+    // it as plain cash off a figure that was never read.
+    const openingOnly = ' 1 Net Cash Balance        49,983.61\n'
+      + '2 Investments                       -\n';
+    const inv = investmentsOnForm(openingOnly);
+    expect(inv.beginning.printedZero).toBe(true);   // the opening IS read
+    expect(inv.ending.found).toBe(false);           // the closing is NOT
+    expect(inv.held).toBeNull();                    // ⭐ so we do not know
+  });
+
+  it('⛔ the form disagreeing with its OWN schedule decides nothing', () => {
+    // Boelus FY2020: lines 2 and 27 both print `-`, line 28 corroborates them
+    // exactly, and its Schedule of Investments lists $6,661.87 anyway.
+    const form = '2 Investments        -\n'
+      + '27    Investments (Should agree to Schedule 1)      -\n';
+    const sched = 'SCHEDULE OF INVESTMENTS\nCD 1234   6,661.87\n'
+      + 'TOTAL (Should agree to Exh A Page 1, Line 27)    6,661.87\n';
+    expect(scheduleInvestmentTotal(sched)).toBe(666187);
+
+    expect(waiverAccountingBasis([form], form).accountingBasis).toBe('cash');  // alone
+    const v = waiverAccountingBasis([form, sched], form);                      // together
+    expect(v.accountingBasis).toBe('unknown');
+    expect(v.contradictsSchedule).toBe(true);
+    expect(v.basisDeclaredBy).toBeNull();
+  });
+
+  it('⚠ the disagreement copy blames the DOCUMENT, never the village', () => {
+    const note = WAIVER_FLAG_NOTES['form-and-schedule-disagree'];
+    expect(note).toMatch(/do not agree/i);
+    // ⛔ THE MILLEDGEVILLE RULE: no wrongdoing, no error attributed, no side taken
+    expect(note).not.toMatch(/error|incorrect|wrong|failed|mistake|misreport|should have/i);
   });
 
   it('⚠ neither note may name an instrument the village might not hold', () => {

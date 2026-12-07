@@ -491,11 +491,34 @@ export function investmentsOnForm(formPageText) {
   const amounts = [beginning.cents, ending.cents].filter((c) => c != null);
   // ⭐ What was READ, not what was merely FOUND: a row whose figure could not
   // be parsed and which does not print the form's dash decides nothing.
-  const wasRead = amounts.length > 0 || beginning.printedZero || ending.printedZero;
+  const wasRead = (r) => r.cents != null || r.printedZero === true;
+  // ⛔⛔ BOTH ROWS, NOT EITHER. Line 2 is the balance at the START of the year
+  // and line 27 the balance at the END, and a village can begin with nothing
+  // and finish holding certificates. TALMAGE FY2012 DOES EXACTLY THAT: its
+  // line 2 prints `-`, its line 27 is not on the page at all, and its SCHEDULE
+  // OF INVESTMENTS — dated September 30, so the ENDING balance — lists four CDs
+  // totalling $137,524.95. Concluding "holds none" from the opening row alone
+  // published that village as plain cash on the strength of a figure that was
+  // never read.
   const held = amounts.some((c) => c !== 0) ? true
-    : wasRead ? false
+    : (wasRead(beginning) && wasRead(ending)) ? false
       : null;
   return { beginning, ending, held };
+}
+
+/**
+ * What the SCHEDULE says line 27 should be, as its own TOTAL line declares:
+ * `TOTAL (Should agree to Exh A Page 1, Line 27)`.
+ *
+ * ⭐ This is not a second opinion, it is the form's OWN cross-reference. The
+ * schedule names the line it must agree with, so reading it is reading what
+ * the document says about itself.
+ */
+export function scheduleInvestmentTotal(schedulePage) {
+  const lines = investmentsHalfOf(schedulePage).split(/\r?\n/);
+  const total = lines.find((l) => /TOTAL/i.test(l) && /Line\s*2\s*7|Schedule/i.test(l))
+    ?? lines.filter((l) => /TOTAL/i.test(l)).pop();
+  return total ? totalFigureOn(total) : null;
 }
 
 /**
@@ -694,6 +717,17 @@ export function waiverAccountingBasis(pages, formPageText) {
   });
 
   if (inv.held === false) {
+    // ⛔⛔ BEFORE ACCEPTING "NO INVESTMENTS", ASK THE SCHEDULE THE FORM POINTS AT.
+    // Boelus FY2020's lines 2 and 27 both print `-`, and line 28 corroborates
+    // them exactly ($38,109.73 + $36,483.14 + $157,767.26 = $232,360.13, which
+    // is line 26's total) — yet its own SCHEDULE OF INVESTMENTS lists
+    // $6,661.87. The document disagrees with itself, and this reader cannot
+    // settle it. Publishing either side as fact would state something the
+    // filing does not support.
+    const declared = schedule ? scheduleInvestmentTotal(schedule) : null;
+    if (declared) {
+      return { ...out('NOT STATED', null), scheduleTotal: declared, contradictsSchedule: true };
+    }
     return out('CASH', 'derived: the form carries no investments, so no modification exists');
   }
   if (inv.held === true && term != null) {
@@ -785,6 +819,16 @@ export const WAIVER_FLAG_NOTES = Object.freeze({
   // ⚠⚠ A SEPARATE NOTE, BECAUSE A SEPARATE FACT. "The village holds nothing"
   // and "this reader could not read the line" are different claims, and
   // Lindsay FY2012 was published as the first when it was the second.
+  // ⚠⚠ THE MILLEDGEVILLE RULE. The copy describes the DOCUMENT — two parts
+  // that do not agree — and never suggests the village did anything wrong or
+  // that either figure is the false one. This reader cannot tell which is.
+  'form-and-schedule-disagree':
+    'This filing reports no investments on its Exhibit A, while its own '
+    + 'Schedule of Investments lists an amount. The two parts of the document '
+    + 'do not agree, and this reader cannot tell which figure the village '
+    + 'intended, so the basis is recorded as not determined rather than taken '
+    + 'from one side. The receipts and disbursements shown here come from the '
+    + 'Exhibit A and were checked against its own totals in the ordinary way.',
   'investment-rows-not-readable':
     'This filing’s investment lines could not be read from the document’s text, '
     + 'so this reader cannot tell whether the village held investments during '
@@ -841,11 +885,15 @@ export function waiverFormFlags(reading, arithmetic, { scan = null, formPage = n
     // not be READ, which is not the same claim as "the village holds
     // investments of unstated term" and must not borrow its words.
     const unreadable = basis.investments != null && basis.investments.held == null;
-    add(
-      unreadable ? 'INVESTMENT_ROWS_NOT_READABLE' : 'BASIS_NOT_DETERMINABLE',
-      unreadable ? 'investment-rows-not-readable' : 'basis-not-determinable',
-      { investmentsHeld: basis.investments?.held ?? null },
-    );
+    const [code, reason] = basis.contradictsSchedule
+      ? ['FORM_AND_SCHEDULE_DISAGREE', 'form-and-schedule-disagree']
+      : unreadable
+        ? ['INVESTMENT_ROWS_NOT_READABLE', 'investment-rows-not-readable']
+        : ['BASIS_NOT_DETERMINABLE', 'basis-not-determinable'];
+    add(code, reason, {
+      investmentsHeld: basis.investments?.held ?? null,
+      scheduleTotal: basis.scheduleTotal ?? null,
+    });
   }
 
   const lines = [reading?.beginning?.line, reading?.receipts?.line,
