@@ -1,0 +1,193 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  formNumber, figuresOn, totalFigureOn, findExhibitAPage, readFormPage,
+  checkFormArithmetic, readWaiverForm, FORM_ROWS, PAGE_1A_RE,
+  WAIVER_FORM_SCOPE, ALL_FUNDS_NOTE,
+} from '../scripts/lib/neWaiverForm.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const fixture = (name) =>
+  readFileSync(resolve(here, 'fixtures/ne/waiver-forms', `${name}.txt`), 'utf8');
+
+describe('the APA waiver form — a form, not a statement', () => {
+  it('⛔⛔ the county row anchors cannot see line 21, and that is the whole bug', () => {
+    // 3,374 of the 7,393 municipal entity-years are waiver filings, and the
+    // county reader produced a figure for ZERO of the 22 born-digital ones in
+    // the sample. Every one read NO_TOTALS. This is why.
+    const line = fixture('lewellen-fy2012-exhibit-a-fund-type-columns')
+      .split(/\r?\n/).find((l) => /Total Receipts/.test(l));
+    expect(line).toBeTruthy();
+    const COUNTY_RECEIPTS = /^\s*TOTAL\s+(?:CASH\s+)?RECEIPTS\b|^\s*TOTAL\s+REVENUES(?:\s+RECEIVED)?\b/i;
+    expect(COUNTY_RECEIPTS.test(line)).toBe(false);   // the line number comes first
+    expect(FORM_ROWS.receipts.test(line)).toBe(true); // and this one sees it
+  });
+
+  it('reads the five figures off a clean form', () => {
+    const r = readFormPage(fixture('lewellen-fy2012-exhibit-a-fund-type-columns'));
+    expect(r.beginning.cents).toBe(10675218);
+    expect(r.receipts.cents).toBe(25050793);
+    expect(r.available.cents).toBe(35726011);
+    expect(r.disbursements.cents).toBe(24538931);
+    expect(r.ending.cents).toBe(11187080);
+  });
+
+  it('⭐ and the form prints the recipe for its own two checks', () => {
+    const a = checkFormArithmetic(readFormPage(fixture('lewellen-fy2012-exhibit-a-fund-type-columns')));
+    expect(a.resourcesTie).toBe(true);   // line 3 + line 21 = line 22
+    expect(a.endingTie).toBe(true);      // line 22 - line 23 = line 24
+    expect(a.ranCount).toBe(2);
+    expect(a.anyFailed).toBe(false);
+  });
+
+  it('⚠⚠ a check that could not RUN is not a check that PASSED', () => {
+    const a = checkFormArithmetic({ receipts: { cents: 1 }, disbursements: { cents: 2 } });
+    expect(a.resourcesTie).toBe(null);
+    expect(a.endingTie).toBe(null);
+    expect(a.ranCount).toBe(0);
+    expect(a.anyFailed).toBe(false);     // nothing failed because nothing ran
+  });
+});
+
+describe('⛔⛔ a single space is a damaged comma; two is a column boundary', () => {
+  it('Obert FY2013 really does print `28 730.17`, and it is 28,730.17', () => {
+    // ⚠ REAL page. Retyping this fixture would repair the damage it exists to
+    // pin. Read naively the figure is 730.17 and the page then misses its own
+    // check by exactly 28,000 — on a filing that is perfectly sound.
+    const page = fixture('obert-fy2013-space-instead-of-thousands-comma');
+    expect(page).toMatch(/28 730\.17/);
+    const r = readFormPage(page);
+    expect(r.beginning.cents).toBe(2873017);
+    const a = checkFormArithmetic(r);
+    expect(a.resourcesTie).toBe(true);   // 28,730.17 + 26,465.47 = 55,195.64
+    expect(a.endingTie).toBe(true);
+  });
+
+  it('⚠ but a COLUMN GAP must never be joined — it is two figures, not one', () => {
+    // The discriminator is measured: every damaged separator is ONE space and
+    // exactly three digits; every column gap in these forms is wider.
+    expect(formNumber('28 730.17')).toBe(2873017);
+    expect(figuresOn('x 1,000.00   2,000.00')).toEqual([100000, 200000]);
+    expect(figuresOn('x 28 730.17   4.45')).toEqual([2873017, 445]);
+  });
+
+  it('⚠ and the LEADING LINE NUMBER is never a column', () => {
+    // `21 Total Receipts (Lines 4 through 20) … 250,507.93` — the 21, the 4
+    // and the 20 are all digits on the row and none of them is money.
+    const line = fixture('lewellen-fy2012-exhibit-a-fund-type-columns')
+      .split(/\r?\n/).find((l) => FORM_ROWS.receipts.test(l));
+    const f = figuresOn(line);
+    expect(f).not.toContain(21);
+    expect(f[f.length - 1]).toBe(25050793);
+    expect(totalFigureOn(line)).toBe(25050793);
+  });
+});
+
+describe('⭐⭐ the line NUMBER is the anchor because the LABEL is OCR-damaged', () => {
+  it('Naponee FY2013 prints `Total Recelpts` and `Avallabi`, and still reads', () => {
+    const page = fixture('naponee-fy2013-ocr-damaged-row-labels');
+    expect(page).toMatch(/Total Recelpts/);          // i -> l
+    expect(page).toMatch(/AvallabiE/);               // likewise
+    const r = readFormPage(page);
+    expect(r.receipts.cents).toBe(9247613);
+    expect(r.available.cents).toBe(15153406);
+    expect(r.ending.cents).toBe(5571530);             // printed `55 715.30`
+    const a = checkFormArithmetic(r);
+    expect(a.resourcesTie).toBe(true);                // 59,057.93 + 92,476.13
+    expect(a.endingTie).toBe(true);                   // 151,534.06 - 95,818.76
+  });
+
+  it('⚠ Obert prints `Une` for `Line` — a label test would have to survive that', () => {
+    expect(fixture('obert-fy2013-space-instead-of-thousands-comma')).toMatch(/Une 1 \+ 2/);
+  });
+});
+
+describe('⚠ page 1a — an overflow that is NOT a fragment', () => {
+  it('Maskell FY2025 says its TOTAL already includes page 1a', () => {
+    const page = fixture('maskell-fy2025-exhibit-a-named-funds-page-1a');
+    expect(PAGE_1A_RE.test(page)).toBe(true);
+    const r = readFormPage(page);
+    expect(r.hasPage1a).toBe(true);
+    // ⭐ and both identities still hold, which is what makes the total safe
+    const a = checkFormArithmetic(r);
+    expect(a.resourcesTie).toBe(true);
+    expect(a.endingTie).toBe(true);
+  });
+
+  it('⭐ the form changed its columns in later years and the line numbers did not', () => {
+    // FY2012 heads fixed fund TYPES (General / Special Revenue / Capital
+    // Projects / Debt Service / Enterprise / Internal Service); FY2025 heads
+    // the village's OWN funds (GENERAL / STREET / WATER / RESERVE / ARPA).
+    // A reader keyed on column captions would have broken; one keyed on line
+    // numbers did not.
+    expect(fixture('lewellen-fy2012-exhibit-a-fund-type-columns')).toMatch(/Internal Service/);
+    expect(fixture('maskell-fy2025-exhibit-a-named-funds-page-1a')).toMatch(/ARPA/);
+    for (const n of ['lewellen-fy2012-exhibit-a-fund-type-columns',
+      'maskell-fy2025-exhibit-a-named-funds-page-1a',
+      'dalton-fy2021-exhibit-a-page-1a-overflow',
+      'raymond-fy2017-exhibit-a-clean']) {
+      const a = checkFormArithmetic(readFormPage(fixture(n)));
+      expect(a.allRan, n).toBe(true);
+      expect(a.anyFailed, n).toBe(false);
+    }
+  });
+});
+
+describe('⛔⛔ the scope is ALL FUNDS and the transfers are inside the headline', () => {
+  it('declares a scope that cannot be compared with a county figure', () => {
+    expect(WAIVER_FORM_SCOPE).toBe('unknown');
+    expect(ALL_FUNDS_NOTE).toMatch(/enterprise/i);
+    expect(ALL_FUNDS_NOTE).toMatch(/transfers/i);
+  });
+
+  it('⚠⚠ reports transfers rather than removing them — 41% of one headline', () => {
+    // Maskell FY2025: 21,128.72 of 51,914.28 of `Total Receipts` is transfers
+    // between the village's own funds. Netting it out would break the two
+    // identities that corroborate the page, and would publish a different
+    // quantity from the eleven years already live.
+    const r = readFormPage(fixture('maskell-fy2025-exhibit-a-named-funds-page-1a'));
+    expect(r.receipts.cents).toBe(5191428);
+    expect(r.transfersIn).toBe(2112872);
+    expect(r.transfersIn / r.receipts.cents).toBeGreaterThan(0.4);
+    expect(checkFormArithmetic(r).anyFailed).toBe(false);
+  });
+});
+
+describe('readWaiverForm — the whole document', () => {
+  const doc = (name) => `cover\f${fixture(name)}\f`;
+
+  it('returns a figure with both checks run, and the scope beside it', () => {
+    const v = readWaiverForm(null, { text: doc('lewellen-fy2012-exhibit-a-fund-type-columns') });
+    expect(v.status).toBe('OK');
+    expect(v.receipts).toBe(25050793);
+    expect(v.disbursements).toBe(24538931);
+    expect(v.fundScope).toBe('unknown');
+    expect(v.scopeNote).toMatch(/enterprise/i);
+    expect(v.arithmetic.ranCount).toBe(2);
+    expect(v.formPage).toBe(2);
+  });
+
+  it('⚠ page 2 repeats the title, so the title alone must not choose the page', () => {
+    // Lewellen FY2012 page 2 carries the same heading and 1,400 characters
+    // with every row label missing. Choosing it would yield nothing.
+    const p2 = fixture('lewellen-fy2012-exhibit-a-page-2-damaged');
+    expect(p2).toMatch(/STATEMENT OF CASH RECEIPTS AND DISBURSEMENTS/i);
+    expect(findExhibitAPage([p2])).toBe(null);
+    // and with both pages present, page 1 is the one chosen
+    const both = findExhibitAPage([p2, fixture('lewellen-fy2012-exhibit-a-fund-type-columns')]);
+    expect(both.index).toBe(1);
+  });
+
+  it('refuses a document with no form rather than guessing', () => {
+    const v = readWaiverForm(null, { text: 'a village report with no exhibit A\f' });
+    expect(v.status).toBe('NO_FORM');
+    expect(v.receipts).toBeUndefined();
+  });
+
+  it('⚠ the scan gate still applies, and supplied text still skips it', () => {
+    const v = readWaiverForm('x.pdf', { text: 'tiny\f' });
+    expect(v.status).toBe('NO_FORM');            // supplied — allowed through
+  });
+});

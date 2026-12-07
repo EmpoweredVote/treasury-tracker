@@ -219,3 +219,13 @@ _ca-recon/
 # traverse two drives to reach one file.
 # ⚠ If this looks empty, check that I: is mounted before re-fetching 3.5 GB.
 ne-apa-pdf/
+
+# ⚠⚠ ALSO A JUNCTION, to `I:\Empowered Vote\Treasury Tracker\ne-apa-muni-pdf`.
+# The Nebraska APA MUNICIPAL audit corpus, FY2012-FY2025 — 7,393 entity-years
+# across 530 cities and villages, against the counties' 1,302. Kept SEPARATE
+# from `ne-apa-pdf/` on purpose: they are different documents read by different
+# rules, 45.6% of these are WAIVER filings (counties are 100% audit), and one
+# directory holding both would make "how much of the corpus reads" a question
+# nobody could answer without re-deriving which file came from where.
+# ⚠ If this looks empty, check that I: is mounted before re-fetching.
+ne-apa-muni-pdf/
