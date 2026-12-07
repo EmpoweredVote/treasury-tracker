@@ -6,10 +6,12 @@ import {
   formNumber, figuresOn, totalFigureOn, findExhibitAPage, readFormPage,
   checkFormArithmetic, readWaiverForm, FORM_ROWS, PAGE_1A_RE,
   WAIVER_FORM_SCOPE, ALL_FUNDS_NOTE, waiverFormFlags, WAIVER_FLAG_NOTES,
-  formDamagedFigureShare,
+  formDamagedFigureShare, waiverAccountingBasis, longestInvestmentTermDays,
+  investmentsOnForm,
 } from '../scripts/lib/neWaiverForm.mjs';
-import { damagedFigureShare, TRANSFERS_INSIDE_RECEIPTS_NOTE }
+import { damagedFigureShare, TRANSFERS_INSIDE_RECEIPTS_NOTE, declaredBasis }
   from '../scripts/lib/neAuditStatement.mjs';
+import { ACCOUNTING_BASIS_VALUES } from '../scripts/lib/budgetAxes.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name) =>
@@ -271,5 +273,110 @@ describe('⭐⭐ villages publish ALONGSIDE counties, so the caveats must match'
         expect(typeof f.note, `${n} ${f.code}`).toBe('string');
       }
     }
+  });
+});
+
+describe('⭐⭐⭐ the basis of accounting, which a village figure must answer too', () => {
+  const pagesOf = (...names) => names.map(fixture);
+
+  it('⛔⛔ the COUNTY declaration reader is BLIND here — that is not silence', () => {
+    // It returns NOT STATED on all 16 readable sampled waivers, including the
+    // three that say outright they were prepared on the cash basis. Its
+    // phrases were measured against audit OPINIONS; this is a compilation
+    // letter. A reader that cannot see a declaration has not found its absence.
+    const letter = fixture('danbury-fy2013-compilation-letter-cash-basis');
+    expect(/have been prepared on the cash/i.test(letter.replace(/\s+/g, ' '))).toBe(true);
+    expect(declaredBasis(letter).basis).toBe('NOT STATED');
+    // and the waiver route reads it correctly
+    expect(waiverAccountingBasis([letter], '').declaredBasis).toBe('CASH');
+  });
+
+  it('⛔⛔⛔ the SAME PAGE says "prepared on the cash basis" AND "differ from the cash basis"', () => {
+    // Only the first is the measurement basis. The second is about the
+    // prescribed form's layout. A keyword search finds both and cannot choose.
+    const letter = fixture('danbury-fy2013-compilation-letter-cash-basis');
+    const flat = letter.replace(/\s+/g, ' ');
+    expect(/which differ from the cash basis of accounting/i.test(flat)).toBe(true);
+    const got = waiverAccountingBasis([letter], '');
+    expect(got.accountingBasis).toBe('cash');
+    expect(got.basisDeclaredBy).toMatch(/compilation letter/);
+  });
+
+  it('⚠ a NEGATED sentence alone must never declare a basis', () => {
+    const negated = 'The financial statements included in the accompanying prescribed form '
+      + 'are presented in accordance with the requirements of the State of Nebraska '
+      + 'Auditor of Public Accounts, and are not intended to be a presentation in '
+      + 'accordance with accounting principles generally accepted in the United States '
+      + 'or the cash basis of accounting.';
+    expect(waiverAccountingBasis([negated], '').declaredBasis).toBe('NOT STATED');
+  });
+
+  it('⭐ a schedule printing 6-, 12- and 18-month CDs is MODIFIED CASH', () => {
+    // Nebraska's own line, quoted by every modified-cash county filing: a cash
+    // equivalent matures within 90 days; recording longer CDs at cost IS the
+    // acceptable modification.
+    const sched = fixture('dalton-fy2023-schedule-of-investments-terms-printed');
+    expect(longestInvestmentTermDays(sched)).toBe(540);          // the 18-month CD
+    const form = fixture('dalton-fy2021-exhibit-a-page-1a-overflow');
+    expect(waiverAccountingBasis([form, sched], form).accountingBasis).toBe('modified_cash');
+  });
+
+  it('⛔⛔ a CD with NO printed term is UNKNOWN, never cash', () => {
+    // Ulysses prints `CD 9930979644`, Garland `Cattle Bank CD 7861`, Raymond
+    // `General Fund Certificate of Deposit`. Null is not zero: a reader that
+    // cannot see the term has not found a 90-day one.
+    const sched = fixture('ulysses-fy2024-schedule-of-investments-no-term');
+    expect(/\bCD\b/.test(sched)).toBe(true);
+    expect(longestInvestmentTermDays(sched)).toBeNull();
+    const form = fixture('dalton-fy2021-exhibit-a-page-1a-overflow');
+    const got = waiverAccountingBasis([form, sched], form);
+    expect(got.accountingBasis).toBe('unknown');
+    expect(got.declaredBasis).toBe('NOT STATED');
+  });
+
+  it('⭐ a form holding NO investments is cash — the modification cannot exist', () => {
+    const form = fixture('maskell-fy2025-exhibit-a-named-funds-page-1a');
+    const inv = investmentsOnForm(form);
+    expect(inv.beginning.found).toBe(true);
+    expect(inv.beginning.cents).toBeNull();      // the form prints `-`
+    expect(inv.ending.cents).toBe(9795126);      // 97,951.26 moved into a CD
+    expect(inv.held).toBe(true);
+  });
+
+  it('⛔ "the form carries investments" is NOT the test — 202 CASH counties do too', () => {
+    // The structural tell does not discriminate: of 220 county filings
+    // scanned, 202 declare a plain cash basis and carry investments in the
+    // balance (Adams FY2023, `Investments 3,406,892`). Only the TERM does.
+    const sched = fixture('ulysses-fy2024-schedule-of-investments-no-term');
+    const form = fixture('dalton-fy2021-exhibit-a-page-1a-overflow');
+    expect(investmentsOnForm(form).held).toBe(true);
+    // investments held, yet NOT enough to call it modified
+    expect(waiverAccountingBasis([form, sched], form).accountingBasis).not.toBe('modified_cash');
+  });
+
+  it('the basis caveats carry reader-facing copy, and neither blames the village', () => {
+    for (const key of ['investments-carried-at-cost', 'basis-not-determinable']) {
+      const note = WAIVER_FLAG_NOTES[key];
+      expect(typeof note).toBe('string');
+      expect(note.length).toBeGreaterThan(80);
+      expect(note).not.toMatch(/fail|error|incorrect|wrong|irregular|careless/i);
+    }
+    // ⚠ Maskell FY2025 DOES carry a schedule — on one of its 13 unreadable
+    // pages. The copy must not say the filing omits one.
+    expect(WAIVER_FLAG_NOTES['basis-not-determinable']).not.toMatch(/does not print|omits|missing/i);
+  });
+
+  it('⭐⭐ the verdict carries the county reader’s THREE field names, unchanged', () => {
+    // A loader handling both families must never have to ask which it holds.
+    const form = fixture('maskell-fy2025-exhibit-a-named-funds-page-1a');
+    const v = readWaiverForm(null, { text: form, scanProbe: false });
+    expect(v.status).toMatch(/OK|UNCORROBORATED/);
+    for (const k of ['accountingBasis', 'declaredBasis', 'basisDeclaredBy']) {
+      expect(Object.prototype.hasOwnProperty.call(v, k), k).toBe(true);
+    }
+    expect(ACCOUNTING_BASIS_VALUES).toContain(v.accountingBasis);
+    // and the derivation is auditable, because it is often derived
+    expect(v.basisEvidence).toBeTruthy();
+    expect(v.basisEvidence.endingInvestments).toBe(9795126);
   });
 });

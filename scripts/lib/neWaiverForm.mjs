@@ -84,7 +84,9 @@ import path from 'node:path';
 import {
   pdfToLayoutText, splitPages, parseStatementNumber, scannedPageCount,
   statementPageIsScan, damagedFigureShare, SCAN_NOTES, DAMAGED_TEXT_NOTE,
+  declaredBasis, despace, ACCOUNTING_BASIS_FOR,
 } from './neAuditStatement.mjs';
+import { ACCOUNTING_BASIS } from './budgetAxes.mjs';
 
 /**
  * The fund scope of every figure this module returns.
@@ -312,6 +314,209 @@ export function checkFormArithmetic(reading) {
   };
 }
 
+/* ───────────────────────── the basis of accounting ─────────────────────────
+ *
+ * ⭐⭐⭐ VILLAGES PUBLISH ALONGSIDE COUNTIES, SO THEY MUST ANSWER THE SAME
+ * QUESTION. The county route carries `accountingBasis` (commit 42c2c0be); this
+ * route carried none at all, and `isComparablePair` lets ABSENCE through —
+ * "absence never blocks" — so an unstamped village figure would have been
+ * declared comparable with anything sharing its scope.
+ *
+ * ⛔⛔ THE COUNTY `declaredBasis` CANNOT SEE A VILLAGE'S DECLARATION, AND THAT
+ * IS BLINDNESS, NOT SILENCE. Measured: it returns NOT STATED on all 16
+ * readable sampled waivers — including the three that say outright that the
+ * statements are prepared on the cash basis. Its phrases were measured against
+ * audit OPINIONS; a waiver carries an SSARS compilation letter, whose wording
+ * ("have been prepared on", "are prepared in accordance with") its patterns do
+ * not admit. ⚠ The county patterns are NOT widened here: they are measured
+ * against 905 cash and 38 GAAP filings, and loosening them to admit a village
+ * letter would put that measurement at risk for a different document family.
+ *
+ * ⚠⚠ THE SAME DOCUMENT SAYS BOTH THINGS, AND ONLY ONE OF THEM IS THE BASIS.
+ * Danbury FY2013 and Merriman FY2015 each contain:
+ *
+ *   "The financial statements have been prepared on the cash basis of
+ *    accounting, which is a comprehensive basis of accounting other than
+ *    generally accepted accounting principles."          ← PREPARATION
+ *   "...are presented in accordance with the requirements of the Nebraska
+ *    Auditor of Public Accounts, WHICH DIFFER FROM the cash basis of
+ *    accounting."                                        ← PRESENTATION
+ *
+ * A keyword search for `cash basis` finds both and cannot choose. The axis
+ * asks how a figure was MEASURED, which is the first sentence; the second is
+ * about the prescribed form's layout. So the patterns below require the
+ * subject `financial statements` to be followed immediately by `prepared`,
+ * which neither negated sentence satisfies — the same subject-of-the-sentence
+ * discipline `BASIS_CASH_DECLARATIONS` already uses one family over.
+ */
+
+/**
+ * The declaration, in a waiver filing's own words. Tried only AFTER the
+ * county reader, so a filing carrying real opinion language is still read by
+ * the measured patterns rather than by these.
+ *
+ * ⚠ Each requires `financialstatements` IMMEDIATELY before the auxiliary and
+ * `prepared`. Danbury's negated sentence reads
+ * `financialstatements(includingrelateddisclosures)arepresented...` and
+ * Merriman's reads `financialstatementsincludedintheaccompanying...`, so both
+ * are excluded by construction rather than by a stop-word list.
+ */
+export const WAIVER_BASIS_DECLARATIONS = Object.freeze([
+  ['compilation letter: statements prepared on the cash basis',
+    /financialstatements(havebeen|are|were|was)?prepared(on|inaccordancewith)(the|a)?(modified)?(cashbasis|basisofcashreceiptsanddisbursements)/],
+]);
+
+/**
+ * Nebraska's own line between cash and modified cash, quoted from the filings
+ * that declare it (Box Butte County FY2017, and every modified-cash county
+ * filing repeats it):
+ *
+ *   "...cash equivalents (terms to maturity of 90 days (three months) or less
+ *    at the date of acquisition). ... The acceptable modification to the cash
+ *    basis of accounting implemented by the County ... is: RECORDING LONG-TERM
+ *    INVESTMENTS IN CERTIFICATES OF DEPOSIT (those with maturities more than
+ *    90-days (three months) from the date of acquisition) ... AT COST."
+ *
+ * ⚠⚠ SO "THE FORM CARRIES INVESTMENTS IN THE BALANCE" IS NOT THE TEST, AND
+ * BELIEVING IT WAS COST ME AN ANSWER. The waiver form puts Investments inside
+ * the fund balance (lines 2 and 27), so buying a CD produces no disbursement —
+ * which looks exactly like a modification until it is measured against the
+ * OTHER population: of 220 county filings scanned, 202 declare a plain CASH
+ * basis and they carry investments in the balance too (Adams FY2023,
+ * `Investments 3,406,892`, under a `Cash and Investments` caption). The
+ * structure does not discriminate. ⭐ THE TERM TO MATURITY DOES.
+ */
+export const CASH_EQUIVALENT_MAX_DAYS = 90;
+
+/** The schedule that itemises what line 27 totals. */
+export const INVESTMENT_SCHEDULE_RE = /SCHEDULE\s+OF\s+INVESTMENTS/i;
+
+/** `6 Month CD 3979 - General`, `12 Month CD 0423 - Road`, `18 Month CD 4428`. */
+export const INVESTMENT_TERM_RE = /\b(\d{1,2})\s*[- ]?\s*(month|mo|year|yr)s?\b/ig;
+
+/** The two rows that put investments inside the balance. */
+export const FORM_INVESTMENT_ROWS = Object.freeze({
+  beginning: /^[ \t]*2[ \t]+Investments/im,
+  ending: /^[ \t]*27[ \t]+Investments/im,
+});
+
+/**
+ * The longest term printed on the schedule, in days, or null when none is.
+ *
+ * ⚠ NULL IS NOT ZERO. Measured over the 16: Dalton prints `6 Month CD` and
+ * `18 Month CD`, but Ulysses prints `CD 9930979644`, Garland `Cattle Bank CD
+ * 7861` and Raymond `General Fund Certificate of Deposit` — a certificate of
+ * deposit every time, with no term anywhere on the page. Those are
+ * undeterminable, not short. A reader that cannot see the term has not found
+ * a 90-day one.
+ */
+export function longestInvestmentTermDays(schedulePage) {
+  let best = null;
+  for (const m of String(schedulePage ?? '').matchAll(INVESTMENT_TERM_RE)) {
+    const n = Number(m[1]);
+    const days = /^y/i.test(m[2]) ? n * 365 : n * 30;
+    if (best == null || days > best) best = days;
+  }
+  return best;
+}
+
+/**
+ * What the form says it is holding, read off the two balance rows.
+ *
+ * ⚠ `held: false` requires a row that was FOUND and printed zero (the form
+ * prints `-`). A row that is missing yields `held: null` — "we did not look
+ * successfully", which must not be read as "it holds none".
+ */
+export function investmentsOnForm(formPageText) {
+  const lines = String(formPageText ?? '').split(/\r?\n/);
+  const read = (re) => {
+    const line = lines.find((l) => re.test(l));
+    if (!line) return { found: false, cents: null };
+    return { found: true, cents: totalFigureOn(line) };
+  };
+  const beginning = read(FORM_INVESTMENT_ROWS.beginning);
+  const ending = read(FORM_INVESTMENT_ROWS.ending);
+  const amounts = [beginning.cents, ending.cents].filter((c) => c != null);
+  const held = amounts.some((c) => c !== 0) ? true
+    : (beginning.found || ending.found) ? false : null;
+  return { beginning, ending, held };
+}
+
+/**
+ * ⭐ THE BASIS OF ONE WAIVER FILING — declared where the filing says so,
+ * derived from Nebraska's own 90-day line where it does not, and `unknown`
+ * where neither can be seen.
+ *
+ * ⚠⚠ `unknown` HERE MEANS "LOOKED AND COULD NOT TELL", WHICH IS THE HONEST
+ * OUTCOME AND NOT A SHORTFALL. It is also not inert in the wrong direction:
+ * `isComparablePair` lets an unknown basis through, so this value never
+ * blocks a comparison it should not. What it does is stop the loader asserting
+ * `cash` on a filing holding a certificate of deposit of unprinted term, which
+ * would be a false public claim about that village's books.
+ *
+ * MEASURED over the 16 readable sampled waivers: 2 cash (no investments at
+ * all), 4 modified cash (Dalton FY2020-23, which prints 6-, 12- and 18-month
+ * CDs), 10 unknown (a CD is listed, with no term printed anywhere).
+ */
+export function waiverAccountingBasis(pages, formPageText) {
+  const text = Array.isArray(pages) ? pages.join('\n') : String(pages ?? '');
+
+  // 1. The measured county reader first, so real opinion language wins.
+  const county = declaredBasis(text);
+  if (county.basis !== 'NOT STATED') {
+    return {
+      accountingBasis: ACCOUNTING_BASIS_FOR[county.basis] ?? ACCOUNTING_BASIS.UNKNOWN,
+      declaredBasis: county.basis,
+      basisDeclaredBy: county.by,
+      investments: null,
+      longestTermDays: null,
+    };
+  }
+
+  // 2. The compilation letter a waiver actually carries.
+  const d = despace(text);
+  for (const [by, re] of WAIVER_BASIS_DECLARATIONS) {
+    const m = d.match(re);
+    if (!m) continue;
+    const basis = /modified/.test(m[0]) ? 'MODIFIED CASH' : 'CASH';
+    return {
+      accountingBasis: ACCOUNTING_BASIS_FOR[basis],
+      declaredBasis: basis,
+      basisDeclaredBy: by,
+      investments: null,
+      longestTermDays: null,
+    };
+  }
+
+  // 3. Derived from the form itself, on Nebraska's own 90-day line.
+  const inv = investmentsOnForm(formPageText);
+  const schedule = (Array.isArray(pages) ? pages : [text]).find((p) => INVESTMENT_SCHEDULE_RE.test(p));
+  const term = schedule ? longestInvestmentTermDays(schedule) : null;
+
+  const out = (basis, by) => ({
+    accountingBasis: ACCOUNTING_BASIS_FOR[basis],
+    declaredBasis: basis,
+    basisDeclaredBy: by,
+    investments: inv,
+    longestTermDays: term,
+    // ⚠ STORED, because "no schedule page in this PDF" and "a schedule page
+    // this reader could not read" are different facts and only the document
+    // can tell them apart later. Maskell FY2025 is the second case: 13 of its
+    // 15 pages hold no readable text.
+    scheduleFound: Boolean(schedule),
+  });
+
+  if (inv.held === false) {
+    return out('CASH', 'derived: the form carries no investments, so no modification exists');
+  }
+  if (inv.held === true && term != null) {
+    return term > CASH_EQUIVALENT_MAX_DAYS
+      ? out('MODIFIED CASH', `derived: schedule of investments lists a ${term}-day term, beyond Nebraska's 90-day cash equivalent`)
+      : out('CASH', `derived: every investment matures within ${CASH_EQUIVALENT_MAX_DAYS} days, so all are cash equivalents`);
+  }
+  return out('NOT STATED', null);
+}
+
 /**
  * Reader-facing copy for the caveats peculiar to this form.
  *
@@ -340,6 +545,26 @@ export const WAIVER_FLAG_NOTES = Object.freeze({
     'At least one figure was printed with a space where a comma belongs — '
     + '"28 730.17" rather than "28,730.17" — and was read as a single number. '
     + 'The form’s own checks were run against the figures as read.',
+  // ⚠ THE MILLEDGEVILLE RULE. Holding a certificate of deposit is ordinary
+  // prudent treasury management, and the copy says what the ACCOUNTING does,
+  // never that the village did something irregular.
+  'investments-carried-at-cost':
+    'The village holds certificates of deposit maturing more than 90 days out, '
+    + 'and the Auditor of Public Accounts’ form carries them in the fund '
+    + 'balance at cost rather than treating their purchase as money spent. '
+    + 'That is the modification that makes this a modified cash basis rather '
+    + 'than a pure cash one; it affects the balances, not the receipts and '
+    + 'disbursements shown here.',
+  // ⚠ Says "does not state", never "does not print". Maskell FY2025 DOES
+  // carry a schedule of investments — on one of the 13 pages of that filing
+  // that hold no readable text at all. Copy claiming the document omits
+  // something would be a false statement about the village's filing.
+  'basis-not-determinable':
+    'The village holds certificates of deposit, and this filing does not state '
+    + 'how long they run. Nebraska treats an investment maturing within 90 days '
+    + 'as cash and anything longer as a modification to it, so this filing '
+    + 'cannot be placed on either side of that line; its basis is recorded as '
+    + 'not determined rather than assumed.',
 });
 
 /**
@@ -357,7 +582,7 @@ export const WAIVER_FLAG_NOTES = Object.freeze({
  * at a form row fired on 16 of 16 and was an artefact — see
  * `formDamagedFigureShare`.
  */
-export function waiverFormFlags(reading, arithmetic, { scan = null, formPage = null } = {}) {
+export function waiverFormFlags(reading, arithmetic, { scan = null, formPage = null, basis = null } = {}) {
   const flags = [];
   const ran = arithmetic?.ranCount ?? null;
   const add = (code, reason, extra = {}) => flags.push({
@@ -376,6 +601,19 @@ export function waiverFormFlags(reading, arithmetic, { scan = null, formPage = n
     });
   }
   if (reading?.hasPage1a) add('FORM_CONTINUES_ON_PAGE_1A', 'form-continues-on-page-1a');
+
+  // ⭐ The basis caveats. Both are about the DOCUMENT; neither says the
+  // village's own totals are wrong, because they are not.
+  if (basis?.accountingBasis === ACCOUNTING_BASIS.MODIFIED_CASH) {
+    add('INVESTMENTS_CARRIED_AT_COST', 'investments-carried-at-cost', {
+      longestTermDays: basis.longestTermDays ?? null,
+      basisDeclaredBy: basis.basisDeclaredBy ?? null,
+    });
+  } else if (basis && basis.accountingBasis === ACCOUNTING_BASIS.UNKNOWN) {
+    add('BASIS_NOT_DETERMINABLE', 'basis-not-determinable', {
+      investmentsHeld: basis.investments?.held ?? null,
+    });
+  }
 
   const lines = [reading?.beginning?.line, reading?.receipts?.line,
     reading?.disbursements?.line, reading?.ending?.line].filter(Boolean);
@@ -471,6 +709,11 @@ export function readWaiverForm(pdfPath, { bin, scanProbe = true, text: suppliedT
   // document that never yields a figure needs no provenance note. By this line
   // we are about to hand back a number. Same placement as the county reader.
   const scan = scanProbe && pdfPath ? scannedPageCount(pdfPath, { page: hit.index + 1 }) : null;
+  // ⭐ Read from the WHOLE document, not the Exhibit A page: the declaration
+  // sits in a compilation letter pages away, and the schedule of investments
+  // is its own page. Anchoring on one page is what produced nine false
+  // silences in the county notes work.
+  const basis = waiverAccountingBasis(pages, hit.page);
   return {
     status: corroborated ? 'OK' : 'UNCORROBORATED',
     pages: pages.length,
@@ -478,7 +721,7 @@ export function readWaiverForm(pdfPath, { bin, scanProbe = true, text: suppliedT
     hasPage1a: reading.hasPage1a,
     // ⭐⭐ FLAG IT, DO NOT DROP IT. Villages publish alongside counties, so
     // every caveat a county figure would carry has to travel here too.
-    flags: waiverFormFlags(reading, arithmetic, { scan, formPage: hit.index + 1 }),
+    flags: waiverFormFlags(reading, arithmetic, { scan, formPage: hit.index + 1, basis }),
     // ⚠ STORED AS WELL AS FLAGGED: `false` means "looked, the form page is
     // typeset", `null` means "never looked". An empty flags array cannot tell
     // those apart — the lesson the county reader already carries.
@@ -488,6 +731,20 @@ export function readWaiverForm(pdfPath, { bin, scanProbe = true, text: suppliedT
     // without the sentence that belongs there.
     fundScope: WAIVER_FORM_SCOPE,
     scopeNote: ALL_FUNDS_NOTE,
+    // ⭐⭐ THE SAME THREE FIELDS THE COUNTY READER CARRIES, under the same
+    // names, so a loader handling both families never has to ask which it is
+    // holding. `basisEvidence` is what a county filing would not need: these
+    // values are often DERIVED, and the derivation has to be auditable.
+    accountingBasis: basis.accountingBasis,
+    declaredBasis: basis.declaredBasis,
+    basisDeclaredBy: basis.basisDeclaredBy,
+    basisEvidence: {
+      investmentsHeld: basis.investments?.held ?? null,
+      beginningInvestments: basis.investments?.beginning?.cents ?? null,
+      endingInvestments: basis.investments?.ending?.cents ?? null,
+      longestTermDays: basis.longestTermDays,
+      scheduleFound: basis.scheduleFound ?? null,
+    },
     receipts: reading.receipts.cents,
     disbursements: reading.disbursements.cents,
     beginning: reading.beginning?.cents ?? null,
