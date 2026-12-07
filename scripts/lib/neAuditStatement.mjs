@@ -920,7 +920,29 @@ const DISB_RE = /^\s*TOTAL\s+(?:CASH\s+)?DISBURSEMENTS\b|^\s*TOTAL\s+EXPENDITURE
  * `lastNumberOn` takes the FIRST match — so the excess row would still be
  * right and `netChangeTies` would be checking a figure against itself.
  */
-const EXCESS_RE = /\b(?:EXCESS|DEFICIENCY)\b.*\bDISBURSEMENTS\b|^\s*EXCESS\s*\(?DEFICIENCY|\bREVENUES\s+OVER\s*\(?\s*UNDER\s*\)?\s+EXPENDITURES/i;
+/**
+ * ⭐⭐ `RECEIPTS OVER (UNDER) DISBURSEMENTS` — added 2026-12-07, and the whole
+ * care is the NEGATIVE LOOKAHEAD.
+ *
+ * Measured first, as this block demands: over all 905 accepted statement
+ * pages the alternative matches an EARLIER line than the current anchor on
+ * ZERO of them, so it cannot move a published figure, and it gives 161 pages
+ * an excess row they did not have. Webster FY2014 is the shape:
+ *
+ *     31  RECEIPTS OVER (UNDER) DISBURSEMENTS            ... (2,742,565)   <- excess
+ *     36  TOTAL OTHER FINANCING SOURCES (USES)     (1,350,000) 700,000 ...
+ *     38  RECEIPTS OVER (UNDER) DISBURSEMENTS AND
+ *     39  OTHER FINANCING SOURCES (USES)                 ... (2,742,565)   <- net change
+ *
+ * ⛔⛔ LINES 31 AND 38 OPEN WITH THE SAME SEVEN WORDS. Without the lookahead a
+ * statement that printed ONLY the line-38 form would have its NET CHANGE read
+ * as its excess, the two would be equal, and the derived other financing would
+ * come out as ZERO — silently hiding exactly the amount this is here to find.
+ * The lookahead is written against two explicit alternatives rather than an
+ * optional `DISBURSEMENTS` group, because an optional group BACKTRACKS around
+ * a lookahead and would defeat it.
+ */
+const EXCESS_RE = /\b(?:EXCESS|DEFICIENCY)\b.*\bDISBURSEMENTS\b|^\s*EXCESS\s*\(?DEFICIENCY|\bREVENUES\s+OVER\s*\(?\s*UNDER\s*\)?\s+EXPENDITURES|^\s*(?:TOTAL\s+)?(?:CASH\s+)?RECEIPTS\s+OVER\s*\(?\s*UNDER\s*\)?\s+(?:CASH\s+)?DISBURSEMENTS(?!\s+AND\b)|^\s*(?:TOTAL\s+)?(?:CASH\s+)?RECEIPTS\s+OVER\s*\(?\s*UNDER\s*\)?\s*$/i;
 /**
  * ⛔⛔ WITHOUT THE NET-CHANGE ROW, A CORRECT READING FAILS ITS OWN CHECK.
  *
@@ -937,7 +959,17 @@ const EXCESS_RE = /\b(?:EXCESS|DEFICIENCY)\b.*\bDISBURSEMENTS\b|^\s*EXCESS\s*\(?
  * reads `Excess (deficiency) of revenues and`. `lastNumberOn` then walks
  * forward to the figures, which is what the wrap rule is for.
  */
-const NET_CHANGE_RE = /NET\s+(?:INCREASE|DECREASE|CHANGE)\s+IN\s+(?:CASH\s+BASIS\s+)?FUND\s+BALANCES?|EXCESS\s*\(?DEFICIENCY\)?\s*OF\s+REVENUES\s+AND\b|^\s*REVENUES\s+AND\s+OTHER\s+FINANCING\b/i;
+/**
+ * ⭐ The RECEIPTS counterpart of `^REVENUES AND OTHER FINANCING`, added
+ * 2026-12-07 alongside the excess alternative above and measured the same way:
+ * on the 905 accepted pages it matches EARLIER than the current anchor on zero.
+ *
+ * ⚠ The trailing `AND` is the discriminator and is REQUIRED — it is the only
+ * thing separating Webster FY2014's line 38 from its line 31, which open with
+ * the same seven words. `lastNumberOn` then walks forward to line 39's figures,
+ * which is what the wrap rule exists for.
+ */
+const NET_CHANGE_RE = /NET\s+(?:INCREASE|DECREASE|CHANGE)\s+IN\s+(?:CASH\s+BASIS\s+)?FUND\s+BALANCES?|EXCESS\s*\(?DEFICIENCY\)?\s*OF\s+REVENUES\s+AND\b|^\s*REVENUES\s+AND\s+OTHER\s+FINANCING\b|^\s*(?:TOTAL\s+)?(?:CASH\s+)?RECEIPTS\s+OVER\s*\(?\s*UNDER\s*\)?\s+(?:CASH\s+)?DISBURSEMENTS\s+AND\b/i;
 /**
  * ⛔⛔ THE LABEL WRAPS, AND DEMANDING `SOURCES` ON THE SAME LINE DROPS THE ROW.
  *
@@ -2352,12 +2384,131 @@ export const COUNTY_TOTAL_FLOOR_CENTS = 10_000_000;
  * ⚠⚠ A check that could not run is NOT a pass. `allRan` says whether the
  * reading was actually corroborated; `anyFailed` says whether it was refuted.
  */
+/**
+ * ⭐⭐⭐ THE PUBLISHED REVENUE, AND HOW WELL THE DOCUMENT EVIDENCES IT.
+ *
+ * `APA revenue = TOTAL RECEIPTS + TOTAL OTHER FINANCING SOURCES (USES)`, so a
+ * reading that cannot account for other financing cannot publish a revenue.
+ * The statement prints a SECOND, independent route to the same amount:
+ *
+ *     excess    = receipts - disbursements          (before other financing)
+ *     netChange = excess + otherFinancing           (after it)
+ *     => otherFinancing = netChange - excess
+ *
+ * so the amount is pinned by two figures already on the page EVEN WHERE ITS
+ * SUBTOTAL LINE WAS NEVER READ.
+ *
+ * ⚠⚠ THE DERIVED AMOUNT MUST NEVER BE FED BACK TO `netChangeTies`. That check
+ * is `r + f - d === n`; substituting `f = n - x` collapses it to `r - d === x`,
+ * which is `excessTies` — the figure would be checking itself. The derivation
+ * is corroborated by the ROLL-FORWARD instead (`beginning + netChange =
+ * ending`), which tests `netChange` against two figures the derivation does not
+ * use. All ten understated rows satisfy it.
+ *
+ * Returns `{ revenue, revenueBy, otherFinancingDerived }`, where `revenue` is
+ * null when the model cannot be evidenced at all — which is a REFUSAL, not a
+ * zero, and the caller must not publish it.
+ */
+export function revenueModel(reading, arithmetic = null) {
+  const c = (x) => (x && typeof x === 'object' ? x.cents : null);
+  const r = c(reading?.receipts);
+  if (r == null) {
+    return { revenue: null, revenueBy: null, corroborated: false, otherFinancingDerived: null };
+  }
+  // ⭐ The two checks that test the revenue AFTER other financing. Either one
+  // corroborates the model; neither is implied by the column cross-foots,
+  // which only prove the right COLUMN was read.
+  const tied = arithmetic?.netChangeTies === true || arithmetic?.modelTiesToBalances === true;
+
+  const f = c(reading?.otherFinancing);
+  if (f != null) {
+    if (f === 0) {
+      return { revenue: r, revenueBy: 'the statement\'s own other-financing subtotal is nought', corroborated: true, otherFinancingDerived: null };
+    }
+    // ⛔⛔ A NON-ZERO AMOUNT READ OFF A ROW IS STILL ONLY A READING. GARFIELD
+    // FY2015 is why: its text layer splits digits (`3 69, 200`, `(5 7,565)`),
+    // its ENDING BALANCE cannot be read at all, and so nothing on the page
+    // tests the $435 it adds. The figure happens to be right; a figure that is
+    // right only because no check could run is not one anybody chose to
+    // publish, and the column cross-foots cannot see this at all.
+    return {
+      revenue: r + f,
+      revenueBy: tied ? 'other financing subtotal read from the statement and tied to it'
+        : 'other financing subtotal read, but nothing on the page tests it',
+      corroborated: tied,
+      otherFinancingDerived: null,
+    };
+  }
+
+  const x = c(reading?.excess);
+  const n = c(reading?.netChange);
+  if (x != null && n != null) {
+    const derived = n - x;
+    if (derived === 0) {
+      return { revenue: r, revenueBy: 'the statement\'s own net change equals its excess, so it carries no other financing', corroborated: true, otherFinancingDerived: 0 };
+    }
+    // ⛔ Only on a tying roll-forward: that is what corroborates `netChange`.
+    return {
+      revenue: r + derived,
+      revenueBy: arithmetic?.rollForward === true
+        ? 'other financing derived as net change less excess, corroborated by the roll-forward'
+        : 'other financing derived as net change less excess, with no roll-forward to corroborate it',
+      corroborated: arithmetic?.rollForward === true,
+      otherFinancingDerived: derived,
+    };
+  }
+
+  // ⭐ THE BALANCE ROUTE. A cash-basis fund balance rolls
+  //     beginning + receipts + otherFinancing - disbursements = ending
+  // so where BOTH balances are read the amount is pinned even with no excess
+  // and no net-change row. 43 of the unevidenced county-years are here.
+  //
+  // ⛔⛔ BUT IT USES EVERY FIGURE ON THE ROW, so nothing is left over to check
+  // it with. `corroborated` is therefore FALSE unless a witness from OUTSIDE
+  // this document says the balances are right — which is exactly what the
+  // cross-year check provides, since this year's ending balance is next year's
+  // beginning balance in a DIFFERENT filing.
+  const b = c(reading?.beginning);
+  const e = c(reading?.ending);
+  const d = c(reading?.disbursements);
+  if (b != null && e != null && d != null) {
+    const derived = (e - b) - (r - d);
+    return {
+      revenue: r + derived,
+      revenueBy: 'other financing derived from the fund balances, uncorroborated within this document',
+      corroborated: false,
+      otherFinancingDerived: derived,
+    };
+  }
+
+  // ⛔⛔ NO ROUTE AT ALL. Nothing on the page says whether other financing
+  // exists, so `receipts` alone is a guess rather than a reading.
+  return { revenue: r, revenueBy: null, corroborated: false, otherFinancingDerived: null };
+}
+
 export function checkArithmetic(reading) {
   const v = (x) => (x ? x.cents : null);
   const r = v(reading.receipts);
   const d = v(reading.disbursements);
   const x = v(reading.excess);
-  const n = v(reading.netChange) ?? x;
+  // ⛔⛔ NO `?? excess` HERE. The fallback made `netChangeTies` compare the
+  // revenue against the figure from BEFORE other financing, which cannot tie
+  // whenever other financing is non-zero. GREELEY FY2013 is the witness, and
+  // every figure on its page is read CORRECTLY:
+  //
+  //     excess          (25,795)      <- line 32
+  //     other financing  139,236      <- line 39, "Proceeds from capital leases"
+  //     net change       113,441      <- lines 41-43, wrapped over THREE lines
+  //     balances         670,116 -> 783,557, a difference of 113,441 ✓
+  //
+  // Its net-change ROW wraps too far to be read, so the fallback supplied
+  // `excess`, and `2,600,126 + 139,236 - 2,625,921 = 113,441` was tested
+  // against `(25,795)`. A guaranteed failure on a flawless page.
+  //
+  // ⚠ The capital-lease proceeds are also why the old comment's reasoning does
+  // not hold generally: TRANSFERS net to zero across all governmental funds,
+  // but other financing is not only transfers.
+  const nRead = v(reading.netChange);
   const b = v(reading.beginning);
   const e = v(reading.ending);
 
@@ -2371,13 +2522,40 @@ export function checkArithmetic(reading) {
   // as zero, because "no such row" and "a row worth nothing" are different
   // claims and only one of them has been checked.
   const netChangeTies =
-    r != null && d != null && f != null && n != null ? r + f - d === n : null;
+    r != null && d != null && f != null && nRead != null ? r + f - d === nRead : null;
   // ⚠ `excess` is BEFORE other financing, so the roll-forward keys on NET
   // CHANGE where the statement prints one and falls back to excess otherwise
   // (transfers net to zero across ALL governmental funds, being internal, so
   // the two coincide on the TOTAL column — and diverge on a single fund's
   // column, which is exactly the wrong-column case this has to catch).
-  const rollForward = b != null && e != null && n != null ? b + n === e : null;
+  // ⭐ The roll-forward MAY use a net change assembled from the page when the
+  // row itself was not read: `excess + other financing` is the same quantity,
+  // and testing it against the BEGINNING and ENDING balances — two figures the
+  // assembly does not use — keeps it a real check rather than a tautology.
+  // Greeley FY2013 ties this way: 670,116 + (25,795) + 139,236 = 783,557.
+  const nRoll = nRead ?? (x != null && f != null ? x + f : x);
+  const rollForward = b != null && e != null && nRoll != null ? b + nRoll === e : null;
+
+  // ⭐⭐⭐ THE REVENUE MODEL AGAINST THE BALANCES, and it replaces what the
+  // `?? excess` fallback was doing by accident.
+  //
+  //     beginning + (receipts + otherFinancing - disbursements) = ending
+  //
+  // This is the quantity actually published, tested against the two figures
+  // that bound the year. It needs no net-change ROW, so it still runs where
+  // that row wraps too far to be read — Greeley FY2013 ties here — and unlike
+  // the fallback it compares the revenue to something measured AFTER other
+  // financing rather than before it.
+  //
+  // ⛔ IT IS NOT REDUNDANT WITH `rollForward`. That one may assemble its net
+  // change from `excess + otherFinancing`, which uses the READ excess; this
+  // one goes straight from receipts and disbursements, so a misread excess
+  // cannot hide in both. Garfield FY2015 is the case that demands it: its text
+  // layer splits digits (`3 69, 200`, `(5 7,565)`) and this check is what
+  // refuses the page.
+  const modelTiesToBalances =
+    b != null && e != null && r != null && d != null && f != null
+      ? b + (r + f - d) === e : null;
 
   // ⭐⭐ THE STRONGEST WITNESS TO THE COLUMN CHOICE, and the only one that
   // tests it directly: on a row `13,939,176  -  1,140,069  4,150,650  363,468
@@ -2417,7 +2595,8 @@ export function checkArithmetic(reading) {
   const disbursementColumnsTie = columnsTie(reading.disbursements);
 
   const checks = {
-    excessTies, netChangeTies, rollForward, receiptColumnsTie, disbursementColumnsTie,
+    excessTies, netChangeTies, rollForward, modelTiesToBalances,
+    receiptColumnsTie, disbursementColumnsTie,
     columnsAgree: reading.columnsAgree ?? null,
   };
   const ran = Object.values(checks).filter((c) => c !== null);
@@ -3041,13 +3220,19 @@ export function readAuditPdf(pdfPath, {
   // witness this page has, and it becomes the second reader further down —
   // comparing the table reading against a second table reading would be a
   // check that cannot fail, which is worse than no check at all.
-  const isCorroborated = (a) => a != null && a.ranCount >= 2 && !a.anyFailed;
+  // ⭐ THE REVENUE MODEL IS PART OF "CORROBORATED", and adding it here is what
+  // lets the other extractor be tried on a page whose arithmetic is clean but
+  // whose other-financing component nothing tests. Those pages used to be
+  // skipped — `ranCount >= 2 && !anyFailed` was satisfied — so the one reader
+  // that might have recovered the net-change row was never asked.
+  const isCorroborated = (a, reading) => a != null && a.ranCount >= 2 && !a.anyFailed
+    && revenueModel(reading, a).corroborated;
   if (secondReader) {
     const tableBin = resolveSecondPdfToText();
     for (const r of readings) {
-      if (isCorroborated(r.arithmetic)) continue;
+      if (isCorroborated(r.arithmetic, r.reading)) continue;
       const t = tableReadingFor(pdfPath, { bin: tableBin, page: r.page, fiscalYear });
-      if (!t.ran || !isCorroborated(t.arithmetic)) continue;
+      if (!t.ran || !isCorroborated(t.arithmetic, t.reading)) continue;
       r.layoutReading = r.reading;
       r.text = t.text;
       r.reading = t.reading;
@@ -3060,7 +3245,7 @@ export function readAuditPdf(pdfPath, {
   // ⚠⚠ "No check failed" is NOT corroboration — a reading where nothing could
   // be checked fails nothing. At least TWO independent checks must have
   // actually run, and none may have failed.
-  const corroborated = readings.filter((r) => isCorroborated(r.arithmetic));
+  const corroborated = readings.filter((r) => isCorroborated(r.arithmetic, r.reading));
   // ⛔⛔ AND WHEN NOTHING IS CORROBORATED, `readings[0]` IS AN ARBITRARY PAGE.
   //
   // Garfield FY2015 is the case that exposed it. Its real statement is page 9
@@ -3217,7 +3402,15 @@ export function readAuditPdf(pdfPath, {
   // ⚠ Same rule as ever — at least two checks must have RUN and none may have
   // failed — asked of the arithmetic that actually belongs to the figure.
   const finalArithmetic = chosen.arithmetic;
-  const corroboratedNow = finalArithmetic.ranCount >= 2 && !finalArithmetic.anyFailed;
+  // ⛔⛔ AND THE REVENUE MODEL ITSELF. Column cross-foots prove the right
+  // COLUMN was picked; they say nothing about whether the quantity is the
+  // APA's. A statement printing neither an excess nor a net change leaves
+  // `receipts` alone as a guess at revenue, and ten rows that COULD be checked
+  // turned out understated — one by $16.5m. Two checks passing is not enough
+  // when neither of them is the one that matters here.
+  const model = revenueModel(chosen.reading, finalArithmetic);
+  const corroboratedNow = finalArithmetic.ranCount >= 2 && !finalArithmetic.anyFailed
+    && model.corroborated;
 
   return {
     status: corroboratedNow ? 'OK' : 'UNCORROBORATED',
@@ -3324,7 +3517,26 @@ export function readAuditPdf(pdfPath, {
     // extractor that published `TOTAL RECEIPTS` would be reading the document
     // correctly and still producing a series that does not continue the
     // FY2001-FY2011 one.
-    revenue: chosen.reading.receipts.cents + (chosen.reading.otherFinancing?.cents ?? 0),
+    // ⛔⛔⛔ AND `?? 0` WAS PUBLISHING A 47% UNDERSTATEMENT. Adding zero when
+    // the subtotal line was not READ asserts the statement has no other
+    // financing, which is the one thing `checkArithmetic` refuses to assume
+    // twenty lines up — "no such row" and "a row worth nothing" are different
+    // claims, and only one of them has been checked.
+    //
+    // ⭐ WASHINGTON COUNTY FY2019 is the witness, and its own page settles it:
+    //
+    //     receipts       18,869,761     excess     -4,844,710  (= r - d ✓)
+    //     disbursements  23,714,471     netChange  11,612,361
+    //     beginning       7,221,216  +  netChange  =  ending 18,833,577 ✓
+    //
+    // `netChange - excess` = 16,457,071 of other financing that the statement
+    // plainly carries. Published revenue was $18,869,761 against a true
+    // $35,326,832. Measured over the 861 publishable county-years, TEN are
+    // understated this way, worst first: Washington FY2019 $16.5m, FY2020
+    // $9.1m, FY2018 $3.8m, FY2015 $3.3m, Keya Paha FY2021 $3.2m, Washington
+    // FY2021 $2.4m, Scotts Bluff FY2015 $2.0m, Burt FY2021 $676k, Burt FY2019
+    // $384k, Rock FY2015 $155k.
+    ...revenueModel(chosen.reading, chosen.arithmetic),
     otherFinancingFound: chosen.reading.otherFinancing != null,
     beginning: chosen.reading.beginning?.cents ?? null,
     ending: chosen.reading.ending?.cents ?? null,

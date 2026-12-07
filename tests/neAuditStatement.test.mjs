@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   parseStatementNumber, numbersOnLine, findStatementPages, findTotalColumns,
-  headerBlock, readStatementPage, checkArithmetic, receiptLeaves, leavesTie,
+  headerBlock, readStatementPage, checkArithmetic, revenueModel, receiptLeaves, leavesTie,
   fundTree, fundTreeTies, columnCheckStatus, readingFlags, COLUMN_CHECK_NOTES,
   COUNTY_TOTAL_FLOOR_CENTS, resolveSecondPdfToText, SECOND_READER_NOTES,
   damagedFigureShare, DAMAGED_FIGURE_SHARE, DAMAGED_TEXT_NOTE,
@@ -338,17 +338,38 @@ describe('the combined one-page form needs the other extractor', () => {
     expect(b.disbursements.cents).toBe(a.disbursements.cents);
   });
 
-  it('⛔⛔ but only the table reading can be CHECKED', () => {
-    // ⭐ This is why the swap is worth making and why it is safe. `-layout`
-    // displaces the figures from the rows they belong to, so a cross-foot
-    // RUNS and FAILS; `-table` keeps the row intact and it ties. The figures
-    // agree, so nothing is being restated — what changes is whether the
-    // document corroborates them.
-    const a = checkArithmetic(readStatementPage(layout(), { fiscalYear: 2015 }));
-    const b = checkArithmetic(readStatementPage(table(), { fiscalYear: 2015 }));
-    expect(a.anyFailed).toBe(true);
+  it('⛔⛔ neither reading corroborates its OTHER FINANCING, and that is the honest answer', () => {
+    // ⚠⚠ THIS TEST USED TO ASSERT `a.anyFailed === true`, AND THAT FAILURE WAS
+    // AN ARTEFACT — corrected 2026-12-07. The failing check was
+    // `netChangeTies` running on the `n = netChange ?? excess` fallback: with
+    // no net-change row read it compared a revenue measured AFTER other
+    // financing against the excess, which is measured BEFORE it. With this
+    // page's -$183,003 of other financing that could not tie whatever the
+    // extractor did, so it was not telling the two readings apart.
+    //
+    // ⭐ What is actually true of this page: BOTH extractors read the same
+    // totals, the layout one even reads the excess and ties it, and NEITHER
+    // can corroborate the other-financing component — because a combined
+    // one-page form prints no fund balances, so no roll-forward and no
+    // balance check can run. Same verdict as Garfield FY2015, for the same
+    // reason, and the figure is still produced for inspection.
+    const ra = readStatementPage(layout(), { fiscalYear: 2015 });
+    const rb = readStatementPage(table(), { fiscalYear: 2015 });
+    const a = checkArithmetic(ra);
+    const b = checkArithmetic(rb);
+    expect(a.anyFailed).toBe(false);
     expect(b.anyFailed).toBe(false);
-    expect(b.ranCount).toBeGreaterThanOrEqual(2);
+    expect(a.excessTies).toBe(true);           // layout reads the excess, and it ties
+
+    // ⛔ and the component nothing tests keeps both OUT of the publish set
+    expect(ra.otherFinancing.cents).toBe(-18300300);
+    for (const [r, c] of [[ra, a], [rb, b]]) {
+      const m = revenueModel(r, c);
+      expect(m.revenue).toBe(757872900 - 18300300);
+      expect(m.corroborated).toBe(false);
+      expect(c.rollForward).toBeNull();
+      expect(c.modelTiesToBalances).toBeNull();
+    }
   });
 
   it('⛔⛔ the table extractor double-spaces, and that HID the other financing', () => {
