@@ -1516,7 +1516,8 @@ function App() {
         className={`relative h-48 bg-cover bg-center ${!heroImage ? 'bg-gradient-to-r from-[#005366] to-[#007A8C]' : ''}`}
         style={heroImage ? {
           backgroundImage: `url('${heroImage.url}')`,
-          ...(getHeroBgPosition(selectedEntity) ? { backgroundPosition: getHeroBgPosition(selectedEntity)! } : {}),
+          // The crop travels with the image, not with the place — see getHeroBgPosition.
+          ...(getHeroBgPosition(heroImage) ? { backgroundPosition: getHeroBgPosition(heroImage)! } : {}),
         } : undefined}
         data-essentials-coverage={essentialsCoverage ? 'covered' : 'none'}
       >
@@ -1559,6 +1560,11 @@ function App() {
             title="Banner imagery from Wikimedia Commons, under a free license (CC BY / CC BY-SA / CC0 / Public Domain)."
           >
             Image: {heroImage.credit}
+            {/* 🔴 CC BY and CC BY-SA ask that a modification be INDICATED. Essentials
+                brightens or levels some banners and publishes the fact; this says so
+                beside the credit rather than inside it, so the licensor's author and
+                licence stay verbatim. */}
+            {heroImage.modification ? ` (${heroImage.modification})` : ''}
           </span>
         )}
       </div>

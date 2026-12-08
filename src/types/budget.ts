@@ -168,6 +168,21 @@ export interface Municipality {
     | 'federal';
   population: number;
   population_year?: number | null;
+  /**
+   * Census FIPS geoid: 5 digits for a county, 7 for a place. Served by
+   * `/treasury/cities` since ev-accounts #1987; null where the entity has not been
+   * matched to one (special districts, nonprofits, some school districts).
+   *
+   * 🔴 IT IS A JOIN KEY, AND THE REASON IT EXISTS HERE IS THE BANNER LIBRARY.
+   * Essentials keys its county banners by exactly this geoid, so a county resolves by
+   * KEY rather than by a slug built from its name. A name join misses by construction:
+   * Essentials stores Palm Beach County as `palm-beach-fl` and Adams County as
+   * `adams-county-ne`, and no single slug rule matches both.
+   *
+   * ⚠ OPTIONAL BECAUSE OLDER RESPONSES DO NOT CARRY IT. Treat absent as "no banner by
+   * key" and fall through, never as a reason to guess at a different place's photograph.
+   */
+  geoid?: string | null;
   hero_image_url?: string | null;
   county_id?: string | null;           // UUID reference to parent county municipality row
   /**

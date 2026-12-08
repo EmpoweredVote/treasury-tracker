@@ -58,6 +58,7 @@
     "verify:live-sync": "node scripts/liveSyncExclusions.mjs --check",
     "verify:grants": "node scripts/verifyAnonExecute.mjs",
     "check:single-copy": "node scripts/checkSingleCopy.mjs",
+    "gen:banners": "node scripts/generateBanners.mjs",
     "verify:out-of-period": "node scripts/verifyOutOfPeriodTransactions.mjs",
     "verify:source-row-coverage": "node scripts/verifySourceRowCoverage.mjs",
     "verify:bond-flags": "node scripts/generateBondFinancedRevenue.mjs --check",
