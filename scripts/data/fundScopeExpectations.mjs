@@ -868,18 +868,32 @@ export const EXPECTED_ROWS = Object.freeze({
   // in scripts/lib/neApaExport.mjs. Counties and cities have ZERO such rows.
   'ne-apa-audit-data-query': 23050,
 
-  // ⚠⚠ ZERO BECAUSE NOTHING IS LOADED YET, AND THAT IS A MEASUREMENT RATHER
-  // THAN A PLACEHOLDER.
+  // ⭐ NEBRASKA COUNTIES FY2012+ — LOADED 2026-12-07, and this number is the
+  // re-measurement the ZERO that stood here was put in place to force.
   //
-  // The FY2012+ Nebraska county route (scripts/loadNeAuditFy2012.mjs) is built,
-  // dry-run and reviewed, but has written no rows. The live table holds none of
-  // its two data_source strings, so 0 is what this entry currently claims and
-  // the gate passes on it.
+  // The entry claimed 0 while the route was built but unloaded. That 0 was a
+  // true count of the table, not a placeholder, and the gate duly failed on the
+  // first load — "claims 1590 rows, MORE than the 0 Task 1 recorded". This is
+  // the TABLE GREW case from the header, not the PATTERN BUG case, and it is
+  // told apart by measuring rather than by assuming: the two claimed strings
+  // are this publisher's own, neither is claimed by another entry, and the
+  // entity count reconciles with the load's own record of 86 counties.
   //
-  // ⭐ AND IT WILL FAIL THE MOMENT THE LOAD RUNS, WHICH IS THE POINT. This file
-  // forbids pasting a prediction to make a gate pass; the number here has to
-  // come from the table. So the load's own final step is to re-measure and
-  // replace this — rows / DISTINCT ids / strings / entities, the house style —
-  // rather than for anyone to write down beforehand what they expect to see.
-  'ne-apa-county-audit-tg': 0,
+  // Measured in the live table after the load, house style:
+  //
+  //   entry                   rows   DISTINCT ids  strings  entities
+  //   ne-apa-county-audit-tg  1,590  1,590         2        86
+  //
+  // rows == DISTINCT ids, so no paged read duplicated anything. 795 revenue +
+  // 795 operating = 1,590 across FY2012-FY2025, which is the 795 publishable
+  // county-years of scripts/data/neAuditFy2012Readings.json carrying both
+  // faces, none unpaired. The two strings are the cash and modified-cash
+  // branches (1,534 / 56); the basis travels in the data_source because
+  // treasury_sync_city_budget has no p_accounting_basis parameter.
+  //
+  // ⚠ 86 counties, not 93. The seven absent ones have no county-year that
+  // survives the reader's gates — see the withheld tallies in the readings
+  // file. A later sweep that recovers any of them moves this number
+  // legitimately, and must re-measure rather than adjust it.
+  'ne-apa-county-audit-tg': 1590,
 });
