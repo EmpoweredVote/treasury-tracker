@@ -1067,4 +1067,37 @@ export const BASIS_REGISTRY = [
         + 'given one, so no adopted figure reaches this loader at all.',
     },
   },
+  {
+    // ⭐ NEBRASKA COUNTIES FY2012+ — the same state, a different DOCUMENT.
+    //
+    // The entry above reads the APA's summary query. This one reads the
+    // county's own audit report, so the "is it an actual?" question is not
+    // settled by the publisher's naming of an endpoint but by what the
+    // statement IS: a Statement of Receipts, Disbursements and Changes in Fund
+    // Balances for a year that has ended, signed by the Auditor.
+    //
+    // ⚠ One entry covers BOTH basis branches. The cash/modified-cash split
+    // changes how the money was counted (see accountingBasisRegistry); it does
+    // not make a closed year's receipts any less actual.
+    id: 'ne-apa-county-audit-actual',
+    match: /^Nebraska Auditor of Public Accounts — County Audit Report \((?:cash|modified cash) basis\)$/,
+    value: BASIS.ACTUAL,
+    evidence: {
+      document: 'Each Nebraska county\'s own audit report, Nebraska Auditor of Public '
+        + 'Accounts, auditors.nebraska.gov, FY2012-FY2025 — the audited statement itself, '
+        + 'not a summary of it.',
+      figures: 'MEASURED 2026-12-07 over the 795 published county-years. These are '
+        + 'post-period audited statements, and the arithmetic is the arithmetic of a year '
+        + 'that happened rather than one that was planned: 773 carry BOTH a beginning and '
+        + 'an ending fund balance, and on ALL 773 the two DIFFER — an adopted budget '
+        + 'balances by construction and would not move the fund balance on 773 of 773. '
+        + 'The roll-forward (beginning + net change = ending) was checkable on 770 and '
+        + 'passed on 770 of 770; the net-change identity (receipts - disbursements + other '
+        + 'financing = net change) was checkable on 581 and passed on 581 of 581. '
+        + '⚠ No row in the publish set rests on a check that failed: 0 of 795. '
+        + 'There is also no adopted-figure route into this loader at all — it reads audit '
+        + 'reports only, and every one of the 1,302 documents swept carries Filing Type '
+        + '"Audit" (0 "Waiver"), so no budget document can reach it even by accident.',
+    },
+  },
 ];

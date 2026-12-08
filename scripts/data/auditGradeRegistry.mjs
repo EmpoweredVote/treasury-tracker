@@ -1862,6 +1862,59 @@ export const AUDIT_GRADE_REGISTRY = [
         + 'waiver row is audited and none carries an independent opinion.',
     },
   },
+  {
+    // ⭐⭐⭐ NEBRASKA COUNTIES FY2012+ — AUDITED_OCBOA, AND THE UPGRADE FROM THE
+    // FY2001-FY2011 ENTRY IS THE WHOLE POINT OF READING THE PDFs.
+    //
+    // The `ne-apa-audit-filing` entry above is COMPILED_FROM_AUDITED because
+    // TT's figure there is the APA's own summary table: the audit exists and
+    // stands behind the number, but a transcription step sits between. ⚠⚠ HERE
+    // THERE IS NO SUCH STEP. The figure is read off the audited statement page
+    // itself — the "Total Governmental Funds" column of the county's own
+    // STATEMENT OF RECEIPTS, DISBURSEMENTS, AND CHANGES IN FUND BALANCES. The
+    // document TT cites IS the document the auditor signed.
+    //
+    // ⚠ AND IT IS NOT GAAP, deliberately. Every published row is cash or
+    // modified cash; the 38 county-years whose opinion declares GAAP accrual
+    // are WITHHELD by `isPublishable` rather than graded here, because a GAAP
+    // filing is a different measurement and not a better one. So `audited_ocboa`
+    // is not a fallback for "audited but we are unsure of the basis" — the
+    // basis was read, per filing, and it is an OCBOA by the opinion's own words.
+    //
+    // ⚠⚠ THIS GRADE CARRIES ONLY HALF THE FACT. The other half — WHICH OCBOA —
+    // lives in scripts/data/accountingBasisRegistry.mjs under
+    // `ne-apa-county-audit-cash` and `ne-apa-county-audit-modified-cash`, whose
+    // two matches partition exactly this entry's row set by construction.
+    id: 'ne-apa-county-audit-ocboa',
+    match: /^Nebraska Auditor of Public Accounts — County Audit Report \((?:cash|modified cash) basis\)$/,
+    value: AUDIT_GRADE.AUDITED_OCBOA,
+    evidence: {
+      document: 'Each Nebraska county\'s own audit report, published by the Nebraska '
+        + 'Auditor of Public Accounts at auditors.nebraska.gov, FY2012-FY2025. The APA is '
+        + 'the independent auditor for these counties and signs the opinion itself; the '
+        + 'report TT cites per row is that signed report, linked by the APA\'s own Audit '
+        + '(Actual) Data Query as the filing for that county-year.',
+      figures: 'THE BASIS IS READ OFF THE AUDITOR\'S OPINION, PER FILING — not off a '
+        + 'caption, a note, or the publisher. MEASURED 2026-12-07 on a 50-filing sample '
+        + 'spread across the counties and FY2012-FY2025: 50 of 50 established the basis '
+        + 'from the OPINION paragraph, none falling through to a note or a statement '
+        + 'caption. The wordings are the auditor\'s own — "audited the cash-basis '
+        + 'statements" (27), "statements prepared on the cash basis" (19), "in accordance '
+        + 'with the cash basis" (2), "the County prepares its statements on the cash basis" '
+        + '(1), "cash basis of accounting described in Note" (1). '
+        + 'Across the full publish set of 795 county-years the opinion declares CASH on 767 '
+        + 'and MODIFIED CASH on 28; every one of the 1,302 documents swept carries the '
+        + 'APA\'s Filing Type "Audit" and none carries "Waiver". '
+        + '⚠ The 38 county-years whose opinion declares GAAP accrual are withheld from '
+        + 'publication rather than graded under this entry, so no GAAP filing can reach '
+        + 'this family. '
+        + '⚠⚠ 126 of the published rows were read from SCANNED pages and 7 from pages whose '
+        + 'scope caption did not survive text recognition; those carry READ_FROM_A_SCAN and '
+        + 'SCOPE_NOT_STATED_ON_PAGE to the reader beside the figure. The scan is a defect '
+        + 'of the COPY, not of the audit — the opinion still stands behind the number, '
+        + 'which is why they are flagged rather than downgraded.',
+    },
+  },
 ];
 
 /**
