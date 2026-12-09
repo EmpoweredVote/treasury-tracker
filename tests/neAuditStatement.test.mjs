@@ -30,6 +30,7 @@ import {
   otherFinancingFromItems, transfersInflateReceipts, tableReadingFor,
   TRANSFERS_INSIDE_RECEIPTS_NOTE, PAGE_READ_BY_SECOND_READER_NOTE,
   declaredBasis, despace, ACCOUNTING_BASIS_FOR, GAAP_REFUSAL_NOTE,
+  totalsPlausibility, BALANCE_RELATIVE_FLOOR, MUNICIPAL_TOTAL_FLOOR_CENTS,
 } from '../scripts/lib/neAuditStatement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -2514,5 +2515,158 @@ describe('an assembled figure says so in the census', () => {
     expect(r.tailPage).toBe(2);
     // ⛔ And the sideways seam is a DIFFERENT claim — it must stay null here.
     expect(r.joinedPage).toBeNull();
+  });
+});
+
+describe('⛔⛔⛔ a plausibility floor measured in DOLLARS cannot judge two families', () => {
+  // ─────────────────────────────────────────────────────────────────────────
+  // ⭐⭐⭐ THE DEFECT THIS DESCRIBE EXISTS TO CLOSE.
+  //
+  // `COUNTY_TOTAL_FLOOR_CENTS` was derived over counties and is right about
+  // counties. `readAuditPdf` then applied it to whatever it was handed, and
+  // the municipal sweep handed it VILLAGES.
+  //
+  // ⛔ MEASURED over the APA's own published FY2001-FY2011 figures — the only
+  // years with an answer key — the $100,000 floor would refuse 1,500 of the
+  // 5,837 real municipal years, 25.7% of them. The smallest genuine municipal
+  // figure in that key is $327.78, the Village of Monowi FY2009, whose
+  // population is one. No scalar admits Monowi's $328 and still refuses
+  // Neligh FY2015's misread $60,907, because those two numbers are in the
+  // SAME dollar range and only their owners differ.
+  //
+  // ⭐⭐ So the scale cannot be a constant. It has to come from the document,
+  // and the document prints one: the government's own fund balance.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  it('⭐⭐ the balance-relative cut is DERIVED, over BOTH families at once', () => {
+    // MEASURED over the APA's published figures, min(revenue, expenditures)
+    // against max(|beginning balance|, |ending balance|):
+    //
+    //     smallest real MUNICIPAL ratio    2.187%   Richland FY2008
+    //     smallest real COUNTY    ratio   35.094%   Harlan County FY2006
+    //
+    // Below Richland there is NOTHING real until zero, so the margin is free.
+    // This check REFUSES, so it takes 4.4x of it — the discipline
+    // COUNTY_TOTAL_FLOOR_CENTS applies at 4.1x. The assertion is the MARGIN,
+    // not the number.
+    expect(BALANCE_RELATIVE_FLOOR).toBe(0.005);
+    expect(0.02187 / BALANCE_RELATIVE_FLOOR).toBeGreaterThan(4);   // Richland FY2008
+    expect(0.35094 / BALANCE_RELATIVE_FLOOR).toBeGreaterThan(4);   // Harlan FY2006
+  });
+
+  it('⛔⛔ a tight cut makes a MISREAD BALANCE veto a good total — Thayer FY2013', () => {
+    // ⚠⚠ MEASURED, and the reason 2% was abandoned. Thayer County FY2013
+    // disburses $5,891,967, which is right, and its balance parses as
+    // $414,801,874, which is a fused column for a county that holds a few
+    // million. At a 2% cut that ratio is 1.42% and the good total is refused
+    // by the bad scale.
+    //
+    // ⭐ A scale is not evidence when the scale is the thing that failed to
+    // parse. The margin is what keeps this check from inverting.
+    const thayer = { revenueCents: 621_836_000, disbursementsCents: 589_196_700,
+      beginning: { cents: 41_480_187_400 } };
+    expect(589_196_700 / 41_480_187_400).toBeLessThan(0.02);   // refused at 2%
+    expect(totalsPlausibility(thayer, { floorCents: COUNTY_TOTAL_FLOOR_CENTS }).ok).toBe(true);
+  });
+
+  it('⛔ a total of zero or less is refused with no scale at all', () => {
+    // ⚠ Four of the 87 refused municipal readings are here: Bennet FY2016 read
+    // MINUS $113,776 and Wilcox FY2017 read $0.00. Neither needs a comparison
+    // to be impossible, so this rule runs before any scale is looked for and
+    // is the one part of the floor that is the same for every government.
+    for (const smallest of [0, -1, -11_377_600]) {
+      const v = totalsPlausibility(
+        { revenueCents: smallest, disbursementsCents: 500_000_000,
+          beginning: { cents: 100_000_000 } });
+      expect(v.ok, String(smallest)).toBe(false);
+      expect(v.refusedBy).toBe('sign');
+    }
+  });
+
+  it('⭐⭐ a VILLAGE far under the county floor passes on its own balances', () => {
+    // Goehner FY2012 — a real page from the APA's own PDF. It disburses
+    // $80,979.33, which is below the $100,000 county floor and so was REFUSED.
+    // Its own balances run $328,406.95 to $432,270.57, against which that
+    // figure is 18.7% — four times the smallest ratio any real municipality
+    // in the answer key produced. Nothing about it is implausible; it is
+    // simply a village.
+    const r = readAuditPdf('does-not-exist.pdf', {
+      fiscalYear: 2012, scanProbe: false, secondReader: false,
+      floorCents: MUNICIPAL_TOTAL_FLOOR_CENTS,
+      text: fixture('goehner-fy2012-village-under-the-county-floor'),
+    });
+    expect(r.status).not.toBe('IMPLAUSIBLE_TOTAL');
+    expect(r.disbursements).toBe(8_097_933);
+    // ⚠ And it is genuinely under the old floor — otherwise this test would
+    // pass for a reason that has nothing to do with the change.
+    expect(r.disbursements).toBeLessThan(COUNTY_TOTAL_FLOOR_CENTS);
+  });
+
+  it('⛔⛔ a MISREAD is still refused, by the balances rather than by a dollar', () => {
+    // Wakefield FY2012 — the same APA PDF route. Its `Total expenditures` line
+    // is OCR-damaged to `993.442`, so the reader takes $2.00 where the page
+    // says $993,442. The municipal floor alone would ADMIT $2.00, since $2.00
+    // clears $50. Its own beginning balance of $1,067,379 is what refuses it:
+    // $2.00 is 0.0002% of the money this city was holding.
+    const r = readAuditPdf('does-not-exist.pdf', {
+      fiscalYear: 2012, scanProbe: false, secondReader: false,
+      floorCents: MUNICIPAL_TOTAL_FLOOR_CENTS,
+      text: fixture('wakefield-fy2012-misread-against-its-own-balances'),
+    });
+    expect(r.status).toBe('IMPLAUSIBLE_TOTAL');
+    expect(r.refusedBy).toBe('balance');
+    // ⚠ A refusal that hides what it refused cannot be audited, so it reports
+    // both the figure and the scale it was weighed against.
+    expect(r.readDisbursements).toBe(200);
+    expect(r.balanceScale).toBe(106_737_900);
+  });
+
+  it('⚠ where NO balance was read, the absolute floor decides, and it is the CALLERS', () => {
+    // ⭐ This is the honest fallback, not a good one. With no scale on the
+    // page there is nothing to weigh the total against, so the reader is back
+    // to a constant — and a constant can only ever be right about one family.
+    // Making it a parameter is what stops the county's number from silently
+    // judging a village again.
+    const bare = { revenueCents: 1_000_000, disbursementsCents: 1_000_000 };  // $10,000
+    expect(totalsPlausibility(bare).ok).toBe(false);                  // county default
+    expect(totalsPlausibility(bare).refusedBy).toBe('floor');
+    expect(totalsPlausibility(bare, { floorCents: MUNICIPAL_TOTAL_FLOOR_CENTS }).ok).toBe(true);
+  });
+
+  it('⚠⚠ the COUNTY default is unchanged — this may not quietly relax that family', () => {
+    // ⛔ The county floor refuses ZERO of the APA's 1,023 published county
+    // years and that margin is the safety property. A caller that passes
+    // nothing must still get the county rule it had before this change.
+    const under = { revenueCents: 9_999_999, disbursementsCents: 9_999_999 };
+    expect(totalsPlausibility(under).ok).toBe(false);
+    expect(totalsPlausibility({ revenueCents: 40_802_400, disbursementsCents: 41_974_700 }).ok)
+      .toBe(true);   // Arthur County FY2001, the smallest county-year there is
+  });
+
+  it('⭐ the municipal floor is derived the SAME WAY, from municipal figures', () => {
+    // ⚠ Not chosen to be small — derived by the rule the county floor was
+    // derived by, against the family it will actually judge. The smallest
+    // genuine municipal figure in the answer key is Monowi FY2009's $327.78,
+    // and the county floor sits 4.08x under its family's smallest. $50 sits
+    // 6.5x under this one and refuses ZERO of the 5,836 non-zero real
+    // municipal years.
+    expect(MUNICIPAL_TOTAL_FLOOR_CENTS).toBe(5_000);                     // $50
+    expect(MUNICIPAL_TOTAL_FLOOR_CENTS).toBeLessThan(32_778);            // $327.78
+    expect(32_778 / MUNICIPAL_TOTAL_FLOOR_CENTS).toBeGreaterThan(4);
+    // ⛔⛔ And it is MUCH smaller than the county's, which is the finding.
+    // A village is not a small county; it is three orders of magnitude away.
+    expect(COUNTY_TOTAL_FLOOR_CENTS / MUNICIPAL_TOTAL_FLOOR_CENTS).toBeGreaterThan(1000);
+  });
+
+  it('⚠ a balance of zero is not a scale, and must not refuse everything', () => {
+    // ⛔ `smallest < 0.02 * 0` is false for every positive total, but a zero
+    // scale is not evidence either way and must not be reported as if the
+    // balances had vouched for the figure.
+    const v = totalsPlausibility({
+      revenueCents: 1_000_000, disbursementsCents: 1_000_000,
+      beginning: { cents: 0 }, ending: { cents: 0 },
+    }, { floorCents: MUNICIPAL_TOTAL_FLOOR_CENTS });
+    expect(v.ok).toBe(true);
+    expect(v.balanceScale).toBeNull();
   });
 });

@@ -1,10 +1,16 @@
-#!/usr/bin/env node
 /**
  * Sweep the Nebraska APA's FY2012+ MUNICIPAL filings into a durable reading set.
  *
- * NO SHEBANG CONCERN — tests import the pure helpers from here; the shebang is
- * on line 1 only because this is also run directly, and vitest tolerates it in
- * a file it does not transform. (Kept consistent with sweepNeAuditFy2012.mjs.)
+ * ⚠⚠ NO SHEBANG, DELIBERATELY. `tests/neMunicipalSweep.test.mjs` imports this
+ * module, and Vite's shebang strip mangles a `#!` line in anything a test
+ * pulls in — the invariant `tests/waSao.test.mjs` guards. Run it with
+ * `node scripts/sweepNeMunicipalFy2012.mjs`, as the county sweep's own
+ * commands do; nothing invokes either file directly.
+ *
+ * ⛔ That paragraph used to read "vitest tolerates a shebang in a file it does
+ * not transform", which was wrong and shipped red: `tests/waSao.test.mjs`
+ * caught it the moment this module gained a test. `sweepNeAuditFy2012.mjs`
+ * still carries one only because nothing imports it.
  *
  * ── ⭐⭐⭐ THIS CORPUS HAS TWO HALVES THAT ARE NOT THE SAME DOCUMENT ────────
  *
@@ -47,7 +53,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { readAuditPdf, receiptLeaves, leavesTie } from './lib/neAuditStatement.mjs';
+import { readAuditPdf, receiptLeaves, leavesTie, MUNICIPAL_TOTAL_FLOOR_CENTS }
+  from './lib/neAuditStatement.mjs';
 import { readWaiverForm, WAIVER_FORM_SCOPE } from './lib/neWaiverForm.mjs';
 import { balanceChain, applyChainCorroboration, chainSummary } from './lib/neBalanceChain.mjs';
 import { parsePointerExport, POINTER_YEARS } from './lib/neApaExport.mjs';
@@ -70,10 +77,19 @@ export const MUNICIPAL_AUDIT_SCOPE = 'total_governmental';
  * sweep rather than be read by whichever reader happens to be first: the APA
  * publishes at least one third kind ("Attestation Report" appears in a report
  * URL), and sending that to either reader would produce a figure nobody chose.
+ *
+ * ⭐⭐ EACH READER CARRIES ITS OWN OPTIONS, and for the audit reader that
+ * includes the plausibility floor. `readAuditPdf` defaults `floorCents` to the
+ * COUNTY floor, which is right for the corpus it was written against and wrong
+ * for this one: $100,000 sits above 1,500 of the APA's own 5,837 published
+ * municipal years. A sweep that says nothing gets a county's judgement of a
+ * village, which is what the first run of this file did to 87 readings.
  */
 export function readerFor(filingType) {
-  if (filingType === 'Waiver') return { name: 'waiver', read: readWaiverForm };
-  if (filingType === 'Audit') return { name: 'audit', read: readAuditPdf };
+  if (filingType === 'Waiver') return { name: 'waiver', read: readWaiverForm, opts: {} };
+  if (filingType === 'Audit') {
+    return { name: 'audit', read: readAuditPdf, opts: { floorCents: MUNICIPAL_TOTAL_FLOOR_CENTS } };
+  }
   throw new Error(
     `unknown filing type ${JSON.stringify(filingType)} — refusing to guess a reader. `
     + 'The APA publishes this label itself; a new value means the export changed.');
@@ -167,8 +183,8 @@ export function pointerRows({ years = null, cacheDir = CACHE_DIR } = {}) {
 
 /** Read one document with the reader its filing type names. */
 export function readOne(pdfPath, pointer) {
-  const { read } = readerFor(pointer.filingType);
-  const r = read(pdfPath, {});
+  const { read, opts } = readerFor(pointer.filingType);
+  const r = read(pdfPath, { ...opts });
   const row = municipalRow(r, pointer);
   if (row.revenue == null || pointer.filingType !== 'Audit') return row;
   // ⚠ Leaves come from the very page the reader CHOSE — a tree measured off a

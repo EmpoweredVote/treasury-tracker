@@ -3,6 +3,8 @@ import {
   readerFor, scopeFor, municipalRow, MUNICIPAL_AUDIT_SCOPE,
 } from '../scripts/sweepNeMunicipalFy2012.mjs';
 import { WAIVER_FORM_SCOPE } from '../scripts/lib/neWaiverForm.mjs';
+import { COUNTY_TOTAL_FLOOR_CENTS, MUNICIPAL_TOTAL_FLOOR_CENTS }
+  from '../scripts/lib/neAuditStatement.mjs';
 
 describe('⛔⛔ the filing type picks the reader, and an unknown one REFUSES', () => {
   it('routes Waiver to the form reader and Audit to the statement reader', () => {
@@ -81,5 +83,23 @@ describe('municipalRow normalises both readers into one census row', () => {
     expect(row.name).toBe('Abie');
     expect(row.fy).toBe(2013);
     expect(row.url).toMatch(/Abie_FY2013/);
+  });
+});
+
+describe('⛔⛔ the municipal sweep must not hand its villages a COUNTY floor', () => {
+  it('⭐⭐ the audit reader is given the MUNICIPAL floor, explicitly', () => {
+    // ⛔⛔ THIS IS THE DEFECT THE FIRST SWEEP SHIPPED WITH. `readAuditPdf`
+    // defaults `floorCents` to the county's $100,000, and this sweep said
+    // nothing — so 87 municipal readings were refused by a number derived over
+    // counties. Measured against the APA's own published figures, that floor
+    // sits above 1,500 of 5,837 real municipal years.
+    expect(readerFor('Audit').opts.floorCents).toBe(MUNICIPAL_TOTAL_FLOOR_CENTS);
+    expect(readerFor('Audit').opts.floorCents).not.toBe(COUNTY_TOTAL_FLOOR_CENTS);
+  });
+
+  it('⚠ the waiver reader is NOT given one — it does not take a floor', () => {
+    // The waiver form is a different document with a different reader. Passing
+    // it a county's constant would be the same mistake wearing a new name.
+    expect(readerFor('Waiver').opts ?? {}).not.toHaveProperty('floorCents');
   });
 });

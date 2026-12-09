@@ -2441,11 +2441,23 @@ export const PUBLISHED_SCOPE = [
   'per page, status SCAN). None has been put through OCR, and no OCR has been',
   'paid for.',
   '',
-  'Also OUT, and refused rather than flagged: a reading whose total comes to',
-  'less than $100,000 (status IMPLAUSIBLE_TOTAL). The smallest figure in the',
-  'APA\'s own 1,023 published county-years is $408,024, so a total under the',
-  'floor means the page was not read, and a page that was not read is not a',
-  'figure to publish with a note beside it.',
+  'Also OUT, and refused rather than flagged: a reading whose total could not',
+  'have been what the government reported (status IMPLAUSIBLE_TOTAL). A total',
+  'of zero or less is impossible on its face. Otherwise the test is against',
+  'the government\'s OWN fund balance, printed on the same page: below 0.5%',
+  'of it, the page was not read. Across the APA\'s published figures the',
+  'smallest real ratio is 2.187% among 5,837 municipal years and 35.094%',
+  'among 1,023 county ones, so the check refuses none of them and keeps 4.4x',
+  'of margin under the closest.',
+  '',
+  'Where the page printed no balance there is nothing to weigh a total',
+  'against, and the reader falls back to a flat minimum its CALLER supplies —',
+  '$100,000 for counties, $50 for municipalities, each set 4x or more under',
+  'the smallest figure that family has ever published. A flat minimum can',
+  'only ever be right about one family: $100,000 sits above a quarter of the',
+  'real municipal years, and the smallest of them is $327.78.',
+  '',
+  'A page that was not read is not a figure to publish with a note beside it.',
 ].join('\n');
 
 /**
@@ -2474,6 +2486,164 @@ export const PUBLISHED_SCOPE = [
  * only have grown.
  */
 export const COUNTY_TOTAL_FLOOR_CENTS = 10_000_000;
+
+/**
+ * ⭐⭐ THE SAME RULE, DERIVED AGAINST THE FAMILY IT WILL ACTUALLY JUDGE.
+ *
+ * ⛔⛔ THE COUNTY FLOOR SPENT A MONTH JUDGING VILLAGES. `readAuditPdf` applied
+ * `COUNTY_TOTAL_FLOOR_CENTS` to whatever it was handed, and from the municipal
+ * sweep that is a corpus whose members span four orders of magnitude.
+ *
+ * ⚠⚠ MEASURED over the APA's own published FY2001-FY2011 figures — 5,837
+ * municipal years with both a revenue and an expenditure:
+ *
+ *     $100,000 would refuse 1,500 of them         25.70%
+ *     smallest genuine figure   $327.78           Monowi FY2009, population 1
+ *     next smallest             $333.00           Monowi FY2005
+ *
+ * A quarter of the real municipal corpus sits under the county floor, so the
+ * county number was not strict — it was wrong about this family. $50 sits
+ * 6.5x under Monowi and refuses ZERO of the 5,836 non-zero real years, which
+ * is the property the county floor has within ITS family.
+ *
+ * ⚠ The one municipal year it does refuse is Hoskins FY2010, which the APA
+ * published with $202,843.65 of revenue against $0.00 of expenditures. That
+ * is the only published zero in the key, and a statement does not report that
+ * a village spent nothing.
+ *
+ * ⛔ IT IS A WEAK INSTRUMENT AND SAYING SO IS THE POINT. $50 cannot tell
+ * Monowi's real $328 from a truncated row that happened to read $400, because
+ * those are the same number. Only `BALANCE_RELATIVE_FLOOR` can, and this
+ * constant is the fallback for pages where no balance was read.
+ */
+export const MUNICIPAL_TOTAL_FLOOR_CENTS = 5_000;
+
+/**
+ * ⭐⭐⭐ THE GOVERNMENT'S OWN FUND BALANCE IS THE SCALE. A DOLLAR IS NOT.
+ *
+ * A plausibility floor in dollars answers "is this figure small?" when the
+ * question is "is this figure small FOR THIS GOVERNMENT?" Those come apart the
+ * moment one reader serves both a county and a village, and no scalar can put
+ * them back together: Monowi's genuine $327.78 and Neligh FY2015's misread
+ * $60,907 cannot both be sorted by a constant, because the misread is the
+ * LARGER of the two.
+ *
+ * ⭐ But the statement prints its own scale. A government that received or
+ * spent $X was holding a fund balance of the same order, and a reading that
+ * says a city with $1,067,379 in the bank disbursed $2.00 is refuted by the
+ * page it was read from. That is one document asking itself a question, so it
+ * belongs here rather than in the corpus pass.
+ *
+ * ── ⚠⚠ MEASURED, AND OVER BOTH FAMILIES AT ONCE ───────────────────────────
+ *
+ * min(revenue, expenditures) against max(|beginning balance|, |ending
+ * balance|), over the APA's own published figures:
+ *
+ *     MUNICIPAL   5,837 years   smallest ratio   2.187%   Richland FY2008
+ *     COUNTY      1,023 years   smallest ratio  35.094%   Harlan County FY2006
+ *
+ * Below Richland there is NOTHING real until zero, so any cut in that gap
+ * refuses none of the 6,860 published years. The margin is therefore free,
+ * and 0.5% takes 4.4x of it — the same discipline `COUNTY_TOTAL_FLOOR_CENTS`
+ * applies at 4.1x, for the same reason: THIS CHECK REFUSES, so it may only
+ * ever reject a reading that could not have been real.
+ *
+ * ⚠ The shape that bounds it is Richland, a village whose cemetery fund holds
+ * most of its money while its operating flows stay small beside it. Widening
+ * the cut past 2.1% would start refusing that village outright.
+ *
+ * ⛔⛔ 2% WAS TRIED FIRST AND WAS TOO TIGHT — the lesson is worth keeping.
+ * At 2% the FY2012+ county sweep newly refused Thayer County FY2013, whose
+ * total of $5,891,967 is fine and whose BALANCE read $414,801,874 — a fused
+ * column, for a county whose real balance is a few million. The reading under
+ * test was the good one; the scale was the misread. A thin margin turns every
+ * garbled balance into a verdict against the total beside it, and a scale is
+ * not evidence when it is the thing that failed to parse.
+ *
+ * ⚠⚠ So this check cannot be made strict. At 4.4x of margin a wrong balance
+ * has to be wrong by two orders of magnitude before it can veto anything,
+ * which is the band where the TOTAL is the likelier casualty anyway.
+ *
+ * ⛔ IT ONLY LOOKS DOWN. A total far LARGER than the balances is ordinary —
+ * a government that spends what it receives holds very little — so there is
+ * no high-side rule here and no attempt at one.
+ */
+export const BALANCE_RELATIVE_FLOOR = 0.005;
+
+/**
+ * ⭐⭐⭐ IS THIS A FIGURE, OR A FAILED READ? The three witnesses, in order.
+ *
+ * ⚠⚠ ALL THREE MUST PASS. They are not alternatives — each sees something the
+ * others cannot, and a reading only survives if none of them refutes it:
+ *
+ *   1. SIGN     a total of zero or less is impossible for a government that
+ *               filed a statement, and needs no comparison to say so.
+ *   2. BALANCE  the document's own scale, where it printed one. Family-free,
+ *               and the only witness that works across four orders of
+ *               magnitude.
+ *   3. FLOOR    an absolute minimum, used where no balance was read. It can
+ *               only ever be right about one family, so it is the CALLER's
+ *               number and not this module's.
+ *
+ * ⛔⛔ THIS REFUSES RATHER THAN FLAGS, and that is still deliberate. The
+ * Milledgeville rule protects figures THE STATEMENT PRINTS which we merely
+ * could not verify. A statement does not print that a city disbursed $2.00
+ * while holding $1,067,379; where this fires the reader failed, and offering
+ * its output with a note beside it would dress a failure as a measurement.
+ *
+ * ⚠ Both published quantities are tested. A government with plausible
+ * receipts and $0 of disbursements is just as unread as the other way round.
+ *
+ * @param {object} totals `{ revenueCents, disbursementsCents, beginning, ending }`
+ *   where the balances are the reading's own `{ cents }` rows, or absent.
+ * @param {object} [opts] `{ floorCents }` — the absolute fallback. Defaults to
+ *   the COUNTY floor, so a caller that says nothing gets the rule this module
+ *   has always applied.
+ */
+export function totalsPlausibility(
+  { revenueCents, disbursementsCents, beginning = null, ending = null } = {},
+  { floorCents = COUNTY_TOTAL_FLOOR_CENTS } = {}) {
+  const smallest = Math.min(revenueCents, disbursementsCents);
+
+  // ⚠ A zero balance is NOT a scale. `x < RATIO * 0` is false for every
+  // positive total, so letting a zero through would report that the balances
+  // had vouched for a figure they say nothing about.
+  const sides = [beginning?.cents, ending?.cents]
+    .filter((c) => typeof c === 'number' && Number.isFinite(c))
+    .map((c) => Math.abs(c));
+  const scale = sides.length ? Math.max(...sides) : 0;
+  const balanceScale = scale > 0 ? scale : null;
+
+  const verdict = (refusedBy, reason) => ({ ok: false, refusedBy, reason, smallest, balanceScale });
+
+  if (!(smallest > 0)) {
+    return verdict('sign',
+      `read ${smallest} cents — a government that filed a statement did not receive ` +
+      'or spend zero, so this is a failed read rather than a small government');
+  }
+
+  if (balanceScale !== null && smallest < BALANCE_RELATIVE_FLOOR * balanceScale) {
+    return verdict('balance',
+      `read ${smallest} cents against this government's own fund balance of ${balanceScale} ` +
+      `cents — ${(100 * smallest / balanceScale).toFixed(4)}%, under the ` +
+      `${100 * BALANCE_RELATIVE_FLOOR}% the smallest real APA year reaches`);
+  }
+
+  // ⚠⚠ THIS RUNS EVEN WHERE A BALANCE VOUCHED FOR THE FIGURE, and it must.
+  // The floor carries family knowledge the ratio cannot: no Nebraska county
+  // has ever reported under $408,024, however modest its balances looked that
+  // year. The ratio says "small for this government"; the floor says "smaller
+  // than this KIND of government has ever been". Both are needed.
+  if (smallest < floorCents) {
+    return verdict('floor',
+      `read ${smallest} cents, below the ${floorCents}-cent floor for this family of ` +
+      `government${balanceScale === null
+        ? ', and the page printed no fund balance to weigh it against instead'
+        : ''}`);
+  }
+
+  return { ok: true, refusedBy: null, reason: null, smallest, balanceScale };
+}
 
 /**
  * The document's own arithmetic, run against itself.
@@ -3174,7 +3344,17 @@ export function readingFlags(arithmetic, { scan = null, pageNumber = null,
  * failure mode instead of stopping on the first.
  */
 export function readAuditPdf(pdfPath, {
-  bin, fiscalYear, scanProbe = true, secondReader = true, text: suppliedText = null } = {}) {
+  bin, fiscalYear, scanProbe = true, secondReader = true, text: suppliedText = null,
+  // ⛔⛔ THE FAMILY'S ABSOLUTE FLOOR, AND IT DEFAULTS TO THE COUNTY'S.
+  //
+  // ⚠⚠ This used to be a module constant, which meant the municipal sweep's
+  // villages were judged by a number derived over counties — 1,500 of the
+  // APA's own 5,837 published municipal years sit under it. It is a parameter
+  // now so that a caller reading a different family has to say so.
+  //
+  // ⚠ It is only the FALLBACK. Where the page prints a fund balance, the
+  // government's own scale decides instead — see `totalsPlausibility`.
+  floorCents = COUNTY_TOTAL_FLOOR_CENTS } = {}) {
   let text = suppliedText;
   if (text == null) {
     try {
@@ -3472,35 +3652,43 @@ export function readAuditPdf(pdfPath, {
     };
   }
 
-  // ⛔⛔ A TOTAL NO COUNTY COULD HAVE REPORTED IS A FAILED READ, NOT A CAVEAT.
+  // ⛔⛔ A TOTAL THIS GOVERNMENT COULD NOT HAVE REPORTED IS A FAILED READ.
   //
   // ⭐ This is deliberately a REFUSAL and not a flag, and it is the one place
   // in this module where "flag it, do not drop it" does not apply. That rule
   // protects figures THE STATEMENT PRINTS which we merely could not verify. A
-  // statement does not print that a county received $0; where this fires, the
-  // reader failed, and offering its output with a note beside it would dress a
-  // failure as a measurement.
+  // statement does not print that a city disbursed $2.00 while holding
+  // $1,067,379; where this fires, the reader failed, and offering its output
+  // with a note beside it would dress a failure as a measurement.
   //
   // ⚠ It is a SEPARATE STATUS from NO_TOTALS on purpose. NO_TOTALS means the
   // line did not parse; this means it parsed into something impossible. Making
   // them share a word is the mistake this file keeps being written to undo.
   //
-  // ⚠ Both published quantities are tested. A county with plausible receipts
-  // and $0 of disbursements is just as unread as the other way round.
+  // ⚠⚠ THE SCALE COMES FROM THE DOCUMENT, NOT FROM A CONSTANT. See
+  // `totalsPlausibility` — `floorCents` is only the fallback for a page that
+  // printed no fund balance, and it is the CALLER's number because a dollar
+  // floor can only ever be right about one family of government.
   const revenueCents = chosen.reading.receipts.cents + (chosen.reading.otherFinancing?.cents ?? 0);
-  const smallest = Math.min(revenueCents, chosen.reading.disbursements.cents);
-  if (smallest < COUNTY_TOTAL_FLOOR_CENTS) {
+  const plausible = totalsPlausibility({
+    revenueCents,
+    disbursementsCents: chosen.reading.disbursements.cents,
+    beginning: chosen.reading.beginning,
+    ending: chosen.reading.ending,
+  }, { floorCents });
+  if (!plausible.ok) {
     return {
       status: 'IMPLAUSIBLE_TOTAL',
       ...basisFields,
-      reason: `read ${smallest} cents, below the ${COUNTY_TOTAL_FLOOR_CENTS}-cent floor ` +
-        '(4.1x under the smallest of 1,023 APA county-years)',
+      reason: plausible.reason,
       pages: pages.length,
       candidates: readings.length,
       statementPage: chosen.page,
       // ⚠ A refusal that hides what it refused cannot be audited. These are
-      // reported so the next reader can see WHICH figure was impossible
-      // without re-running the extractor.
+      // reported so the next reader can see WHICH figure was impossible, and
+      // WHICH witness refused it, without re-running the extractor.
+      refusedBy: plausible.refusedBy,
+      balanceScale: plausible.balanceScale,
       readRevenue: revenueCents,
       readDisbursements: chosen.reading.disbursements.cents,
     };
