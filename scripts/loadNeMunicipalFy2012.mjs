@@ -58,7 +58,7 @@ import { getSupabase, resolveMunicipality, ROSTER_BY_KEY } from './loadNeApa.mjs
 import { neApaMonthFor } from './lib/loaderFiscalCalendars.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 import { flagNotesFor } from './lib/neAuditFy2012Export.mjs';
-import { mirrorRows } from './lib/registeredFamilies.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 import {
   DATA_SOURCE_NAMES, dataSourceFor, fundScopeFor, isPublishable, sourceEntityKeyFor,
   revenueTreeFor, operatingTreeFor, sourceDateFor,
@@ -151,104 +151,40 @@ export const POST_LOAD_ADVICE = [
 ].join('\n');
 
 /**
- * ⭐⭐⭐ IS EVERY FAMILY THIS LOADER WRITES PRESENT IN THE DATABASE MIRROR?
+ * ⛔⛔⛔ THE CHECK I DID NOT RUN, 2026-12-09 — AND WHY IT NO LONGER LIVES HERE.
  *
- * ⛔⛔ THE CHECK I DID NOT RUN, 2026-12-09. The four axis registries under
- * `scripts/data/` are mirrored into `treasury.registered_source_families` so
- * the database can ask the same question the loaders ask. Adding registry
- * entries is NOT enough — `syncRegisteredFamilies.mjs` has to push them.
+ * The four axis registries under `scripts/data/` are mirrored into
+ * `treasury.registered_source_families` so the database can ask the same
+ * question the loaders ask. Adding registry entries is NOT enough —
+ * `syncRegisteredFamilies.mjs` has to push them.
  *
  * I added seven entries, ran the suite green, dry-ran against production
  * clean, and started a 3,076-row load. It refused on the FIRST row. Nothing
  * was written, because the database-side gate did its job.
  *
- * ⚠⚠ NO UNIT TEST COULD HAVE CAUGHT IT: the mirror is in the database and the
- * registries are in the repo, and they are only ever compared by a script
- * somebody has to remember to run. The DRY RUN could have — it already talks
- * to the database, resolves every government and exercises the
- * never-overwrite guard. It simply never asked this question.
+ * ⚠⚠ THE FIRST FIX WAS A COPY OF THE CHECK IN THIS FILE, which closed the
+ * hole for exactly one loader out of the forty that call the RPC. The real
+ * repair was in `assertRegisteredFamily` — the shared preflight that already
+ * existed, already claimed in its own doc comment to "agree with the gate",
+ * and asked the REPO REGISTRIES rather than the mirror the gate reads. Every
+ * loader that calls it now gets this check without being edited.
  *
- * ⚠ SCOPED TO THIS LOADER'S FAMILIES, not the whole mirror. Drift elsewhere
- * in the repo is real, but refusing over it would make this loader
- * unrunnable during someone else's half-finished work — and that pressure is
- * how a gate gets disabled. `syncRegisteredFamilies.mjs --check` is the
- * whole-repo question; this is the narrow one.
- *
- * @param {string[]} names every data_source this loader can write
- * @param {{axis:string, entry_id:string, pattern:string}[]} mirror as READ
- *   FROM THE DATABASE, never from the registries — comparing the registries
- *   with themselves is the one check that can never fail.
+ * ⚠ So this loader keeps only the two things that are its own: WHICH
+ * families it can write, and whether a failure here should stop the run.
  */
-export function checkMirrorFor(names, mirror) {
-  const rows = Array.isArray(mirror) ? mirror : [];
-  const wanted = mirrorRows();
-  const missing = [];
-
-  // ⚠⚠ `mirrorRows` encodes a case-insensitive entry as a LEADING `(?i)`,
-  // which Postgres understands and `new RegExp` does not — it throws
-  // "Invalid group". Decoding it rather than swallowing the throw matters:
-  // a swallowed one would make every case-insensitive entry look like it
-  // claims nothing, so a drifted one claiming OUR family would pass
-  // unnoticed. That is the same shape of silence this whole function exists
-  // to remove.
-  const toRegExp = (pattern) => {
-    const ci = pattern.startsWith('(?i)');
-    return new RegExp(ci ? pattern.slice(4) : pattern, ci ? 'i' : '');
-  };
-
-  for (const entry of wanted) {
-    // Only entries that actually CLAIM one of our families matter here.
-    let claims = false;
-    try {
-      claims = names.some((n) => toRegExp(entry.pattern).test(n));
-    } catch (err) {
-      // ⛔ A pattern this cannot even parse is reported, never skipped. If it
-      // claims our family we must not find out from a failed load.
-      throw new Error(`registry entry ${entry.axis}/${entry.entry_id} has a pattern this `
-        + `loader cannot evaluate (${err.message}) — refusing to guess whether it claims `
-        + 'one of this family\'s names.');
-    }
-    if (!claims) continue;
-
-    const live = rows.find((r) => r.axis === entry.axis && r.entry_id === entry.entry_id);
-    // ⚠ A pattern that DRIFTED is as bad as one that is absent, and harder to
-    // see: the entry_id is present and looks right while the gate matches on
-    // the stale regex.
-    if (!live || live.pattern !== entry.pattern) {
-      missing.push({ axis: entry.axis, entry_id: entry.entry_id, drifted: Boolean(live) });
-    }
+async function askTheGate(supabase, { fatal }) {
+  if (await preflightFamilies(supabase, DATA_SOURCE_NAMES)) return true;
+  // ⚠ In a DRY RUN this reports rather than exits, so the rehearsal still goes
+  // on to resolve every government — a run that stopped here would hide the
+  // other half of the check. In a REAL load it is fatal, because the write
+  // gate would refuse every row anyway, and a load that dies on row 1 of 3,076
+  // is a worse way to learn it.
+  if (fatal) {
+    console.error('\nRefusing to write: the gate would reject every row, and nothing '
+      + 'would be loaded anyway.');
+    process.exit(1);
   }
-
-  if (!missing.length) return { ok: true, missing: [], message: null };
-  return {
-    ok: false,
-    missing,
-    message: `${missing.length} registry entr(ies) for this loader's families are not in `
-      + 'the database mirror, so the write gate would refuse every row:\n'
-      + missing.map((m) => `    ${m.axis}/${m.entry_id}${m.drifted ? ' (PATTERN DRIFTED)' : ''}`)
-        .join('\n')
-      + '\n  Run: node scripts/syncRegisteredFamilies.mjs',
-  };
-}
-
-/**
- * Read the mirror as the database actually holds it.
- *
- * ⚠ A short read here is worse than a crash — it would report drift that is
- * not there — so the row count is asserted against an exact count, the same
- * discipline `syncRegisteredFamilies.mjs` applies.
- */
-async function readMirror(supabase) {
-  const { data, error, count } = await supabase
-    .schema('treasury').from('registered_source_families')
-    .select('axis,entry_id,pattern', { count: 'exact' })
-    .order('axis').order('entry_id');
-  if (error) throw new Error(`mirror read failed: ${error.message}`);
-  if (count != null && (data ?? []).length !== count) {
-    throw new Error(`mirror read truncated: ${(data ?? []).length} rows of ${count} — `
-      + 'refusing to judge the mirror on a short read');
-  }
-  return data ?? [];
+  return false;
 }
 
 /**
@@ -332,30 +268,6 @@ function summarise(all, prepared) {
 }
 
 /**
- * ⭐⭐ Ask the mirror, and say what it answered either way.
- *
- * ⚠ In a DRY RUN this reports rather than exits, so the rehearsal still goes
- * on to resolve every government — a run that stopped here would hide the
- * other half of the check. In a REAL load it is fatal, because the write gate
- * would refuse every row anyway and a load that dies on row 1 of 3,076 is a
- * worse way to learn it.
- */
-async function reportMirror(supabase, { fatal }) {
-  const verdict = checkMirrorFor(DATA_SOURCE_NAMES, await readMirror(supabase));
-  if (verdict.ok) {
-    console.log(`  mirror: all ${DATA_SOURCE_NAMES.length} families registered in the `
-      + 'database — the write gate will accept them');
-    return;
-  }
-  console.error(`\n⛔ ${verdict.message}`);
-  if (fatal) {
-    console.error('\nRefusing to write: the gate would reject every row, and nothing would '
-      + 'be loaded anyway.');
-    process.exit(1);
-  }
-}
-
-/**
  * Read-only rehearsal: resolve every government and ask the never-overwrite
  * guard what it would do. Writes nothing.
  *
@@ -364,7 +276,7 @@ async function reportMirror(supabase, { fatal }) {
  */
 async function rehearse(prepared) {
   const supabase = await getSupabase();
-  await reportMirror(supabase, { fatal: false });
+  await askTheGate(supabase, { fatal: false });
   const unresolved = [];
   const wouldSkip = [];
   const seen = new Map();
@@ -517,7 +429,7 @@ async function main() {
   // ⛔⛔ THE MIRROR, BEFORE ANYTHING IS WRITTEN. Adding a registry entry is
   // not enough — it has to be pushed into the database, and until it is the
   // write gate refuses every row of the family.
-  await reportMirror(supabase, { fatal: true });
+  await askTheGate(supabase, { fatal: true });
 
   // Resolve every government before writing any of them — all, or none.
   const resolved = [];

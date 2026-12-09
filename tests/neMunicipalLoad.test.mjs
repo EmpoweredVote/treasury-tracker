@@ -18,14 +18,14 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 import {
-  rosterEntryFor, findConflictingBudget, rpcArgsFor, checkMirrorFor, POST_LOAD_ADVICE,
+  rosterEntryFor, findConflictingBudget, rpcArgsFor, POST_LOAD_ADVICE,
 } from '../scripts/loadNeMunicipalFy2012.mjs';
 import {
   DATA_SOURCE_NAMES, revenueTreeFor, operatingTreeFor,
 } from '../scripts/lib/neMunicipalFy2012Export.mjs';
 import { SCOPE } from '../scripts/lib/fundScope.mjs';
 import { BASIS } from '../scripts/lib/budgetAxes.mjs';
-import { mirrorRows } from '../scripts/lib/registeredFamilies.mjs';
+import { mirrorRows, checkMirrorFor } from '../scripts/lib/registeredFamilies.mjs';
 
 const AUDIT = Object.freeze({
   name: 'Goehner', county: 'Seward County', fy: 2012, filingType: 'Audit',
@@ -220,11 +220,20 @@ describe('⛔⛔⛔ the mirror preflight — the check I did not run, caught by 
     // ⚠ The gate matches on the mirrored pattern, so a mirror holding an OLD
     // regex refuses the family just as surely — and is harder to see, because
     // the entry_id is present and looks right.
-    const bent = mirrorRows().map((r) => (r.entry_id === 'ne-apa-municipal-cash'
+    //
+    // ⚠⚠ THIS CASE USED TO BEND `ne-apa-municipal-cash`, WHICH IS AN
+    // ACCOUNTING_BASIS ENTRY, and it passed because the loader's own copy of
+    // this check looked at all four axes. The gate looks at THREE —
+    // accounting_basis is `unknown` on 99.94% of rows and some families are
+    // deliberately absent from it, so requiring it would refuse families the
+    // gate ACCEPTS. The shared check matches the gate, so the drift has to be
+    // on an axis the gate actually reads. Accounting-basis drift is real and
+    // is `syncRegisteredFamilies.mjs --check`'s business, not a load's.
+    const bent = mirrorRows().map((r) => (r.entry_id === 'ne-apa-municipal-audit-tg'
       ? row(r.axis, r.entry_id, 'SOMETHING ELSE ENTIRELY') : r));
     const v = checkMirrorFor(DATA_SOURCE_NAMES, bent);
     expect(v.ok).toBe(false);
-    expect(v.missing.map((m) => m.entry_id)).toContain('ne-apa-municipal-cash');
+    expect(v.missing.map((m) => m.entry_id)).toContain('ne-apa-municipal-audit-tg');
   });
 
   it('⚠ an empty mirror refuses rather than passing vacuously', () => {
