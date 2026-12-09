@@ -27,7 +27,6 @@
  */
 
 import { gradeFor } from './data/auditGradeRegistry.mjs';
-import { paginate } from './lib/listAllSources.mjs';
 
 const PAGE_SIZE = 1000;
 
@@ -70,36 +69,83 @@ async function getSupabase() {
   return _supabase;
 }
 
-/** Read every budget row's grading inputs, paged. */
-async function readAllRows(client) {
-  return paginate(async (from, to) => {
-    const { data, error } = await client
+/**
+ * ⛔⛔ PAGED BY KEY, NOT BY OFFSET — and it used to be by offset, which is
+ * almost certainly why this axis was never stamped at all.
+ *
+ * `treasury.budgets` passed 797,000 rows. A `.range()` sweep of it is a deep
+ * OFFSET scan: Postgres walks and discards everything before each page, so the
+ * cost grows page by page until the read dies with `canceling statement due to
+ * statement timeout` — partway through, having read most of a rationed table
+ * and written nothing. `stampAccountingBasis.mjs` was found doing exactly this
+ * on 2026-12-08 and fixed the same way; this file had the identical defect in
+ * two places, and the Nebraska county family it was meant to grade still read
+ * `audit_grade: unknown` on all 1,616 rows.
+ *
+ * ⚠ A stamper that cannot finish does not announce itself. It leaves an axis
+ * silently unset, which looks exactly like an axis nobody registered.
+ *
+ * ⚠⚠ `like` NARROWS THE READ ONLY, never the decision — classification stays in
+ * `planStamps`. A whole-table read spends the daily Disk IO budget this
+ * database is rationed by (ev-cto decision 0038).
+ */
+async function readAllRows(client, like = null) {
+  const rows = [];
+  let after = null;
+  for (;;) {
+    let q = client
       .schema('treasury')
       .from('budgets')
       .select('id, data_source, source_url, audit_grade, municipality_id, fiscal_year')
-      // ⚠ Total order, primary key LAST. Without `id` the page boundaries are
-      // not deterministic and rows can repeat or vanish across pages.
-      .order('data_source', { nullsFirst: true })
       .order('id')
-      .range(from, to);
+      .limit(PAGE_SIZE);
+    if (like !== null) q = q.like('data_source', like);
+    if (after !== null) q = q.gt('id', after);
+    const { data, error } = await q;
     if (error) throw new Error(`readAllRows: ${error.message}`);
-    return data ?? [];
-  }, PAGE_SIZE);
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) break;
+    after = page[page.length - 1].id;
+    if (rows.length >= 1000000) {
+      throw new Error('readAllRows: refusing to continue past 1,000,000 rows — '
+        + 'the key cursor is not advancing.');
+    }
+  }
+  // ⚠ The same DISTINCT assertion the municipalities read has carried all
+  // along. A key cursor that fails to advance re-reads a page, which this
+  // catches; this read never had the guard at all.
+  const ids = new Set(rows.map((r) => r.id));
+  if (ids.size !== rows.length) {
+    throw new Error(`PAGING DEFECT: ${rows.length} rows, ${ids.size} distinct ids`);
+  }
+  return rows;
 }
 
 /** ⚠ Paged with a total order and DISTINCT ids asserted — the defect that has
  *  bitten four times (reference_paged_reads_need_total_order). */
 async function readAllMunicipalities(client) {
-  const rows = await paginate(async (from, to) => {
-    const { data, error } = await client
+  const rows = [];
+  let after = null;
+  for (;;) {
+    let q = client
       .schema('treasury')
       .from('municipalities')
       .select('id, name, state, entity_type')
       .order('id')
-      .range(from, to);
+      .limit(PAGE_SIZE);
+    if (after !== null) q = q.gt('id', after);
+    const { data, error } = await q;
     if (error) throw new Error(`readAllMunicipalities: ${error.message}`);
-    return data ?? [];
-  }, PAGE_SIZE);
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) break;
+    after = page[page.length - 1].id;
+    if (rows.length >= 1000000) {
+      throw new Error('readAllMunicipalities: refusing to continue past 1,000,000 rows — '
+        + 'the key cursor is not advancing.');
+    }
+  }
   const ids = new Set(rows.map((r) => r.id));
   if (ids.size !== rows.length) {
     throw new Error(`PAGING DEFECT: ${rows.length} municipalities, ${ids.size} distinct ids`);
@@ -109,9 +155,15 @@ async function readAllMunicipalities(client) {
 
 async function main() {
   const dryRun = process.argv.includes('--dry-run');
+  const likeArg = process.argv.find((x) => x.startsWith('--like='));
+  const like = likeArg ? likeArg.slice('--like='.length) : null;
   const client = await getSupabase();
 
-  const rawRows = await readAllRows(client);
+  const rawRows = await readAllRows(client, like);
+  if (like !== null) {
+    console.log(`⚠ READ NARROWED to data_source LIKE ${JSON.stringify(like)} — `
+      + 'every other family is UNREAD, so this run cannot speak for them.');
+  }
   console.log(`read ${rawRows.length.toLocaleString()} budget rows`);
 
   // ⚠ Entity context for the branching entries. Read ONCE and joined in memory —
