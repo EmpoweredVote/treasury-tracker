@@ -494,6 +494,15 @@ describe('the shipped registry', () => {
     // the publisher defined. It is also the first family in TT to carry two
     // scopes from one loader, which is why its label — and therefore its
     // registry entry — is scope-specific.
+    // ⚠⚠ `ne-apa-municipal-audit-tg` joins on 2026-12-09, and it is the first at
+    // this level whose OWN STATE holds a sibling family at a DIFFERENT scope from
+    // the SAME publisher and the same filing window: the APA's municipal WAIVER
+    // form is `all_funds` and includes the village electric utility, while this
+    // one is governmental funds only. PA's two reports (above) differ by report;
+    // these two differ by WHICH DOCUMENT A GOVERNMENT WAS REQUIRED TO FILE, which
+    // can change year to year for one village. That is why the reporting-entity
+    // measurement below was re-run against the municipal corpus instead of being
+    // inherited from `ne-apa-county-audit-tg`.
     const totGov = FUND_SCOPE_REGISTRY.filter((e) => e.scope === SCOPE.TOTAL_GOVERNMENTAL);
     // ⚠ `pa-dced-clgs30-county` joins on 2026-09-03. It is the first at this level
     // whose SIBLING in the same state sits at a DIFFERENT scope: DCED publishes two
@@ -555,7 +564,7 @@ describe('the shipped registry', () => {
     // summed, excluded or inferred from a single published view. Nebraska's
     // FY2001-FY2011 query rows keep `unknown` — same state, two scopes, because
     // the older source has no fund dimension at all.
-    expect(totGov.map((e) => e.id).sort()).toEqual(['ca-sco-derived-tg', 'fl-dfs-afr', 'ia-dom-by-fund-actual-total-governmental', 'ia-dom-by-fund-adopted-total-governmental', 'ia-dom-county-exp-actual', 'ia-dom-county-exp-adopted', 'ia-dom-county-rev-actual', 'ia-dom-county-rev-adopted', 'in-county-acfr-tg', 'mi-treasury-f65-tg', 'mn-osa', 'ne-apa-county-audit-tg', 'ny-osc-city-total-governmental', 'ny-osc-county-total-governmental', 'ny-osc-school-total-governmental', 'ny-osc-town-total-governmental', 'ny-osc-village-total-governmental', 'oh-aos', 'pa-dced-clgs30-county']);
+    expect(totGov.map((e) => e.id).sort()).toEqual(['ca-sco-derived-tg', 'fl-dfs-afr', 'ia-dom-by-fund-actual-total-governmental', 'ia-dom-by-fund-adopted-total-governmental', 'ia-dom-county-exp-actual', 'ia-dom-county-exp-adopted', 'ia-dom-county-rev-actual', 'ia-dom-county-rev-adopted', 'in-county-acfr-tg', 'mi-treasury-f65-tg', 'mn-osa', 'ne-apa-county-audit-tg', 'ne-apa-municipal-audit-tg', 'ny-osc-city-total-governmental', 'ny-osc-county-total-governmental', 'ny-osc-school-total-governmental', 'ny-osc-town-total-governmental', 'ny-osc-village-total-governmental', 'oh-aos', 'pa-dced-clgs30-county']);
     for (const e of totGov) {
       expect(e.evidence.figures, e.id).toMatch(/REPORTING ENTITY|reporting-entity/);
     }

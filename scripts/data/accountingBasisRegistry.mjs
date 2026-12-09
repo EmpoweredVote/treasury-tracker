@@ -191,6 +191,45 @@ export const ACCOUNTING_BASIS_REGISTRY = [
     },
   },
   {
+    // ⚠⚠ COVERS BOTH DOCUMENT FAMILIES, because this axis asks how the figure
+    // was MEASURED and a cash-basis waiver form measures the same way a
+    // cash-basis audit does. The document kind is an assurance question and
+    // lives in auditGradeRegistry.
+    //
+    // ⛔⛔⛔ AND THERE IS NO THIRD ENTRY FOR "(basis not stated)". That family
+    // is DELIBERATELY ABSENT: 558 waiver forms never state a basis at all,
+    // and `planStamps` leaves an unregistered source ALONE, so those rows
+    // keep accounting_basis = 'unknown'. Registering them with an explicit
+    // unknown would dress "nobody could tell" as a classification somebody
+    // made — and `classifyAxis` refuses an entry whose value is the unknown
+    // sentinel anyway, so it could not be done without changing that too.
+    id: 'ne-apa-municipal-cash',
+    match: /^Nebraska Auditor of Public Accounts — Municipal (?:Audit Report|Waiver Filing) \(cash basis\)$/,
+    value: ACCOUNTING_BASIS.CASH,
+    evidence: {
+      document: 'Each government\'s own filing, published by the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit (Actual) Data Query, "Cities and Villages" subtype. FY2012-FY2025.',
+      figures: 'Written per filing from that document\'s own wording, never carried from '
+        + 'another year or another government. For an audit the auditor\'s opinion states '
+        + 'the statements are prepared on the basis of cash receipts and disbursements; '
+        + 'for a waiver the form or its notes say so. MEASURED over the committed census: '
+        + '217 audit-years and 148 waiver-years declare plain CASH.',
+    },
+  },
+  {
+    id: 'ne-apa-municipal-modified-cash',
+    match: /^Nebraska Auditor of Public Accounts — Municipal (?:Audit Report|Waiver Filing) \(modified cash basis\)$/,
+    value: ACCOUNTING_BASIS.MODIFIED_CASH,
+    evidence: {
+      document: 'Each government\'s own filing, published by the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit (Actual) Data Query, "Cities and Villages" subtype. FY2012-FY2025.',
+      figures: 'These declare a MODIFICATION to the cash basis — in Nebraska the acceptable '
+        + 'one is recording certificates of deposit maturing beyond 90 days at cost, since '
+        + 'a cash equivalent is one maturing in 90 days or less. MEASURED over the '
+        + 'committed census: 579 audit-years and 36 waiver-years. ⚠ MODIFIED cash, not '
+        + 'cash: a different measurement from the sibling entry above, which is why '
+        + '`isComparablePair` refuses those two against each other even inside one state.',
+    },
+  },
+  {
     // ⭐⭐⭐ NEBRASKA COUNTIES, FY2012+ — THE FIRST FAMILY HERE WHOSE BASIS WAS
     // READ PER DOCUMENT RATHER THAN DECIDED PER PUBLISHER.
     //

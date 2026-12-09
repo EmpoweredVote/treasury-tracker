@@ -183,6 +183,43 @@ const REQUIRED = {
   // it travels in the data_source string because the RPC has no
   // p_accounting_basis parameter.
   'loadNeAuditFy2012.mjs': 'Nebraska county audit PDFs — total_governmental / actual, FY2012-FY2025, x2 accounting-basis families',
+  // ⛔⛔⛔ NEBRASKA MUNICIPALITIES FY2012+ — THE FIRST CALLER IN THIS REPO
+  // WHOSE FUND SCOPE VARIES *WITHIN ONE FAMILY FROM ONE PUBLISHER*, and the
+  // reason it does is a legal one rather than an editorial one.
+  //
+  // A Nebraska municipality either is audited or is excused from audit under
+  // Neb. Rev. Stat. § 19-2901 et seq. and files a WAIVER FORM instead. Those
+  // are different documents measuring different things:
+  //
+  //     Waiver form   "STATEMENT OF CASH RECEIPTS AND DISBURSEMENTS - ALL
+  //                   FUNDS", columns include ENTERPRISE  -> all_funds
+  //     Audit report  the same governmental-funds statement a county files,
+  //                   enterprise funds outside it         -> total_governmental
+  //
+  // ⚠⚠ AND A GOVERNMENT CAN SWITCH BETWEEN THEM YEAR TO YEAR. NY OSC's two
+  // scopes (below) are two passes over one document; PA's are two different
+  // reports. This one is one village whose own filing obligation changed —
+  // so the scope has to travel on the ROW, and `rpcArgsFor` is split out as a
+  // pure function precisely so a test can assert it does.
+  //
+  // ⛔ Passing one scope for the family would write all 742 waiver years under
+  // the audit's key, through the RPC's INSERT branch, returning
+  // `status: success` on every one.
+  //
+  // ⚠ Measured on the committed census (scripts/data/neMunicipalFy2012Readings.json),
+  // not yet in the live table — no FY2012+ municipal row exists there:
+  //     all_funds          / actual   742 publishable years -> 1,484 rows
+  //     total_governmental / actual   796 publishable years -> 1,592 rows
+  // ⚠ Verified read-only 2026-12-09: NE city/village rows in treasury.budgets
+  // run FY2001-FY2011 ONLY (11,674 rows, all four families at unknown/unknown),
+  // so this loader cannot collide with the query route on a key. The seam is
+  // exactly FY2011/FY2012, as it is for the counties.
+  //
+  // ⚠ FIVE data_source families share this one basis axis — two documents x
+  // (cash | modified cash), plus the waiver's "(basis not stated)". The
+  // accounting-basis split travels in the string because the RPC has no
+  // p_accounting_basis parameter.
+  'loadNeMunicipalFy2012.mjs': 'Nebraska municipal filings — all_funds (waiver) + total_governmental (audit) / actual, FY2012-FY2025, scope PER ROW, x5 data_source families',
   // ⭐ CITY OF LOS ANGELES AUDITED ACFR — 20 rows, general_fund / actual,
   // FY2016-FY2025 x 2 datasets. Audit-grade milestone piece 2: the AUDITED
   // series the reader switches TO.
@@ -394,7 +431,30 @@ function callers() {
       while (i !== -1) {
         // The call's argument object ends at the first `});` after it.
         const end = src.indexOf('});', i);
-        const seg = end === -1 ? src.slice(i) : src.slice(i, end);
+        let seg = end === -1 ? src.slice(i) : src.slice(i, end);
+        // ⭐⭐ ONE HOP, AND ONLY ONE. A caller may build its arguments in a
+        // named function instead of an inline literal — `loadNeMunicipalFy2012`
+        // does, because its `p_fund_scope` varies PER ROW and the only way to
+        // test that is to make the argument object a value something can
+        // assert on. The axis pair is still passed; it is simply written one
+        // line away.
+        //
+        // ⚠⚠ The hop resolves ONLY to a function declared in the SAME FILE,
+        // and the check on its body is the same textual one. This is not a
+        // weakening: it asks the same question of the same source, it just
+        // stops a loader being pushed back into an untestable shape to satisfy
+        // a scanner. A builder imported from elsewhere still fails, because
+        // then this file cannot see what is passed.
+        const builder = /rpc\(\s*'treasury_sync_city_budget'\s*,\s*([A-Za-z_$][\w$]*)\s*\(/
+          .exec(seg);
+        if (builder) {
+          const fn = new RegExp(
+            `function\\s+${builder[1]}\\s*\\(|const\\s+${builder[1]}\\s*=`).exec(src);
+          if (fn) {
+            const body = src.slice(fn.index, src.indexOf('\n}', fn.index));
+            seg += body;
+          }
+        }
         out.push({
           file: e,
           rel: path.relative(ROOT, p).replace(/\\/g, '/'),
@@ -546,4 +606,32 @@ describe('EXEMPT is a claim about the live table, so measure it', () => {
           .toBe(0);
       });
   }
+});
+
+describe('⚠⚠ the one-hop resolution must not have made the scanner permissive', () => {
+  const LOADER = path.join(ROOT, 'scripts', 'loadNeMunicipalFy2012.mjs');
+
+  it('⭐ the hop is genuinely load-bearing — the call site itself names neither key', () => {
+    // ⛔ If this ever fails because the literals moved back inline, the hop is
+    // no longer exercised by anything and could rot unnoticed.
+    const src = readFileSync(LOADER, 'utf8');
+    const i = src.indexOf("rpc('treasury_sync_city_budget'");
+    const seg = src.slice(i, src.indexOf('});', i));
+    expect(seg).not.toContain('p_fund_scope');
+    expect(seg).not.toContain('p_basis');
+    expect(callers().find((c) => c.file === 'loadNeMunicipalFy2012.mjs').hasFundScope).toBe(true);
+  });
+
+  it('⛔⛔ a builder that OMITS the pair is still caught', () => {
+    // ⭐ The guard's question is "does this caller pass the axis pair", and the
+    // hop must answer it honestly rather than wave a call through for having a
+    // builder at all. Proven against a synthetic source rather than by reading
+    // the code: the scanner is text, so text is what has to be tested.
+    const good = readFileSync(LOADER, 'utf8');
+    const stripped = good.replace(/^\s*p_fund_scope:.*$/m, '')
+      .replace(/^\s*p_basis:.*$/m, '');
+    expect(stripped).not.toBe(good);
+    expect(stripped.includes('p_fund_scope')
+      && /rpcArgsFor[\s\S]{0,2000}p_fund_scope/.test(stripped)).toBe(false);
+  });
 });

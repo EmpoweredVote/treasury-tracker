@@ -2246,6 +2246,52 @@ export const FUND_SCOPE_REGISTRY = [
     },
   },
   {
+    // ⛔⛔⛔ THE MUNICIPAL CORPUS HAS TWO SCOPES AND THIS IS THE REASON THERE
+    // ARE TWO ENTRIES. A waiver form and a municipal audit are different
+    // documents measuring different things, and the FY2001-11 query route
+    // could not tell them apart (it carries 'unknown' for both, above).
+    id: 'ne-apa-municipal-audit-tg',
+    match: /^Nebraska Auditor of Public Accounts — Municipal Audit Report \((?:cash|modified cash) basis\)$/,
+    scope: SCOPE.TOTAL_GOVERNMENTAL,
+    evidence: {
+      document: 'Each government\'s own filing, published by the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit (Actual) Data Query, "Cities and Villages" subtype. FY2012-FY2025.',
+      figures: 'The figure is the "Total Governmental Funds" column of a statement whose '
+        + 'own title block names GOVERNMENTAL FUNDS — the same statement, and the same '
+        + 'reader, as the county family below. A page that does not name the scope raises '
+        + 'SCOPE_NOT_STATED_ON_PAGE and is flagged, so this value is a property of the '
+        + 'page that was read rather than an assumption about the family. ⚠ Enterprise '
+        + 'funds are OUTSIDE it: a village electric or water utility is a proprietary '
+        + 'fund and does not appear in this column. '
+        + 'REPORTING ENTITY: primary_government. Measured 2026-12-09 over a 30-filing '
+        + 'sample, one year each from 30 different governments spread across FY2012-'
+        + 'FY2025: NONE carries a component-unit column, and none mentions a component '
+        + 'unit anywhere on the statement page — the columns are the municipality\'s own '
+        + 'funds and the total sums those. ⚠ This is the SAME measurement the county '
+        + 'family records above, run separately against the municipal corpus rather than '
+        + 'inherited from it: a village is not a small county, and the two halves of this '
+        + 'state are already known to differ on fund scope.',
+    },
+  },
+  {
+    // ⭐⭐ THE OTHER HALF, AND IT IS NOT COMPARABLE WITH THE ONE ABOVE.
+    id: 'ne-apa-municipal-waiver-all-funds',
+    match: /^Nebraska Auditor of Public Accounts — Municipal Waiver Filing \((?:cash basis|modified cash basis|basis not stated)\)$/,
+    scope: SCOPE.ALL_FUNDS,
+    evidence: {
+      document: 'Each government\'s own filing, published by the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit (Actual) Data Query, "Cities and Villages" subtype. FY2012-FY2025. The waiver form is filed under Neb. Rev. Stat. § 19-2901 et seq. '
+        + 'by a government excused from audit.',
+      figures: 'The form is TITLED "STATEMENT OF CASH RECEIPTS AND DISBURSEMENTS - ALL '
+        + 'FUNDS" and its own column headings include ENTERPRISE, so a village\'s '
+        + 'electric, gas and water activity is INSIDE the figure. MEASURED 2026-12-08 '
+        + 'over the APA\'s own subtype lists: 271 waiver filers against 11 governments '
+        + 'that file a separate "Cities and Villages - Utilities" return — the '
+        + 'intersection is ZERO, and all 11 separate filers match AUDIT filers instead. '
+        + 'So no waiver filer excludes a separately-filed utility. ⚠ That remains a NAME '
+        + 'match against the APA\'s lists, and all_funds does NOT make a village '
+        + 'comparable with a county, whose figure is governmental funds only.',
+    },
+  },
+  {
     // ⭐⭐ NEBRASKA COUNTIES FY2012+ — THE SAME STATE, A DIFFERENT SCOPE, AND
     // THAT DIFFERENCE IS THE MEASUREMENT RATHER THAN AN INCONSISTENCY.
     //

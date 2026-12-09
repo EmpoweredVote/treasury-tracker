@@ -896,4 +896,28 @@ export const EXPECTED_ROWS = Object.freeze({
   // file. A later sweep that recovers any of them moves this number
   // legitimately, and must re-measure rather than adjust it.
   'ne-apa-county-audit-tg': 1590,
+
+  // ⬜⬜ NEBRASKA MUNICIPALITIES FY2012+ — SWEPT, NOT YET LOADED.
+  //
+  // ⚠⚠ ZERO IS A PLACEHOLDER THAT FORCES A RE-MEASUREMENT, exactly as the zero
+  // that stood above this did for the counties. It is NOT a measurement, and
+  // the first load must replace it by reading the live table in house style
+  // (rows / DISTINCT ids / strings / entities), never by copying the number
+  // the loader printed about itself.
+  //
+  // What the committed census implies, for comparison when that happens — and
+  // these are the SWEEP's counts, not the table's:
+  //
+  //   ne-apa-municipal-audit-tg          796 publishable years -> 1,592 rows
+  //   ne-apa-municipal-waiver-all-funds  742 publishable years -> 1,484 rows
+  //
+  // (revenue + operating for each year, over 386 governments, FY2012-FY2025.)
+  //
+  // ⛔⛔ THE TWO MUST STAY SEPARATE ENTRIES. They are the same publisher, the
+  // same window and often the SAME GOVERNMENT in different years, but a waiver
+  // form is ALL FUNDS and includes the village's electric utility while the
+  // audit is governmental funds only. One combined expectation would make a
+  // village that switched filing type look like a scope drift.
+  'ne-apa-municipal-audit-tg': 0,
+  'ne-apa-municipal-waiver-all-funds': 0,
 });

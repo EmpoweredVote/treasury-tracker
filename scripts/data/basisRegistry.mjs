@@ -1068,6 +1068,21 @@ export const BASIS_REGISTRY = [
     },
   },
   {
+    id: 'ne-apa-municipal-actual',
+    match: /^Nebraska Auditor of Public Accounts — Municipal (?:Audit Report|Waiver Filing) \((?:cash basis|modified cash basis|basis not stated)\)$/,
+    value: BASIS.ACTUAL,
+    evidence: {
+      document: 'Each government\'s own filing, published by the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit (Actual) Data Query, "Cities and Villages" subtype. FY2012-FY2025.',
+      figures: 'Both halves are post-period filings, not plans. The audit statement is '
+        + 'headed "... AND CHANGES IN FUND BALANCES" and reports a closed year against an '
+        + 'auditor\'s opinion; the waiver form reports Total Receipts and Total '
+        + 'Disbursements for a year that has ended, with beginning and ending balances on '
+        + 'its lines 3 and 24. ⚠ Nebraska\'s sibling ?budget=1 query, which would carry '
+        + 'adopted figures, is not a source for this route at all — these rows come from '
+        + 'the per-entity PDF.',
+    },
+  },
+  {
     // ⭐ NEBRASKA COUNTIES FY2012+ — the same state, a different DOCUMENT.
     //
     // The entry above reads the APA's summary query. This one reads the
