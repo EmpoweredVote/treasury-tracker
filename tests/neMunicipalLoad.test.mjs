@@ -12,14 +12,20 @@
  * not on what comes back from it.
  */
 import { describe, it, expect } from 'vitest';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 import {
-  rosterEntryFor, findConflictingBudget, rpcArgsFor,
+  rosterEntryFor, findConflictingBudget, rpcArgsFor, checkMirrorFor, POST_LOAD_ADVICE,
 } from '../scripts/loadNeMunicipalFy2012.mjs';
 import {
   DATA_SOURCE_NAMES, revenueTreeFor, operatingTreeFor,
 } from '../scripts/lib/neMunicipalFy2012Export.mjs';
 import { SCOPE } from '../scripts/lib/fundScope.mjs';
 import { BASIS } from '../scripts/lib/budgetAxes.mjs';
+import { mirrorRows } from '../scripts/lib/registeredFamilies.mjs';
 
 const AUDIT = Object.freeze({
   name: 'Goehner', county: 'Seward County', fy: 2012, filingType: 'Audit',
@@ -157,5 +163,154 @@ describe('⚠ identity — this loader is municipalities only', () => {
 
   it('⚠ an unknown government returns null rather than inventing one', () => {
     expect(rosterEntryFor({ name: 'Nowhere', county: 'Nope County' })).toBeNull();
+  });
+});
+
+describe('⛔⛔⛔ the mirror preflight — the check I did not run, caught by the gate', () => {
+  // ─────────────────────────────────────────────────────────────────────────
+  // ⛔⛔ WHAT HAPPENED, 2026-12-09. The four axis registries under
+  // scripts/data/ have a MIRROR in the database — `registered_source_families`
+  // — so the DB can ask the same question the loaders ask. Adding registry
+  // entries is not enough; `syncRegisteredFamilies.mjs` has to push them.
+  //
+  // I added seven entries, ran the full suite green, dry-ran against
+  // production clean, and started a 3,076-row load. It refused on the FIRST
+  // row. Nothing was written, because the database-side gate did its job.
+  //
+  // ⚠⚠ NO TEST COULD HAVE CAUGHT IT, because the mirror lives in the
+  // database and the registries live in the repo — they are only ever
+  // compared by a script somebody has to remember to run. The dry run could
+  // have: it already talks to the database, resolves every government and
+  // exercises the never-overwrite guard. It just never asked this.
+  //
+  // ⭐ So the preflight asks it, and asks it for THIS LOADER'S FAMILIES
+  // rather than for the whole mirror: a drift somewhere else in the repo is
+  // real, but it is not this load's business to refuse over.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const row = (axis, entry_id, pattern) => ({ axis, entry_id, pattern });
+
+  /** The mirror as it stood when the load was refused: our seven absent. */
+  const staleMirror = () => mirrorRows().filter((r) => !/^ne-apa-municipal-/.test(r.entry_id));
+
+  it('⛔⛔ REFUSES when one of this loader\'s families is missing from the mirror', () => {
+    const v = checkMirrorFor(DATA_SOURCE_NAMES, staleMirror());
+    expect(v.ok).toBe(false);
+    // ⚠ It must name the entries, not just say "stale" — the operator's next
+    // move is to look at them.
+    expect(v.missing.map((m) => m.entry_id)).toContain('fund_scope/ne-apa-municipal-audit-tg'
+      .split('/')[1]);
+    expect(v.message).toMatch(/syncRegisteredFamilies/);
+  });
+
+  it('⭐ PASSES on the real mirror contents', () => {
+    expect(checkMirrorFor(DATA_SOURCE_NAMES, mirrorRows()).ok).toBe(true);
+  });
+
+  it('⚠⚠ drift ELSEWHERE in the repo is not this load\'s business', () => {
+    // ⭐ A loader that refused over another family's drift would be a loader
+    // nobody could run during someone else's half-finished work — and the
+    // pressure that creates is how a gate gets disabled. `--check` on the
+    // sync script is the whole-repo question; this is the narrow one.
+    const otherDrift = mirrorRows().filter((r) => !/^ia-dom-/.test(r.entry_id));
+    expect(checkMirrorFor(DATA_SOURCE_NAMES, otherDrift).ok).toBe(true);
+  });
+
+  it('⛔ a PATTERN that drifted is as bad as one that is absent', () => {
+    // ⚠ The gate matches on the mirrored pattern, so a mirror holding an OLD
+    // regex refuses the family just as surely — and is harder to see, because
+    // the entry_id is present and looks right.
+    const bent = mirrorRows().map((r) => (r.entry_id === 'ne-apa-municipal-cash'
+      ? row(r.axis, r.entry_id, 'SOMETHING ELSE ENTIRELY') : r));
+    const v = checkMirrorFor(DATA_SOURCE_NAMES, bent);
+    expect(v.ok).toBe(false);
+    expect(v.missing.map((m) => m.entry_id)).toContain('ne-apa-municipal-cash');
+  });
+
+  it('⚠ an empty mirror refuses rather than passing vacuously', () => {
+    expect(checkMirrorFor(DATA_SOURCE_NAMES, []).ok).toBe(false);
+    expect(checkMirrorFor(DATA_SOURCE_NAMES, null).ok).toBe(false);
+  });
+
+  it('⭐⭐ and it covers EVERY family the loader can write, not just the first', () => {
+    // ⛔ The refusal fired on "(basis not stated)" — the LAST family a
+    // careless check would reach, because it is the only label naming no
+    // basis. A preflight that stopped at the first match would have passed
+    // and let the load fail in production again.
+    for (const name of DATA_SOURCE_NAMES) {
+      // ⚠ `mirrorRows` encodes case-insensitivity as a leading `(?i)`, which
+      // Postgres reads and `new RegExp` rejects. The loader decodes it; so
+      // must this, or the test would quietly compare a different set.
+      const without = mirrorRows().filter((r) => {
+        const ci = r.pattern.startsWith('(?i)');
+        const re = new RegExp(ci ? r.pattern.slice(4) : r.pattern, ci ? 'i' : '');
+        return !re.test(name);
+      });
+      expect(checkMirrorFor([name], without).ok, name).toBe(false);
+    }
+  });
+});
+
+describe('⛔⛔ the post-load advice must name EVERY axis the RPC leaves unset', () => {
+  // ─────────────────────────────────────────────────────────────────────────
+  // ⛔⛔ WHAT WENT WRONG, 2026-12-09. `treasury_sync_city_budget` writes
+  // `fund_scope` and `basis` — they are in its lookup key — and writes
+  // NEITHER `audit_grade` NOR `accounting_basis`. Both are stamped from
+  // `data_source` afterwards.
+  //
+  // This loader's closing advice named only `accounting_basis`. The 3,076
+  // rows it had just written sat at `audit_grade: unknown`, and the advice
+  // read as though the load were finished. It was caught by querying the live
+  // table, which is the wrong way round — the loader should have said so.
+  //
+  // ⚠⚠ AN OMISSION IN ADVICE IS INVISIBLE. A wrong instruction gets
+  // corrected the first time somebody runs it; a missing one just leaves an
+  // axis unset, which looks exactly like an axis nobody registered. That is
+  // the same shape as the stamper that could not finish and said nothing.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  it('⭐⭐ names BOTH stampers, not just the accounting basis', () => {
+    expect(POST_LOAD_ADVICE).toMatch(/stampAuditGrade\.mjs/);
+    expect(POST_LOAD_ADVICE).toMatch(/stampAccountingBasis\.mjs/);
+  });
+
+  it('⚠ and says which axes the RPC does set, so the list reads as complete', () => {
+    // ⭐ The operator needs to know the enumeration is exhaustive, or they are
+    // left wondering what else is unset.
+    expect(POST_LOAD_ADVICE).toMatch(/fund_scope/);
+    expect(POST_LOAD_ADVICE).toMatch(/basis/);
+  });
+
+  it('⛔⛔ the --like it suggests is NARROW — a broad one costs the IO budget', () => {
+    // ⚠ Measured 2026-12-09: '%Municipal%' also matches ~70,000 Pennsylvania
+    // DCED and Wisconsin DOR rows. `--like` narrows the READ and never the
+    // decision, so a broad pattern is not wrong — it is a whole-table-sized
+    // read of treasury.budgets charged to the daily Disk IO budget.
+    // ⚠ The broad pattern IS allowed to appear — the advice quotes it in order
+    // to warn against it, and a test banning the string outright would delete
+    // the warning. What must never happen is the broad one being offered as a
+    // command to RUN, so every `--like=` that is part of an invocation is
+    // checked, and prose is left alone.
+    const invocations = POST_LOAD_ADVICE.split('\n')
+      .filter((l) => /--like=/.test(l) && !/NOT --like/.test(l));
+    expect(invocations.length).toBeGreaterThan(0);
+    for (const line of invocations) {
+      expect(line, line).toContain("--like='Nebraska Auditor of Public Accounts — Municipal%'");
+    }
+    expect(POST_LOAD_ADVICE).toMatch(/NOT --like='%Municipal%'/);
+  });
+
+  it('⚠⚠ warns that 558 rows STAY unknown, so their silence is not read as a failure', () => {
+    // ⛔ Without this the next operator sees 1,116 unstamped rows and
+    // "fixes" them — registering the family would dress "nobody could tell"
+    // as a classification somebody made.
+    expect(POST_LOAD_ADVICE).toMatch(/basis not stated/);
+    expect(POST_LOAD_ADVICE).toMatch(/by design|deliberately/i);
+  });
+
+  it('⭐ every command it prints is a script that actually exists', () => {
+    for (const m of POST_LOAD_ADVICE.matchAll(/scripts\/[\w./-]+\.mjs/g)) {
+      expect(existsSync(path.join(ROOT, m[0])), m[0]).toBe(true);
+    }
   });
 });
