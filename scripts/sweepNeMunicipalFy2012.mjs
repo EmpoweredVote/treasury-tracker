@@ -265,8 +265,20 @@ async function main() {
   //
   // ⚠⚠ IT FLAGS. It changes no status and no figure — Hall County FY2025 is a
   // TRUE reading this check marks, so a gate here would delete real data.
-  const flagged = applySeriesFlags(final);
-
+  // ⛔⛔⛔ KEYED ON THE FUND SCOPE AS WELL AS THE NAME, because THIS corpus
+  // has two halves that do not publish the same quantity. A waiver form is
+  // `all_funds` and includes the electric utility; a municipal audit is
+  // `total_governmental` and does not. Mason City files six waiver years of
+  // $156,901 to $2,129,688 and ONE audit year of $84,842 — pooled, that is a
+  // 25x spread and the village is told its years cannot all be right. They
+  // can: two of them are measuring different things.
+  //
+  // ⭐ `fundScope.areComparable` already requires EQUAL scopes. This is that
+  // same rule, applied to a government's own history.
+  //
+  // ⚠ The county sweep passes no key and is right not to: counties publish
+  // one scope, so the name alone IS the series there.
+  const flagged = applySeriesFlags(final, { seriesKey: (r) => `${r.name}|${r.fundScope}` });
   const payload = {
     generatedAt: new Date().toISOString().slice(0, 10),
     subtype: SUBTYPE,

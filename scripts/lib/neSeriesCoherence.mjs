@@ -121,6 +121,20 @@ const median = (xs) => {
  *   what a status means and does not filter on one.
  */
 export function seriesCoherence(readings, {
+  // ⛔⛔⛔ WHAT COUNTS AS ONE SERIES, and it is NOT always the government.
+  //
+  // This module was written for counties, where every filing publishes the
+  // same quantity, so the name alone was right. The municipal corpus has two
+  // halves that do NOT share a fund scope — a waiver form is `all_funds` and
+  // includes the electric utility, a municipal audit is `total_governmental`
+  // and does not. Mason City files six waiver years of $156,901 to $2,129,688
+  // and one audit year of $84,842; pooled, that is a 25x spread and the
+  // village is told its years cannot all be right. They can. Two of them are
+  // measuring different things.
+  //
+  // ⚠ `fundScope.areComparable` already requires EQUAL scopes. A caller whose
+  // corpus spans more than one must say so here.
+  seriesKey = (r) => r.name,
   lowRatio = SERIES_LOW_RATIO,
   spreadMax = SERIES_SPREAD_MAX,
   minYears = SERIES_MIN_YEARS,
@@ -130,8 +144,9 @@ export function seriesCoherence(readings, {
   const byCounty = new Map();
   for (const r of readings ?? []) {
     if (!r?.name) continue;
-    if (!byCounty.has(r.name)) byCounty.set(r.name, []);
-    byCounty.get(r.name).push(r);
+    const k = seriesKey(r);
+    if (!byCounty.has(k)) byCounty.set(k, []);
+    byCounty.get(k).push(r);
   }
 
   const outliers = [];
@@ -140,7 +155,11 @@ export function seriesCoherence(readings, {
   const counties = [];
   const pageMoves = [];
 
-  for (const [name, rows] of byCounty) {
+  // ⚠⚠ `key` is an implementation detail and must never reach copy. Every
+  // report below carries the row's OWN name, so a reader is never shown
+  // something like "Mason City|all_funds".
+  for (const [, rows] of byCounty) {
+    const name = rows[0].name;
     // ⭐ Where this county usually files its statement, leaving the year being
     // judged out of its own baseline.
     const paged = rows.filter((r) => r.statementPage != null);
@@ -150,7 +169,7 @@ export function seriesCoherence(readings, {
         const usual = median(others);
         const moved = Math.abs(r.statementPage - usual);
         if (moved > pageDeviation) {
-          pageMoves.push({ name, fy: r.fy, page: r.statementPage, usual, moved });
+          pageMoves.push({ name: r.name, key: seriesKey(r), fy: r.fy, page: r.statementPage, usual, moved });
         }
       }
     }
@@ -169,6 +188,10 @@ export function seriesCoherence(readings, {
       const spread = lo > 0 ? hi / lo : Infinity;
       counties.push({
         name,
+        key: seriesKey(years[0]),
+        // ⚠ Reported beside the name so a two-scope government reads as two
+        // series rather than one contradictory one.
+        scope: years[0].fundScope ?? null,
         quantity,
         years: years.length,
         min: lo,
@@ -189,7 +212,7 @@ export function seriesCoherence(readings, {
         // ⚠ Collected now and judged LATER, once the year effect below is
         // known. A ratio cannot be compared to a cut until it is known how
         // much of it is simply the year it belongs to.
-        raw.push({ name, fy: r.fy, quantity, value: r[quantity], median: m, ratio: r[quantity] / m });
+        raw.push({ name: r.name, key: seriesKey(r), fy: r.fy, quantity, value: r[quantity], median: m, ratio: r[quantity] / m });
       }
     }
   }
@@ -329,25 +352,32 @@ export const SERIES_NOTES = Object.freeze({
 export function applySeriesFlags(rows, {
   series = null,
   publishable = (r) => r?.status === 'OK',
+  seriesKey = (r) => r.name,
   ...opts
 } = {}) {
   const all = rows ?? [];
   const witnesses = all.filter(publishable);
-  const { outliers, counties, pageMoves } = series ?? seriesCoherence(witnesses, opts);
+  const { outliers, counties, pageMoves } =
+    series ?? seriesCoherence(witnesses, { ...opts, seriesKey });
 
-  const key = (name, fy) => `${name}|${fy}`;
-  const low = new Set(outliers.map((o) => key(o.name, o.fy)));
-  const moved = new Set(pageMoves.map((p) => key(p.name, p.fy)));
-  // ⚠ Per GOVERNMENT, not per year. The check cannot say which year of a
-  // split series is wrong, so marking one would be a claim it cannot support.
-  const incoherent = new Set(counties.filter((c) => c.incoherent).map((c) => c.name));
+  // ⛔⛔ THE SAME KEY THE MEASUREMENT USED, or the flags land on the wrong
+  // rows. Keyed on the name alone, Mason City's governmental-funds audit year
+  // would be marked with a finding about its all-funds waiver years — the
+  // very pooling `seriesKey` exists to remove.
+  const at = (r) => `${seriesKey(r)}|${r.fy}`;
+  const low = new Set(outliers.map((o) => `${o.key ?? o.name}|${o.fy}`));
+  const moved = new Set(pageMoves.map((p) => `${p.key ?? p.name}|${p.fy}`));
+  // ⚠ Per SERIES, not per year. The check cannot say which year of a split
+  // series is wrong, so marking one would be a claim it cannot support.
+  const incoherent = new Set(
+    counties.filter((c) => c.incoherent).map((c) => c.key ?? c.name));
 
   return all.map((r) => {
     if (!publishable(r)) return r;
     const add = [];
-    if (low.has(key(r.name, r.fy))) add.push(SERIES_FLAG.LOW);
-    if (incoherent.has(r.name)) add.push(SERIES_FLAG.SPREAD);
-    if (moved.has(key(r.name, r.fy))) add.push(SERIES_FLAG.PAGE_MOVED);
+    if (low.has(at(r))) add.push(SERIES_FLAG.LOW);
+    if (incoherent.has(seriesKey(r))) add.push(SERIES_FLAG.SPREAD);
+    if (moved.has(at(r))) add.push(SERIES_FLAG.PAGE_MOVED);
     if (!add.length) return r;
     const existing = r.flags ?? [];
     const flags = [...existing, ...add.filter((c) => !existing.includes(c))];

@@ -144,8 +144,15 @@ describe('a county whose years cannot all be right', () => {
     const rows = steady('Valley County', [68, 156, 166, 129, 4114, 4250, 4348]);
     const rev = seriesCoherence(rows).counties.find((c) => c.quantity === 'revenue');
     // The verdict carries a span and a count — no year, and no figure singled out.
+    // ⚠ `key` and `scope` were added when the witness learned that a series is
+    // per FUND SCOPE and not per government. Neither names a year nor singles
+    // out a figure, so the claim this test guards is unchanged — but the list
+    // is exact on purpose, so adding one is a decision and not a drift.
     expect(Object.keys(rev).sort())
-      .toEqual(['incoherent', 'max', 'min', 'name', 'quantity', 'spread', 'years']);
+      .toEqual(['incoherent', 'key', 'max', 'min', 'name', 'quantity', 'scope', 'spread', 'years']);
+    // ⛔ The guard itself, stated rather than implied by the list above.
+    expect(rev.fy).toBeUndefined();
+    expect(rev.value).toBeUndefined();
   });
 
   it('leaves an ordinary county alone', () => {
@@ -337,5 +344,88 @@ describe('⭐⭐⭐ applying the witness to a census — IT FLAGS, IT NEVER REFU
       // accusation against a government.
       expect(note, code).toMatch(/read|reading/i);
     }
+  });
+});
+
+describe('⛔⛔⛔ a series is per SCOPE — two quantities are not one history', () => {
+  // ─────────────────────────────────────────────────────────────────────────
+  // ⛔⛔ FOUND BY RUNNING IT. This module was written for counties, where every
+  // filing publishes the same quantity, so it grouped on the name alone. The
+  // municipal corpus has TWO HALVES THAT DO NOT SHARE A FUND SCOPE: a waiver
+  // form is `all_funds` and includes the electric utility, a municipal audit
+  // is `total_governmental` and does not.
+  //
+  // ⚠⚠ Mason City publishes six waiver years of $156,901 to $2,129,688 and
+  // ONE audit year of $84,842. Pooled, that is a 25x spread and the village
+  // gets told its years cannot all be right. They can: two of them are
+  // measuring different things.
+  //
+  // ⭐ `fundScope.areComparable` already requires EQUAL scopes. A witness that
+  // pools them contradicts the rule the rest of this codebase follows, and it
+  // would be attaching a caveat to a GOVERNMENT for our own scope-blindness.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const BY_SCOPE = (r) => `${r.name}|${r.fundScope}`;
+
+  /** Mason City's real shape: one governmental-funds year among all-funds ones. */
+  const masonCity = () => [
+    { name: 'Mason City', fy: 2012, fundScope: 'all_funds', revenue: 16_613_800, disbursements: 16_613_800 },
+    { name: 'Mason City', fy: 2013, fundScope: 'all_funds', revenue: 15_690_100, disbursements: 15_690_100 },
+    { name: 'Mason City', fy: 2021, fundScope: 'all_funds', revenue: 67_304_588, disbursements: 67_304_588 },
+    { name: 'Mason City', fy: 2022, fundScope: 'all_funds', revenue: 34_140_472, disbursements: 34_140_472 },
+    { name: 'Mason City', fy: 2024, fundScope: 'all_funds', revenue: 79_506_130, disbursements: 79_506_130 },
+    { name: 'Mason City', fy: 2025, fundScope: 'all_funds', revenue: 212_968_853, disbursements: 212_968_853 },
+    { name: 'Mason City', fy: 2018, fundScope: 'total_governmental', revenue: 8_484_200, disbursements: 8_484_200 },
+  ];
+
+  it('⛔⛔ the audit year is NOT weighed against the waiver years', () => {
+    const pooled = seriesCoherence(masonCity());
+    const split = seriesCoherence(masonCity(), { seriesKey: BY_SCOPE });
+    // Pooled, the lone governmental-funds year reads low against all-funds ones.
+    expect(pooled.outliers.some((o) => o.fy === 2018)).toBe(true);
+    // Split, it has no series of its own — one year is not a history.
+    expect(split.outliers.some((o) => o.fy === 2018)).toBe(false);
+  });
+
+  it('⚠ a scope with too few years says NOTHING, rather than borrowing the other', () => {
+    // ⭐ This is the right answer and not a gap. You cannot judge a series you
+    // do not have, and the nearest series available measures something else.
+    const split = seriesCoherence(masonCity(), { seriesKey: BY_SCOPE });
+    expect(split.counties.some((c) => c.name === 'Mason City'
+      && c.scope === 'total_governmental')).toBe(false);
+  });
+
+  it('⭐ each scope is still judged on its OWN years', () => {
+    // ⚠ Splitting must not silence the check. Mason City's six all-funds
+    // years really do span 13.6x, which is over SERIES_SPREAD_MAX, and that
+    // claim survives the split because it never depended on the audit year.
+    const split = seriesCoherence(masonCity(), { seriesKey: BY_SCOPE });
+    const allFunds = split.counties.filter(
+      (c) => c.name === 'Mason City' && c.scope === 'all_funds');
+    expect(allFunds.length).toBeGreaterThan(0);
+    expect(allFunds.every((c) => c.incoherent)).toBe(true);
+    expect(allFunds[0].years).toBe(6);
+  });
+
+  it('⚠⚠ the reported name is still the GOVERNMENT, and the scope is beside it', () => {
+    // ⛔ The key is an implementation detail. A report that printed
+    // "Mason City|all_funds" as a name would leak it into copy a reader sees.
+    const split = seriesCoherence(masonCity(), { seriesKey: BY_SCOPE });
+    for (const c of split.counties) {
+      expect(c.name).toBe('Mason City');
+      expect(c.name).not.toMatch(/\|/);
+    }
+  });
+
+  it('⭐⭐ applySeriesFlags uses the SAME key, or the spread flag lands wrong', () => {
+    // ⛔⛔ The spread flag is raised per GOVERNMENT-SCOPE, not per government.
+    // Keyed on the name alone it would mark Mason City's audit year with a
+    // finding about its waiver years — the very pooling this describe removes.
+    const rows = masonCity().map((r) => ({ ...r, status: 'OK', flags: [] }));
+    const after = applySeriesFlags(rows, { seriesKey: BY_SCOPE });
+    const audit = after.find((r) => r.fy === 2018);
+    expect(audit.flags).toEqual([]);
+    expect(after.filter((r) => r.fundScope === 'all_funds')
+      .every((r) => r.flags.includes(SERIES_FLAG.SPREAD))).toBe(true);
   });
 });

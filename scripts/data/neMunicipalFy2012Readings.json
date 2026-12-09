@@ -22,6 +22,12 @@
   "silent": 1309,
   "total": 2053
  },
+ "series": {
+  "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS": 36,
+  "YEARS_CANNOT_ALL_BE_RIGHT": 132,
+  "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT": 15,
+  "rowsFlagged": 158
+ },
  "rows": [
   {
    "name": "Abie",
@@ -449,7 +455,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -508,7 +515,8 @@
    "flags": [
     "COLUMNS_NOT_CROSS_FOOTED",
     "READ_FROM_A_SCAN",
-    "READERS_DISAGREE"
+    "READERS_DISAGREE",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS"
    ],
    "arithmetic": {
     "excessTies": true,
@@ -893,7 +901,9 @@
     "BASIS_NOT_DETERMINABLE",
     "THOUSANDS_SEPARATOR_REPAIRED",
     "READ_FROM_A_SCAN",
-    "FIGURES_READ_FROM_DAMAGED_TEXT"
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -1003,7 +1013,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -1282,7 +1293,8 @@
    "tailPage": 11,
    "flags": [
     "READ_FROM_A_SCAN",
-    "SEVERAL_CANDIDATE_PAGES"
+    "SEVERAL_CANDIDATE_PAGES",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "excessTies": null,
@@ -2673,7 +2685,8 @@
    "tailPage": null,
    "flags": [
     "READ_FROM_A_SCAN",
-    "SEVERAL_CANDIDATE_PAGES"
+    "SEVERAL_CANDIDATE_PAGES",
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
    ],
    "arithmetic": {
     "excessTies": true,
@@ -4000,7 +4013,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -4060,7 +4074,9 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "INVESTMENT_ROWS_NOT_READABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -5401,7 +5417,9 @@
    "tailPage": 10,
    "flags": [
     "READ_FROM_A_SCAN",
-    "SEVERAL_CANDIDATE_PAGES"
+    "SEVERAL_CANDIDATE_PAGES",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "excessTies": null,
@@ -6998,7 +7016,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -7827,7 +7846,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -9654,7 +9674,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS"
    ],
    "arithmetic": {
     "excessTies": true,
@@ -10033,7 +10054,9 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -10072,7 +10095,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "INVESTMENT_ROWS_NOT_READABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -10112,7 +10136,9 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -10695,7 +10721,9 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -10845,7 +10873,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -11023,7 +11052,8 @@
    "tailPage": 9,
    "flags": [
     "READ_FROM_A_SCAN",
-    "SEVERAL_CANDIDATE_PAGES"
+    "SEVERAL_CANDIDATE_PAGES",
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
    ],
    "arithmetic": {
     "excessTies": null,
@@ -11346,7 +11376,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -12845,7 +12876,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
    ],
    "arithmetic": {
     "excessTies": true,
@@ -13120,7 +13152,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
    ],
    "arithmetic": {
     "excessTies": true,
@@ -15462,7 +15495,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "INVESTMENT_ROWS_NOT_READABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -17497,7 +17531,8 @@
     "TRANSFERS_INSIDE_RECEIPTS",
     "BASIS_NOT_DETERMINABLE",
     "THOUSANDS_SEPARATOR_REPAIRED",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -18071,7 +18106,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -18343,7 +18379,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -20244,7 +20281,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -22435,7 +22473,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -23088,7 +23127,9 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -24565,7 +24606,9 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -24604,7 +24647,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "INVESTMENT_ROWS_NOT_READABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -24644,7 +24688,9 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -25081,7 +25127,9 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -28725,7 +28773,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
    ],
    "arithmetic": {
     "excessTies": true,
@@ -29791,7 +29840,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -36951,7 +37001,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -37130,7 +37181,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "INVESTMENT_ROWS_NOT_READABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -37740,7 +37792,9 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -38373,7 +38427,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -38631,7 +38686,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": true,
@@ -40461,7 +40518,9 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -42717,7 +42776,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -43232,7 +43292,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -44883,7 +44944,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": true,
@@ -46893,7 +46956,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": true,
@@ -47418,7 +47483,9 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -49725,7 +49792,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -50118,7 +50186,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": true,
@@ -52089,7 +52159,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -52287,7 +52358,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": null,
@@ -54419,7 +54492,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -54933,7 +55007,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -60130,7 +60205,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "YEARS_CANNOT_ALL_BE_RIGHT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": null,
@@ -61631,7 +61708,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -62040,7 +62118,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": true,
@@ -64049,7 +64129,9 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -64220,7 +64302,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": true,
@@ -66406,7 +66490,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "TRANSFERS_INSIDE_RECEIPTS"
+    "TRANSFERS_INSIDE_RECEIPTS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -67004,7 +67089,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "ALL_FUNDS_INCLUDING_ENTERPRISE"
+    "ALL_FUNDS_INCLUDING_ENTERPRISE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -71958,7 +72044,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -72007,7 +72094,9 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -72237,7 +72326,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "YEARS_CANNOT_ALL_BE_RIGHT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": null,
@@ -73165,7 +73256,8 @@
     "FORM_CONTINUES_ON_PAGE_1A",
     "BASIS_NOT_DETERMINABLE",
     "READ_FROM_A_SCAN",
-    "FIGURES_READ_FROM_DAMAGED_TEXT"
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -74019,7 +74111,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -76680,7 +76773,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -76878,7 +76972,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS"
+   ],
    "arithmetic": {
     "excessTies": null,
     "netChangeTies": null,
@@ -79340,7 +79436,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -80026,7 +80123,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -80289,7 +80387,9 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "INVESTMENT_ROWS_NOT_READABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -85942,7 +86042,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "YEARS_CANNOT_ALL_BE_RIGHT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": null,
@@ -86099,7 +86201,9 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "FORM_CONTINUES_ON_PAGE_1A",
     "INVESTMENT_ROWS_NOT_READABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -86786,7 +86890,8 @@
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
     "INVESTMENT_ROWS_NOT_READABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -87617,7 +87722,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -90418,7 +90524,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -92859,7 +92966,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -93570,7 +93678,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -93827,7 +93936,9 @@
     "BASIS_NOT_DETERMINABLE",
     "THOUSANDS_SEPARATOR_REPAIRED",
     "READ_FROM_A_SCAN",
-    "FIGURES_READ_FROM_DAMAGED_TEXT"
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": null,
@@ -96156,7 +96267,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": true,
@@ -97369,7 +97482,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -97576,7 +97690,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS"
    ],
    "arithmetic": {
     "excessTies": true,
@@ -99778,7 +99893,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -99828,7 +99944,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "FORM_CONTINUES_ON_PAGE_1A",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -100157,7 +100274,10 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": null,
@@ -100313,7 +100433,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -101169,7 +101290,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -102098,7 +102220,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -102156,7 +102279,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -104934,7 +105058,9 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -107526,7 +107652,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -108189,7 +108316,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -108577,7 +108705,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -108968,7 +109097,9 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -113464,7 +113595,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
    ],
    "arithmetic": {
     "excessTies": true,
@@ -114922,7 +115054,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -115390,7 +115523,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -116227,7 +116361,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -117255,7 +117390,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -117313,7 +117449,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -118465,7 +118602,9 @@
    "joinedPage": null,
    "tailPage": 12,
    "flags": [
-    "SEVERAL_CANDIDATE_PAGES"
+    "SEVERAL_CANDIDATE_PAGES",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "excessTies": null,
@@ -119990,7 +120129,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -120819,7 +120959,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -122492,7 +122633,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "SCOPE_NOT_STATED_ON_PAGE"
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS"
    ],
    "arithmetic": {
     "excessTies": true,
@@ -122896,7 +123038,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -122936,7 +123079,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -123646,7 +123790,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -123983,7 +124128,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -124480,7 +124626,9 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "FORM_CONTINUES_ON_PAGE_1A",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -129235,7 +129383,8 @@
    "joinedPage": null,
    "tailPage": null,
    "flags": [
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
    ],
    "arithmetic": {
     "excessTies": true,
@@ -130766,7 +130915,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -131052,7 +131202,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "YEARS_CANNOT_ALL_BE_RIGHT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": null,
@@ -131233,7 +131385,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -131997,7 +132150,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -133114,7 +133268,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -134096,7 +134251,8 @@
    "joinedPage": null,
    "tailPage": 13,
    "flags": [
-    "SEVERAL_CANDIDATE_PAGES"
+    "SEVERAL_CANDIDATE_PAGES",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "excessTies": null,
@@ -135283,7 +135439,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -136005,7 +136162,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -137608,7 +137766,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -138380,7 +138539,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -141466,7 +141626,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -144191,7 +144352,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -144545,7 +144707,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -145531,7 +145694,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -146560,7 +146724,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -147760,7 +147925,8 @@
    "joinedPage": null,
    "tailPage": 13,
    "flags": [
-    "SEVERAL_CANDIDATE_PAGES"
+    "SEVERAL_CANDIDATE_PAGES",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "excessTies": null,
@@ -149079,7 +149245,9 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -149583,7 +149751,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -151299,7 +151468,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -151859,7 +152029,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -152202,7 +152373,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -152560,7 +152732,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -155316,7 +155489,9 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -155594,7 +155769,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": null,
@@ -156981,7 +157158,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -158457,7 +158635,8 @@
    "flags": [
     "PAGE_READ_BY_SECOND_READER",
     "READ_FROM_A_SCAN",
-    "READERS_DISAGREE"
+    "READERS_DISAGREE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "excessTies": true,
@@ -158636,7 +158815,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -160835,7 +161015,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -161776,7 +161957,8 @@
    "joinedPage": null,
    "tailPage": 13,
    "flags": [
-    "SEVERAL_CANDIDATE_PAGES"
+    "SEVERAL_CANDIDATE_PAGES",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "excessTies": null,
@@ -162966,7 +163148,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -165386,7 +165569,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -165425,7 +165609,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -165465,7 +165650,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -165992,7 +166178,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -166739,7 +166926,8 @@
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "BASIS_NOT_DETERMINABLE",
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -171138,7 +171326,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": true,
@@ -171411,7 +171601,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -172620,7 +172811,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -172814,7 +173006,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "YEARS_CANNOT_ALL_BE_RIGHT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": null,
@@ -172994,7 +173188,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -175236,7 +175431,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -175294,7 +175490,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -176410,7 +176607,8 @@
    "joinedPage": null,
    "tailPage": 13,
    "flags": [
-    "SEVERAL_CANDIDATE_PAGES"
+    "SEVERAL_CANDIDATE_PAGES",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "excessTies": null,
@@ -177885,7 +178083,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -180691,7 +180890,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -180731,7 +180931,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -180771,7 +180972,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -181048,7 +181250,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -181433,7 +181636,8 @@
    "tailPage": null,
    "flags": [
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
-    "FORM_CONTINUES_ON_PAGE_1A"
+    "FORM_CONTINUES_ON_PAGE_1A",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
@@ -186491,7 +186695,9 @@
    "statementPageScanned": false,
    "joinedPage": null,
    "tailPage": null,
-   "flags": [],
+   "flags": [
+    "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT"
+   ],
    "arithmetic": {
     "excessTies": true,
     "netChangeTies": null,
@@ -186774,7 +186980,8 @@
     "ALL_FUNDS_INCLUDING_ENTERPRISE",
     "TRANSFERS_INSIDE_RECEIPTS",
     "FORM_CONTINUES_ON_PAGE_1A",
-    "BASIS_NOT_DETERMINABLE"
+    "BASIS_NOT_DETERMINABLE",
+    "YEARS_CANNOT_ALL_BE_RIGHT"
    ],
    "arithmetic": {
     "resourcesTie": true,
