@@ -254,3 +254,116 @@ export function seriesCoherence(readings, {
   pageMoves.sort((a, b) => b.moved - a.moved);
   return { outliers, counties, pageMoves };
 }
+
+/**
+ * ⭐⭐ THE THREE THINGS A SERIES CAN SAY, as flag codes.
+ *
+ * ⚠ Named for what was OBSERVED, not for a judgement. `YEARS_CANNOT_ALL_BE
+ * _RIGHT` is the honest claim where a series splits — the check does not know
+ * which half to believe, and a code like `WRONG_YEAR` would assert that it
+ * does.
+ */
+export const SERIES_FLAG = Object.freeze({
+  LOW: 'YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS',
+  SPREAD: 'YEARS_CANNOT_ALL_BE_RIGHT',
+  PAGE_MOVED: 'STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT',
+});
+
+/**
+ * ⚠⚠ THE MILLEDGEVILLE RULE APPLIES HARDEST HERE. These notes reach readers,
+ * and Hall County FY2025 is the standing proof that a flagged figure can be
+ * exactly right: it publishes $100,344,029 against three prior years of
+ * $51-55M because a Courthouse Project fund took in $42.2M, and every other
+ * fund matches FY2024.
+ *
+ * ⛔ So no note may say the figure is wrong, and none may say the government
+ * did anything. Each offers the READING as the likeliest cause, because it is.
+ */
+export const SERIES_NOTES = Object.freeze({
+  [SERIES_FLAG.LOW]:
+    'This figure sits far below the other years published for this ' +
+    'government. A year can genuinely be small — a project ends, a grant ' +
+    'does not recur — and a reading that took one fund\'s column instead of ' +
+    'the whole statement looks the same from here. The figure shown is the ' +
+    'one the statement prints; the comparison is offered so it can be ' +
+    'checked against the filing.',
+  [SERIES_FLAG.SPREAD]:
+    'The years published for this government span a wider range than its ' +
+    'filings ordinarily do, so they cannot all be describing the same thing. ' +
+    'Which of them to rely on is not something this comparison can settle — ' +
+    'it says only that the series disagrees with itself, and a reading that ' +
+    'changed shape partway through the period produces exactly this.',
+  [SERIES_FLAG.PAGE_MOVED]:
+    'The statement was read from a page well away from where this ' +
+    'government usually files it. Reports are retypeset and sections move, ' +
+    'so this is ordinary on its own — it is reported because a reading that ' +
+    'landed on a similar-looking schedule elsewhere in the document would ' +
+    'look the same.',
+});
+
+/**
+ * ⭐⭐⭐ ATTACH THE SERIES WITNESS TO A CENSUS. IT FLAGS. IT NEVER REFUSES.
+ *
+ * ⛔⛔ A REPORT NOBODY READS CHANGES NOTHING. `seriesCoherence` has existed
+ * and been correct for the whole arc, and NEITHER SWEEP RAN IT — so Bayard
+ * FY2020 published $53,701 against a $1,077,904 median of its own seven other
+ * years with nothing beside it saying so. The balance witness inside
+ * `readAuditPdf` cannot see that one: a reading that takes a single fund's
+ * column takes its BALANCES from the same column, so the document stays
+ * internally consistent while being wrong about the government. Only the
+ * other years can tell.
+ *
+ * ⚠⚠ AND IT MUST NOT BECOME A GATE. See the header: Hall County FY2025 is a
+ * true figure this check flags. Nothing here touches `status`, `revenue`,
+ * `disbursements` or any other field — the flag is the entire effect.
+ *
+ * ⚠ ONLY PUBLISHABLE ROWS ARE WITNESSES. A refused or uncorroborated reading
+ * is exactly the kind of figure that would drag a median toward itself, and
+ * letting one into the baseline would let a bad reading excuse the next one.
+ * `publishable` is a parameter so a caller with a different gate can say so;
+ * `seriesCoherence` itself stays status-blind, as its own contract requires.
+ *
+ * ⚠ Idempotent. A census regenerated or re-flagged must not accumulate
+ * duplicate codes, and the input rows are never mutated.
+ */
+export function applySeriesFlags(rows, {
+  series = null,
+  publishable = (r) => r?.status === 'OK',
+  ...opts
+} = {}) {
+  const all = rows ?? [];
+  const witnesses = all.filter(publishable);
+  const { outliers, counties, pageMoves } = series ?? seriesCoherence(witnesses, opts);
+
+  const key = (name, fy) => `${name}|${fy}`;
+  const low = new Set(outliers.map((o) => key(o.name, o.fy)));
+  const moved = new Set(pageMoves.map((p) => key(p.name, p.fy)));
+  // ⚠ Per GOVERNMENT, not per year. The check cannot say which year of a
+  // split series is wrong, so marking one would be a claim it cannot support.
+  const incoherent = new Set(counties.filter((c) => c.incoherent).map((c) => c.name));
+
+  return all.map((r) => {
+    if (!publishable(r)) return r;
+    const add = [];
+    if (low.has(key(r.name, r.fy))) add.push(SERIES_FLAG.LOW);
+    if (incoherent.has(r.name)) add.push(SERIES_FLAG.SPREAD);
+    if (moved.has(key(r.name, r.fy))) add.push(SERIES_FLAG.PAGE_MOVED);
+    if (!add.length) return r;
+    const existing = r.flags ?? [];
+    const flags = [...existing, ...add.filter((c) => !existing.includes(c))];
+    return flags.length === existing.length ? r : { ...r, flags };
+  });
+}
+
+/** Counts for a report: how much of a census this witness speaks to. */
+export function seriesSummary(rows, { publishable = (r) => r?.status === 'OK' } = {}) {
+  const out = { [SERIES_FLAG.LOW]: 0, [SERIES_FLAG.SPREAD]: 0, [SERIES_FLAG.PAGE_MOVED]: 0 };
+  let flagged = 0;
+  for (const r of rows ?? []) {
+    if (!publishable(r)) continue;
+    const hits = Object.values(SERIES_FLAG).filter((c) => (r.flags ?? []).includes(c));
+    if (hits.length) flagged += 1;
+    for (const c of hits) out[c] += 1;
+  }
+  return { ...out, rowsFlagged: flagged };
+}
