@@ -1,0 +1,45 @@
+                                                         CASS COUNTY, NEBRASKA
+
+                                    STATEMENT OF REVENUES, EXPENDITURES, AND CHANGES IN
+                                  FUND BALANCES - GOVERNMENTAL FUNDS - MODIFIED CASH BASIS
+
+                                                 FOR THE YEAR ENDED JUNE 30, 2014
+                                                                                                                         Non-Major      Total
+                                           General         Road             Road                          Debt          Governmental Governmental
+                                            Fund           Fund         Sinking Fund   Inheritance       Service           Funds        Funds
+REVENUES:
+ Property taxes                          $11,361,699                                                         $845,870      $145,607   $12,353,176
+ Federal grants                              197,419      $734,316                                                           96,866     1,028,601
+ Intergovernmental                         1,106,054      2,547,694                                            50,447       207,183     3,911,378
+ Fees, fines, licenses, permits and
+  miscellaneous local receipts             2,753,309            857       $188,614      $1,169,854              9,818       473,433     4,595,885
+    Total revenues                        15,418,481      3,282,867        188,614       1,169,854            906,135       923,089    21,889,040
+
+
+EXPENDITURES:
+ General government                        7,158,939      3,423,134                                                         527,487    11,109,560
+ Public safety                             5,351,092                                                                                    5,351,092
+ Public works                                 79,833                                                                                       79,833
+ Public welfare and social services           85,796                                                                                       85,796
+ Debt service
+  Principal                                                                                                   765,000                     765,000
+  Interest                                                                                                     59,124                      59,124
+  Miscellaneous                                                                                                    60                          60
+ Capital outlay                                           2,481,996                                                          69,542     2,551,538
+   Total expenditures                     12,675,660      5,905,130                                           824,184       597,029    20,002,003
+
+Excess (deficiency) of revenues over
+ expenditures                              2,742,821      (2,622,263)       188,614      1,169,854             81,951       326,060     1,887,037
+
+OTHER FINANCING SOURCES (USES):
+ Transfers - net                           (3,228,544)    3,300,000         600,000       (726,456)                          55,000
+
+NET CHANGE IN FUND BALANCES                 (485,723)       677,737         788,614        443,398             81,951       381,060     1,887,037
+
+FUND BALANCES - BEGINNING OF YEAR          2,351,408        261,567         800,000      3,662,828            329,007       954,102     8,358,912
+
+FUND BALANCES - END OF YEAR               $1,865,685       $939,304      $1,588,614     $4,106,226           $410,958    $1,335,162   $10,245,949
+
+
+                                        See Independent Auditors' Report and Notes to Financial Statements
+                                                                      -6-

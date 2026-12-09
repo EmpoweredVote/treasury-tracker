@@ -1,0 +1,56 @@
+                                                     ADAMS COUNTY
+                                     STATEMENT OF CASH RECEIPTS, DISBURSEMENTS,
+                                       AND CHANGES IN CASH BASIS FUND BALANCES
+                                               GOVERNMENTAL FUNDS
+                                              For the Year Ended June 30, 2011
+
+
+
+                                                        Escrow                                            Other           Total
+                                        General         Holding        Inheritance        Capital      Governmental    Governmental
+                                         Fund            Fund             Fund         Projects Fund      Funds           Funds
+RECEIPTS
+Property Taxes                        $ 7,670,280      $         -     $ 1,121,788     $           -   $   352,891     $ 9,144,959
+Licenses and Permits                      140,718                -               -                 -             -         140,718
+Interest                                   35,827                -               -                 -             -          35,827
+Intergovernmental                       4,801,822                -          17,491                 -         8,614       4,827,927
+Charges for Services                    1,033,939                -               -                 -             -       1,033,939
+Miscellaneous                             256,590                -             790         4,150,650         1,963       4,409,993
+   TOTAL RECEIPTS                     13,939,176                 -       1,140,069         4,150,650       363,468      19,593,363
+
+DISBURSEMENTS
+General Government                     3,963,916           608,793           54,421                -        84,036        4,711,166
+Public Safety                          4,106,735                 -                -                -        96,428        4,203,163
+Public Works                           5,611,805                 -                -                -             -        5,611,805
+Health and Sanitation                     71,213                 -                -                -             -           71,213
+Public Assistance                        290,459                 -                -                -         2,674          293,133
+Culture and Recreation                         -                 -                -                -       256,584          256,584
+Capital Outlay                                 -                 -                -        1,094,157             -        1,094,157
+  TOTAL DISBURSEMENTS                 14,044,128           608,793           54,421        1,094,157       439,722       16,241,221
+
+EXCESS (DEFICIENCY)
+  OF RECEIPTS OVER
+  DISBURSEMENTS                         (104,952)       (608,793)          1,085,648       3,056,493        (76,254)      3,352,142
+
+OTHER FINANCING
+ SOURCES (USES)
+Transfers in                             300,000           733,764                -                -        93,950        1,127,714
+Transfers out                           (797,393)                -         (330,000)               -          (321)      (1,127,714)
+  TOTAL OTHER FINANCING
+    SOURCES (USES)                      (497,393)          733,764         (330,000)               -        93,629                -
+
+Net Change in Fund Balances             (602,345)          124,971          755,648        3,056,493        17,375        3,352,142
+CASH BASIS FUND
+ BALANCES - BEGINNING                  1,616,018           778,236         1,149,716               -       170,647        3,714,617
+
+CASH BASIS FUND
+ BALANCES - ENDING                    $ 1,013,673      $ 903,207       $ 1,905,364     $ 3,056,493     $   188,022     $ 7,066,759
+
+
+The notes to the financial statements are an integral part of this statement.
+
+
+
+
+                                                                     -7-
+

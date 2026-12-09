@@ -1,0 +1,40 @@
+DAWES COUNTY, NEBRASKA
+STATEMENT OF RECEIPTS, DISBURSEMENTS, AND
+CHANGES IN FUND BALANCES - CASH BASIS
+GOVERNMENTAL FUND
+Year Ended June 30, 2011
+Non-major             Total
+General                           Governmental Governmental
+Fund           Road Fund           Funds                 Funds
+RECEIPTS:
+Property Taxes                                                          2,460,487                      0                55,227             2,515,714
+Sales and miscellaneous taxes                              178,125                 0             71,809             249,934
+Local                                                                 424,969           14,229              43,442              482,640
+Intergovernmental                                                                    471,899             681,393                  196,977                 1,350,269
+Miscellaneous revenue                                        377,374                 0                    0             377,374
+TOTAL RECEIPTS                                                3,912,854           695,622              367,455             4,975,931
+DISBURSEMENTS:
+Current:
+General government                                                 2,152,033                       0                   8,765              2,160,798
+Public safety                                                     625,734                   0              47,500              673,234
+Public works                                                                    124,751            981,177                           0               1,105,928
+Public health and welfare                                    93,420                  0               2,280               95,700
+Culture and recreation                                                0                  0              51,511               51,511
+Debt Service:
+Principal                                                                    0           51,397              45,002                96,399
+Interest expense                                                          0                   0              25,711                25,711
+Capital Outlay                                                         68,910          159,287              82,945               311,142
+TOTAL DISBURSEMENTS                             3,064,848        1,191,861             263,714            4,520,423
+RECEIPTS OVER/(UNDER)
+DISBURSEMENTS                                         848,006        (496,239)            103,741              455,508
+OTHER FINANCING SOURCES/ (USES)
+Transfers in                                                             0         200,000                    0             200,000
+Transfers out                                                          (200,000)                   0                       0              (200,000)
+TOTAL OTHER FINANCING SOURCES/                                                                                                       |
+(USES)                                                             (200,000)        200,000                      0                       0
+RECEIPTS OVER (UNDER)                                                                                                 |
+DISBURSEMENTS AND OTHER
+FINANCING SOURCES (USES)                          648,006        (296,239)           103,741             455,508
+Fund balances - beginning (Note 4)                    1,594,888 __ 345,864 424,220 2,364,972,
+FUND BALANCES - ENDING                          2,242,894          49,625            527,961           2,820,480
+See accompanying notes,                                     6-

@@ -844,4 +844,56 @@ export const EXPECTED_ROWS = Object.freeze({
   // ⚠ 18,884 and not 18,917 because 33 city-years are all-zero across both
   // datasets and are skipped rather than written as $0.
   'ia-dom-city-flat': 19822,
+  // ⭐ NEBRASKA APA — Counties + Cities and Villages + Townships, FY2001-FY2011,
+  // measured in the live table 2026-12-04 after the township load:
+  //
+  //     2,046  county    (93 x 11 years x 2 datasets)
+  //     3,248  city
+  //     8,426  village
+  //     9,330  township
+  //    23,050  total, both filing branches, which is what THIS pattern claims
+  //
+  // Both filing branches share one fund_scope entry — the audit/waiver split is
+  // about assurance, not about which funds are in the figure.
+  //
+  // = 11,525 entity-years x 2 datasets (revenue + operating). The entity-year
+  // counts are not (governments x 11) because the roster is the UNION of eleven
+  // years and governments enter and leave it — Elkhorn was annexed by Omaha
+  // after FY2007.
+  //
+  // ⚠⚠ THE TOWNSHIP FIGURE IS 9,330 AND NOT 9,748. 209 township-years report
+  // every financial field as zero — revenue, expenditures, both fund balances
+  // and capital assets — which is the publisher's placeholder for nothing
+  // filed, not a government that spent $0. They are skipped; see isEmptyFiling
+  // in scripts/lib/neApaExport.mjs. Counties and cities have ZERO such rows.
+  'ne-apa-audit-data-query': 23050,
+
+  // ⭐ NEBRASKA COUNTIES FY2012+ — LOADED 2026-12-07, and this number is the
+  // re-measurement the ZERO that stood here was put in place to force.
+  //
+  // The entry claimed 0 while the route was built but unloaded. That 0 was a
+  // true count of the table, not a placeholder, and the gate duly failed on the
+  // first load — "claims 1590 rows, MORE than the 0 Task 1 recorded". This is
+  // the TABLE GREW case from the header, not the PATTERN BUG case, and it is
+  // told apart by measuring rather than by assuming: the two claimed strings
+  // are this publisher's own, neither is claimed by another entry, and the
+  // entity count reconciles with the load's own record of 86 counties.
+  //
+  // Measured in the live table after the load, house style:
+  //
+  //   entry                   rows   DISTINCT ids  strings  entities
+  //   ne-apa-county-audit-tg  1,590  1,590         2        86
+  //
+  // rows == DISTINCT ids, so no paged read duplicated anything. 795 revenue +
+  // 795 operating = 1,590 across FY2012-FY2025, which is the 795 publishable
+  // county-years of scripts/data/neAuditFy2012Readings.json carrying both
+  // faces, none unpaired. The two strings are the cash and modified-cash
+  // branches (1,534 / 56); the basis travels in the data_source because
+  // treasury_sync_city_budget has no p_accounting_basis parameter.
+  //
+  // ⚠ 86 counties, not 93. The seven absent ones have no county-year that
+  // survives the reader's gates — see the withheld tallies in the readings
+  // file. A later sweep that recovers any of them moves this number
+  // legitimately, and must re-measure rather than adjust it.
+  'ne-apa-county-audit-tg': 1590,
 });

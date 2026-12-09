@@ -141,6 +141,48 @@ const REQUIRED = {
   // ⚠ Unlike the city families the fund_scope never varies here: the county form
   // publishes one governmental view, so basis is doing all the separating.
   'loadIaDomCounty.mjs': 'Iowa DOM counties — total_governmental / actual (936/938) + adopted (937/939), FY2010-FY2025 overlapping',
+  // ⭐ NEBRASKA APA Audit (Actual) Data Query — unknown / actual, FY2001-FY2011
+  // for counties, municipalities and townships (~7,900 entity-years x 2
+  // datasets).
+  // ⚠⚠ THE SCOPE IS `unknown` ON PURPOSE AND IT WAS MEASURED, NOT DEFAULTED.
+  // The export has one revenue total and one expenditure figure with no fund
+  // dimension, which reads as all_funds — but FY2011 Auburn files $2,248,763
+  // while "Auburn Board of Public Works" files $8,159,353 under the separate
+  // Utilities subtype, so a municipal row EXCLUDES a separately-filed utility.
+  // Only six governments file that return, and the rest of Nebraska's villages
+  // run utilities they file nothing separate for, so the scope varies BY
+  // ENTITY and no enum member describes it. `unknown` is in
+  // NON_COMPARABLE_SCOPES, which is what stops these rows being compared
+  // against another state's general-fund figures.
+  // ⚠ basis is firmly `actual`: this is the APA's own "Audit (Actual)" query,
+  // and its `?budget=1` sibling is where adopted figures would live.
+  // ⚠ TWO data_source families, one axis pair. The loader writes
+  // "… (audit filing)" or "… (waiver filing)" depending on the APA's own
+  // Filing Type column, because counties are 100% audited while
+  // municipalities are 52.6/47.4 — see scripts/data/auditGradeRegistry.mjs.
+  // The SPLIT is about assurance; fund_scope and basis are identical on both
+  // branches, so the axis pair passed here does not vary.
+  'loadNeApa.mjs': 'Nebraska APA — unknown / actual (scope varies by entity; measured against the Utilities subtype), FY2001-FY2011, x2 filing-type families',
+  // ⭐⭐ NEBRASKA COUNTIES FY2012+ — THE SAME STATE, A DIFFERENT SCOPE, AND
+  // THAT IS WHY THE PAIR MATTERS HERE.
+  //
+  // From FY2012 the APA's query prints '*' in every financial cell and the
+  // figures live only in each county's own audit PDF. That document says what
+  // the query cannot: the figure is the "Total Governmental Funds" column of a
+  // statement headed "- GOVERNMENTAL FUNDS", so this family passes
+  // total_governmental while its FY2001-FY2011 sibling above passes `unknown`.
+  //
+  // ⚠⚠ The two never write the same government-year — the seam is exactly
+  // FY2011/FY2012 — so they cannot collide on a key. The pair is passed because
+  // the RPC keys on it and omitting it would ask for unknown/unknown, which
+  // would silently merge these rows into the older family's axis.
+  //
+  // ⚠ basis is `actual`: every row is a filed, audited actual. TWO data_source
+  // families (cash / modified cash) share this one axis pair — the basis split
+  // is about how the money was counted, not which funds are in the column, and
+  // it travels in the data_source string because the RPC has no
+  // p_accounting_basis parameter.
+  'loadNeAuditFy2012.mjs': 'Nebraska county audit PDFs — total_governmental / actual, FY2012-FY2025, x2 accounting-basis families',
   // ⭐ CITY OF LOS ANGELES AUDITED ACFR — 20 rows, general_fund / actual,
   // FY2016-FY2025 x 2 datasets. Audit-grade milestone piece 2: the AUDITED
   // series the reader switches TO.

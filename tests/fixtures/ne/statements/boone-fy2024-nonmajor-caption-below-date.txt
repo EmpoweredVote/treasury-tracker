@@ -1,0 +1,51 @@
+                                           BOONE COUNTY, NEBRASKA
+                                   STATEMENT OF CASH RECEIPTS, DISBURSEMENTS
+                                    AND CHANGES IN FUND BALANCE - CASH BASIS
+                                                    GOVERNMENTAL FUNDS
+                                                 FOR YEAR ENDED JUNE 30,2024
+
+
+                                                                                                             Nonmajor
+                                                   General                Road             Inheritance        Funds             Total
+CASH RECEIPTS:
+   Taxes                                     $      4,374,773        $                 $       739,696   $      85,705    $    5,200,174
+   Licenses and Permits                                40,827                                                                      40,827
+   Investment Income                                  863,512                                                   56,710            920,222
+   Intergovernmental                                  963,356             2,097,270                            255,334         3,315,960
+   Charges for Services                               462,057                 1,887                            238,904            702,848
+   Miscellaneous                                       50,556                99,191                             40,500            190,247
+    Total Cash Receipts                             6,755,081             2,198,348           739,696          677.153
+                                                                                                                  2           10,370,278
+                                                                                                                                2    2
+
+
+
+CASH DISBURSEMENTS:
+   General Government                               2,172,520                                  138,654         203,746         2,514,920
+  Public Safety                                     1,162,450                                                  203,822         1,366,272
+  Public Works                                         26,348            4,730,348                                             4,756,696
+  Public Assistance                                    62,564                                                    4,000            66,564
+   Culture and Recreation                                                                                        3,593             3,593
+  Debt Service.
+    Principal Payments                                                                                         915,000           915,000
+    Interest & Fiscal Charges                                                                                   50,533            50,533
+       Total Cash Disbursements                    3,423,882             4,730,348             138,654       1,380,694         9,673,578
+
+Excess of Cash Receipts Over
+   (Under) Cash Disbursements                      3,331,199             (2,532,000)          601,042         (703,541)         696,700
+
+Other Financing Sources (Uses):
+  Transfers In                                         36,531            2,876,123                             776,430         3,689,084
+  Transfers Out                                    (2,876,123)            (748,106)                            (64,855)       (3,689,084)
+    Total Other Financing Sources (Uses)           (2,839,592)           2,128,017                             711,575
+
+Net Change In Fund Balance                           491,607              (403,983)           601,042            8,034          696,700
+
+Fund Balance - Beginning                           2,595,610             3,913,181          8,432,521        3,051,426        17,992,738
+Fund Balance • Ending                        $     3,087,217     $       3,509,198     $    9,033,563    $3,059,460       $ 18,689,438
+
+
+
+
+                                    The notes are an integral part of the financial statements
+                                                                 7

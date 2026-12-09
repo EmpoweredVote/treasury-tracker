@@ -1,0 +1,46 @@
+                                   Douglas County, Nebraska
+    Reconciliation of the Statement of Revenues, Expenditures, and Changes in
+      Fund Balances - Governmental Funds to the Statement of Activities for
+                               Governmental Activities
+                              Year Ended June 30, 2020
+
+
+
+Amounts reported for governmental activities in the statement of activities
+  are different because:
+
+      Net change in fund balances – total governmental funds                                  $   41,141,006
+
+      Governmental funds report capital outlays as expenditures. However, in the
+        statement of activities, the cost of those assets is allocated over their estimated
+        useful lives and reported as depreciation expense. This is the amount by which
+        capital outlays exceeded depreciation expense in the current period (see Note 2).         16,094,226
+
+      Revenues in the statement of activities that do not provide current financial
+        resources are not reported as revenues in the funds.                                       2,097,064
+
+      Deferred outflows and inflows of resources related to OPEB and pension are not a
+        current financial resource, and therefore, the amortization of these deferred
+        outflows and inflows of resources are not reported as expenditures in the funds.          (27,309,949)
+
+      Changes in the net pension and total OPEB liabilities do not represent activity
+        in the governmental funds.                                                                22,481,852
+
+      The issuance of long-term debt (e.g., bonds, leases) provides current financial
+        resources to governmental funds, while the repayment of the principal of
+        long-term debt consumes the current financial resources of governmental funds.
+        Neither transaction, however, has any effect on net position. Also, governmental
+        funds report the effect of premiums, discounts, and similar items
+        when debt is first issued, whereas these amounts are deferred and amortized
+        in the statement of activities. This amount is the net effect of these differences
+        in the treatment of long-term debt and related items (see Note 2).                         5,408,747
+
+      Some expenses reported in the statement of activities do not require the use of
+        current financial resources and, therefore, are not reported as expenditures in
+        the governmental funds.                                                                     (819,744)
+                Change in net position of governmental activities                             $   59,093,202
+
+
+
+
+See Accompanying Notes to Basic Financial Statements                                                             23

@@ -89,3 +89,16 @@ tests/fixtures/ia-county/*.csv text eol=lf
 # would part company silently. Exactly the failure the Census fixture rule below
 # was added for, one file type over.
 docs/inform-pillar-treasury-tracker-spec.md text eol=lf
+
+# Nebraska APA export fixtures must keep LF endings, byte for byte.
+#
+# ⚠⚠ tests/fixtures/ne/empty-export.csv IS the publisher's "matched nothing"
+# response: EXACTLY 15 bytes, all 0x0a. The test asserts that byte for byte,
+# because the whole point of the fixture is that an empty export is
+# indistinguishable from a real one unless something checks its shape.
+#
+# A CRLF checkout turns those 15 bytes into 30 and the assertion fails — on
+# Windows clones and in any CI that checks out with autocrlf, while passing for
+# whoever generated the file. The other fixtures are real APA exports whose
+# column counts the tests compare, so they are pinned for the same reason.
+tests/fixtures/ne/*.csv text eol=lf

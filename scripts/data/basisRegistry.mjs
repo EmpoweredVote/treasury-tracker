@@ -1038,4 +1038,66 @@ export const BASIS_REGISTRY = [
         + 'extractions.',
     },
   },
+  {
+    // ⭐ NEBRASKA APA — one entry for BOTH filing branches. The audit/waiver
+    // split changes the assurance (see auditGradeRegistry) but not whether the
+    // figure is an actual: a waiver filer still files what it actually
+    // received and spent, it is simply not audited on it.
+    //
+    // ⚠ The strongest evidence here is the publisher's own naming. The query
+    // is titled "Audit (Actual) Data Query" and lives at `?audit=1`; the SAME
+    // CGI serves a separate `?budget=1` form, which is where adopted figures
+    // would be. The two are distinct endpoints on one page, so "actual" is the
+    // publisher's own distinction rather than an inference from the numbers.
+    id: 'ne-apa-audit-data-query',
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \((?:audit|waiver) filing\)$/,
+    value: BASIS.ACTUAL,
+    evidence: {
+      document: 'Nebraska Auditor of Public Accounts, Audit (Actual) Data Query, '
+        + 'https://www.nebraska.gov/auditor/reports/index.cgi?audit=1, with its sibling '
+        + 'budget query at ?budget=1 on the same CGI.',
+      figures: 'The export is a post-period filing, not a plan: every row carries '
+        + 'Beginning Fund Balance, Change in Fund Balance and Ending Fund Balance alongside '
+        + 'Total Revenue/Receipts and Expenditures, and the roll-forward is an actual '
+        + 'result rather than a budgeted one. Measured FY2001-FY2011 across Cities and '
+        + 'Villages + Counties, 6,868 columns: Total Revenue/Receipts - Expenditures = '
+        + 'Change in Fund Balance on ALL 6,868, exactly — an adopted budget balances by '
+        + 'construction and would not carry a non-zero change on 6,868 of 6,868. The '
+        + 'sibling ?budget=1 query carries no year dimension and returns an empty body when '
+        + 'given one, so no adopted figure reaches this loader at all.',
+    },
+  },
+  {
+    // ⭐ NEBRASKA COUNTIES FY2012+ — the same state, a different DOCUMENT.
+    //
+    // The entry above reads the APA's summary query. This one reads the
+    // county's own audit report, so the "is it an actual?" question is not
+    // settled by the publisher's naming of an endpoint but by what the
+    // statement IS: a Statement of Receipts, Disbursements and Changes in Fund
+    // Balances for a year that has ended, signed by the Auditor.
+    //
+    // ⚠ One entry covers BOTH basis branches. The cash/modified-cash split
+    // changes how the money was counted (see accountingBasisRegistry); it does
+    // not make a closed year's receipts any less actual.
+    id: 'ne-apa-county-audit-actual',
+    match: /^Nebraska Auditor of Public Accounts — County Audit Report \((?:cash|modified cash) basis\)$/,
+    value: BASIS.ACTUAL,
+    evidence: {
+      document: 'Each Nebraska county\'s own audit report, Nebraska Auditor of Public '
+        + 'Accounts, auditors.nebraska.gov, FY2012-FY2025 — the audited statement itself, '
+        + 'not a summary of it.',
+      figures: 'MEASURED 2026-12-07 over the 795 published county-years. These are '
+        + 'post-period audited statements, and the arithmetic is the arithmetic of a year '
+        + 'that happened rather than one that was planned: 773 carry BOTH a beginning and '
+        + 'an ending fund balance, and on ALL 773 the two DIFFER — an adopted budget '
+        + 'balances by construction and would not move the fund balance on 773 of 773. '
+        + 'The roll-forward (beginning + net change = ending) was checkable on 770 and '
+        + 'passed on 770 of 770; the net-change identity (receipts - disbursements + other '
+        + 'financing = net change) was checkable on 581 and passed on 581 of 581. '
+        + '⚠ No row in the publish set rests on a check that failed: 0 of 795. '
+        + 'There is also no adopted-figure route into this loader at all — it reads audit '
+        + 'reports only, and every one of the 1,302 documents swept carries Filing Type '
+        + '"Audit" (0 "Waiver"), so no budget document can reach it even by accident.',
+    },
+  },
 ];

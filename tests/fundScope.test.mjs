@@ -549,7 +549,13 @@ describe('the shipped registry', () => {
     // exclude from. FOUR entries, not one, because actual (936/938) and adopted
     // (937/939) are different filings and revenue and expenditure are different
     // publisher tables; they must not share an evidence statement.
-    expect(totGov.map((e) => e.id).sort()).toEqual(['ca-sco-derived-tg', 'fl-dfs-afr', 'ia-dom-by-fund-actual-total-governmental', 'ia-dom-by-fund-adopted-total-governmental', 'ia-dom-county-exp-actual', 'ia-dom-county-exp-adopted', 'ia-dom-county-rev-actual', 'ia-dom-county-rev-adopted', 'in-county-acfr-tg', 'mi-treasury-f65-tg', 'mn-osa', 'ny-osc-city-total-governmental', 'ny-osc-county-total-governmental', 'ny-osc-school-total-governmental', 'ny-osc-town-total-governmental', 'ny-osc-village-total-governmental', 'oh-aos', 'pa-dced-clgs30-county']);
+    // ⚠ `ne-apa-county-audit-tg` joins on 2026-12-07 by a FOURTH route: the
+    // statement itself is headed "- GOVERNMENTAL FUNDS" and prints a "Total
+    // Governmental Funds" column, so the scope is read off the page rather than
+    // summed, excluded or inferred from a single published view. Nebraska's
+    // FY2001-FY2011 query rows keep `unknown` — same state, two scopes, because
+    // the older source has no fund dimension at all.
+    expect(totGov.map((e) => e.id).sort()).toEqual(['ca-sco-derived-tg', 'fl-dfs-afr', 'ia-dom-by-fund-actual-total-governmental', 'ia-dom-by-fund-adopted-total-governmental', 'ia-dom-county-exp-actual', 'ia-dom-county-exp-adopted', 'ia-dom-county-rev-actual', 'ia-dom-county-rev-adopted', 'in-county-acfr-tg', 'mi-treasury-f65-tg', 'mn-osa', 'ne-apa-county-audit-tg', 'ny-osc-city-total-governmental', 'ny-osc-county-total-governmental', 'ny-osc-school-total-governmental', 'ny-osc-town-total-governmental', 'ny-osc-village-total-governmental', 'oh-aos', 'pa-dced-clgs30-county']);
     for (const e of totGov) {
       expect(e.evidence.figures, e.id).toMatch(/REPORTING ENTITY|reporting-entity/);
     }

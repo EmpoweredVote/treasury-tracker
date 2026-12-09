@@ -2208,6 +2208,87 @@ export const FUND_SCOPE_REGISTRY = [
         + 'where the revenue share alone cannot identify the column.',
     },
   },
+  {
+    // ⭐⭐ NEBRASKA APA — a CONSIDERED `unknown`, not an unexamined default.
+    //
+    // One entry covers BOTH filing branches: the audit/waiver split changes the
+    // assurance (see auditGradeRegistry) but not which funds are in the figure.
+    //
+    // ⚠⚠ THE OBVIOUS ANSWER IS all_funds AND IT IS WRONG. The export carries one
+    // revenue total and one expenditure figure per government with no fund
+    // dimension anywhere, which reads as all-funds — until it is checked against
+    // the APA's own separate "Cities and Villages - Utilities" subtype.
+    //
+    // ⚠ And `unknown` is not a shrug here: SCOPE.UNKNOWN is in
+    // NON_COMPARABLE_SCOPES, so it actively STOPS a Nebraska figure being
+    // compared against another state's general-fund or total-governmental row.
+    // Narrowing it needs a per-entity reconciliation against each government's
+    // own audit, which is a separate piece of work.
+    id: 'ne-apa-audit-data-query',
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \((?:audit|waiver) filing\)$/,
+    scope: SCOPE.UNKNOWN,
+    evidence: {
+      document: 'Nebraska Auditor of Public Accounts, Audit (Actual) Data Query, '
+        + 'https://www.nebraska.gov/auditor/reports/index.cgi?audit=1 — the "Cities and '
+        + 'Villages" subtype read against the same query’s separate "Cities and Villages - '
+        + 'Utilities" subtype, FY2011.',
+      figures: 'FY2011 municipal filing vs the same government’s separately-filed utility: '
+        + 'Auburn 2,248,763 vs Auburn Board of Public Works 8,159,353; Wahoo 4,169,232 vs '
+        + 'Wahoo Utilities 8,065,293; Hastings 30,236,780 vs Hastings Utilities 77,561,416. '
+        + 'A municipal filing that INCLUDED its utility could not be a third the size of that '
+        + 'utility’s own filing, so where a utility files separately the municipal row '
+        + 'EXCLUDES it — the figure is not all_funds. But only SIX governments file that '
+        + 'separate return (Auburn, Hastings, Lincoln, Nebraska City, Wahoo x2), while most '
+        + 'Nebraska villages run water, sewer or electric and file nothing separately, so '
+        + 'their utility activity is inside their single figure. The scope therefore varies '
+        + 'BY ENTITY and no enum member describes "governmental plus whatever proprietary was '
+        + 'not filed elsewhere".',
+    },
+  },
+  {
+    // ⭐⭐ NEBRASKA COUNTIES FY2012+ — THE SAME STATE, A DIFFERENT SCOPE, AND
+    // THAT DIFFERENCE IS THE MEASUREMENT RATHER THAN AN INCONSISTENCY.
+    //
+    // The entry above carries `unknown` because the APA's FY2001-FY2011 query
+    // publishes ONE revenue figure per government with no fund dimension at
+    // all. This route reads the county's own audit PDF, where the figure is
+    // the `Total Governmental Funds` column of a statement headed
+    // "... - GOVERNMENTAL FUNDS". The scope is printed on the page.
+    //
+    // ⚠⚠ SO NEBRASKA HOLDS TWO SCOPES AND MUST. Collapsing the FY2012+ rows to
+    // `unknown` to match the older ones would discard a scope that was read off
+    // a document; raising the older ones to total_governmental would assert one
+    // nobody measured. The seam is at FY2011/FY2012 and the two routes never
+    // write the same government-year.
+    //
+    // ⚠ One entry covers BOTH basis branches: the cash/modified-cash split
+    // changes how the money was counted (see accountingBasisRegistry), not
+    // which funds are in the column.
+    id: 'ne-apa-county-audit-tg',
+    match: /^Nebraska Auditor of Public Accounts — County Audit Report \((?:cash|modified cash) basis\)$/,
+    scope: SCOPE.TOTAL_GOVERNMENTAL,
+    evidence: {
+      document: 'Each Nebraska county\'s own audit report, published by the Auditor of '
+        + 'Public Accounts at auditors.nebraska.gov, FY2012-FY2025.',
+      figures: 'The figure is the "Total Governmental Funds" column of the "STATEMENT OF '
+        + 'RECEIPTS, DISBURSEMENTS, AND CHANGES IN FUND BALANCES - GOVERNMENTAL FUNDS", and '
+        + 'the page\'s own title block is what the reader matches on — so the scope is read '
+        + 'off the printed caption, per filing, not inferred from the publisher. '
+        + '⚠ MEASURED 2026-12-07 over the 795 publishable county-years: 788 name the scope on '
+        + 'the statement page itself. SEVEN do not, and all seven are SCANNED pages whose '
+        + 'title block did not survive text recognition (Keya Paha FY2012, Dodge FY2013, '
+        + 'Webster FY2017, York FY2017, Howard FY2018, Cherry FY2019, Sioux FY2023). Those '
+        + 'seven carry SCOPE_NOT_STATED_ON_PAGE, which travels to the reader as a note beside '
+        + 'the figure — flagged, not dropped, and not silently counted as read. '
+        + 'REPORTING ENTITY: primary_government. Measured 2026-12-07 on a 24-filing sample '
+        + 'spread across the counties and FY2012-FY2025: NONE carries a component-unit '
+        + 'column, and none mentions a component unit anywhere on the statement page — the '
+        + 'columns are the county\'s own funds and the total sums those. Corroborated from '
+        + 'the other direction by Dundy FY2011, whose other financing is $1,671,400 passed '
+        + 'OUT to a component unit, which only makes sense if the component unit sits '
+        + 'outside these columns.',
+    },
+  },
 ];
 
 export default FUND_SCOPE_REGISTRY;

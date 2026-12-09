@@ -1,0 +1,63 @@
+                                                 GARFIELD COUNTY
+                                  STATEMENT OF CASH RECEIPTS, DISBURSEMENTS,
+                                    AND CHANGES IN CASH BASIS FUND BALANCES
+                                            GOVERNMENTAL FUNDS
+                                           For the Year Ended June 30, 2024
+
+
+                                                            Formerly             Formerly
+                                                           Major Fund           Major Fund       Formerly
+                                                             COVID               Highway        Major Fund
+                                                            American              Bridge         Highway                           Total
+                                                           Rescue Plan           Buyback          Street          Nonmajor      Governmental
+                                                              Fund                 Fund        Buyback Fund        Funds           Funds
+RECEIPTS
+Taxes:
+   Property                                                                                                   $       78,486    $    1,502,792
+   Motor Vehicle                                                                                                           -            89,428
+   Inheritance                                                                                                             -           100,324
+   Other                                                                                                              45,434            54,191
+Investment Income                                                                                                      6,666            56,814
+Intergovernmental                                                                                                    137,586         2,089,824
+Charges for Services                                                                                                   2,427           108,297
+Miscellaneous                                                                                                         27,742            34,407
+   TOTAL RECEIPTS                                                                                                    298,341         4,036,077
+
+DISBURSEMENTS
+General Government                                                                                                     3,295         1,324,934
+Public Safety                                                                                                         42,300           302,071
+Public Works                                                                                                         184,836         1,021,616
+Public Assistance                                                                                                          -            14,951
+Culture and Recreation                                                                                               129,594           601,957
+Debt Service:
+ Principal Payments                                                                                                        -           253,120
+ Interest and Fiscal Charges                                                                                               -             9,553
+  TOTAL DISBURSEMENTS                                                                                                360,025         3,528,202
+
+EXCESS (DEFICIENCY) OF RECEIPTS
+  OVER (UNDER) DISBURSEMENTS                                                                                         (61,684)          507,875
+
+OTHER FINANCING
+   SOURCES (USES)
+Transfers in                                                                                                          89,606         2,234,739
+Transfers out                                                                                                        (44,822)       (2,234,739)
+Loan Proceeds                                                                                                              -           253,120
+TOTAL OTHER FINANCING
+   SOURCES (USES)                                                                                                     44,784           253,120
+
+Net Change in Fund Balances                                                                                          (16,900)          760,995
+CASH BASIS FUND BALANCES -
+   BEGINNING, as previously presented                             56,204            52,679         133,705           141,689           510,292
+
+   Change within financial reporting entity
+    (major to nonmajor fund)                                     (56,204)           (52,679)      (133,705)          242,588                 -
+
+CASH BASIS FUND
+  BALANCES - BEGINNING, as adjusted                                     -                 -              -           384,277           510,292
+
+CASH BASIS FUND
+  BALANCES - ENDING                                                                                           $      367,377    $    1,271,287
+
+The notes to the financial statements are an integral part of this statement.                                                       (Concluded)
+
+                                                                         -9-
