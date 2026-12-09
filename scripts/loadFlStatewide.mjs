@@ -68,6 +68,7 @@ import { FL_STATEWIDE_ENTITIES, FL_STATE, FL_STATEWIDE_LOAD_WINDOW } from './dat
 import { FL_ORACLE_DRIFT, declaredDriftFor } from './data/flOracleDrift.mjs';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, 'docs/fl-dfs');
@@ -249,6 +250,7 @@ async function main() {
   };
   const fatals = [];
   const driftSeen = new Set();
+  const gatedFamilies = new Set();
   const yearsProcessed = new Set();
   const mergeNotes = [];
   const idCache = new Map();
@@ -282,6 +284,23 @@ async function main() {
       const merges = [...new Set([...plan.exp.merged, ...plan.rev.merged])];
       for (const m of merges) mergeNotes.push(`FY${year} ${ent.name}: ${m}`);
       stats.merges += merges.length;
+
+
+      // ⛔ Ask the gate’s question before this family’s FIRST write.
+      //
+      // ⚠⚠ NOT a cross product computed up front. The reconciliation BRANCH
+      // is resolved while parsing, and `audit_grade` registers only the
+      // audit-reconciled branch — so a list built from every branch the
+      // loader COULD take would refuse a run over branches it never writes.
+      // Checking each name once, memoised, asks about exactly what is about
+      // to be written. See scripts/lib/registeredFamilies.mjs.
+      const families = ['operating', 'revenue']
+        .map((datasetType) => sourceNameForBranch(datasetType, year, plan.branch))
+        .filter((n) => !gatedFamilies.has(n));
+      if (families.length) {
+        if (!(await preflightFamilies(db, families))) process.exit(1);
+        for (const n of families) gatedFamilies.add(n);
+      }
 
       if (dryRun) { done++; continue; }
 

@@ -86,6 +86,7 @@ import { IN_ENTITIES, PA_IN_LOAD_WINDOW } from './data/paInKnightEntities.mjs';
 import { ROSTER_FILE } from './buildInStatewideRoster.mjs';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 export const SOURCE_PREFIX = 'Indiana Gateway Annual Financial Report';
 export const SOURCE_URL = 'https://gateway.ifionline.org/public/download.aspx';
 // ⚠⚠ `all_funds`, NOT `total_governmental`. Corrected 2026-09-08.
@@ -593,6 +594,16 @@ export async function main() {
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
   const db = createClient(url, key);
+
+  // ⛔ Ask the gate's question before seeding entities or writing anything.
+  // Built from the SAME `sourceNameFor` the write loop uses, over the SAME
+  // filings — a hand-typed list could name a family the loader never writes
+  // and refuse a run the gate would accept. The registries are the SOURCE;
+  // treasury.registered_source_families is the COPY the gate matches with `~`.
+  // See scripts/lib/registeredFamilies.mjs.
+  const families = [...new Set(filings.flatMap((f) => ['operating', 'revenue']
+    .map((datasetType) => sourceNameFor(datasetType, Number(f.year)))))];
+  if (!(await preflightFamilies(db, families))) process.exit(1);
 
   // Counties first — a city's county_id must exist before the city references it.
   const order = [...scoped].sort((a, b) => (a.parentCountyKey ? 1 : 0) - (b.parentCountyKey ? 1 : 0));

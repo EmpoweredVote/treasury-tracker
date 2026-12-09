@@ -423,6 +423,38 @@ describe('⭐⭐ preflightFamilies — the shape a LOADER needs, so none of them
     expect(warn.lines.join('\n')).toMatch(/mirror/i);
   });
 
+  // ───────────────────────────────────────────────────────────────────────
+  // ⛔⛔ WITH NO CLIENT IT MUST NOT CLAIM TO HAVE ASKED THE GATE.
+  //
+  // Several loaders hold a null client until --commit (loadPaStatewide.mjs
+  // builds one only then). Passing that null here used to print "all N
+  // families pass the same check the write gate applies" — while the mirror,
+  // which is the ONLY thing the gate actually matches against, had not been
+  // read at all. That is the same sentence the municipal dry run printed
+  // before the gate refused row 1 of 3,076.
+  //
+  // ⚠ It still runs the registry half and still returns a verdict: a repo
+  // check is worth having, it just is not the gate's check and must not be
+  // described as it.
+  // ───────────────────────────────────────────────────────────────────────
+  it('⛔⛔ with NO client it says the mirror was not checked, and never claims the gate', async () => {
+    const log = sink();
+    const ok = await preflightFamilies(null, [NE_MUNI], { log, error: sink() });
+    expect(ok).toBe(true);
+    const said = log.lines.join('\n');
+    expect(said).toMatch(/mirror/i);
+    expect(said).toMatch(/not checked|no client/i);
+    expect(said, 'a clientless preflight cannot have applied the write gate\'s check')
+      .not.toMatch(/the same check the write gate applies/);
+  });
+
+  it('⭐ WITH a client it does say so, so the two cases are tellable apart', async () => {
+    const log = sink();
+    await preflightFamilies(
+      stubWithMirror({ mirror: mirrorRows() }), [NE_MUNI], { log, error: sink() });
+    expect(log.lines.join('\n')).toMatch(/the same check the write gate applies/);
+  });
+
   it("⛔ the module never calls process.exit — that decision is the caller's", () => {
     const src = readFileSync(
       path.join(ROOT, 'scripts/lib/registeredFamilies.mjs'), 'utf8');
@@ -497,40 +529,87 @@ describe('⛔⛔ the mirror question has exactly one implementation', () => {
 
 describe('⚠⚠ the reach of the preflight is a RATCHET, measured 2026-12-09', () => {
   // ─────────────────────────────────────────────────────────────────────────
-  // ⚠ WHAT IS AND IS NOT CLAIMED HERE. 40 files under scripts/ call
-  // `treasury_sync_city_budget`. FIVE of them run this preflight. That gap is
-  // real and is not an emergency, for one measured reason: the gate is in the
-  // DATABASE, so a loader that skips the preflight and writes a NEW
-  // unregistered family is REFUSED — nothing is written, and the refusal
-  // names `syncRegisteredFamilies.mjs --check` by hand. The preflight buys
-  // two things on top of that: a dry run that does not say "clean" when the
-  // load would refuse every row, and a refusal that arrives before the
-  // expensive work rather than on row 1 of 3,076.
+  // ⚠ WHAT IS AND IS NOT CLAIMED HERE. All 40 files under scripts/ that call
+  // `treasury_sync_city_budget` now run this preflight (measured 2026-12-09;
+  // it was five). What the preflight buys, on top of the gate: a dry run that
+  // does not say "clean" when the load would refuse every row, and a refusal
+  // before the expensive work rather than on row 1 of 3,076.
   //
-  // ⛔ SO THIS LIST IS NOT A CLAIM THAT THE OTHER 35 ARE FINE. It is a
-  // ratchet: these five ask, and a change that quietly stops one of them
-  // asking goes red. Adding a loader to it is a one-line edit; removing one
-  // has to be argued for here.
+  // ⛔ IT IS NOT A CLAIM THAT NOTHING CAN GO WRONG. The gate is in the
+  // DATABASE and remains the thing that actually refuses; this is a
+  // better-timed, better-worded question asked ahead of it.
   //
-  // ⚠⚠ A COUNT WOULD HAVE BEEN THE WRONG SHAPE. `expect(n).toBeGreaterThan(4)`
-  // passes while the wrong five ask. Names are what an operator can act on —
+  // ⚠⚠ A COUNT WOULD BE THE WRONG SHAPE. `expect(n).toBeGreaterThan(39)`
+  // passes while the wrong forty ask. Names are what an operator can act on —
   // the same reason the mirror refusal lists entry ids instead of saying
   // "stale".
   // ─────────────────────────────────────────────────────────────────────────
 
-  const PREFLIGHTS = [
-    // Billed before it writes: --rollup scans BigQuery, and the 2026-06-19
-    // incident was ~$132 in ten hours. A refusal after the scan costs money
-    // and teaches the operator to re-run.
-    'scripts/loadUtahTransparency.js',
-    'scripts/loadOhioAOS.js',
-    'scripts/loadVAComparativeReport.js',
-    // ⭐ Added 2026-12-09 with the mirror fix. The municipal route is the one
-    // the mirror actually refused; the county route is its sibling and the
-    // next new accounting-basis branch there is a new data_source string.
-    'scripts/loadNeMunicipalFy2012.mjs',
-    'scripts/loadNeAuditFy2012.mjs',
-  ];
+  // ─────────────────────────────────────────────────────────────────────────
+  // ⭐⭐ 2026-12-09, SECOND PASS: THE LIST IS NOW DERIVED, NOT TYPED.
+  //
+  // The version above named five files. It went green while thirty-five
+  // loaders wrote unpreflighted, because a hardcoded list cannot know about a
+  // loader nobody added to it — and the loader written next year is exactly
+  // the one nobody adds. The gate migration said so in 2026-11:
+  // "a JS-side guard would be 34 edits with nothing stopping the 35th loader."
+  //
+  // So the list is now COMPUTED from the repo: every file under scripts/ that
+  // calls the RPC must wire the preflight, or name itself in EXEMPT with a
+  // reason. Loader #41 goes red on the day it is written.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const RPC_CALL = /\.rpc\(\s*['"]treasury_sync_city_budget['"]/;
+
+  const scriptsUnder = (dir) => {
+    const out = [];
+    for (const name of readdirSync(dir)) {
+      const full = path.join(dir, name);
+      if (statSync(full).isDirectory()) {
+        if (name === 'node_modules') continue;
+        out.push(...scriptsUnder(full));
+      } else if (/\.(mjs|js)$/.test(name)) {
+        out.push(full);
+      }
+    }
+    return out;
+  };
+
+  const callers = scriptsUnder(path.join(ROOT, 'scripts'))
+    .filter((f) => RPC_CALL.test(readFileSync(f, 'utf8')))
+    .map((f) => path.relative(ROOT, f).split(path.sep).join('/'))
+    .sort();
+
+  /**
+   * Files that call the RPC and deliberately do NOT preflight, each with the
+   * reason. An exemption is a claim about the file, so the suite checks that
+   * the file still exists and still calls the RPC — a stale exemption that
+   * silently covers a rewritten loader is the failure mode this guards.
+   */
+  const EXEMPT = new Map([]);
+
+  it('found the RPC callers at all', () => {
+    // ⚠ Non-vacuity. A scan that matches nothing makes every test below pass
+    // by having nothing to assert — the same shape as the --like='%Municipal%'
+    // lesson. 40 call sites were measured on 2026-12-09.
+    expect(callers.length, 'the RPC-caller scan found almost nothing; the pattern or the '
+      + 'scripts/ layout changed, and this ratchet is now asserting about an empty set')
+      .toBeGreaterThanOrEqual(35);
+  });
+
+  for (const [rel, reason] of EXEMPT) {
+    it(`exemption for ${rel} is still about a real caller`, () => {
+      expect(existsSync(path.join(ROOT, rel)), `${rel} is exempt but gone; drop the exemption`)
+        .toBe(true);
+      expect(RPC_CALL.test(readFileSync(path.join(ROOT, rel), 'utf8')),
+        `${rel} is exempt from the preflight but no longer calls the RPC; drop the exemption`)
+        .toBe(true);
+      expect(typeof reason === 'string' && reason.length > 20,
+        `${rel} needs a real reason, not a placeholder`).toBe(true);
+    });
+  }
+
+  const PREFLIGHTS = callers.filter((rel) => !EXEMPT.has(rel));
 
   /**
    * ⚠⚠ AN IMPORT *AND* AN AWAITED CALL, never just the name.
@@ -548,11 +627,21 @@ describe('⚠⚠ the reach of the preflight is a RATCHET, measured 2026-12-09', 
   };
 
   for (const rel of PREFLIGHTS) {
-    it(`${rel} still asks before it writes`, () => {
-      expect(existsSync(path.join(ROOT, rel)), `${rel} is gone; update the list`).toBe(true);
-      expect(calls(rel), `${rel} no longer calls the shared preflight. If that is deliberate, `
-        + 'say why here — the gate still refuses, but the dry run goes back to saying "clean" '
-        + 'for a load that would refuse every row.').toBe(true);
+    it(`${rel} asks before it writes`, () => {
+      // ⚠ The list is derived, so this fires for a loader that DROPPED the
+      // call and for one that never had it — a file added after this was
+      // written. The message has to read correctly in both cases, because the
+      // second is the one it exists for.
+      expect(calls(rel), `${rel} calls treasury_sync_city_budget without the shared preflight.\n`
+        + "  Add:   import { preflightFamilies } from './lib/registeredFamilies.mjs';\n"
+        + '         if (!(await preflightFamilies(client, families))) process.exit(1);\n'
+        + '  Build `families` from the SAME expression the write passes to\n'
+        + '  p_data_source_name, so the two cannot name different families.\n'
+        + '  The gate still refuses an unregistered family either way — what is lost\n'
+        + '  without this is a dry run that stops saying "clean" for a load that would\n'
+        + '  refuse every row, and a refusal before the expensive work.\n'
+        + '  If skipping it is deliberate, add the file to EXEMPT above with the reason.')
+        .toBe(true);
     });
   }
 });

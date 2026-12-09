@@ -27,6 +27,7 @@
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { toBudgetTree, assertProjection } from './lib/acfrGfLoad.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 const WORK = '_acfr-work/la-city';
 const EXTRACTED = `${WORK}/extracted.json`;
@@ -76,6 +77,16 @@ if (extracted.length !== 20) {
 }
 
 const db = dryRun ? null : client();
+
+// ⛔ Ask the gate's question before the write loop. Built from the SAME
+// `sourceNameFor` the loop passes to the RPC, over the SAME extracted rows.
+// ⚠ `db` is null on a dry run; the preflight then says the mirror was not
+// checked rather than claiming to have asked the gate.
+// See scripts/lib/registeredFamilies.mjs.
+const families = [...new Set(extracted.map((row) => sourceNameFor(
+  row.mode === 'revenue' ? 'revenue' : 'operating', row.fiscal_year)))];
+if (!(await preflightFamilies(db, families))) process.exit(1);
+
 let written = 0;
 let categories = 0;
 

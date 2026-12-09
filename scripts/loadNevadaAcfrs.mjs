@@ -55,6 +55,7 @@ import { NV_WINDOWS } from './data/nvAcfrSources.mjs';
 import { extractedPath } from './extractNvAll.mjs';
 import { manifestPath } from './fetchNevadaAcfrs.mjs';
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 export const BASIS_VALUE = 'actual';
 export const DERIVATION = 'published';
@@ -178,6 +179,14 @@ async function main() {
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exitCode = 1; return; }
   const db = createClient(url, key);
+
+  // ⛔ Ask the gate’s question before seeding a single municipality.
+  // Built from the SAME `sourceNameFor` the write loop uses, over the SAME
+  // filings — so it can neither miss a family the loader writes nor refuse
+  // one it does not. See scripts/lib/registeredFamilies.mjs.
+  const families = [...new Set(filings.flatMap((f) => ['operating', 'revenue']
+    .map((datasetType) => sourceNameFor(f.entity.name, datasetType, f.fiscalYear))))];
+  if (!(await preflightFamilies(db, families))) process.exit(1);
 
   // Parent counties first, so a child can point at a real id.
   const order = [...entities].sort((a, b) => (a.parentCountyKey ? 1 : 0) - (b.parentCountyKey ? 1 : 0));

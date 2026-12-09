@@ -66,6 +66,7 @@ import {
 import { MUNI_STATUS_HEADER, COUNTY_STATUS_HEADER } from './buildPaStatewideEntities.mjs';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_DIR = path.join(ROOT, '_acfr-work/pa/xlsx');
 
@@ -299,6 +300,16 @@ async function main() {
 
     stats.planned += good.length;
     console.log(`  FY${year}: ${good.length} approved filings, ${plans.filter((p) => p.notApproved).length} not approved`);
+
+    // ⛔ Ask the gate's question for THIS year before writing any of it. The
+    // list comes from the SAME `sourceNameFor` the write loop uses, over the
+    // SAME approved filings. ⚠ Per-year, because the fiscal year is IN the
+    // family name — FY2023 and FY2024 are different families, and a year
+    // outside a registry's enumerated window is exactly what the gate refuses.
+    // See scripts/lib/registeredFamilies.mjs.
+    const families = [...new Set(good.flatMap((p) => ['operating', 'revenue']
+      .map((datasetType) => sourceNameFor(datasetType, p.fiscalYear, p.entity))))];
+    if (!(await preflightFamilies(db, families))) process.exit(1);
 
     if (!values.commit) continue;
 

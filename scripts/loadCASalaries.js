@@ -40,6 +40,7 @@ import { parseArgs } from 'node:util';
 import { execSync } from 'node:child_process';
 import { Buffer } from 'node:buffer';
 import { fileURLToPath } from 'node:url';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 // ── Env / Supabase setup ────────────────────────────────────────────────────
 
@@ -510,6 +511,12 @@ async function main() {
   console.log(`  Fiscal years : ${fiscalYears.join(', ')}`);
   console.log(`  Dry run      : ${dryRun}`);
   console.log(`  Source       : ${DATA_SOURCE_NAME}\n`);
+
+  // ⛔ Before the GCC fetch, and before the dry run can report "clean". The
+  // registries are the SOURCE; treasury.registered_source_families is the COPY
+  // the gate matches with `~`, and they drift silently. See
+  // scripts/lib/registeredFamilies.mjs.
+  if (!(await preflightFamilies(supabase, [DATA_SOURCE_NAME]))) process.exit(1);
 
   // Resolve municipality ID for the --city argument.
   // OC cities already exist (Phase 53/54) — RESOLVE ONLY, never create. We do a

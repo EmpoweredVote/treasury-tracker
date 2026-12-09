@@ -436,8 +436,17 @@ export async function preflightFamilies(client, names, opts = {}) {
     // somewhere the operator may not be watching — the same silence in a
     // different costume.
     await assertRegisteredFamilies(client, list, { warn: err, ...opts });
-    log(`  preflight: all ${list.length} famil${list.length === 1 ? 'y' : 'ies'} pass the `
-      + 'same check the write gate applies');
+    const count = `all ${list.length} famil${list.length === 1 ? 'y' : 'ies'}`;
+    // ⛔⛔ SAY WHICH QUESTION WAS ACTUALLY ANSWERED. Without a client the
+    // mirror — the only thing the gate matches against — was never read, so
+    // claiming the gate's check here would be the very sentence the municipal
+    // dry run printed before the gate refused row 1 of 3,076. Several loaders
+    // hold a null client until --commit, so this is a real path, not a corner.
+    log(client
+      ? `  preflight: ${count} pass the same check the write gate applies`
+      : `  preflight: ${count} match the registries in this repo. ⚠ NO CLIENT, so the `
+        + 'database mirror the gate actually matches against was NOT CHECKED — run '
+        + 'node scripts/syncRegisteredFamilies.mjs --check');
     return true;
   } catch (e) {
     err(`\n⛔ ${e.message}`);

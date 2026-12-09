@@ -82,6 +82,7 @@ import {
   isEmptyFiling,
 } from './lib/neApaExport.mjs';
 import { NE_APA_ENTITIES } from './data/neApaEntities.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 export { DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor };
 
@@ -525,6 +526,15 @@ async function main() {
       if (unresolved.length > 20) console.error(`  … and ${unresolved.length - 20} more`);
       process.exit(1);
     }
+
+    // ⛔ Ask the gate's question before writing any of this year. Built from
+    // the SAME `dataSourceFor` importDataset passes to the RPC, over exactly
+    // the entities that resolved — the ones that will actually be written.
+    // ⚠ `supabase` is null on a dry run; the preflight then says the mirror
+    // was not checked rather than claiming to have asked the gate.
+    // See scripts/lib/registeredFamilies.mjs.
+    const families = [...new Set(resolved.map(({ entity }) => dataSourceFor(entity)))];
+    if (!(await preflightFamilies(supabase, families))) process.exit(1);
 
     for (const { entity, muni } of resolved) {
       const rev = await importDataset(supabase, muni, entity, 'revenue', revenueTreeFor(entity));

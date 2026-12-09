@@ -56,6 +56,7 @@ import { classifySyncResult } from './lib/rpcResult.mjs';
 // every year — 24,354 budgets did that until #385. `scoEntityUrl()` builds the
 // publisher's own per-entity, per-year view, whose totals tie to ours.
 import { scoEntityUrl } from './lib/scoEntityCitation.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 // ── Supabase client ──────────────────────────────────────────────────────────
 
@@ -413,6 +414,12 @@ async function main() {
   console.log('');
 
   const municipalityId = entity.id;
+
+  // ⛔ Ask the gate's question before the first Socrata fetch, and before a dry
+  // run can report "clean". `ds.label` is the exact string the RPC receives
+  // below, so the preflight and the write cannot name different families.
+  // See scripts/lib/registeredFamilies.mjs.
+  if (!(await preflightFamilies(supabase, dsKeys.map((k) => DATASETS[k].label)))) process.exit(1);
 
   // ── Per fiscal year × dataset type ────────────────────────────────────────
   const results = [];

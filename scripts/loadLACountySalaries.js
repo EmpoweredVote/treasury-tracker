@@ -22,10 +22,15 @@ import { parseArgs } from 'node:util';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPABASE_KEY) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ⚠ ONE copy of the family name, so the preflight below and the write ask
+// about the same string.
+const DATA_SOURCE_NAME = 'LA County Open Data - Employee Salaries';
 
 const ARCGIS_BASE = 'https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/LA_County_Employee_Salaries/FeatureServer/0';
 const PAGE_SIZE = 2000;
@@ -190,7 +195,7 @@ async function syncYear(municipalityId, year, rows, includeNames, dryRun) {
     p_total: total,
     p_tree: tree,
     p_row_count: rows.length,
-    p_data_source_name: 'LA County Open Data - Employee Salaries',
+    p_data_source_name: DATA_SOURCE_NAME,
   });
 
   if (error) {
@@ -224,6 +229,12 @@ async function main() {
   console.log(`  Fiscal years : ${fiscalYears.join(', ')}`);
   console.log(`  Include names: ${includeNames}`);
   console.log(`  Dry run      : ${dryRun}\n`);
+
+  // ⛔ Before the fetch, and before the dry run can report "clean". The
+  // registries are the SOURCE; treasury.registered_source_families is the COPY
+  // the gate matches with `~`, and they drift silently. See
+  // scripts/lib/registeredFamilies.mjs.
+  if (!(await preflightFamilies(supabase, [DATA_SOURCE_NAME]))) process.exit(1);
 
   // Resolve municipality ID for LA County
   const { id: municipalityId } = await ensureMunicipality(supabase, {

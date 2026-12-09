@@ -38,6 +38,7 @@ import { parseArgs } from 'node:util';
 import { monthForSource } from './lib/loaderFiscalCalendars.mjs';
 import ExcelJS from 'exceljs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 import { WI_STATEWIDE_ENTITIES } from './data/wiStatewideEntities.mjs';
 
 export const DATA_SOURCE_NAME =
@@ -553,6 +554,14 @@ async function main() {
   }
 
   if (opts['dry-run']) {
+    // ⭐ Ask the gate's question HERE too. A dry run that reports "clean" for a
+    // load the gate would refuse on row 1 is the exact lie this preflight
+    // exists to stop. It needs a client, because the gate matches the DATABASE
+    // mirror and not the registry files — so when there is no key, say nothing
+    // rather than answer the easier question.
+    if (process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      await preflightFamilies(await getSupabase(), [DATA_SOURCE_NAME]);
+    }
     console.log('[dry-run] no writes performed.');
     return;
   }
@@ -561,6 +570,11 @@ async function main() {
   // figures, so the year end. Same convention as processGresham.js.
   const sourceDate = `${fiscalYear}-12-31`;
   const supabase = await getSupabase();
+
+  // ⛔ The registries are the SOURCE; treasury.registered_source_families is
+  // the COPY the gate matches with `~`, and they drift silently. See
+  // scripts/lib/registeredFamilies.mjs.
+  if (!(await preflightFamilies(supabase, [DATA_SOURCE_NAME]))) process.exit(1);
 
   // ── ⚠⚠ RESOLVE EVERY ENTITY BEFORE WRITING ANY OF THEM ────────────────────
   //

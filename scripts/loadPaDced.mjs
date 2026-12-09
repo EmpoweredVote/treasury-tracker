@@ -58,6 +58,7 @@ import {
 import { PA_ENTITIES, PA_IN_LOAD_WINDOW, entityByDcedId } from './data/paInKnightEntities.mjs';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 export const SOURCE_PREFIX = 'Pennsylvania DCED Municipal Annual Audit and Financial Report';
 export const SOURCE_URL = 'https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=StatewideMuniAfr';
 export const SOURCE_URL_COUNTY = 'https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=StatewideCountyAfr';
@@ -217,6 +218,17 @@ export async function main() {
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
   const db = createClient(url, key);
+
+  // ⛔ Ask the gate's question before seeding entities or writing anything.
+  // Built from the SAME `sourceNameFor` the write loop uses, over the SAME
+  // filings — a hand-typed list could name a family the loader never writes
+  // and refuse a run the gate would accept. ⚠ The name varies by ENTITY as
+  // well as year (counties say "governmental funds", municipalities "all
+  // funds"), so `f.entity` has to travel into the preflight too.
+  // See scripts/lib/registeredFamilies.mjs.
+  const families = [...new Set(good.flatMap((f) => ['operating', 'revenue']
+    .map((datasetType) => sourceNameFor(datasetType, f.fiscalYear, f.entity))))];
+  if (!(await preflightFamilies(db, families))) process.exit(1);
 
   const order = [...entities].sort((a, b) => (a.parentCountyKey ? 1 : 0) - (b.parentCountyKey ? 1 : 0));
   const ids = new Map();

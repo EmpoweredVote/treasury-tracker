@@ -87,6 +87,7 @@ import {
 import { censusGuard } from './lib/facFiscalYearCensus.mjs';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, 'docs/fl-dfs');
@@ -258,6 +259,7 @@ async function main() {
   const db = dryRun ? null : await getDb();
   const municipalityIds = new Map();
 
+  const gatedFamilies = new Set();
   const stats = {
     written: 0, skippedConflict: 0, notFiled: 0, dewSkipped: 0,
     confirmed: 0, unverified: 0, oracleChecks: 0,
@@ -348,6 +350,23 @@ async function main() {
       console.log(`  FY${year} ${ent.label.padEnd(19)} oracle $0 · month ${m.month}`
         + `${m.confirmed ? ' CONFIRMED' : ' unverified'} · operating ${fmt(exp.total)} (${exp.tree.length}) `
         + `· revenue ${fmt(rev.total)} (${rev.tree.length})`);
+
+
+      // ⛔ Ask the gate’s question before this family’s FIRST write.
+      //
+      // ⚠⚠ NOT a cross product computed up front. The reconciliation BRANCH
+      // is resolved while parsing, and `audit_grade` registers only the
+      // audit-reconciled branch — so a list built from every branch the
+      // loader COULD take would refuse a run over branches it never writes.
+      // Checking each name once, memoised, asks about exactly what is about
+      // to be written. See scripts/lib/registeredFamilies.mjs.
+      const families = ['operating', 'revenue']
+        .map((datasetType) => sourceNameFor(datasetType, year, audited))
+        .filter((n) => !gatedFamilies.has(n));
+      if (families.length) {
+        if (!(await preflightFamilies(db, families))) process.exit(1);
+        for (const n of families) gatedFamilies.add(n);
+      }
 
       if (dryRun) continue;
 

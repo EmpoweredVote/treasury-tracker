@@ -38,6 +38,7 @@ import path from 'node:path';
 import os from 'node:os';
 // Shared helpers (single source of truth — see loadCASalaries.js).
 import { normalizeDeptLabel, parseMoney, gccCityExportUrl } from './loadCASalaries.js';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 
 // ── Env / Supabase setup ─────────────────────────────────────────────────────
@@ -314,6 +315,12 @@ async function main() {
   console.log(`  Dry run: ${dryRun}`);
   console.log(`  County filter: ${countyFilter || '(all non-OC CA cities)'}`);
   console.log(`  Source: ${DATA_SOURCE_NAME}\n`);
+
+  // ⛔ Before 16 ZIP downloads, and before the dry run can report "clean". The
+  // registries are the SOURCE; treasury.registered_source_families is the COPY
+  // the gate matches with `~`, and they drift silently. See
+  // scripts/lib/registeredFamilies.mjs.
+  if (!(await preflightFamilies(supabase, [DATA_SOURCE_NAME]))) process.exit(1);
 
   // Step 1: Resolve the target cohort FROM DB.
   let targetCountyId = null;

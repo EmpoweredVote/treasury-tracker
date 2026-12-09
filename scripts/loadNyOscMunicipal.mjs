@@ -34,6 +34,7 @@ import {
   NY_MUNICIPAL_FUND_PREFIXES, MUNICIPAL_GOVERNMENTAL_TYPES,
 } from './data/nyOscMunicipalFundPrefixes.mjs';
 import { NY_MUNICIPAL_ENTITIES } from './data/nyOscMunicipalEntities.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 const BASIS_VALUE = 'actual';
 const DERIVATION = 'derived';
@@ -145,6 +146,18 @@ const monthsSeen = new Map();
 
 for (let fy = FROM; fy <= TO; fy++) {
   const rows = readYear(archive.path, fy, memberClass);
+
+  // ⛔ Ask the gate’s question for THIS year before writing any of it.
+  // ⚠ PER YEAR, because the fiscal year is IN the family name — and only
+  // for a year the archive actually has rows for, so a run whose window
+  // runs past the published data is not refused for a year it would
+  // never have written. Built from the SAME name function the write loop
+  // below uses. See scripts/lib/registeredFamilies.mjs.
+  if (rows.length) {
+    const families = DATASETS.flatMap(({ datasetType }) =>
+      SCOPES.map((scope) => municipalSourceNameFor(memberClass, datasetType, fy, scope)));
+    if (!(await preflightFamilies(db, families))) process.exit(1);
+  }
   const existing = DRY ? new Map() : await existingForYear(fy);
 
   const byCode = new Map();

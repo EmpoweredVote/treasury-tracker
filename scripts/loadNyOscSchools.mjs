@@ -24,6 +24,7 @@ import {
   NY_SCHOOL_FUND_PREFIXES, SCHOOL_GOVERNMENTAL_TYPES,
 } from './data/nyOscSchoolFundPrefixes.mjs';
 import { NY_SCHOOL_ENTITIES } from './data/nyOscSchoolEntities.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 const SOURCE_KEY = 'NY_OSC_SCHOOL';
 const BASIS_VALUE = 'actual';
@@ -104,6 +105,18 @@ const unknownDetail = new Map();
 
 for (let fy = FROM; fy <= TO; fy++) {
   const rows = readYear(SCHOOL_ARCHIVE_PATH, fy, 'SchoolDistrict');
+
+  // ⛔ Ask the gate’s question for THIS year before writing any of it.
+  // ⚠ PER YEAR, because the fiscal year is IN the family name — and only
+  // for a year the archive actually has rows for, so a run whose window
+  // runs past the published data is not refused for a year it would
+  // never have written. Built from the SAME name function the write loop
+  // below uses. See scripts/lib/registeredFamilies.mjs.
+  if (rows.length) {
+    const families = DATASETS.flatMap(({ datasetType }) =>
+      SCOPES.map((scope) => schoolSourceNameFor(datasetType, fy, scope)));
+    if (!(await preflightFamilies(db, families))) process.exit(1);
+  }
   const existing = DRY ? new Map() : await existingForYear(fy);
 
   const byCode = new Map();

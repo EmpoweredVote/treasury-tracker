@@ -58,6 +58,7 @@ import { censusGuard } from './lib/facFiscalYearCensus.mjs';
 import { SOURCE_PREFIX, BASIS_VALUE, sourceNameFor, startMonthFromEnd } from './loadMichiganF65.mjs';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 const MI_STATE = 'MI';
 
 const DATASETS = Object.freeze([
@@ -227,6 +228,16 @@ async function main() {
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); return 1; }
   const db = createClient(url, key);
+
+  // ⛔ Ask the gate’s question before seeding a single municipality.
+  // Built from the SAME `sourceNameFor` the write loop uses, over the SAME
+  // filings and the SAME two scopes — every one of which reaches the write,
+  // so this names neither more nor fewer families than the loop does.
+  // See scripts/lib/registeredFamilies.mjs.
+  const families = [...new Set(filings.flatMap((f) => DATASETS.flatMap(({ datasetType }) =>
+    [SCOPES.general_fund, SCOPES.total_governmental]
+      .map((scope) => sourceNameFor(datasetType, f.fiscalYear, scope)))))];
+  if (!(await preflightFamilies(db, families))) process.exit(1);
 
   const entities = MI_STATEWIDE_ENTITIES.filter((e) => filings.some((f) => f.entity.key === e.key));
   const ids = new Map();
