@@ -1,0 +1,38 @@
+                                                         ADAMS COUNTY, NEBRASKA
+                             STATEMENT OF RECEIPTS, DISBURSEMENTS, AND CHANGES IN FUND BALANCES - CASH BASIS
+                                                           GOVERNMENTAL FUNDS
+                                                     FOR THE YEAR ENDED JUNE 30, 2023
+
+
+                                                                       Major Funds
+                                                                           COVID American     Law            Other           Total
+                                                    General    Road/Bridge Rescue Plan    Enforcement     Governmental   Governmental
+                                                     Fund         Fund          Fund      Center Fund        Funds          Funds
+
+    RECEIPTS
+      Taxes                                       12,909,178                                               5,313,875      18,223,053
+      Licenses and permits                           204,995        4,344                                                    209,339
+      Investment income                              574,402                                                                 574,402
+      Intergovernmental                            2,017,880   3,094,444                                     726,474       5,838,798
+      Charges for services                         1,241,691      21,732                                      15,329       1,278,752
+      Miscellaneous                                   81,871      10,565                                     860,252         952,688
+7
+
+
+
+
+         Total receipts                           17,030,017   3,131,085                                   6,915,930      27,077,032
+
+    DISBURSEMENTS
+      General government                           5,742,186                   283,917                       643,823       6,669,926
+      Public safety                                6,967,007                                   31,058        535,585       7,533,650
+      Public works                                   110,303   3,269,947                                   1,674,725       5,054,975
+      Public assistance                              172,964                                                   3,600         176,564
+      Culture and recreation                                                                                 467,714         467,714
+      Capital outlay                                 686,506     618,742       923,181     22,760,164                     24,988,593
+      Debt service
+        Principal                                                                                            894,000         894,000
+        Interest and fees                                                                                    961,304         961,304
+        Total disbursements                       13,678,966   3,888,689     1,207,098     22,791,222      5,180,751      46,746,726
+
+    RECEIPTS OVER (UNDER) DISBURSEMENTS            3,351,051     (757,604)   (1,207,098)   (22,791,222)    1,735,179     (19,669,694)

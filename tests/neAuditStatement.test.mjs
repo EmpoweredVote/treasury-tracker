@@ -26,6 +26,7 @@ import {
   repairFromSecondReader, SECOND_READER_SUPPLIED_NOTE, UNFILTERED_NOTES,
   statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE, isBodyLine,
   readAuditPdf, rowSelfTotals, isFiguresOnlyContinuation, joinContinuationPage,
+  joinStatementTail,
   otherFinancingFromItems, transfersInflateReceipts, tableReadingFor,
   TRANSFERS_INSIDE_RECEIPTS_NOTE, PAGE_READ_BY_SECOND_READER_NOTE,
   declaredBasis, despace, ACCOUNTING_BASIS_FOR, GAAP_REFUSAL_NOTE,
@@ -2366,5 +2367,152 @@ describe('the basis the auditor declares, carried to the loader and acted on', (
     const basisAt = src.indexOf('const declared = declaredBasis(text);');
     expect(scanAt).toBeGreaterThan(0);
     expect(basisAt).toBeGreaterThan(scanAt);
+  });
+});
+
+describe('a statement too TALL for one page is still one statement', () => {
+  // ⭐⭐⭐ THE DOWNWARD CONTINUATION. `joinContinuationPage` handles the
+  // SIDEWAYS one — more fund COLUMNS on the next page, a page with no title of
+  // its own. This is the other axis: the statement runs out of ROOM, and the
+  // net change and both fund balances are printed overleaf.
+  //
+  // ⛔⛔ 110 county-years read UNCORROBORATED and publish nothing. Of those,
+  // the ones with this shape read `receipts, disbursements, excess` and stop:
+  // `revenueModel` reaches its LAST branch — "no route at all" — where other
+  // financing is unknown, so receipts alone is a guess rather than a reading.
+
+  it('reads the head page alone as unevidenced — the state this join exists to fix', () => {
+    const head = readStatementPage(fixture('adams-fy2023-statement-head'), { fiscalYear: 2023 });
+    expect(head.receipts.cents).toBe(2707703200);
+    expect(head.disbursements.cents).toBe(4674672600);
+    // ⚠ Nothing on this page says whether other financing exists.
+    expect(head.otherFinancing).toBeNull();
+    expect(head.netChange).toBeNull();
+    expect(head.beginning).toBeNull();
+    expect(head.ending).toBeNull();
+    const model = revenueModel(head, checkArithmetic(head));
+    expect(model.corroborated).toBe(false);
+    expect(model.revenue).toBe(2707703200);     // receipts alone — the understatement
+  });
+
+  it('⭐ joins Adams FY2023 and the merged row proves itself across the break', () => {
+    const head = readStatementPage(fixture('adams-fy2023-statement-head'), { fiscalYear: 2023 });
+    const tail = readStatementPage(fixture('adams-fy2023-statement-tail-unmarked'), { fiscalYear: 2023 });
+    const joined = joinStatementTail(head, tail);
+    expect(joined).not.toBeNull();
+
+    // The tail supplies what the head could not carry.
+    expect(joined.otherFinancing.cents).toBe(1829191600);
+    expect(joined.netChange.cents).toBe(-137777800);
+    expect(joined.beginning.cents).toBe(3116909800);
+    expect(joined.ending.cents).toBe(2979132000);
+
+    // ⭐⭐ THE GATE: a check NEITHER HALF can run alone.
+    //   27,077,032 - 46,746,726 + 18,291,916 = (1,377,778)
+    const arithmetic = checkArithmetic(joined);
+    expect(arithmetic.netChangeTies).toBe(true);
+    expect(arithmetic.modelTiesToBalances).toBe(true);
+    expect(arithmetic.rollForward).toBe(true);
+
+    const model = revenueModel(joined, arithmetic);
+    expect(model.corroborated).toBe(true);
+    expect(model.revenue).toBe(4536894800);     // $45,368,948, hand-verified
+  });
+
+  it('⚠ Adams page 10 carries NO "(Continued)" marker, so the marker cannot be the gate', () => {
+    const tail = fixture('adams-fy2023-statement-tail-unmarked');
+    expect(tail).not.toMatch(/\(Continued\)/i);
+    // It even repeats the full title, so it reads as a statement page in its
+    // own right — which is why these documents flag SEVERAL_CANDIDATE_PAGES.
+    expect(findStatementPages([tail]).length).toBe(1);
+  });
+
+  it('⭐ Greeley FY2023 keeps its figure and becomes eligible for the chain', () => {
+    const head = readStatementPage(fixture('greeley-fy2023-exhibit-b'), { fiscalYear: 2023 });
+    const tail = readStatementPage(fixture('greeley-fy2023-exhibit-b-continued'), { fiscalYear: 2023 });
+    const joined = joinStatementTail(head, tail);
+    expect(joined).not.toBeNull();
+    expect(joined.beginning.cents).toBe(255071900);
+    expect(joined.ending.cents).toBe(334064900);
+
+    const arithmetic = checkArithmetic(joined);
+    expect(arithmetic.rollForward).toBe(true);
+    // ⚠ Nothing the join supplies has FAILED — which is what lets an outside
+    // witness speak at all. See `applyChainCorroboration`'s `anyFailed` guard.
+    expect(arithmetic.anyFailed).toBe(false);
+
+    const model = revenueModel(joined, arithmetic);
+    // ⭐⭐ THE FIGURE DOES NOT MOVE. Only its evidence does.
+    expect(model.revenue).toBe(453943600);
+    expect(model.otherFinancingDerived).toBe(0);
+
+    // ⛔⛔ AND IT IS **NOT** CORROBORATED BY THIS DOCUMENT, which is the honest
+    // answer rather than the convenient one. Greeley's transfers net to nought
+    // through an Eliminations column, so the TOTAL column of its other-financing
+    // row is BLANK: `netChangeTies` and `modelTiesToBalances` cannot run, and
+    // the balance route that remains uses every figure on the row, leaving
+    // nothing over to check it with.
+    //
+    // ⭐ What the join buys Greeley is the BALANCES — and with them, the one
+    // outside witness this corpus has: next year's filing opens where this one
+    // closes. `revenueBy` is the handle `applyChainCorroboration` matches on.
+    expect(model.corroborated).toBe(false);
+    expect(model.revenueBy).toMatch(/derived from the fund balances/);
+  });
+
+  it('⛔ refuses a page that carries its own receipts — that is a statement, not a tail', () => {
+    const head = readStatementPage(fixture('adams-fy2023-statement-head'), { fiscalYear: 2023 });
+    const alsoAHead = readStatementPage(fixture('adams-fy2011-apa-report'), { fiscalYear: 2011 });
+    expect(joinStatementTail(head, alsoAHead)).toBeNull();
+  });
+});
+
+describe('readAuditPdf joins a statement across a DOWNWARD break', () => {
+  const read = (text) => readAuditPdf('does-not-exist.pdf',
+    { fiscalYear: 2023, text, scanProbe: false, secondReader: false });
+
+  it('⭐⭐ Adams FY2023 publishes $45,368,948 instead of receipts alone', () => {
+    const doc = `${fixture('adams-fy2023-statement-head')}\f${fixture('adams-fy2023-statement-tail-unmarked')}`;
+    const r = read(doc);
+    expect(r.tailPage).toBe(2);
+    expect(r.status).toBe('OK');
+    // ⭐ 27,077,032 receipts + 18,291,916 other financing. The other financing
+    // is $17,505,000 of bond proceeds, a $1,051,759 premium and $264,843 of
+    // issuance costs — printed overleaf, and worth 67% of the figure.
+    expect(r.revenue).toBe(4536894800);
+    expect(r.otherFinancing).toBe(1829191600);
+  });
+
+  it('⛔⛔ refuses two real pages that do not belong together', () => {
+    // Adams FY2023's head with GREELEY FY2023's tail. Both are genuine pages
+    // of the same shape in the same year, and nothing about their LAYOUT says
+    // they are unrelated — only the arithmetic does.
+    const doc = `${fixture('adams-fy2023-statement-head')}\f${fixture('greeley-fy2023-exhibit-b-continued')}`;
+    const r = read(doc);
+    expect(r.tailPage ?? null).toBeNull();
+    expect(r.revenue).toBe(2707703200);        // receipts alone, as before
+    expect(r.status).toBe('UNCORROBORATED');
+  });
+
+  it('⚠ a head that is already evidenced is left exactly as it was', () => {
+    // ⛔ The join must never move a figure that its own page already proved.
+    const alone = read(`${fixture('adams-fy2023-statement-head')}\f`);
+    expect(alone.revenue).toBe(2707703200);
+    expect(alone.tailPage ?? null).toBeNull();
+  });
+});
+
+describe('an assembled figure says so in the census', () => {
+  it('⚠ records WHICH page the tail came from, so it is never mistaken for one page', () => {
+    // ⭐ Same principle as `repairedBySecondReader`: a figure assembled from
+    // two sources must be distinguishable from one read straight off the page.
+    // A reader who cannot tell them apart cannot audit either.
+    const doc = `${fixture('adams-fy2023-statement-head')}\f${fixture('adams-fy2023-statement-tail-unmarked')}`;
+    const r = readAuditPdf('does-not-exist.pdf',
+      { fiscalYear: 2023, text: doc, scanProbe: false, secondReader: false });
+    expect(r.statementPage).toBe(1);
+    expect(r.tailPage).toBe(2);
+    // ⛔ And the sideways seam is a DIFFERENT claim — it must stay null here.
+    expect(r.joinedPage).toBeNull();
   });
 });
