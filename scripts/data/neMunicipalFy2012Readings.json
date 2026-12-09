@@ -17,10 +17,10 @@
   "Audit": 4020
  },
  "chain": {
-  "agree": 612,
-  "differ": 115,
-  "silent": 1260,
-  "total": 1987
+  "agree": 618,
+  "differ": 126,
+  "silent": 1309,
+  "total": 2053
  },
  "rows": [
   {
@@ -189,8 +189,59 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Alda_FY2012.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 12900 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 30623200,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 30623200,
+   "disbursements": 12900,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 18,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 2
+   },
+   "receiptLeaves": [
+    {
+     "label": "Other",
+     "cents": 1045400
+    }
+   ],
+   "leavesTie": false,
    "file": "Alda_FY2012.pdf"
   },
   {
@@ -3278,8 +3329,56 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Chester_FY2012.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 6444100 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 10984200,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 8369200,
+   "disbursements": 6444100,
+   "otherFinancing": 2615000,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 26,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_NOT_CROSS_FOOTED",
+    "READ_FROM_A_SCAN",
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "SEVERAL_CANDIDATE_PAGES",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": false,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": null,
+    "disbursementColumnsTie": null,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": false,
+      "reason": "total-column-first"
+     },
+     "disbursements": {
+      "ran": false,
+      "reason": "total-column-first"
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 1
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Chester_FY2012.pdf"
   },
   {
@@ -4509,8 +4608,66 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Davey_FY2012.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 3740600 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 5632600,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 5632600,
+   "disbursements": 3740600,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 6,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 3
+   },
+   "receiptLeaves": [
+    {
+     "label": "Community building rental",
+     "cents": 753500
+    },
+    {
+     "label": "Motor vehicle fee",
+     "cents": 479400
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 131400
+    }
+   ],
+   "leavesTie": false,
    "file": "Davey_FY2012.pdf"
   },
   {
@@ -6588,8 +6745,81 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Goehner_FY2012.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8097933 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 18484295,
+   "revenueBy": "the statement's own net change equals its excess, so it carries no other financing",
+   "corroborated": true,
+   "receipts": 18484295,
+   "disbursements": 8097933,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 32840695,
+   "ending": 43227057,
+   "statementPage": 12,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 2565541
+    },
+    {
+     "label": "Motor vehicle",
+     "cents": 316167
+    },
+    {
+     "label": "Other",
+     "cents": 158268
+    },
+    {
+     "label": "Franchise",
+     "cents": 2256493
+    },
+    {
+     "label": "Interest income",
+     "cents": 171200
+    },
+    {
+     "label": "State receipts",
+     "cents": 7030874
+    },
+    {
+     "label": "Other general receipts",
+     "cents": 997738
+    }
+   ],
+   "leavesTie": false,
    "file": "Goehner_FY2012.pdf"
   },
   {
@@ -7289,8 +7519,61 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Harvard_FY2012.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 266000 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "unknown",
+   "declaredBasis": "NOT STATED",
+   "revenue": 266000,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 250300,
+   "disbursements": 62549900,
+   "otherFinancing": 15700,
+   "transfersIn": null,
+   "beginning": 260800,
+   "ending": null,
+   "statementPage": 10,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": false,
+    "netChangeTies": false,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": true,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 4
+   },
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 135800
+    }
+   ],
+   "leavesTie": false,
    "file": "Harvard_FY2012.pdf"
   },
   {
@@ -7621,8 +7904,67 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Hildreth_FY2012.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 993300 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 25098700,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 25098700,
+   "disbursements": 993300,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 13680000,
+   "ending": null,
+   "statementPage": 16,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "SECOND_READER_UNAVAILABLE"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 3
+   },
+   "receiptLeaves": [
+    {
+     "label": "Intergovernmental",
+     "cents": 12347300
+    },
+    {
+     "label": "and miscellaneous",
+     "cents": 5403600
+    },
+    {
+     "label": "Transfers",
+     "cents": 7347800
+    }
+   ],
+   "leavesTie": true,
    "file": "Hildreth_FY2012.pdf"
   },
   {
@@ -9582,8 +9924,85 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Marquette_FY2012.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 9089905 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 11125648,
+   "revenueBy": "the statement's own net change equals its excess, so it carries no other financing",
+   "corroborated": true,
+   "receipts": 11125648,
+   "disbursements": 9089905,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 12099546,
+   "ending": 14135289,
+   "statementPage": 12,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 2427742
+    },
+    {
+     "label": "Motor vehicle",
+     "cents": 294320
+    },
+    {
+     "label": "Other",
+     "cents": 587804
+    },
+    {
+     "label": "Franchise",
+     "cents": 3311210
+    },
+    {
+     "label": "Interest income",
+     "cents": 62102
+    },
+    {
+     "label": "State receipts",
+     "cents": 4096624
+    },
+    {
+     "label": "Charges for services",
+     "cents": 223013
+    },
+    {
+     "label": "Other general receipts",
+     "cents": 122833
+    }
+   ],
+   "leavesTie": true,
    "file": "Marquette_FY2012.pdf"
   },
   {
@@ -10344,7 +10763,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Morrill_FY2012.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 275 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 275 cents against this government's own fund balance of 64311 cents — 0.4276%, under the 0.5% the smallest real APA year reaches",
    "file": "Morrill_FY2012.pdf"
   },
   {
@@ -11042,8 +11461,75 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/North_Bend_FY2012.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 14000 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 61856300,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 87058200,
+   "disbursements": 14000,
+   "otherFinancing": -25201900,
+   "transfersIn": null,
+   "beginning": 95300,
+   "ending": 37600,
+   "statementPage": 8,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT"
+   ],
+   "arithmetic": {
+    "excessTies": false,
+    "netChangeTies": false,
+    "rollForward": false,
+    "modelTiesToBalances": false,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 6
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property taxes",
+     "cents": 17389900
+    },
+    {
+     "label": "Sales and miscellaneous taxes",
+     "cents": 25201900
+    },
+    {
+     "label": "Intergovernmental revenues",
+     "cents": 20768500
+    },
+    {
+     "label": "Charges for services",
+     "cents": 5890600
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 17397000
+    }
+   ],
+   "leavesTie": false,
    "file": "North_Bend_FY2012.pdf"
   },
   {
@@ -11873,8 +12359,83 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Oxford_FY2012.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 5701400 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 10549900,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 11621100,
+   "disbursements": 5701400,
+   "otherFinancing": -1071200,
+   "transfersIn": null,
+   "beginning": 3220400,
+   "ending": null,
+   "statementPage": 11,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_NOT_CROSS_FOOTED",
+    "READ_FROM_A_SCAN",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": null,
+    "disbursementColumnsTie": null,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": false,
+      "reason": "total-column-first"
+     },
+     "disbursements": {
+      "ran": false,
+      "reason": "total-column-first"
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 2
+   },
+   "receiptLeaves": [
+    {
+     "label": "Intergovernmental",
+     "cents": 4047600
+    },
+    {
+     "label": "Sales and use tax",
+     "cents": 5629000
+    },
+    {
+     "label": "Charges for services",
+     "cents": 660200
+    },
+    {
+     "label": "Licenses, fees and permits",
+     "cents": 249500
+    },
+    {
+     "label": "Franchise, occupation tax",
+     "cents": 287400
+    },
+    {
+     "label": "In-lieu-of tax",
+     "cents": 402700
+    },
+    {
+     "label": "Other",
+     "cents": 308400
+    }
+   ],
+   "leavesTie": false,
    "file": "Oxford_FY2012.pdf"
   },
   {
@@ -11913,8 +12474,66 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Palmyra_FY2012.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 5957200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 6812300,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 6812300,
+   "disbursements": 5957200,
+   "otherFinancing": 0,
+   "transfersIn": null,
+   "beginning": 7589900,
+   "ending": 8445000,
+   "statementPage": 23,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": true,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 6
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property Taxes",
+     "cents": 4611200
+    },
+    {
+     "label": "Charges for Services",
+     "cents": 670400
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 1498800
+    }
+   ],
+   "leavesTie": false,
    "file": "Palmyra_FY2012.pdf"
   },
   {
@@ -16192,7 +16811,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Wakefield_FY2012.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 200 cents against this government's own fund balance of 106737900 cents — 0.0002%, under the 0.5% the smallest real APA year reaches",
    "file": "Wakefield_FY2012.pdf"
   },
   {
@@ -16684,7 +17303,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/West_Point_FY2012.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 200 cents against this government's own fund balance of 171619100 cents — 0.0001%, under the 0.5% the smallest real APA year reaches",
    "file": "West_Point_FY2012.pdf"
   },
   {
@@ -18310,8 +18929,60 @@
    "fy": 2013,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2013/Blue_Springs_FY2013.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8419400 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 10706700,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 12906700,
+   "disbursements": 8419400,
+   "otherFinancing": -2200000,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 30,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "SEVERAL_CANDIDATE_PAGES",
+    "SECOND_READER_UNAVAILABLE"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": [
+    {
+     "label": "Interest income",
+     "cents": 131500
+    }
+   ],
+   "leavesTie": false,
    "file": "Blue_Springs_FY2013.pdf"
   },
   {
@@ -19155,8 +19826,55 @@
    "fy": 2013,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2013/Chester_FY2013.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 5915300 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 12820500,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 9844300,
+   "disbursements": 5915300,
+   "otherFinancing": 2976200,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 27,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_NOT_CROSS_FOOTED",
+    "READ_FROM_A_SCAN",
+    "SEVERAL_CANDIDATE_PAGES",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": false,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": null,
+    "disbursementColumnsTie": null,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": false,
+      "reason": "total-column-first"
+     },
+     "disbursements": {
+      "ran": false,
+      "reason": "total-column-first"
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 1
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Chester_FY2013.pdf"
   },
   {
@@ -20105,8 +20823,66 @@
    "fy": 2013,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2013/Davey_FY2013.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 2719000 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 5671700,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 5671700,
+   "disbursements": 2719000,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 9,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 3
+   },
+   "receiptLeaves": [
+    {
+     "label": "Community building rental",
+     "cents": 713400
+    },
+    {
+     "label": "Motor vehicle fee",
+     "cents": 547200
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 134200
+    }
+   ],
+   "leavesTie": false,
    "file": "Davey_FY2013.pdf"
   },
   {
@@ -35538,8 +36314,63 @@
    "fy": 2015,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2015/Alexandria_FY2015.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 7130200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 9152900,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document",
+   "corroborated": false,
+   "receipts": 9152900,
+   "disbursements": 7130200,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 16427800,
+   "ending": 18450500,
+   "statementPage": 9,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 2706100
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 4288500
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 2067300
+    }
+   ],
+   "leavesTie": false,
    "file": "Alexandria_FY2015.pdf"
   },
   {
@@ -36713,8 +37544,71 @@
    "fy": 2015,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2015/Broken_Bow_FY2015.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 6600 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 61600,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 5300,
+   "disbursements": 6600,
+   "otherFinancing": 56300,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 10,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "SEVERAL_CANDIDATE_PAGES",
+    "FIGURES_READ_FROM_DAMAGED_TEXT"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 2
+   },
+   "receiptLeaves": [
+    {
+     "label": "C harges for services",
+     "cents": 16407900
+    },
+    {
+     "label": "Investment earnings",
+     "cents": 2730400
+    },
+    {
+     "label": "Donations",
+     "cents": 800700
+    },
+    {
+     "label": "Other receipts",
+     "cents": 113900
+    }
+   ],
+   "leavesTie": false,
    "file": "Broken_Bow_FY2015.pdf"
   },
   {
@@ -39406,8 +40300,79 @@
    "fy": 2015,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2015/Grafton_FY2015.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 6786944 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 6786944,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 7909223,
+   "disbursements": 7727005,
+   "otherFinancing": -1122279,
+   "transfersIn": null,
+   "beginning": 14517870,
+   "ending": 13577809,
+   "statementPage": 12,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": true,
+    "modelTiesToBalances": true,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": true,
+    "anyFailed": false,
+    "ranCount": 7
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 2225149
+    },
+    {
+     "label": "Motor vehicle",
+     "cents": 278398
+    },
+    {
+     "label": "Other",
+     "cents": 208377
+    },
+    {
+     "label": "Franchise",
+     "cents": 1161782
+    },
+    {
+     "label": "Interest income",
+     "cents": 9961
+    },
+    {
+     "label": "State receipts",
+     "cents": 2717826
+    },
+    {
+     "label": "Other general receipts",
+     "cents": 1307730
+    }
+   ],
+   "leavesTie": true,
    "file": "Grafton_FY2015.pdf"
   },
   {
@@ -40630,8 +41595,78 @@
    "fy": 2015,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2015/Johnson_FY2015.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 91000 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 28025800,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 15699900,
+   "disbursements": 91000,
+   "otherFinancing": 12325900,
+   "transfersIn": null,
+   "beginning": 9346200,
+   "ending": 12381000,
+   "statementPage": 8,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "FIGURES_READ_FROM_DAMAGED_TEXT"
+   ],
+   "arithmetic": {
+    "excessTies": false,
+    "netChangeTies": null,
+    "rollForward": false,
+    "modelTiesToBalances": false,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 5
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property .",
+     "cents": 4981600
+    },
+    {
+     "label": "In lieu of tax",
+     "cents": 1406500
+    },
+    {
+     "label": "Franchise fees",
+     "cents": 1014800
+    },
+    {
+     "label": "Licenses and permits",
+     "cents": 183300
+    },
+    {
+     "label": "Charges for services",
+     "cents": 1980000
+    },
+    {
+     "label": "Other receipts",
+     "cents": 590200
+    }
+   ],
+   "leavesTie": false,
    "file": "Johnson_FY2015.pdf"
   },
   {
@@ -41159,8 +42194,54 @@
    "fy": 2015,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2015/Long_Pine_FY2015.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 3713000 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "unknown",
+   "declaredBasis": "NOT STATED",
+   "revenue": 3713000,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 4967500,
+   "disbursements": 26767300,
+   "otherFinancing": -1254500,
+   "transfersIn": null,
+   "beginning": 17604000,
+   "ending": null,
+   "statementPage": 9,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "FIGURE_SUPPLIED_BY_SECOND_READER",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": false,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": true,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 3
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Long_Pine_FY2015.pdf"
   },
   {
@@ -42519,8 +43600,54 @@
    "fy": 2015,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2015/Neligh_FY2015.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 6090700 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 15899700,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 15266600,
+   "disbursements": 6090700,
+   "otherFinancing": 633100,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 12,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "SEVERAL_CANDIDATE_PAGES",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": false,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 3
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Neligh_FY2015.pdf"
   },
   {
@@ -44464,8 +45591,64 @@
    "fy": 2015,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2015/Shelton_FY2015.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 14800 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 24991800,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 24991800,
+   "disbursements": 14800,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 12,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "SEVERAL_CANDIDATE_PAGES",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 2
+   },
+   "receiptLeaves": [
+    {
+     "label": "funds",
+     "cents": 1706300
+    },
+    {
+     "label": "Other",
+     "cents": 267700
+    }
+   ],
+   "leavesTie": false,
    "file": "Shelton_FY2015.pdf"
   },
   {
@@ -45037,8 +46220,59 @@
    "fy": 2015,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2015/Talmage_FY2015.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 7785200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 7785200,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document",
+   "corroborated": false,
+   "receipts": 7785200,
+   "disbursements": 9002100,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 11691200,
+   "ending": 10474300,
+   "statementPage": 8,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 3
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 2799400
+    },
+    {
+     "label": "State",
+     "cents": 4952100
+    }
+   ],
+   "leavesTie": false,
    "file": "Talmage_FY2015.pdf"
   },
   {
@@ -46812,8 +48046,80 @@
    "fy": 2016,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2016/Axtell_FY2016.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 132000 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 65751600,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 64353600,
+   "disbursements": 132000,
+   "otherFinancing": 1398000,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 9,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 2
+   },
+   "receiptLeaves": [
+    {
+     "label": "Motor vehicle taxes",
+     "cents": 1748600
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 14443600
+    },
+    {
+     "label": "Charges for services",
+     "cents": 240000
+    },
+    {
+     "label": "Interest",
+     "cents": 230000
+    },
+    {
+     "label": "Electric system lease",
+     "cents": 1354400
+    },
+    {
+     "label": "Other receipts",
+     "cents": 1899500
+    }
+   ],
+   "leavesTie": false,
    "file": "Axtell_FY2016.pdf"
   },
   {
@@ -47189,7 +48495,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2016/Bennet_FY2016.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read -11377600 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read -11377600 cents — a government that filed a statement did not receive or spend zero, so this is a failed read rather than a small government",
    "file": "Bennet_FY2016.pdf"
   },
   {
@@ -51620,8 +52926,55 @@
    "fy": 2016,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2016/Hubbard_FY2016.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 6906500 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 6906500,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 6906500,
+   "disbursements": 10625700,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 8,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 3
+   },
+   "receiptLeaves": [
+    {
+     "label": "Licenses and Permits. . . . . . . . . . . . . . . . . . . . . . . . . . .",
+     "cents": 187500
+    }
+   ],
+   "leavesTie": false,
    "file": "Hubbard_FY2016.pdf"
   },
   {
@@ -54633,7 +55986,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2016/Orleans_FY2016.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 20800 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 20800 cents against this government's own fund balance of 5478500 cents — 0.3797%, under the 0.5% the smallest real APA year reaches",
    "file": "Orleans_FY2016.pdf"
   },
   {
@@ -55702,8 +57055,83 @@
    "fy": 2016,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2016/Rosalie_FY2016.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 6888500 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 9049500,
+   "revenueBy": "the statement's own net change equals its excess, so it carries no other financing",
+   "corroborated": true,
+   "receipts": 9049500,
+   "disbursements": 6888500,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 5597700,
+   "ending": 7758700,
+   "statementPage": 10,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": [
+    {
+     "label": "Federal & state grants",
+     "cents": 0
+    },
+    {
+     "label": "State",
+     "cents": 3899600
+    },
+    {
+     "label": "Local:",
+     "cents": 0
+    },
+    {
+     "label": "County Funds",
+     "cents": 643800
+    },
+    {
+     "label": "Franchise fees",
+     "cents": 1428800
+    },
+    {
+     "label": "Property taxes",
+     "cents": 2545400
+    },
+    {
+     "label": "Motor vehicle tax",
+     "cents": 214700
+    },
+    {
+     "label": "Other",
+     "cents": 317200
+    }
+   ],
+   "leavesTie": true,
    "file": "Rosalie_FY2016.pdf"
   },
   {
@@ -55955,8 +57383,87 @@
    "fy": 2016,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2016/Shickley_FY2016.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 2880709 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 2880709,
+   "revenueBy": "the statement's own net change equals its excess, so it carries no other financing",
+   "corroborated": true,
+   "receipts": 2880709,
+   "disbursements": 95517788,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": 2129,
+   "statementPage": 12,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": false,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 3
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 5910069
+    },
+    {
+     "label": "Motor vehicle",
+     "cents": 1273097
+    },
+    {
+     "label": "Other",
+     "cents": 29974
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 1518278
+    },
+    {
+     "label": "Interest income",
+     "cents": 30135
+    },
+    {
+     "label": "State receipts",
+     "cents": 9328
+    },
+    {
+     "label": "Other general receipts",
+     "cents": 21571721
+    },
+    {
+     "label": "Loan proceeds",
+     "cents": 38107
+    }
+   ],
+   "leavesTie": false,
    "file": "Shickley_FY2016.pdf"
   },
   {
@@ -56613,8 +58120,52 @@
    "fy": 2016,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2016/Talmage_FY2016.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8751400 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 8751400,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document",
+   "corroborated": false,
+   "receipts": 8751400,
+   "disbursements": 8804100,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 10474400,
+   "ending": 10421700,
+   "statementPage": 8,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Talmage_FY2016.pdf"
   },
   {
@@ -63451,8 +65002,55 @@
    "fy": 2017,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2017/Hubbard_FY2017.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 7293900 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 7293900,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 7293900,
+   "disbursements": 10058500,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 8,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 3
+   },
+   "receiptLeaves": [
+    {
+     "label": "Licenses and Permits",
+     "cents": 168100
+    }
+   ],
+   "leavesTie": false,
    "file": "Hubbard_FY2017.pdf"
   },
   {
@@ -64477,7 +66075,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2017/Lyman_FY2017.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 1800 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 1800 cents, below the 5000-cent floor for this family of government",
    "file": "Lyman_FY2017.pdf"
   },
   {
@@ -67775,8 +69373,89 @@
    "fy": 2017,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2017/Spencer_FY2017.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 206300 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 28602300,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 28602300,
+   "disbursements": 206300,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 9,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 2
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property taxes",
+     "cents": 5459200
+    },
+    {
+     "label": "Motor vehicle taxes",
+     "cents": 885400
+    },
+    {
+     "label": "Sales taxes",
+     "cents": 5434600
+    },
+    {
+     "label": "Other taxes",
+     "cents": 594200
+    },
+    {
+     "label": "Licenses and permits",
+     "cents": 206200
+    },
+    {
+     "label": "Charges for services",
+     "cents": 1602700
+    },
+    {
+     "label": "Interest",
+     "cents": 156500
+    },
+    {
+     "label": "Other",
+     "cents": 552000
+    }
+   ],
+   "leavesTie": false,
    "file": "Spencer_FY2017.pdf"
   },
   {
@@ -68286,7 +69965,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2017/Talmage_FY2017.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 900 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 900 cents against this government's own fund balance of 10421700 cents — 0.0086%, under the 0.5% the smallest real APA year reaches",
    "file": "Talmage_FY2017.pdf"
   },
   {
@@ -68555,7 +70234,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2017/Utica_FY2017.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 54666 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 54666 cents against this government's own fund balance of 100515311 cents — 0.0544%, under the 0.5% the smallest real APA year reaches",
    "file": "Utica_FY2017.pdf"
   },
   {
@@ -69142,7 +70821,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2017/West_Point_FY2017.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 452 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 452 cents, below the 5000-cent floor for this family of government",
    "file": "West_Point_FY2017.pdf"
   },
   {
@@ -69192,7 +70871,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2017/Wilcox_FY2017.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 0 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 0 cents — a government that filed a statement did not receive or spend zero, so this is a failed read rather than a small government",
    "file": "Wilcox_FY2017.pdf"
   },
   {
@@ -74696,8 +76375,79 @@
    "fy": 2018,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2018/Goehner_FY2018.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 9686690 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 9686690,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 17186690,
+   "disbursements": 14738953,
+   "otherFinancing": -7500000,
+   "transfersIn": null,
+   "beginning": 60230089,
+   "ending": 55177826,
+   "statementPage": 12,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": true,
+    "modelTiesToBalances": true,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": true,
+    "anyFailed": false,
+    "ranCount": 7
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 2927364
+    },
+    {
+     "label": "Motor vehicle",
+     "cents": 453181
+    },
+    {
+     "label": "Other",
+     "cents": 221208
+    },
+    {
+     "label": "Franchise",
+     "cents": 2646995
+    },
+    {
+     "label": "Interest income",
+     "cents": 130819
+    },
+    {
+     "label": "State receipts",
+     "cents": 4683332
+    },
+    {
+     "label": "Other general receipts",
+     "cents": 6123791
+    }
+   ],
+   "leavesTie": true,
    "file": "Goehner_FY2018.pdf"
   },
   {
@@ -75613,8 +77363,86 @@
    "fy": 2018,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2018/Henderson_FY2018.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 100331263,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 111831263,
+   "disbursements": 8200,
+   "otherFinancing": -11500000,
+   "transfersIn": null,
+   "beginning": 2400,
+   "ending": null,
+   "statementPage": 14,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": false,
+    "netChangeTies": false,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 4
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 45837999
+    },
+    {
+     "label": "Motor vehicle",
+     "cents": 2872008
+    },
+    {
+     "label": "Local sales tax",
+     "cents": 14891564
+    },
+    {
+     "label": "Other",
+     "cents": 3235725
+    },
+    {
+     "label": "Franchise",
+     "cents": 13723727
+    },
+    {
+     "label": "Interest income",
+     "cents": 284462
+    },
+    {
+     "label": "State receipts",
+     "cents": 20752057
+    },
+    {
+     "label": "Other general receipts",
+     "cents": 10233721
+    }
+   ],
+   "leavesTie": true,
    "file": "Henderson_FY2018.pdf"
   },
   {
@@ -75683,9 +77511,67 @@
    "fy": 2018,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2018/Holbrook_FY2018.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8789200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
-   "file": "Holbrook_FY2018.pdf"
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 8789200,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document, and its opening balance matches the FY2017 filing's closing balance",
+   "corroborated": true,
+   "receipts": 8789200,
+   "disbursements": 9772100,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 2311600,
+   "ending": 1328700,
+   "statementPage": 10,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 2444200
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 5898500
+    },
+    {
+     "label": "Rent",
+     "cents": 292500
+    }
+   ],
+   "leavesTie": false,
+   "file": "Holbrook_FY2018.pdf",
+   "corroboratedByChain": true
   },
   {
    "name": "Holdrege",
@@ -76916,7 +78802,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2018/Litchfield_FY2018.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 53800 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 53800 cents against this government's own fund balance of 22522100 cents — 0.2389%, under the 0.5% the smallest real APA year reaches",
    "file": "Litchfield_FY2018.pdf"
   },
   {
@@ -77471,8 +79357,77 @@
    "fy": 2018,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2018/Mason_City_FY2018.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8484200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 8484200,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 8884200,
+   "disbursements": 8507100,
+   "otherFinancing": -400000,
+   "transfersIn": null,
+   "beginning": 892600,
+   "ending": 869700,
+   "statementPage": 9,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": true,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 6
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 2716500
+    },
+    {
+     "label": "Property tax credit",
+     "cents": 147100
+    },
+    {
+     "label": "Motor vehicle taxes",
+     "cents": 239000
+    },
+    {
+     "label": "In lieu gross 5%",
+     "cents": 263200
+    },
+    {
+     "label": "IntergovernmentaI",
+     "cents": 4452000
+    },
+    {
+     "label": "Other receipts",
+     "cents": 879600
+    }
+   ],
+   "leavesTie": false,
    "file": "Mason_City_FY2018.pdf"
   },
   {
@@ -77665,8 +79620,71 @@
    "fy": 2018,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2018/Merriman_FY2018.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8512700 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 8814800,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document",
+   "corroborated": false,
+   "receipts": 8814800,
+   "disbursements": 8512700,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 22809500,
+   "ending": 23111600,
+   "statementPage": 10,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 3
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property taxes",
+     "cents": 1286900
+    },
+    {
+     "label": "Motor vehicle taxes",
+     "cents": 144200
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 3835100
+    },
+    {
+     "label": "Charges for services",
+     "cents": 1172600
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 2304800
+    }
+   ],
+   "leavesTie": false,
    "file": "Merriman_FY2018.pdf"
   },
   {
@@ -78131,7 +80149,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2018/Morrill_FY2018.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read -6500 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read -6500 cents — a government that filed a statement did not receive or spend zero, so this is a failed read rather than a small government",
    "file": "Morrill_FY2018.pdf"
   },
   {
@@ -82651,8 +84669,58 @@
    "fy": 2018,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2018/Weston_FY2018.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 7763000 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 10444100,
+   "revenueBy": "the statement's own net change equals its excess, so it carries no other financing",
+   "corroborated": true,
+   "receipts": 10444100,
+   "disbursements": 7763000,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 14165900,
+   "ending": 16847000,
+   "statementPage": 8,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "PAGE_READ_BY_SECOND_READER",
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": [
+    {
+     "label": "Miscellaneous",
+     "cents": 176900
+    }
+   ],
+   "leavesTie": false,
    "file": "Weston_FY2018.pdf"
   },
   {
@@ -84877,8 +86945,52 @@
    "fy": 2019,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2019/Byron_FY2019.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 7579100 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 8140900,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 8140900,
+   "disbursements": 7579100,
+   "otherFinancing": 0,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 10,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Byron_FY2019.pdf"
   },
   {
@@ -85730,8 +87842,55 @@
    "fy": 2019,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2019/Creighton_FY2019.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 58900 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 144987300,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 128580400,
+   "disbursements": 58900,
+   "otherFinancing": 16406900,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 11,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "SEVERAL_CANDIDATE_PAGES",
+    "FIGURES_READ_FROM_DAMAGED_TEXT"
+   ],
+   "arithmetic": {
+    "excessTies": false,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 3
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Creighton_FY2019.pdf"
   },
   {
@@ -89796,8 +91955,57 @@
    "fy": 2019,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2019/Lewiston_FY2019.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 4901800 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 4901800,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 4765900,
+   "disbursements": 5925500,
+   "otherFinancing": 135900,
+   "transfersIn": null,
+   "beginning": 1893200,
+   "ending": 869500,
+   "statementPage": 8,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": true,
+    "modelTiesToBalances": true,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": true,
+    "anyFailed": false,
+    "ranCount": 7
+   },
+   "receiptLeaves": [
+    {
+     "label": "Other revenues",
+     "cents": 1119100
+    }
+   ],
+   "leavesTie": false,
    "file": "Lewiston_FY2019.pdf"
   },
   {
@@ -90956,8 +93164,75 @@
    "fy": 2019,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2019/Merriman_FY2019.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 7076300 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 8449300,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document",
+   "corroborated": false,
+   "receipts": 8449300,
+   "disbursements": 7076300,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 23111500,
+   "ending": 24484500,
+   "statementPage": 10,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 3
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property taxes",
+     "cents": 1296400
+    },
+    {
+     "label": "Motor vehicle taxes",
+     "cents": 139700
+    },
+    {
+     "label": "Licenses and permits",
+     "cents": 121000
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 4086700
+    },
+    {
+     "label": "Charges for services",
+     "cents": 538400
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 2264600
+    }
+   ],
+   "leavesTie": false,
    "file": "Merriman_FY2019.pdf"
   },
   {
@@ -95281,8 +97556,65 @@
    "fy": 2019,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2019/Talmage_FY2019.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 9191100 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 9191100,
+   "revenueBy": "the statement's own net change equals its excess, so it carries no other financing",
+   "corroborated": true,
+   "receipts": 9191100,
+   "disbursements": 9491000,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 12064100,
+   "ending": 11764200,
+   "statementPage": 8,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": [
+    {
+     "label": "State",
+     "cents": 5773600
+    },
+    {
+     "label": "Interest income",
+     "cents": 106500
+    },
+    {
+     "label": "Other receipts",
+     "cents": 216400
+    }
+   ],
+   "leavesTie": false,
    "file": "Talmage_FY2019.pdf"
   },
   {
@@ -95544,8 +97876,56 @@
    "fy": 2019,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2019/Upland_FY2019.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 29600 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 11152300,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 10762300,
+   "disbursements": 29600,
+   "otherFinancing": 390000,
+   "transfersIn": null,
+   "beginning": 91800,
+   "ending": 14500,
+   "statementPage": 8,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "SEVERAL_CANDIDATE_PAGES",
+    "FIGURE_SUPPLIED_BY_SECOND_READER",
+    "FIGURES_READ_FROM_DAMAGED_TEXT"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": false,
+    "rollForward": false,
+    "modelTiesToBalances": false,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 5
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Upland_FY2019.pdf"
   },
   {
@@ -96704,8 +99084,53 @@
    "fy": 2020,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Alexandria_FY2020.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 9702900 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 9702900,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 9702900,
+   "disbursements": 11531200,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 11,
+   "statementPageScanned": false,
+   "joinedPage": 12,
+   "tailPage": null,
+   "flags": [
+    "SEVERAL_CANDIDATE_PAGES",
+    "SECOND_READER_UNAVAILABLE"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 4
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Alexandria_FY2020.pdf"
   },
   {
@@ -97713,8 +100138,91 @@
    "fy": 2020,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Bayard_FY2020.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 5370100 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 5370100,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 100056300,
+   "disbursements": 129413700,
+   "otherFinancing": -94686200,
+   "transfersIn": null,
+   "beginning": -13764800,
+   "ending": -137808400,
+   "statementPage": 10,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": true,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 6
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property taxes",
+     "cents": 21274700
+    },
+    {
+     "label": "Sales and other taxes",
+     "cents": 12933600
+    },
+    {
+     "label": "Fees, taxes, permits and licenses",
+     "cents": 3689300
+    },
+    {
+     "label": "State shared receipts",
+     "cents": 30166600
+    },
+    {
+     "label": "Tornado receipts",
+     "cents": 1281700
+    },
+    {
+     "label": "Charges for services",
+     "cents": 2318600
+    },
+    {
+     "label": "Operating receipts",
+     "cents": 18180600
+    },
+    {
+     "label": "Grant proceeds",
+     "cents": 1201100
+    },
+    {
+     "label": "Sale of property",
+     "cents": 423200
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 8493200
+    }
+   ],
+   "leavesTie": false,
    "file": "Bayard_FY2020.pdf"
   },
   {
@@ -97995,7 +100503,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Bertrand_FY2020.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 297000 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 297000 cents against this government's own fund balance of 267438900 cents — 0.1111%, under the 0.5% the smallest real APA year reaches",
    "file": "Bertrand_FY2020.pdf"
   },
   {
@@ -98791,8 +101299,52 @@
    "fy": 2020,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Byron_FY2020.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 9292400 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 9292400,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 9292400,
+   "disbursements": 11008900,
+   "otherFinancing": 0,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 10,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Byron_FY2020.pdf"
   },
   {
@@ -99163,8 +101715,54 @@
    "fy": 2020,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Chester_FY2020.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 6267300 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 8288400,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 10912600,
+   "disbursements": 6267300,
+   "otherFinancing": -2624200,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 31,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_NOT_CROSS_FOOTED",
+    "SEVERAL_CANDIDATE_PAGES",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": null,
+    "disbursementColumnsTie": null,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": false,
+      "reason": "total-column-first"
+     },
+     "disbursements": {
+      "ran": false,
+      "reason": "total-column-first"
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 1
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Chester_FY2020.pdf"
   },
   {
@@ -99380,7 +101978,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Coleridge_FY2020.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read -3313400 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read -3313400 cents — a government that filed a statement did not receive or spend zero, so this is a failed read rather than a small government",
    "file": "Coleridge_FY2020.pdf"
   },
   {
@@ -100743,7 +103341,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Eagle_FY2020.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 352 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 352 cents against this government's own fund balance of 35575522 cents — 0.0010%, under the 0.5% the smallest real APA year reaches",
    "file": "Eagle_FY2020.pdf"
   },
   {
@@ -102111,7 +104709,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Goehner_FY2020.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 18800 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 18800 cents against this government's own fund balance of 70900334 cents — 0.0265%, under the 0.5% the smallest real APA year reaches",
    "file": "Goehner_FY2020.pdf"
   },
   {
@@ -103367,8 +105965,71 @@
    "fy": 2020,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Hubbard_FY2020.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8224900 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 15063300,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 15063300,
+   "disbursements": 8224900,
+   "otherFinancing": 0,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 8,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 4
+   },
+   "receiptLeaves": [
+    {
+     "label": "Electrical Distribution System Lease",
+     "cents": 3577000
+    },
+    {
+     "label": "Charges For Services",
+     "cents": 127000
+    },
+    {
+     "label": "Claims, Reimbursements, and Refunds",
+     "cents": 115800
+    },
+    {
+     "label": "Gain on Sale of Building",
+     "cents": 200100
+    },
+    {
+     "label": "Licenses and Permits",
+     "cents": 143500
+    }
+   ],
+   "leavesTie": false,
    "file": "Hubbard_FY2020.pdf"
   },
   {
@@ -105731,8 +108392,61 @@
    "fy": 2020,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Morse_Bluff_FY2020.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 2136100 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 5092800,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document",
+   "corroborated": false,
+   "receipts": 5092800,
+   "disbursements": 2136100,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 24758000,
+   "ending": 27714700,
+   "statementPage": 8,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 4
+   },
+   "receiptLeaves": [
+    {
+     "label": "Intergovernmental revenues",
+     "cents": 3116700
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 818600
+    }
+   ],
+   "leavesTie": false,
    "file": "Morse_Bluff_FY2020.pdf"
   },
   {
@@ -108553,8 +111267,69 @@
    "fy": 2020,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Riverdale_FY2020.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 3164800 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 5780900,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document",
+   "corroborated": false,
+   "receipts": 5780900,
+   "disbursements": 3164800,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 31797300,
+   "ending": 34413400,
+   "statementPage": 8,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 3
+   },
+   "receiptLeaves": [
+    {
+     "label": "State",
+     "cents": 3088800
+    },
+    {
+     "label": "Franchise fees",
+     "cents": 404400
+    },
+    {
+     "label": "Interest income",
+     "cents": 434600
+    },
+    {
+     "label": "Other revenues",
+     "cents": 192700
+    }
+   ],
+   "leavesTie": false,
    "file": "Riverdale_FY2020.pdf"
   },
   {
@@ -109127,8 +111902,60 @@
    "fy": 2020,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Spencer_FY2020.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 15200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 43848300,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 43848300,
+   "disbursements": 15200,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 9,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "SEVERAL_CANDIDATE_PAGES",
+    "FIGURES_READ_FROM_DAMAGED_TEXT"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 2
+   },
+   "receiptLeaves": [
+    {
+     "label": "Other",
+     "cents": 1300900
+    }
+   ],
+   "leavesTie": false,
    "file": "Spencer_FY2020.pdf"
   },
   {
@@ -109952,7 +112779,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Utica_FY2020.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 100 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 100 cents, below the 5000-cent floor for this family of government",
    "file": "Utica_FY2020.pdf"
   },
   {
@@ -110124,7 +112951,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Waco_FY2020.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 94974 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 94974 cents against this government's own fund balance of 80967468 cents — 0.1173%, under the 0.5% the smallest real APA year reaches",
    "file": "Waco_FY2020.pdf"
   },
   {
@@ -112987,8 +115814,53 @@
    "fy": 2021,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2021/Blue_Springs_FY2021.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 7468600 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 7468600,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 8968600,
+   "disbursements": 8997700,
+   "otherFinancing": -1500000,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 31,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Blue_Springs_FY2021.pdf"
   },
   {
@@ -113514,8 +116386,52 @@
    "fy": 2021,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2021/Byron_FY2021.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 6199200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 9222400,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 9222400,
+   "disbursements": 6199200,
+   "otherFinancing": 0,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 10,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Byron_FY2021.pdf"
   },
   {
@@ -113909,8 +116825,53 @@
    "fy": 2021,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2021/Chester_FY2021.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8113600 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 12367200,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 13028400,
+   "disbursements": 8113600,
+   "otherFinancing": -661200,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 31,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_NOT_CROSS_FOOTED",
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": null,
+    "disbursementColumnsTie": null,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": false,
+      "reason": "total-column-first"
+     },
+     "disbursements": {
+      "ran": false,
+      "reason": "total-column-first"
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 1
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Chester_FY2021.pdf"
   },
   {
@@ -128598,8 +131559,53 @@
    "fy": 2022,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2022/Blue_Springs_FY2022.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8242700 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 8242700,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 8242700,
+   "disbursements": 8826900,
+   "otherFinancing": 0,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 31,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Blue_Springs_FY2022.pdf"
   },
   {
@@ -129121,8 +132127,52 @@
    "fy": 2022,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2022/Byron_FY2022.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 9831000 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 9831000,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 9831000,
+   "disbursements": 11152700,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 10,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 3
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Byron_FY2022.pdf"
   },
   {
@@ -129559,8 +132609,53 @@
    "fy": 2022,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2022/Chester_FY2022.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 7037600 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 7037600,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 12953300,
+   "disbursements": 7269000,
+   "otherFinancing": -5915700,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 31,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_NOT_CROSS_FOOTED",
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": null,
+    "disbursementColumnsTie": null,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": false,
+      "reason": "total-column-first"
+     },
+     "disbursements": {
+      "ran": false,
+      "reason": "total-column-first"
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 1
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Chester_FY2022.pdf"
   },
   {
@@ -142566,8 +145661,52 @@
    "fy": 2023,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2023/Byron_FY2023.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8519900 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 10758400,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 10758400,
+   "disbursements": 8519900,
+   "otherFinancing": 0,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 10,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Byron_FY2023.pdf"
   },
   {
@@ -142919,8 +146058,54 @@
    "fy": 2023,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2023/Chester_FY2023.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 6409400 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 6409400,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 11509400,
+   "disbursements": 8429000,
+   "otherFinancing": -5100000,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 31,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_NOT_CROSS_FOOTED",
+    "SEVERAL_CANDIDATE_PAGES",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": null,
+    "disbursementColumnsTie": null,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": false,
+      "reason": "total-column-first"
+     },
+     "disbursements": {
+      "ran": false,
+      "reason": "total-column-first"
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 1
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Chester_FY2023.pdf"
   },
   {
@@ -152390,8 +155575,50 @@
    "fy": 2023,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2023/Talmage_FY2023.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 9773400 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 9773400,
+   "revenueBy": "the statement's own net change equals its excess, so it carries no other financing",
+   "corroborated": true,
+   "receipts": 9773400,
+   "disbursements": 12694200,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": 26252700,
+   "ending": 23331900,
+   "statementPage": 9,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": null,
+    "rollForward": true,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Talmage_FY2023.pdf"
   },
   {
@@ -155857,8 +159084,53 @@
    "fy": 2024,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2024/Blue_Springs_FY2024.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 7036300 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 7036300,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 10798800,
+   "disbursements": 9129700,
+   "otherFinancing": -3762500,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 31,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 4
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Blue_Springs_FY2024.pdf"
   },
   {
@@ -156477,8 +159749,52 @@
    "fy": 2024,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2024/Byron_FY2024.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 9958000 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 11601700,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 11601700,
+   "disbursements": 9958000,
+   "otherFinancing": 0,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 10,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Byron_FY2024.pdf"
   },
   {
@@ -156885,8 +160201,75 @@
    "fy": 2024,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2024/Chester_FY2024.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8561700 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 9026900,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 7326900,
+   "disbursements": 8561700,
+   "otherFinancing": 1700000,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 34,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_NOT_CROSS_FOOTED",
+    "SEVERAL_CANDIDATE_PAGES",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": null,
+    "disbursementColumnsTie": null,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": false,
+      "reason": "total-column-first"
+     },
+     "disbursements": {
+      "ran": false,
+      "reason": "total-column-first"
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 2
+   },
+   "receiptLeaves": [
+    {
+     "label": "Motor vehicle fees",
+     "cents": 432800
+    },
+    {
+     "label": "Sales tax",
+     "cents": 469400
+    },
+    {
+     "label": "Intergovernmental revenues",
+     "cents": 6113100
+    },
+    {
+     "label": "Materials and services sold and refunds",
+     "cents": 168400
+    },
+    {
+     "label": "Interest income",
+     "cents": 143200
+    }
+   ],
+   "leavesTie": true,
    "file": "Chester_FY2024.pdf"
   },
   {
@@ -160664,8 +164047,62 @@
    "fy": 2024,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2024/Hyannis_FY2024.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 59800 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 16743100,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 16743100,
+   "disbursements": 59800,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 9,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 2
+   },
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 10897800
+    },
+    {
+     "label": "State receipts",
+     "cents": 5037100
+    }
+   ],
+   "leavesTie": false,
    "file": "Hyannis_FY2024.pdf"
   },
   {
@@ -162891,8 +166328,99 @@
    "fy": 2024,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2024/Murray_FY2024.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 38872 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 38872,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 38872,
+   "disbursements": 61360800,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 9,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT"
+   ],
+   "arithmetic": {
+    "excessTies": false,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": true,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 3
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 14166900
+    },
+    {
+     "label": "Property tax credit",
+     "cents": 773200
+    },
+    {
+     "label": "Sales tax",
+     "cents": 4322300
+    },
+    {
+     "label": "In-lieu-of 5%",
+     "cents": 572500
+    },
+    {
+     "label": "Motor vehicle",
+     "cents": 1642900
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 7920600
+    },
+    {
+     "label": "Franchise fee",
+     "cents": 5097400
+    },
+    {
+     "label": "Charges for services",
+     "cents": 3671000
+    },
+    {
+     "label": "Fees, permits, and licenses",
+     "cents": 403300
+    },
+    {
+     "label": "Interest income",
+     "cents": 149000
+    },
+    {
+     "label": "Other receipts",
+     "cents": 147100
+    }
+   ],
+   "leavesTie": false,
    "file": "Murray_FY2024.pdf"
   },
   {
@@ -168162,7 +171690,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2024/Wymore_FY2024.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 199 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 199 cents against this government's own fund balance of 439000 cents — 0.0453%, under the 0.5% the smallest real APA year reaches",
    "file": "Wymore_FY2024.pdf"
   },
   {
@@ -169900,8 +173428,53 @@
    "fy": 2025,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2025/Blue_Springs_FY2025.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 9533900 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "OK",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 9533900,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 10873900,
+   "disbursements": 13875000,
+   "otherFinancing": -1340000,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 28,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "SEVERAL_CANDIDATE_PAGES"
+   ],
+   "arithmetic": {
+    "excessTies": true,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": true,
+    "columnsAgree": true,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 5
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Blue_Springs_FY2025.pdf"
   },
   {
@@ -171040,8 +174613,67 @@
    "fy": 2025,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2025/Chester_FY2025.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 6770500 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 6770500,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 13070500,
+   "disbursements": 8876000,
+   "otherFinancing": -6300000,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 31,
+   "statementPageScanned": false,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_NOT_CROSS_FOOTED",
+    "SEVERAL_CANDIDATE_PAGES",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": true,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": null,
+    "disbursementColumnsTie": null,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": false,
+      "reason": "total-column-first"
+     },
+     "disbursements": {
+      "ran": false,
+      "reason": "total-column-first"
+     }
+    },
+    "allRan": false,
+    "anyFailed": false,
+    "ranCount": 1
+   },
+   "receiptLeaves": [
+    {
+     "label": "Other",
+     "cents": 355400
+    },
+    {
+     "label": "Materials and services sold and refunds",
+     "cents": 2270100
+    },
+    {
+     "label": "Interest income",
+     "cents": 217100
+    }
+   ],
+   "leavesTie": false,
    "file": "Chester_FY2025.pdf"
   },
   {
@@ -171303,8 +174935,56 @@
    "fy": 2025,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2025/Clearwater_FY2025.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 38007 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": -908900,
+   "revenueBy": "other financing derived as net change less excess, with no roll-forward to corroborate it",
+   "corroborated": false,
+   "receipts": 42200,
+   "disbursements": 38007,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": null,
+   "statementPage": 9,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "SEVERAL_CANDIDATE_PAGES",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "SECOND_READER_UNAVAILABLE"
+   ],
+   "arithmetic": {
+    "excessTies": false,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": false,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 3
+   },
+   "receiptLeaves": null,
+   "leavesTie": null,
    "file": "Clearwater_FY2025.pdf"
   },
   {
@@ -175521,7 +179201,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2025/Hyannis_FY2025.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 800 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 800 cents against this government's own fund balance of 25997300 cents — 0.0031%, under the 0.5% the smallest real APA year reaches",
    "file": "Hyannis_FY2025.pdf"
   },
   {
@@ -177993,7 +181673,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2025/Murray_FY2025.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 200 cents, below the 5000-cent floor for this family of government, and the page printed no fund balance to weigh it against instead",
    "file": "Murray_FY2025.pdf"
   },
   {
@@ -182911,8 +186591,79 @@
    "fy": 2025,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2025/Weston_FY2025.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8822700 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "fundScope": "total_governmental",
+   "scopeNote": null,
+   "accountingBasis": "modified_cash",
+   "declaredBasis": "MODIFIED CASH",
+   "revenue": 16181100,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 16181100,
+   "disbursements": 8822700,
+   "otherFinancing": null,
+   "transfersIn": null,
+   "beginning": null,
+   "ending": 14201900,
+   "statementPage": 10,
+   "statementPageScanned": true,
+   "joinedPage": null,
+   "tailPage": null,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT",
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT"
+   ],
+   "arithmetic": {
+    "excessTies": null,
+    "netChangeTies": null,
+    "rollForward": null,
+    "modelTiesToBalances": null,
+    "receiptColumnsTie": true,
+    "disbursementColumnsTie": false,
+    "columnsAgree": null,
+    "columnCheck": {
+     "receipts": {
+      "ran": true,
+      "reason": null
+     },
+     "disbursements": {
+      "ran": true,
+      "reason": null
+     }
+    },
+    "allRan": false,
+    "anyFailed": true,
+    "ranCount": 2
+   },
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 6297100
+    },
+    {
+     "label": "Motor vehicle",
+     "cents": 1048900
+    },
+    {
+     "label": "Interest income",
+     "cents": 237800
+    },
+    {
+     "label": "State receipts",
+     "cents": 4981800
+    },
+    {
+     "label": "Licenses and permits",
+     "cents": 106600
+    },
+    {
+     "label": "Other general receipts",
+     "cents": 3508900
+    }
+   ],
+   "leavesTie": true,
    "file": "Weston_FY2025.pdf"
   },
   {
