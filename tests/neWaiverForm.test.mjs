@@ -12,6 +12,8 @@ import {
 import { damagedFigureShare, TRANSFERS_INSIDE_RECEIPTS_NOTE, declaredBasis }
   from '../scripts/lib/neAuditStatement.mjs';
 import { ACCOUNTING_BASIS_VALUES } from '../scripts/lib/budgetAxes.mjs';
+import { isComparableScope, NON_COMPARABLE_SCOPES, SCOPE_VALUES }
+  from '../scripts/lib/fundScope.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name) =>
@@ -141,10 +143,33 @@ describe('⚠ page 1a — an overflow that is NOT a fragment', () => {
 });
 
 describe('⛔⛔ the scope is ALL FUNDS and the transfers are inside the headline', () => {
-  it('declares a scope that cannot be compared with a county figure', () => {
-    expect(WAIVER_FORM_SCOPE).toBe('unknown');
+  it('⭐⭐ declares ALL FUNDS — the hold was lifted by measurement, not by argument', () => {
+    // ⛔⛔ THIS WAS `unknown` UNTIL 2026-12-09, AND THE HOLD HAD AN EXACT PRICE:
+    // `unknown` is in NON_COMPARABLE_SCOPES, so it stopped 271 villages across
+    // 3,375 entity-years being compared WITH EACH OTHER — one publisher, one
+    // pre-printed form, one set of line definitions.
+    //
+    // ⭐ The file named its own release condition: intersect the waiver filers
+    // with the APA's 'Cities and Villages - Utilities' subtype, because the one
+    // way the form's ALL FUNDS title could lie is a village whose filing
+    // EXCLUDES a utility it reports separately (Hastings $30.2m against
+    // Hastings Utilities $77.6m, found on the FY2001-11 route).
+    //
+    // MEASURED FY2012-FY2025: 11 distinct utility filers, and the intersection
+    // with the 271 waiver filers is EMPTY. All 11 match an AUDIT filer — none
+    // is left unaccounted for, which is what makes the empty intersection a
+    // measurement rather than a naming miss.
+    expect(WAIVER_FORM_SCOPE).toBe('all_funds');
     expect(ALL_FUNDS_NOTE).toMatch(/enterprise/i);
     expect(ALL_FUNDS_NOTE).toMatch(/transfers/i);
+  });
+
+  it('⚠ and ALL FUNDS is a COMPARABLE scope, which is the whole point of the change', () => {
+    // A county figure is `total_governmental`; `areComparable` requires the
+    // scopes to be EQUAL, so this still cannot be charted against one.
+    expect(isComparableScope(WAIVER_FORM_SCOPE)).toBe(true);
+    expect(NON_COMPARABLE_SCOPES).not.toContain(WAIVER_FORM_SCOPE);
+    expect(SCOPE_VALUES).toContain(WAIVER_FORM_SCOPE);
   });
 
   it('⚠⚠ reports transfers rather than removing them — 41% of one headline', () => {
@@ -168,7 +193,9 @@ describe('readWaiverForm — the whole document', () => {
     expect(v.status).toBe('OK');
     expect(v.receipts).toBe(25050793);
     expect(v.disbursements).toBe(24538931);
-    expect(v.fundScope).toBe('unknown');
+    // ⭐ Travels with the reading, so a loader gets the evidenced scope and
+    // the sentence that qualifies it together. `unknown` until 2026-12-09.
+    expect(v.fundScope).toBe('all_funds');
     expect(v.scopeNote).toMatch(/enterprise/i);
     expect(v.arithmetic.ranCount).toBe(2);
     expect(v.formPage).toBe(2);
