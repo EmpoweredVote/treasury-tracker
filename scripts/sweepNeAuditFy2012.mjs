@@ -101,6 +101,14 @@ export function readOne(pdfPath, pointer) {
     receiptLeaves: leaves,
     leavesTie: leavesTie(leaves, r.reading.receipts),
     statementPage: r.statementPage ?? null,
+    // ⚠ WHICH SEAM, IF ANY, THE FIGURE WAS ASSEMBLED ACROSS. `joinedPage` is
+    // the SIDEWAYS break (more fund columns overleaf); `tailPage` is the
+    // DOWNWARD one (the net change and balances overleaf). Same principle as
+    // `repairedBySecondReader` below: a figure assembled from two pages must
+    // never be indistinguishable from one read straight off a single page, or
+    // nobody auditing this census can tell which is which.
+    joinedPage: r.joinedPage ?? null,
+    tailPage: r.tailPage ?? null,
     statementPageScanned: r.statementPageScanned ?? null,
     secondReaderAgreed: r.secondReaderAgreed ?? null,
     flags: (r.flags ?? []).map((f) => f.code),

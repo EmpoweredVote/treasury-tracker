@@ -1,0 +1,37 @@
+                                                                                                                                     EXHIBIT B
+                                                             GREELEY COUNTY, NEBRASKA
+                                                    STATEMENT OF ASSETS AND FUND BALANCES AND
+                                               STATEMENT OF RECEIPTS, DISBURSEMENTS, AND CHANGES IN
+                                                  FUND BALANCES - GOVERNMENTAL FUNDS - CASH BASIS
+                                                             YEAR ENDED JUNE 30, 2023
+
+
+                                                                  Road and     Inheritance    American      Other                      Total
+                                                      General      Bridge          Tax       Rescue Plan Governmental              Governmental
+                                                       Fund         Fund          Fund          Fund        Funds     Eliminations    Funds
+
+    RECEIPTS
+      Taxes                                          2,109,777                   367,318                                            2,477,095
+      Local receipts                                   203,182       54,031          446                     1,956                    259,615
+      State receipts                                   371,838      998,518                                                         1,370,356
+      Federal receipts                                   3,782       92,826       54,696      228,824       52,242                    432,370
+         Total receipts                              2,688,579    1,145,375      422,460      228,824       54,198                  4,539,436
+5
+
+
+
+
+    DISBURSEMENTS
+      General government                             1,489,717                   331,318                                            1,821,035
+      Public Safety                                    226,562                                                                        226,562
+      Public Works                                      13,855    1,673,013                                  6,781                  1,693,649
+      Public Health and Welfare                          8,260                                                                          8,260
+        Total disbursements                          1,738,394    1,673,013      331,318                     6,781                  3,749,506
+
+    EXCESS (DEFICIENCY) OF RECEIPTS
+      OVER DISBURSEMENTS                               950,185     (527,638)      91,142      228,824       47,417                   789,930
+
+    OTHER FINANCING SOURCES (USES)
+      Operating transfers in                                       565,000                                               565,000
+      Operating transfers out                         (565,000)                                                         (565,000)
+        Total other financing sources (uses)          (565,000)    565,000

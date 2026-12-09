@@ -1,0 +1,32 @@
+                                                        ADAMS COUNTY, NEBRASKA
+                            STATEMENT OF RECEIPTS, DISBURSEMENTS, AND CHANGES IN FUND BALANCES - CASH BASIS
+                                                          GOVERNMENTAL FUNDS
+                                                    FOR THE YEAR ENDED JUNE 30, 2023
+
+
+                                                                          Major Funds
+                                                                              COVID American     Law           Other           Total
+                                                      General     Road/Bridge Rescue Plan    Enforcement    Governmental   Governmental
+                                                       Fund          Fund          Fund      Center Fund       Funds          Funds
+
+    OTHER FINANCING SOURCES (USES)
+      Transfers in                                     1,026,081 3,107,029                                      701,798      4,834,908
+      Transfers out                                   (3,107,029) (691,199)                                  (1,036,680)    (4,834,908)
+      Premium from sale of bonds                                                              1,051,759                      1,051,759
+      Issuance costs from sale of bonds                                                        (264,843)                      (264,843)
+      Proceeds from sale of bonds                                                            17,505,000                     17,505,000
+         Total other financing sources (uses)         (2,080,948) 2,415,830                  18,291,916        (334,882)    18,291,916
+8
+
+
+
+
+    NET CHANGE IN FUND BALANCES                       1,270,103   1,658,226    (1,207,098)    (4,499,306)    1,400,297      (1,377,778)
+
+    FUND BALANCE, beginning of year                   1,415,188     737,346     5,795,110    16,334,376      6,887,078      31,169,098
+
+    FUND BALANCE, end of year                         2,685,291   2,395,572     4,588,012    11,835,070      8,287,375      29,791,320
+
+
+
+    See accompanying notes to financial statements.

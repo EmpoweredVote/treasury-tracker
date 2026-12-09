@@ -1990,6 +1990,107 @@ export function joinContinuationPage(pageA, pageB) {
   return out.join('\n');
 }
 
+/**
+ * ⭐⭐⭐ A STATEMENT TOO **TALL** FOR ONE PAGE IS STILL ONE STATEMENT.
+ *
+ * `joinContinuationPage` above handles the SIDEWAYS break — more fund COLUMNS
+ * overleaf, on a page with no title of its own. This is the other axis. The
+ * statement runs out of ROOM, and the net change and both fund balances are
+ * printed on the next page.
+ *
+ * ⛔⛔ THE SHAPE READS `receipts, disbursements, excess` AND STOPS, which sends
+ * `revenueModel` to its last branch — "no route at all" — where nothing on the
+ * page says whether other financing exists. Receipts alone is then a guess, so
+ * the reading publishes nothing. Adams FY2023 is the cost: $27,077,032 read
+ * against a true $45,368,948, because its $18,291,916 of bond proceeds and
+ * premium are printed overleaf.
+ *
+ * ⚠⚠ THE "(Continued)" MARKER CANNOT BE THE GATE. Adams page 10 carries no
+ * such marker and repeats the statement's full title, so it reads as a
+ * statement page in its own right — which is exactly why these documents flag
+ * `SEVERAL_CANDIDATE_PAGES`. 9 of the 43 affected county-years are like this.
+ *
+ * ⭐⭐ SO THE GATE IS ARITHMETIC THAT SPANS THE BREAK, and the caller applies
+ * it: a merged reading is kept only when it passes a check NEITHER HALF CAN
+ * RUN ALONE (`netChangeTies` or `modelTiesToBalances`), both of which need
+ * receipts and disbursements from the head and other financing or the balances
+ * from the tail. Two pages that are not one statement do not tie by accident.
+ * It is the same self-validating principle `rowSelfTotals` gives the sideways
+ * join, which is what makes a positional guess safe to make.
+ *
+ * ⚠ ONLY MISSING ROWS ARE TAKEN. A figure the head already read is never
+ * overwritten by the tail, so this can add evidence and can never move a
+ * figure that was already being published on the strength of its own page.
+ *
+ * Returns the merged reading, or `null` when `tail` is not a tail.
+ */
+export function joinStatementTail(head, tail) {
+  if (!head || !tail) return null;
+  // ⛔ A PAGE WITH ITS OWN RECEIPTS OR DISBURSEMENTS IS A STATEMENT, NOT A
+  // TAIL. Merging two heads would build a chimera out of two different
+  // statements — and the arithmetic gate would probably catch it, but a check
+  // is not a reason to hand it something it should never have been offered.
+  if (tail.receipts != null || tail.disbursements != null) return null;
+
+  const TAIL_ROWS = ['otherFinancing', 'netChange', 'beginning', 'ending'];
+  const merged = { ...head };
+  let supplied = 0;
+  for (const row of TAIL_ROWS) {
+    if (merged[row] == null && tail[row] != null) {
+      merged[row] = tail[row];
+      supplied += 1;
+    }
+  }
+  // Nothing to gain is not a join.
+  return supplied ? merged : null;
+}
+
+/**
+ * ⭐⭐⭐ IS THIS TAIL REALLY THIS HEAD'S? The join itself aligns nothing and
+ * proves nothing — this is what makes it safe to attempt.
+ *
+ * TWO PAGES OF THE SAME SHAPE IN THE SAME YEAR LOOK ALIKE, and no layout rule
+ * tells Adams FY2023's tail from Greeley FY2023's. Only arithmetic does, and
+ * it comes in exactly two forms:
+ *
+ * ⭐ 1. A CHECK THAT SPANS THE BREAK. `netChangeTies` and
+ *    `modelTiesToBalances` both need receipts and disbursements from the HEAD
+ *    and other financing or the balances from the TAIL. Neither page can run
+ *    either one alone, so passing one is positive evidence that the two halves
+ *    describe one statement. Adams FY2023 ties this way:
+ *    `27,077,032 - 46,746,726 + 18,291,916 = (1,377,778)`.
+ *
+ * ⭐ 2. THE HINGE FIGURE, PRINTED TWICE. A statement that breaks mid-way
+ *    carries its subtotal over, so the figure closing the head reappears
+ *    opening the tail — read independently, from two different pages. Greeley
+ *    FY2023 is this case: its transfers net to nought through an Eliminations
+ *    column, so the TOTAL column of its other-financing row is blank and no
+ *    spanning check can run at all; what it does have is `789,930` on both
+ *    pages.
+ *
+ * ⚠⚠ A FAILED CHECK VETOES BOTH. `anyFailed` is asked first, because a merged
+ * reading that contradicts itself is evidence AGAINST the pairing, and the
+ * hinge agreement must never be read as excusing it. Same direction as
+ * `applyChainCorroboration`'s guard: outside agreement cannot settle an
+ * internal contradiction.
+ *
+ * ⚠ Where neither form is available the pairing is REFUSED, and the county-year
+ * keeps publishing nothing. That is the conservative failure: a withheld figure
+ * is recoverable later, a wrong one published under a corroborated status is
+ * not.
+ */
+export function tailProvenByTheBreak(head, tail, merged) {
+  const a = checkArithmetic(merged);
+  if (a.anyFailed) return false;
+  if (a.netChangeTies === true || a.modelTiesToBalances === true) return true;
+  for (const row of ['excess', 'netChange']) {
+    const h = head?.[row]?.cents;
+    const t = tail?.[row]?.cents;
+    if (h != null && t != null && h === t) return true;
+  }
+  return false;
+}
+
 export function readStatementPage(page, { fiscalYear } = {}) {
   const lines = String(page ?? '').split(/\r?\n/);
 
@@ -3337,6 +3438,30 @@ export function readAuditPdf(pdfPath, {
     }
   }
 
+  // ⭐⭐⭐ AND THE OTHER AXIS — A STATEMENT TOO **TALL** FOR ONE PAGE.
+  //
+  // ⛔⛔ MEASURED: of the county-years that read UNCORROBORATED and so publish
+  // nothing, a large share read `receipts, disbursements, excess` and stop.
+  // That sends `revenueModel` to its last branch — "no route at all" — where
+  // nothing on the page says whether other financing EXISTS, so receipts alone
+  // is a guess. The rest of the statement is overleaf.
+  //
+  // ⚠ The trigger is the REVENUE MODEL, not a page count: this runs only where
+  // the document could not evidence the quantity being published, so a reading
+  // its own page already proved is never touched.
+  if (chosen.reading.receipts != null && chosen.reading.disbursements != null
+      && !revenueModel(chosen.reading, chosen.arithmetic).corroborated) {
+    const after = pages[chosen.page];              // `page` is 1-based
+    if (after) {
+      const tail = readStatementPage(after, { fiscalYear });
+      const merged = joinStatementTail(chosen.reading, tail);
+      if (merged && tailProvenByTheBreak(chosen.reading, tail, merged)) {
+        chosen = { ...chosen, reading: merged,
+          arithmetic: checkArithmetic(merged), tailPage: chosen.page + 1 };
+      }
+    }
+  }
+
   if (chosen.reading.receipts == null || chosen.reading.disbursements == null) {
     return {
       status: 'NO_TOTALS',
@@ -3474,6 +3599,11 @@ export function readAuditPdf(pdfPath, {
     // ⭐ The page whose columns were joined onto the statement, when the
     // statement continued rightward. `null` means it stood on one page.
     joinedPage: chosen.joinedPage ?? null,
+    // ⚠ The page the statement's TAIL was taken from, where it continued
+    // downward. Separate from `joinedPage`, which is the sideways break: a
+    // reading assembled across either seam must be distinguishable from one
+    // read off a single page, and the two seams are different claims.
+    tailPage: chosen.tailPage ?? null,
     // ⭐⭐ THE PAGE THE FIGURE CAME OFF, AND THE READING TAKEN FROM IT.
     //
     // ⛔ `measureNeFundTree.mjs` used to open the PDF itself and take
