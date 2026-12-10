@@ -98,7 +98,7 @@ loadEnv();
 const STATE_NAME = 'Vermont'; const STATE_ABBR = 'VT'; const POPULATION = 647_064;
 const EXPECTED_MUNI_ID = '563d6f1c-ce2b-4071-938f-01725d283504';
 const UNITS = 1; // VT ACFR is in dollars (already dollars — no scaling)
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

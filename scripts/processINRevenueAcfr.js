@@ -49,7 +49,7 @@ loadEnv();
 const STATE_NAME = 'Indiana'; const STATE_ABBR = 'IN'; const POPULATION = 6_785_528;
 const EXPECTED_MUNI_ID = '7eb77ada-b504-4531-98cc-8262cfb22ff5';
 const UNITS = 1_000; // IN ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs — filename era shifts 7 times across the window.

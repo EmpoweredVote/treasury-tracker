@@ -81,7 +81,7 @@ loadEnv();
 const STATE_NAME = 'Nevada'; const STATE_ABBR = 'NV'; const POPULATION = 3_104_614;
 const EXPECTED_MUNI_ID = 'd0879e45-0b72-41ee-bdbd-a214a4f2a1d5';
 const UNITS = 1; // NV ACFR is in dollars (already dollars — no scaling)
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

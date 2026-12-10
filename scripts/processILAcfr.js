@@ -51,7 +51,7 @@ function loadEnv() {
 loadEnv();
 const STATE_NAME = 'Illinois'; const STATE_ABBR = 'IL'; const POPULATION = 12_812_508;
 const UNITS = 1_000; // IL ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs — ACFR FINAL AUDITED files only (no Interim/unaudited).

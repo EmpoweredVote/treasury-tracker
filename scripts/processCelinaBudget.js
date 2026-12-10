@@ -49,7 +49,7 @@ const EXPECTED_TOTAL = 52_155_745;
 const TOLERANCE = 0.05; // 5% — tight because we know exact values from raw mode
 
 // ── Supabase ───────────────────────────────────────────────────────────────────
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // ── Parse money token ─────────────────────────────────────────────────────────

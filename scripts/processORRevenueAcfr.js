@@ -43,7 +43,7 @@ loadEnv();
 const STATE_NAME = 'Oregon'; const STATE_ABBR = 'OR'; const POPULATION = 4_237_256;
 const EXPECTED_MUNI_ID = '7686da27-5d64-44c2-bae2-f8c85c073e37';
 const UNITS = 1_000; // OR ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

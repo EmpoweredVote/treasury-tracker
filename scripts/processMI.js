@@ -60,7 +60,7 @@ const STATE_NAME = 'Michigan';
 const STATE_ABBR = 'MI';
 const POPULATION = 10_077_331;
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // ── Expenditure data ──────────────────────────────────────────────────────────

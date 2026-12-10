@@ -22,7 +22,7 @@ function loadEnv() {
 }
 loadEnv();
 const STATE_NAME = 'Idaho'; const STATE_ABBR = 'ID'; const POPULATION = 1_939_968;
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const EXPENDITURES = {

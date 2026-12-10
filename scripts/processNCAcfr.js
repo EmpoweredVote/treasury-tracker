@@ -40,7 +40,7 @@ loadEnv();
 const STATE_NAME = 'North Carolina'; const STATE_ABBR = 'NC'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/nc');
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const NC_BASE = 'https://www.ncosc.gov/sites/default/files';
 // Explicit per-year URL paths (enumerated from ncosc.gov archive + current pages, confirmed at load).

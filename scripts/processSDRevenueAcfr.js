@@ -89,7 +89,7 @@ loadEnv();
 const STATE_NAME = 'South Dakota'; const STATE_ABBR = 'SD'; const POPULATION = 886_667;
 const EXPECTED_MUNI_ID = 'e7273079-b392-449d-af38-d2e4d0df73e0';
 const UNITS = 1_000; // SD ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

@@ -69,7 +69,7 @@ const EXPECTED_TOTALS = {
 const TOLERANCE = 0.05; // 5% — tight because -raw gives clean values
 
 // ── Supabase ───────────────────────────────────────────────────────────────────
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // Population for per-capita check (2024 estimate — used for all three FYs for consistency)

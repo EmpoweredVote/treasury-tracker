@@ -32,7 +32,7 @@ function loadEnv() {
 }
 loadEnv();
 const STATE_NAME = 'Ohio'; const STATE_ABBR = 'OH'; const POPULATION = 11_799_448;
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // Per-FY source: each year's own published Ohio ACFR (source_date = fiscal year end June 30).

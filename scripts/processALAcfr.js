@@ -76,7 +76,7 @@ loadEnv();
 const STATE_NAME = 'Alabama'; const STATE_ABBR = 'AL'; const POPULATION = 5_024_279;
 const EXPECTED_MUNI_ID = 'bc953061-98de-43ad-878a-c6564bf75dbc';
 const UNITS = 1_000; // AL ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

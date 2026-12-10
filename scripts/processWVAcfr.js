@@ -79,7 +79,7 @@ loadEnv();
 const STATE_NAME = 'West Virginia'; const STATE_ABBR = 'WV'; const POPULATION = 1_775_156;
 const EXPECTED_MUNI_ID = 'e21923d7-ad99-4711-b765-255b9807c059';
 const UNITS = 1_000; // WV ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

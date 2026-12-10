@@ -63,7 +63,7 @@ loadEnv();
 const STATE_NAME = 'South Carolina'; const STATE_ABBR = 'SC'; const POPULATION = 5_118_425;
 const EXPECTED_MUNI_ID = 'f0024b19-1b89-4bdf-af47-d2e28c21278f';
 const UNITS = 1_000; // SC ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

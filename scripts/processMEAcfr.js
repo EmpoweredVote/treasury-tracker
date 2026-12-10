@@ -75,7 +75,7 @@ loadEnv();
 const STATE_NAME = 'Maine'; const STATE_ABBR = 'ME'; const POPULATION = 1_362_359;
 const EXPECTED_MUNI_ID = '53f26018-1d20-4f6a-9c0e-400bfb91199a';
 const UNITS = 1_000; // ME ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

@@ -23,7 +23,7 @@ function loadEnv() {
 }
 loadEnv();
 const STATE_NAME = 'Oregon'; const STATE_ABBR = 'OR'; const POPULATION = 4_233_358;
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const EXPENDITURES = {

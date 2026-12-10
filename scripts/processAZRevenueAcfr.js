@@ -44,7 +44,7 @@ loadEnv();
 const STATE_NAME = 'Arizona'; const STATE_ABBR = 'AZ'; const POPULATION = 7_151_502;
 const EXPECTED_MUNI_ID = '866036ee-20b2-4e3c-a4f3-5100659edf31';
 const UNITS = 1_000; // AZ ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

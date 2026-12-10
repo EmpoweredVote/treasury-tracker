@@ -19,7 +19,7 @@ function loadEnv() {
 }
 loadEnv();
 const STATE_NAME = 'Virginia'; const STATE_ABBR = 'VA'; const POPULATION = 8_631_393;
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const EXPENDITURES = {

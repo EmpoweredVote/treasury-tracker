@@ -38,7 +38,7 @@ loadEnv();
 const STATE_NAME = 'Maryland'; const STATE_ABBR = 'MD'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/md');
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const MD_BASE = 'https://www.marylandcomptroller.gov/content/dam/mdcomp/md/reports/financial';
 // CASE CHANGE at FY2024: lowercase acfr{YYYY}.pdf for FY2024+, uppercase ACFR{YYYY}.pdf for FY2022-2023.

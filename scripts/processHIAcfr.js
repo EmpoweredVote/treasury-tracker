@@ -47,7 +47,7 @@ loadEnv();
 const STATE_NAME = 'Hawaii'; const STATE_ABBR = 'HI'; const POPULATION = 1_455_271;
 const EXPECTED_MUNI_ID = 'bf5b7221-9c8e-4df7-961d-e9c020ca733e';
 const UNITS = 1_000; // HI ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).
