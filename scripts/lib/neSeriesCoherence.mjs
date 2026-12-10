@@ -121,6 +121,20 @@ const median = (xs) => {
  *   what a status means and does not filter on one.
  */
 export function seriesCoherence(readings, {
+  // ⛔⛔⛔ WHAT COUNTS AS ONE SERIES, and it is NOT always the government.
+  //
+  // This module was written for counties, where every filing publishes the
+  // same quantity, so the name alone was right. The municipal corpus has two
+  // halves that do NOT share a fund scope — a waiver form is `all_funds` and
+  // includes the electric utility, a municipal audit is `total_governmental`
+  // and does not. Mason City files six waiver years of $156,901 to $2,129,688
+  // and one audit year of $84,842; pooled, that is a 25x spread and the
+  // village is told its years cannot all be right. They can. Two of them are
+  // measuring different things.
+  //
+  // ⚠ `fundScope.areComparable` already requires EQUAL scopes. A caller whose
+  // corpus spans more than one must say so here.
+  seriesKey = (r) => r.name,
   lowRatio = SERIES_LOW_RATIO,
   spreadMax = SERIES_SPREAD_MAX,
   minYears = SERIES_MIN_YEARS,
@@ -130,8 +144,9 @@ export function seriesCoherence(readings, {
   const byCounty = new Map();
   for (const r of readings ?? []) {
     if (!r?.name) continue;
-    if (!byCounty.has(r.name)) byCounty.set(r.name, []);
-    byCounty.get(r.name).push(r);
+    const k = seriesKey(r);
+    if (!byCounty.has(k)) byCounty.set(k, []);
+    byCounty.get(k).push(r);
   }
 
   const outliers = [];
@@ -140,7 +155,11 @@ export function seriesCoherence(readings, {
   const counties = [];
   const pageMoves = [];
 
-  for (const [name, rows] of byCounty) {
+  // ⚠⚠ `key` is an implementation detail and must never reach copy. Every
+  // report below carries the row's OWN name, so a reader is never shown
+  // something like "Mason City|all_funds".
+  for (const [, rows] of byCounty) {
+    const name = rows[0].name;
     // ⭐ Where this county usually files its statement, leaving the year being
     // judged out of its own baseline.
     const paged = rows.filter((r) => r.statementPage != null);
@@ -150,7 +169,7 @@ export function seriesCoherence(readings, {
         const usual = median(others);
         const moved = Math.abs(r.statementPage - usual);
         if (moved > pageDeviation) {
-          pageMoves.push({ name, fy: r.fy, page: r.statementPage, usual, moved });
+          pageMoves.push({ name: r.name, key: seriesKey(r), fy: r.fy, page: r.statementPage, usual, moved });
         }
       }
     }
@@ -169,6 +188,10 @@ export function seriesCoherence(readings, {
       const spread = lo > 0 ? hi / lo : Infinity;
       counties.push({
         name,
+        key: seriesKey(years[0]),
+        // ⚠ Reported beside the name so a two-scope government reads as two
+        // series rather than one contradictory one.
+        scope: years[0].fundScope ?? null,
         quantity,
         years: years.length,
         min: lo,
@@ -189,7 +212,7 @@ export function seriesCoherence(readings, {
         // ⚠ Collected now and judged LATER, once the year effect below is
         // known. A ratio cannot be compared to a cut until it is known how
         // much of it is simply the year it belongs to.
-        raw.push({ name, fy: r.fy, quantity, value: r[quantity], median: m, ratio: r[quantity] / m });
+        raw.push({ name: r.name, key: seriesKey(r), fy: r.fy, quantity, value: r[quantity], median: m, ratio: r[quantity] / m });
       }
     }
   }
@@ -253,4 +276,124 @@ export function seriesCoherence(readings, {
   counties.sort((a, b) => b.spread - a.spread);
   pageMoves.sort((a, b) => b.moved - a.moved);
   return { outliers, counties, pageMoves };
+}
+
+/**
+ * ⭐⭐ THE THREE THINGS A SERIES CAN SAY, as flag codes.
+ *
+ * ⚠ Named for what was OBSERVED, not for a judgement. `YEARS_CANNOT_ALL_BE
+ * _RIGHT` is the honest claim where a series splits — the check does not know
+ * which half to believe, and a code like `WRONG_YEAR` would assert that it
+ * does.
+ */
+export const SERIES_FLAG = Object.freeze({
+  LOW: 'YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS',
+  SPREAD: 'YEARS_CANNOT_ALL_BE_RIGHT',
+  PAGE_MOVED: 'STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT',
+});
+
+/**
+ * ⚠⚠ THE MILLEDGEVILLE RULE APPLIES HARDEST HERE. These notes reach readers,
+ * and Hall County FY2025 is the standing proof that a flagged figure can be
+ * exactly right: it publishes $100,344,029 against three prior years of
+ * $51-55M because a Courthouse Project fund took in $42.2M, and every other
+ * fund matches FY2024.
+ *
+ * ⛔ So no note may say the figure is wrong, and none may say the government
+ * did anything. Each offers the READING as the likeliest cause, because it is.
+ */
+export const SERIES_NOTES = Object.freeze({
+  [SERIES_FLAG.LOW]:
+    'This figure sits far below the other years published for this ' +
+    'government. A year can genuinely be small — a project ends, a grant ' +
+    'does not recur — and a reading that took one fund\'s column instead of ' +
+    'the whole statement looks the same from here. The figure shown is the ' +
+    'one the statement prints; the comparison is offered so it can be ' +
+    'checked against the filing.',
+  [SERIES_FLAG.SPREAD]:
+    'The years published for this government span a wider range than its ' +
+    'filings ordinarily do, so they cannot all be describing the same thing. ' +
+    'Which of them to rely on is not something this comparison can settle — ' +
+    'it says only that the series disagrees with itself, and a reading that ' +
+    'changed shape partway through the period produces exactly this.',
+  [SERIES_FLAG.PAGE_MOVED]:
+    'The statement was read from a page well away from where this ' +
+    'government usually files it. Reports are retypeset and sections move, ' +
+    'so this is ordinary on its own — it is reported because a reading that ' +
+    'landed on a similar-looking schedule elsewhere in the document would ' +
+    'look the same.',
+});
+
+/**
+ * ⭐⭐⭐ ATTACH THE SERIES WITNESS TO A CENSUS. IT FLAGS. IT NEVER REFUSES.
+ *
+ * ⛔⛔ A REPORT NOBODY READS CHANGES NOTHING. `seriesCoherence` has existed
+ * and been correct for the whole arc, and NEITHER SWEEP RAN IT — so Bayard
+ * FY2020 published $53,701 against a $1,077,904 median of its own seven other
+ * years with nothing beside it saying so. The balance witness inside
+ * `readAuditPdf` cannot see that one: a reading that takes a single fund's
+ * column takes its BALANCES from the same column, so the document stays
+ * internally consistent while being wrong about the government. Only the
+ * other years can tell.
+ *
+ * ⚠⚠ AND IT MUST NOT BECOME A GATE. See the header: Hall County FY2025 is a
+ * true figure this check flags. Nothing here touches `status`, `revenue`,
+ * `disbursements` or any other field — the flag is the entire effect.
+ *
+ * ⚠ ONLY PUBLISHABLE ROWS ARE WITNESSES. A refused or uncorroborated reading
+ * is exactly the kind of figure that would drag a median toward itself, and
+ * letting one into the baseline would let a bad reading excuse the next one.
+ * `publishable` is a parameter so a caller with a different gate can say so;
+ * `seriesCoherence` itself stays status-blind, as its own contract requires.
+ *
+ * ⚠ Idempotent. A census regenerated or re-flagged must not accumulate
+ * duplicate codes, and the input rows are never mutated.
+ */
+export function applySeriesFlags(rows, {
+  series = null,
+  publishable = (r) => r?.status === 'OK',
+  seriesKey = (r) => r.name,
+  ...opts
+} = {}) {
+  const all = rows ?? [];
+  const witnesses = all.filter(publishable);
+  const { outliers, counties, pageMoves } =
+    series ?? seriesCoherence(witnesses, { ...opts, seriesKey });
+
+  // ⛔⛔ THE SAME KEY THE MEASUREMENT USED, or the flags land on the wrong
+  // rows. Keyed on the name alone, Mason City's governmental-funds audit year
+  // would be marked with a finding about its all-funds waiver years — the
+  // very pooling `seriesKey` exists to remove.
+  const at = (r) => `${seriesKey(r)}|${r.fy}`;
+  const low = new Set(outliers.map((o) => `${o.key ?? o.name}|${o.fy}`));
+  const moved = new Set(pageMoves.map((p) => `${p.key ?? p.name}|${p.fy}`));
+  // ⚠ Per SERIES, not per year. The check cannot say which year of a split
+  // series is wrong, so marking one would be a claim it cannot support.
+  const incoherent = new Set(
+    counties.filter((c) => c.incoherent).map((c) => c.key ?? c.name));
+
+  return all.map((r) => {
+    if (!publishable(r)) return r;
+    const add = [];
+    if (low.has(at(r))) add.push(SERIES_FLAG.LOW);
+    if (incoherent.has(seriesKey(r))) add.push(SERIES_FLAG.SPREAD);
+    if (moved.has(at(r))) add.push(SERIES_FLAG.PAGE_MOVED);
+    if (!add.length) return r;
+    const existing = r.flags ?? [];
+    const flags = [...existing, ...add.filter((c) => !existing.includes(c))];
+    return flags.length === existing.length ? r : { ...r, flags };
+  });
+}
+
+/** Counts for a report: how much of a census this witness speaks to. */
+export function seriesSummary(rows, { publishable = (r) => r?.status === 'OK' } = {}) {
+  const out = { [SERIES_FLAG.LOW]: 0, [SERIES_FLAG.SPREAD]: 0, [SERIES_FLAG.PAGE_MOVED]: 0 };
+  let flagged = 0;
+  for (const r of rows ?? []) {
+    if (!publishable(r)) continue;
+    const hits = Object.values(SERIES_FLAG).filter((c) => (r.flags ?? []).includes(c));
+    if (hits.length) flagged += 1;
+    for (const c of hits) out[c] += 1;
+  }
+  return { ...out, rowsFlagged: flagged };
 }

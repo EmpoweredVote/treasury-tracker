@@ -32,6 +32,7 @@ import {
   readAuditPdf, receiptLeaves, leavesTie,
 } from './lib/neAuditStatement.mjs';
 import { balanceChain, applyChainCorroboration, chainSummary } from './lib/neBalanceChain.mjs';
+import { applySeriesFlags, seriesSummary } from './lib/neSeriesCoherence.mjs';
 import { parsePointerExport, POINTER_YEARS } from './lib/neApaExport.mjs';
 import { READINGS_FILE, localFileFor } from './lib/neAuditFy2012Export.mjs';
 
@@ -177,6 +178,23 @@ async function main() {
   const chain = balanceChain(rows);
   const final = applyChainCorroboration(rows, { chain });
 
+  // ⭐⭐⭐ THE CROSS-YEAR WITNESS, AND IT RUNS LAST ON PURPOSE.
+  //
+  // ⛔⛔ `seriesCoherence` existed and was correct for this whole arc, and
+  // nothing ran it — so a reading that took ONE FUND'S COLUMN published
+  // unmarked. The balance check inside the reader cannot see that shape: a
+  // single-column reading takes its BALANCES from that column too, so the
+  // document agrees with itself while disagreeing with the government. Only
+  // the other years can tell.
+  //
+  // ⚠ AFTER the chain, because the chain promotes UNCORROBORATED rows to OK
+  // and those newly published figures must be witnessed like any other. Run
+  // before it and they would be invisible to this.
+  //
+  // ⚠⚠ IT FLAGS. It changes no status and no figure — Hall County FY2025 is a
+  // TRUE reading this check marks, so a gate here would delete real data.
+  const flagged = applySeriesFlags(final);
+
   const payload = {
     generatedAt: new Date().toISOString().slice(0, 10),
     subtype: opts.subtype,
@@ -186,7 +204,8 @@ async function main() {
     reader: 'scripts/lib/neAuditStatement.mjs + scripts/lib/neBalanceChain.mjs',
     documents: pointers.length,
     chain: chainSummary(chain),
-    rows: final,
+    series: seriesSummary(flagged),
+    rows: flagged,
   };
   fs.mkdirSync(path.dirname(opts.out), { recursive: true });
   fs.writeFileSync(opts.out, `${JSON.stringify(payload, null, 1)}\n`, 'utf8');
@@ -197,6 +216,7 @@ async function main() {
   console.log('status:', JSON.stringify(st, null, 1));
   console.log(`missing locally: ${missing} · unreadable: ${failed}`);
   console.log('chain:', JSON.stringify(chainSummary(chain)));
+  console.log('series:', JSON.stringify(seriesSummary(flagged)));
 }
 
 const isMain = process.argv[1]

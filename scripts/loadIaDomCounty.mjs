@@ -29,6 +29,7 @@ import { iaEntityByFips, IA_COUNTY_STATE } from './data/iaDomCountyEntities.mjs'
 import { sourceDateForCounty, DEFAULT_DIR } from './fetchIaDomCounty.mjs';
 import { toDbNode } from './loadIaDomByFund.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 export { DEFAULT_DIR };
 
@@ -371,6 +372,15 @@ async function main() {
       : FY_WINDOW_COUNTY[id].slice();
 
     const sourceDate = sourceDateForCounty(id, values.dir);
+
+    // ⛔ Ask the gate's question for every year this run will write, before the
+    // first one. Built from the SAME `dataSourceString` the planner stamps onto
+    // each row. ⚠ Wired here rather than inside commitCountyYear: that function
+    // is exported and exercised with stub clients.
+    // See scripts/lib/registeredFamilies.mjs.
+    const families = [...new Set(years.map((fy) => dataSourceString(descriptor, fy)))];
+    if (!(await preflightFamilies(db, families))) process.exit(1);
+
     let written = 0;
     let conflicts = 0;
 

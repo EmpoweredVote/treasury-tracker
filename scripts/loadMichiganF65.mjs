@@ -83,6 +83,7 @@ import { MI_ENTITIES, MI_LOAD_WINDOW, entityByKey } from './data/miKnightEntitie
 import { censusGuard } from './lib/facFiscalYearCensus.mjs';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 export const SOURCE_PREFIX = 'Michigan Treasury Form F-65 Annual Local Unit Fiscal Report';
 export const BASIS_VALUE = 'actual';
 const MI_STATE = 'MI';
@@ -255,6 +256,16 @@ export async function main() {
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
   const db = createClient(url, key);
+
+  // ⛔ Ask the gate’s question before seeding a single municipality.
+  // Built from the SAME `sourceNameFor` the write loop uses, over the SAME
+  // filings and the SAME two scopes — every one of which reaches the write,
+  // so this names neither more nor fewer families than the loop does.
+  // See scripts/lib/registeredFamilies.mjs.
+  const families = [...new Set(filings.flatMap((f) => DATASETS.flatMap(({ datasetType }) =>
+    [SCOPES.general_fund, SCOPES.total_governmental]
+      .map((scope) => sourceNameFor(datasetType, f.fiscalYear, scope)))))];
+  if (!(await preflightFamilies(db, families))) process.exit(1);
 
   // Parent counties first, so a child can point at a real id.
   const order = [...entities].sort((a, b) => (a.parentCountyKey ? 1 : 0) - (b.parentCountyKey ? 1 : 0));

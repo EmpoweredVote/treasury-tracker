@@ -24,6 +24,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { getSupabase } from './lib/scopeDb.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 import { deriveTotalGovernmental, isEnterpriseRoot, isInDerivationScope } from './lib/derivedTotalGovernmental.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -356,6 +357,16 @@ async function main() {
   const createdIds = existsSync(IDS_PATH) ? JSON.parse(readFileSync(IDS_PATH, 'utf8')) : [];
   const seen = new Set(createdIds);
   let wrote = 0, skipped = 0, failed = 0;
+
+  // ⛔ Ask the gate's question before the first derived write. ⚠ A DERIVED
+  // family is a NEW data_source string — `DERIVED_SOURCE` maps each parent
+  // family to its own label — so these are exactly the families the gate
+  // refuses when the mirror has not been synced, and nothing here is
+  // grandfathered by the parent's registration. Built from the SAME
+  // `DERIVED_SOURCE[b.data_source]` the RPC call below is given, over the
+  // candidates actually queued. See scripts/lib/registeredFamilies.mjs.
+  const families = [...new Set(candidates.map(({ b }) => DERIVED_SOURCE[b.data_source]))];
+  if (!(await preflightFamilies(supabase, families))) process.exit(1);
 
   for (const [i, cand] of candidates.entries()) {
     const { b, roots } = cand;

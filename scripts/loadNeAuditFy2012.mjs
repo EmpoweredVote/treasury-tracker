@@ -36,6 +36,7 @@
 import fs from 'node:fs';
 import { parseArgs } from 'node:util';
 import { classifySyncResult } from './lib/rpcResult.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 import { neApaMonthFor } from './lib/loaderFiscalCalendars.mjs';
 import { getSupabase, resolveMunicipality, ROSTER_BY_KEY } from './loadNeApa.mjs';
 import {
@@ -242,6 +243,11 @@ async function main() {
 
   const supabase = await getSupabase();
 
+  // ⛔⛔ THE MIRROR, BEFORE ANYTHING IS WRITTEN. Adding a registry entry is
+  // not enough — it has to be pushed into the database, and until it is the
+  // write gate refuses every row of the family.
+  await askTheGate(supabase, { fatal: true });
+
   // Resolve every county before writing any of them — all, or none.
   const resolved = [];
   const unresolved = [];
@@ -275,11 +281,38 @@ async function main() {
 }
 
 /**
+ * ⛔⛔ ASK THE GATE'S OWN QUESTION BEFORE WRITING A ROW.
+ *
+ * ⚠⚠ ADDED 2026-12-09, AFTER THE MUNICIPAL SIBLING WAS REFUSED ON ROW 1 OF
+ * 3,076. Its registry entries were in the repo and not in the database
+ * mirror, which is the copy `treasury_sync_city_budget` actually matches
+ * against, and nothing in the loader, the suite or the dry run asked the
+ * mirror. This family is older and already present, so the gate grandfathers
+ * it and the preflight will say so cheaply — but the next accounting-basis
+ * branch added here is a NEW data_source string, and that is the case this
+ * catches.
+ *
+ * ⚠ Reporting in a dry run, fatal before a real load: a rehearsal that
+ * stopped here would hide the entity resolution and the never-overwrite
+ * guard it exists to exercise.
+ */
+async function askTheGate(supabase, { fatal }) {
+  if (await preflightFamilies(supabase, DATA_SOURCE_NAMES)) return true;
+  if (fatal) {
+    console.error('\nRefusing to write: the gate would reject every row, and nothing '
+      + 'would be loaded anyway.');
+    process.exit(1);
+  }
+  return false;
+}
+
+/**
  * Read-only rehearsal: resolve every county and ask the never-overwrite guard
  * what it would do. Writes nothing.
  */
 async function rehearse(prepared) {
   const supabase = await getSupabase();
+  await askTheGate(supabase, { fatal: false });
   const unresolved = [];
   const wouldSkip = [];
   const seen = new Map();

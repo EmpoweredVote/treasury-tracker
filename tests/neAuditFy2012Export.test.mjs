@@ -22,7 +22,9 @@ import {
   FIGURE_YEARS, NE_FY2012_BASIS, NE_FY2012_FUND_SCOPE, isPublishable,
   revenueTreeFor, operatingTreeFor, sourceEntityKeyFor, sourceDateFor,
   otherFinancingOf, flagNotesFor, FLAG_NOTES, OTHER_FINANCING_NODE,
+
 } from '../scripts/lib/neAuditFy2012Export.mjs';
+import { SERIES_FLAG, SERIES_NOTES } from '../scripts/lib/neSeriesCoherence.mjs';
 import { ACCOUNTING_BASIS_REGISTRY } from '../scripts/data/accountingBasisRegistry.mjs';
 import { FUND_SCOPE_REGISTRY } from '../scripts/data/fundScopeRegistry.mjs';
 import {
@@ -293,5 +295,31 @@ describe('identity and period', () => {
   it('dates a row to the county\'s own year end, which is 30 June', () => {
     expect(sourceDateFor({ fy: 2012 }, 7)).toBe('2012-06-30');
     expect(sourceDateFor({ fy: 2025 }, 7)).toBe('2025-06-30');
+  });
+});
+
+describe('⛔⛔ a flag the EXPORT does not know is a flag no reader ever sees', () => {
+  it('⭐⭐ every series flag reaches a reader', () => {
+    // ⛔⛔⛔ `flagNotesFor` DROPS any code it has no note for, and that is the
+    // right behaviour — the test above proves an unknown code is never
+    // printed raw at a reader. But it means a new flag is silent by default.
+    //
+    // ⚠⚠ THIS IS THE SAME FAILURE ONE LAYER DOWN. `seriesCoherence` was built,
+    // correct, and never run; wiring it into the sweeps would have been just
+    // as pointless if the codes it writes then vanished at the export. A flag
+    // raised and not rendered is indistinguishable from one never raised.
+    for (const code of Object.values(SERIES_FLAG)) {
+      expect(FLAG_NOTES[code], code).toBeTruthy();
+      expect(flagNotesFor({ flags: [code] }), code).toHaveLength(1);
+    }
+  });
+
+  it('⚠ and the export copy says the same thing the witness does', () => {
+    // ⭐ Two copies of a note drift apart. The export is the one readers see,
+    // so it is the one that must exist — but it may not contradict the
+    // module that raises the flag.
+    for (const code of Object.values(SERIES_FLAG)) {
+      expect(FLAG_NOTES[code], code).toBe(SERIES_NOTES[code]);
+    }
   });
 });

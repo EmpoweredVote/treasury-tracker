@@ -60,6 +60,7 @@ import { S8_ENTITIES, S8_WINDOWS } from './data/s8KnightEntities.mjs';
 import { censusGuard } from './lib/facFiscalYearCensus.mjs';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 export const BASIS_VALUE = 'actual';        // actuals, not an appropriation
 export const DERIVATION = 'published';
 export const FUND_SCOPE = 'general_fund';
@@ -257,6 +258,14 @@ export async function main() {
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
   const db = createClient(url, key);
+
+  // ⛔ Ask the gate’s question before seeding a single municipality.
+  // Built from the SAME `sourceNameFor` the write loop uses, over the SAME
+  // filings — so it can neither miss a family the loader writes nor refuse
+  // one it does not. See scripts/lib/registeredFamilies.mjs.
+  const families = [...new Set(filings.flatMap((f) => ['operating', 'revenue']
+    .map((datasetType) => sourceNameFor(f.entity, datasetType, f.fiscalYear))))];
+  if (!(await preflightFamilies(db, families))) process.exit(1);
 
   // Counties first, so a city can point at a real id.
   const ids = new Map();

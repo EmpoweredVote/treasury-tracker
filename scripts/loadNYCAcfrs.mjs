@@ -35,6 +35,7 @@ import { createClient } from '@supabase/supabase-js';
 import { resolvePython } from './lib/pythonBin.mjs';
 import { NYC_FYS, nycAcfrUrl } from './lib/nycAcfrSources.mjs';
 import { NYC_ENTITY } from './seedNewYorkCity.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 export const FUND_SCOPES = ['general_fund', 'total_governmental'];
 export const BASIS_VALUE = 'actual';
@@ -164,6 +165,16 @@ async function main() {
     }
   }
   const population = NYC_ENTITY.population;
+
+  // ⛔ Ask the gate's question before the first extract. The cross product IS
+  // exact here — every (scope, year, dataset) below reaches the write, because
+  // `extractOrRefuse` throws rather than skipping — so this names neither more
+  // nor fewer families than the loop writes.
+  // ⚠ `db` is null on a dry run; the preflight says so rather than claiming to
+  // have asked the gate. See scripts/lib/registeredFamilies.mjs.
+  const families = [...new Set(scopes.flatMap((fundScope) => fys.flatMap((fy) =>
+    ['revenue', 'operating'].map((datasetType) => sourceNameFor(datasetType, fy, fundScope)))))];
+  if (!(await preflightFamilies(db, families))) process.exit(1);
 
   let written = 0;
   let conflicts = 0;

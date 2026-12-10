@@ -30,6 +30,7 @@ import {
 import { iaEntityByCityCode, IA_STATE } from './data/iaDomEntities.mjs';
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DEFAULT_DIR = path.join(ROOT, '_acfr-work/ia-dom');
@@ -630,6 +631,16 @@ async function main() {
   process.stdout.write(`   TARGET: ${ref} (${url})\n`);
 
   const db = createClient(url, key);
+
+  // ⛔ Ask the gate's question for every year this run will write, before the
+  // first one. Built from the SAME `dataSourceString` the planner stamps onto
+  // each row, so the preflight and the write cannot name different families.
+  // ⚠ Wired in the CLI, not inside commitByFund: that function is exported and
+  // exercised with stub clients, which were never built to answer this.
+  // See scripts/lib/registeredFamilies.mjs.
+  const families = [...new Set(years.map((fy) => dataSourceString(descriptor, fy, scope)))];
+  if (!(await preflightFamilies(db, families))) process.exit(1);
+
   let totals = { written: 0, conflicts: 0, skipped: 0 };
   for (const fy of years) {
     const res = await commitByFund(db, values.dir, id, fy, scope, { gatesAlreadyChecked: true });

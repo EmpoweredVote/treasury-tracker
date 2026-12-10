@@ -39,6 +39,7 @@ import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
 // every year — 24,354 budgets did that until #385. `scoEntityUrl()` builds the
 // publisher's own per-entity, per-year view, whose totals tie to ours.
 import { scoEntityUrl } from './lib/scoEntityCitation.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPABASE_KEY) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
@@ -288,6 +289,14 @@ async function main() {
   // reported in full at the end with a non-zero exit — the whole point is that
   // these must not pass silently again.
   const failures = [];
+
+  // ⛔ Ask the gate's question before the first Socrata fetch, and before a dry
+  // run can report "clean". Built from the SAME `runSourceName` the write loop
+  // uses, over the same dataset types — and the unknown-type guard below is
+  // mirrored here so an unrecognised --type does not reach the preflight as a
+  // family name. See scripts/lib/registeredFamilies.mjs.
+  const families = types.filter((t) => DATASETS[t]).map((t) => runSourceName(DATASETS[t]));
+  if (!(await preflightFamilies(supabase, families))) process.exit(1);
 
   for (const dsType of types) {
     const ds = DATASETS[dsType];

@@ -25,10 +25,16 @@ import { monthForSource } from './lib/loaderFiscalCalendars.mjs';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPABASE_KEY) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ⚠ ONE copy of the family name. It used to be typed at each use; the
+// preflight below and the write must ask about the same string, and two
+// literals are two chances for them to stop agreeing.
+const DATA_SOURCE_NAME = 'CA State Controller - County Revenues';
 
 const SOCRATA_BASE = 'https://bythenumbers.sco.ca.gov';
 const DATASET_ID   = 'emxv-k8xv';   // CA State Controller — County Revenues
@@ -135,7 +141,7 @@ async function syncYear(municipalityId, year, rows, dryRun) {
     p_total:           total,
     p_tree:            jsonTree,
     p_row_count:       rows.length,
-    p_data_source_name: 'CA State Controller - County Revenues',
+    p_data_source_name: DATA_SOURCE_NAME,
     // Cal. Gov. Code § 29001 (County Budget Act): the budget year is July 1
     // through June 30. Month 7 — evidenced, no longer a coincidence of the
     // RPC's hardcode.
@@ -148,7 +154,7 @@ async function syncYear(municipalityId, year, rows, dryRun) {
     // See tests/syncCityBudgetAxisKey.test.mjs.
     p_fund_scope: 'all_funds',
     p_basis: 'actual',
-    p_fiscal_year_start_month: monthForSource('CA State Controller - County Revenues'),
+    p_fiscal_year_start_month: monthForSource(DATA_SOURCE_NAME),
   });
 
   if (error) { console.error(`  RPC error: ${error.message}`); return; }
@@ -175,6 +181,12 @@ async function main() {
   console.log('\nLA County Revenue Loader (CA State Controller — County dataset)');
   console.log(`  Fiscal years: ${fiscalYears.join(', ')}`);
   console.log(`  Dry run     : ${dryRun}\n`);
+
+  // ⛔ Before the fetch, and before the dry run can report "clean". The
+  // registries are the SOURCE; treasury.registered_source_families is the COPY
+  // the gate matches with `~`, and they drift silently. See
+  // scripts/lib/registeredFamilies.mjs.
+  if (!(await preflightFamilies(supabase, [DATA_SOURCE_NAME]))) process.exit(1);
 
   const { id: municipalityId } = await ensureMunicipality(supabase, {
     name: 'Los Angeles County', state: 'CA', entityType: 'county', population: 10014009,

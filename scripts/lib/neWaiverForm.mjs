@@ -127,8 +127,35 @@ import { ACCOUNTING_BASIS } from './budgetAxes.mjs';
  * "declaring two figures incomparable without evidence is the same error as
  * declaring them comparable without evidence." Held here because the question
  * is unmeasured, not because the answer is known to be no.
+ *
+ * ── ✅✅ THE HOLD IS LIFTED — MEASURED 2026-12-09 ──────────────────────────
+ *
+ * The test this comment set for itself was run, over FY2012-FY2025:
+ *
+ *   waiver filers                       271 villages / 3,375 entity-years
+ *   'Cities and Villages - Utilities'    11 distinct filers
+ *   INTERSECTION                          0
+ *
+ * ⭐ And the completeness check that makes the zero mean something: ALL ELEVEN
+ * utility filers match an AUDIT filer — Auburn Board of Public Works, Cozad
+ * Utility Departments, Crawford Golf Club, Grand Island Electric Department,
+ * Grand Island Water Department, Hastings Utilities, Lincoln Electric System,
+ * Nebraska City Electric Gas Water and Sanitation Ut, Schuyler Utilities, Wahoo
+ * Public Building and Grounds Association, Wahoo Utilities. None is left
+ * unaccounted for, so the empty intersection is a measurement rather than a
+ * village whose utility was simply named in a way the match missed.
+ *
+ * ⚠ IT IS STILL A NAME MATCH, and that is stated rather than hidden. The APA
+ * publishes no key between a utility return and its parent government. The
+ * match was deliberately made LOOSE — a false positive would merely have been
+ * inspected, while a false negative is the one that would matter — and every
+ * hit was printed and read.
+ *
+ * ⚠⚠ `all_funds` DOES NOT MAKE A VILLAGE COMPARABLE WITH A COUNTY. Counties are
+ * `total_governmental`, and `areComparable` requires the scopes to be EQUAL. It
+ * makes villages comparable WITH EACH OTHER, which is what the hold was costing.
  */
-export const WAIVER_FORM_SCOPE = 'unknown';
+export const WAIVER_FORM_SCOPE = 'all_funds';
 
 /** Reader-facing sentence for the scope, so a loader cannot publish it bare. */
 export const ALL_FUNDS_NOTE =

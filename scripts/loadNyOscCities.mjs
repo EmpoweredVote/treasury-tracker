@@ -23,6 +23,7 @@ import {
   ARCHIVE_PATH, readYear, aggregateCityYear, sourceNameFor, SOURCE_URL, SOURCE_PREFIX,
 } from './lib/nyOsc.mjs';
 import { NY_CITY_ENTITIES } from './data/nyOscCityEntities.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 /** The `source` value `seedNyCities.mjs` attaches each municipal code under. */
 const SOURCE_KEY = 'NY_OSC';
@@ -82,6 +83,18 @@ const unknownDetail = new Map();
 
 for (let fy = FROM; fy <= TO; fy++) {
   const rows = readYear(ARCHIVE_PATH, fy);
+
+  // ⛔ Ask the gate’s question for THIS year before writing any of it.
+  // ⚠ PER YEAR, because the fiscal year is IN the family name — and only
+  // for a year the archive actually has rows for, so a run whose window
+  // runs past the published data is not refused for a year it would
+  // never have written. Built from the SAME name function the write loop
+  // below uses. See scripts/lib/registeredFamilies.mjs.
+  if (rows.length) {
+    const families = DATASETS.flatMap(({ datasetType }) =>
+      SCOPES.map((scope) => sourceNameFor(datasetType, fy, scope)));
+    if (!(await preflightFamilies(db, families))) process.exit(1);
+  }
 
   const byCode = new Map();
   for (const r of rows) {

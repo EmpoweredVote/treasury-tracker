@@ -14,6 +14,12 @@
   "silent": 229,
   "total": 905
  },
+ "series": {
+  "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS": 0,
+  "YEARS_CANNOT_ALL_BE_RIGHT": 0,
+  "STATEMENT_NOT_WHERE_THIS_GOVERNMENT_USUALLY_FILES_IT": 0,
+  "rowsFlagged": 0
+ },
  "rows": [
   {
    "name": "Adams County",
@@ -837,7 +843,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Colfax_County_FY2012.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 807100 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 807100 cents against this government's own fund balance of 512552400 cents — 0.1575%, under the 0.5% the smallest real APA year reaches",
    "file": "Colfax_County_FY2012.pdf"
   },
   {
@@ -6475,7 +6481,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2013/Knox_County_FY2013.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 186500 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 186500 cents against this government's own fund balance of 1381317300 cents — 0.0135%, under the 0.5% the smallest real APA year reaches",
    "file": "Knox_County_FY2013.pdf"
   },
   {
@@ -22010,7 +22016,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2017/Nuckolls_County_FY2017.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8890800 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 8890800 cents, below the 10000000-cent floor for this family of government",
    "file": "Nuckolls_County_FY2017.pdf"
   },
   {
@@ -26183,7 +26189,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2018/Polk_County_FY2018.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 500 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 500 cents against this government's own fund balance of 694509700 cents — 0.0001%, under the 0.5% the smallest real APA year reaches",
    "file": "Polk_County_FY2018.pdf"
   },
   {
@@ -29260,7 +29266,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2019/Hamilton_County_FY2019.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 700 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 700 cents, below the 10000000-cent floor for this family of government, and the page printed no fund balance to weigh it against instead",
    "file": "Hamilton_County_FY2019.pdf"
   },
   {
@@ -31243,7 +31249,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2019/Sioux_County_FY2019.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 7300 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 7300 cents against this government's own fund balance of 81651300 cents — 0.0089%, under the 0.5% the smallest real APA year reaches",
    "file": "Sioux_County_FY2019.pdf"
   },
   {
@@ -50540,7 +50546,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2024/Antelope_County_FY2024.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 200 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 200 cents against this government's own fund balance of 827600 cents — 0.0242%, under the 0.5% the smallest real APA year reaches",
    "file": "Antelope_County_FY2024.pdf"
   },
   {
@@ -55295,7 +55301,7 @@
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2025/Antelope_County_FY2025.pdf",
    "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 1625 cents, below the 10000000-cent floor (4.1x under the smallest of 1,023 APA county-years)",
+   "reason": "read 1625 cents, below the 10000000-cent floor for this family of government",
    "file": "Antelope_County_FY2025.pdf"
   },
   {

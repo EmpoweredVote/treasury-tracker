@@ -126,10 +126,11 @@ async function main() {
     const { id: nodeId } = await ensureMunicipality(supabase, {
       name: 'Virginia', state: 'VA', entityType: 'state', population: VA_POPULATION_2020,
     });
-    if (nodeErr) {
-      console.error('  ERROR: Failed to ensure Virginia state node:', nodeErr.message);
-      process.exit(1);
-    }
+    // ⚠ A stale `if (nodeErr)` guard stood here, left behind when a raw insert
+    // was replaced by ensureMunicipality. `nodeErr` was never bound, so the
+    // line threw a ReferenceError on the create path. ensureMunicipality
+    // THROWS with the name and state in the message, which is what the guard
+    // was reaching for.
     virginiaNodeId = nodeId;
     console.log(`  Virginia state node ensured: id=${virginiaNodeId}`);
     console.log(`  population=${VA_POPULATION_2020.toLocaleString('en-US')} (2020 Census)`);

@@ -896,4 +896,43 @@ export const EXPECTED_ROWS = Object.freeze({
   // file. A later sweep that recovers any of them moves this number
   // legitimately, and must re-measure rather than adjust it.
   'ne-apa-county-audit-tg': 1590,
+
+  // ⭐⭐ NEBRASKA MUNICIPALITIES FY2012+ — LOADED 2026-12-09, and these are the
+  // re-measurement the ZEROES that stood here were put in place to force.
+  //
+  // ⛔⛔ TWO ENTRIES, NOT ONE, AND THAT IS THE WHOLE POINT OF THIS FAMILY.
+  // Same publisher, same window, often the SAME GOVERNMENT in different years
+  // — but a waiver form is ALL FUNDS and includes the village electric
+  // utility, while an audit is governmental funds only. A government moves
+  // between them as its filing obligation changes. One combined expectation
+  // would make a village that switched filing type look like a scope drift.
+  //
+  // Measured in the live table after the load, house style:
+  //
+  //   entry                              rows   DISTINCT ids  strings  entities
+  //   ne-apa-municipal-audit-tg          1,592  1,592         2        175
+  //   ne-apa-municipal-waiver-all-funds  1,484  1,484         3        234
+  //
+  // rows == DISTINCT ids on both, so no paged read duplicated anything, and
+  // 3,076 rows == 3,076 DISTINCT (municipality_id, fiscal_year, dataset_type,
+  // fund_scope, basis) write keys. That last count is the one that matters
+  // here: it is what proves the per-row fund scope held, and it is exactly
+  // what would have collapsed — silently, through the RPC's INSERT branch —
+  // had the loader passed one scope for the whole family.
+  //
+  // 796 audit-years + 742 waiver-years = 1,538 publishable, x2 datasets
+  // (revenue + operating) = 3,076 rows over 386 governments, FY2012-FY2025.
+  //
+  // ⚠ The entity counts OVERLAP and must not be added: 175 + 234 = 409
+  // against 386 distinct governments, because 23 of them filed BOTH kinds of
+  // document across the window. Those 23 are the reason this family needed a
+  // per-row scope at all.
+  //
+  // ⚠ 38 municipal-years that read OK are NOT here. They are audits whose
+  // declared basis did not read, and an audit states its basis in the
+  // auditor's opinion, so a missing one is a failed read rather than a silent
+  // document. A later sweep that recovers any of them moves these numbers
+  // legitimately, and must RE-MEASURE rather than adjust them.
+  'ne-apa-municipal-audit-tg': 1592,
+  'ne-apa-municipal-waiver-all-funds': 1484,
 });

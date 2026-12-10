@@ -51,6 +51,7 @@
  */
 import { ACCOUNTING_BASIS, BASIS } from './budgetAxes.mjs';
 import { SCOPE } from './fundScope.mjs';
+import { SERIES_NOTES } from './neSeriesCoherence.mjs';
 
 /**
  * ⚠⚠ THE PUBLISHER STRING CARRIES THE ACCOUNTING BASIS, AND IT HAS TO.
@@ -310,6 +311,16 @@ export const FLAG_NOTES = Object.freeze({
   TRANSFERS_INSIDE_RECEIPTS:
     'This statement lists operating transfers among its receipts, so the receipts subtotal '
     + 'includes money moved between the county\'s own funds.',
+  // ⭐⭐ THE CROSS-YEAR WITNESS'S CODES, SPREAD IN FROM THE MODULE THAT RAISES
+  // THEM rather than retyped. Two copies of a note drift apart, and the copy
+  // a reader sees would be the one to go stale.
+  //
+  // ⛔⛔ WITHOUT THIS THE FLAGS ARE SILENT. `flagNotesFor` drops any code it
+  // has no note for — correctly, so an unknown code is never printed raw at a
+  // reader — which means a flag raised in the sweep and not registered here
+  // is indistinguishable from one never raised. That is the same failure as
+  // `seriesCoherence` being built and never run, one layer further down.
+  ...SERIES_NOTES,
 });
 
 /** The notes that belong beside one row's figure, in the order they were raised. */

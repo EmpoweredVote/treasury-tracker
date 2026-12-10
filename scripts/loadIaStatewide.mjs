@@ -38,6 +38,7 @@ import { DATASET_IDS, LANDING_URL, DEFAULT_DIR } from './fetchIowaDom.mjs';
 import { iaEntityByCityCode, IA_STATE } from './data/iaDomEntities.mjs';
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 void ROOT;
@@ -422,7 +423,18 @@ async function main() {
   const ref = (url.match(/https:\/\/([a-z0-9]+)\./) ?? [])[1] ?? 'unknown';
   process.stdout.write(`   TARGET: ${ref} (${url})
 `);
-  const res = await commitYear(createClient(url, key), values.dir, year, values.dataset, { onlyCities });
+  // ⛔ Ask the gate's question before commitYear re-plans and starts writing.
+  // The names come off the PLANNED rows, which is the same `sourceName` the
+  // write loop passes to the RPC — not a second expression that could drift.
+  // ⚠ Wired here in the CLI rather than inside commitYear: that function is
+  // exported and exercised with stub clients, and a preflight there would be
+  // asking a stub a question it was never built to answer.
+  // See scripts/lib/registeredFamilies.mjs.
+  const db = createClient(url, key);
+  const families = [...new Set(rows.map((r) => r.sourceName))];
+  if (!(await preflightFamilies(db, families))) process.exit(1);
+
+  const res = await commitYear(db, values.dir, year, values.dataset, { onlyCities });
   process.stdout.write(
     `   written ${res.written}, stamped ${res.stamped}, conflicts ${res.conflicts}, `
     + `skipped ${res.skipped}\n`,

@@ -23,6 +23,11 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
+// ⚠ 4eaa20c0 added the CALL to twelve loaders and this import to nine of them,
+// so `monthForSource(...)` below threw a ReferenceError on every write. The
+// value is month 1, on the SCO GCC instructions — a W-2-based CALENDAR-year
+// report, which contain zero occurrences of "fiscal year" (PR #62).
+import { monthForSource } from './lib/loaderFiscalCalendars.mjs';
 import { execSync } from 'node:child_process';
 import { inflateRawSync } from 'node:zlib';
 import fs from 'node:fs';
@@ -30,6 +35,7 @@ import path from 'node:path';
 import os from 'node:os';
 // Shared helpers (single source of truth — see loadCASalaries.js).
 import { normalizeDeptLabel, parseMoney, gccCityExportUrl } from './loadCASalaries.js';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 
 // ── Env / Supabase setup ─────────────────────────────────────────────────────
@@ -318,6 +324,12 @@ async function main() {
   console.log(`  Years: ${years[0]}–${years[years.length-1]} (${years.length} ZIPs to download)`);
   console.log(`  Dry run: ${dryRun}`);
   console.log(`  Source: ${DATA_SOURCE_NAME}\n`);
+
+  // ⛔ Before the ZIP downloads, and before the dry run can report "clean". The
+  // registries are the SOURCE; treasury.registered_source_families is the COPY
+  // the gate matches with `~`, and they drift silently. See
+  // scripts/lib/registeredFamilies.mjs.
+  if (!(await preflightFamilies(supabase, [DATA_SOURCE_NAME]))) process.exit(1);
 
   // Step 1: Read OC cities FROM DB
   console.log('Fetching OC cities from DB...');

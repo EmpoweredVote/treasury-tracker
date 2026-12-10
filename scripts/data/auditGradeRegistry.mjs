@@ -1837,6 +1837,38 @@ export const AUDIT_GRADE_REGISTRY = [
     },
   },
   {
+    id: 'ne-apa-municipal-audit-report',
+    match: /^Nebraska Auditor of Public Accounts — Municipal Audit Report \((?:cash|modified cash) basis\)$/,
+    value: AUDIT_GRADE.AUDITED_OCBOA,
+    evidence: {
+      document: 'Each government\'s own filing, published by the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit (Actual) Data Query, "Cities and Villages" subtype. FY2012-FY2025.',
+      figures: 'These filings carry an independent auditor\'s report expressing an opinion '
+        + 'on statements prepared on the cash or modified cash basis — a basis of '
+        + 'accounting other than U.S. GAAP, which the opinion says in terms. The assurance '
+        + 'is an independent opinion; the measurement is not GAAP. ⚠ AUDITED_OCBOA and not '
+        + 'AUDITED_GAAP for exactly that reason: the value may not assert a basis the '
+        + 'document denies. ⚠ Distinct from the FY2001-11 query entry above, which is '
+        + 'COMPILED_FROM_AUDITED because there the APA republished the figure; here the '
+        + 'figure is read from the audit report itself.',
+    },
+  },
+  {
+    // ⛔⛔ A WAIVER IS THE DOCUMENT FILED *INSTEAD OF* AN AUDIT. Grading it
+    // audited_* would assert an independent opinion nobody ever wrote.
+    id: 'ne-apa-municipal-waiver-filing',
+    match: /^Nebraska Auditor of Public Accounts — Municipal Waiver Filing \((?:cash basis|modified cash basis|basis not stated)\)$/,
+    value: AUDIT_GRADE.SELF_REPORTED_UNAUDITED,
+    evidence: {
+      document: 'Each government\'s own filing, published by the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit (Actual) Data Query, "Cities and Villages" subtype. FY2012-FY2025. Filed under Neb. Rev. Stat. § 19-2901 et seq.',
+      figures: 'The form exists because the government was RELIEVED of the duty to obtain '
+        + 'an audit — it is the government\'s own statement of receipts and disbursements, '
+        + 'signed and filed with the state, with no auditor\'s report attached and no '
+        + 'opinion expressed by anyone. ⚠ The figures are still the government\'s own '
+        + 'filed actuals, which is what SELF_REPORTED_UNAUDITED describes; this value '
+        + 'denies independent assurance, not the figure.',
+    },
+  },
+  {
     // ⭐⭐ NEBRASKA APA, WAIVER BRANCH. A "waiver" is a small subdivision
     // excused from a full audit; it still files its actual receipts and
     // disbursements, but nobody opines on them.

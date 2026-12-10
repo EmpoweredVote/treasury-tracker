@@ -13,6 +13,7 @@ import { describe, it, expect } from 'vitest';
 import {
   seriesCoherence, SERIES_LOW_RATIO, SERIES_SPREAD_MAX, SERIES_MIN_YEARS,
   SERIES_PAGE_DEVIATION, SERIES_YEAR_EFFECT_MIN,
+  applySeriesFlags, SERIES_FLAG, SERIES_NOTES,
 } from '../scripts/lib/neSeriesCoherence.mjs';
 
 /** A county whose years are all ordinary. */
@@ -143,8 +144,15 @@ describe('a county whose years cannot all be right', () => {
     const rows = steady('Valley County', [68, 156, 166, 129, 4114, 4250, 4348]);
     const rev = seriesCoherence(rows).counties.find((c) => c.quantity === 'revenue');
     // The verdict carries a span and a count — no year, and no figure singled out.
+    // ⚠ `key` and `scope` were added when the witness learned that a series is
+    // per FUND SCOPE and not per government. Neither names a year nor singles
+    // out a figure, so the claim this test guards is unchanged — but the list
+    // is exact on purpose, so adding one is a decision and not a drift.
     expect(Object.keys(rev).sort())
-      .toEqual(['incoherent', 'max', 'min', 'name', 'quantity', 'spread', 'years']);
+      .toEqual(['incoherent', 'key', 'max', 'min', 'name', 'quantity', 'scope', 'spread', 'years']);
+    // ⛔ The guard itself, stated rather than implied by the list above.
+    expect(rev.fy).toBeUndefined();
+    expect(rev.value).toBeUndefined();
   });
 
   it('leaves an ordinary county alone', () => {
@@ -233,5 +241,191 @@ describe('the year effect, which is not an error', () => {
     const o = seriesCoherence(rows).outliers.find((x) => x.quantity === 'revenue');
     expect(o.yearFactor).toBe(1);
     expect(o.ratio).toBe(o.rawRatio);
+  });
+});
+
+describe('⭐⭐⭐ applying the witness to a census — IT FLAGS, IT NEVER REFUSES', () => {
+  // ─────────────────────────────────────────────────────────────────────────
+  // ⛔⛔ THE WHOLE POINT OF THIS LAYER. `seriesCoherence` produces a REPORT,
+  // and a report nobody reads changes nothing: both sweeps computed the
+  // balance chain and neither ran this. Bayard FY2020 published $53,701
+  // against a $1,077,904 median of its own seven other years with nothing
+  // beside it saying so.
+  //
+  // ⚠⚠ AND IT MUST NOT BECOME A GATE. Hall County FY2025 publishes
+  // $100,344,029 against three prior years of $51-55M and that reading is
+  // CORRECT — a Courthouse Project fund took in $42.2M. A rule that refused
+  // it would have deleted a true figure. So this attaches notes to rows and
+  // touches nothing else.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const census = () => [
+    ...steady('Byron', [92_000, 85_000, 99_000, 93_000, 88_000]).map(
+      (r) => ({ ...r, status: 'OK', flags: [] })),
+    ...steady('Bayard', [107_000_0, 1_070_000, 1_080_000, 1_090_000, 53_701]).map(
+      (r) => ({ ...r, status: 'OK', flags: [] })),
+  ];
+
+  it('⛔⛔ no status and no figure may move — the flag is the entire effect', () => {
+    const before = census();
+    const after = applySeriesFlags(before);
+    expect(after).toHaveLength(before.length);
+    for (let i = 0; i < before.length; i++) {
+      expect(after[i].status, `row ${i}`).toBe(before[i].status);
+      expect(after[i].revenue, `row ${i}`).toBe(before[i].revenue);
+      expect(after[i].disbursements, `row ${i}`).toBe(before[i].disbursements);
+      expect(after[i].fy, `row ${i}`).toBe(before[i].fy);
+    }
+    // ⚠ And the input is not mutated — a census re-read twice must not
+    // accumulate anything.
+    expect(before.every((r) => r.flags.length === 0)).toBe(true);
+  });
+
+  it('⭐⭐ the Bayard shape gets a flag, and its siblings do not', () => {
+    const after = applySeriesFlags(census());
+    const flagged = after.filter((r) => r.flags.includes(SERIES_FLAG.LOW));
+    expect(flagged.map((r) => `${r.name} FY${r.fy}`)).toEqual(['Bayard FY2022']);
+  });
+
+  it('⚠ a government whose years CANNOT ALL BE RIGHT is flagged on every year', () => {
+    // ⭐ The Valley shape. The check cannot say WHICH year is wrong — only
+    // that the series cannot all be right — so marking one year would be a
+    // claim it has no evidence for.
+    const split = steady('Valley', [68_000, 90_000, 166_000, 4_100_000, 4_050_000])
+      .map((r) => ({ ...r, status: 'OK', flags: [] }));
+    const after = applySeriesFlags(split);
+    expect(after.every((r) => r.flags.includes(SERIES_FLAG.SPREAD))).toBe(true);
+  });
+
+  it('⚠ a statement found where this government does not usually file it', () => {
+    const rows = steady('Webster', [6000, 6200, 6400, 6800, 6500])
+      .map((r, i) => ({ ...r, status: 'OK', flags: [], statementPage: i === 4 ? 27 : 10 }));
+    const after = applySeriesFlags(rows);
+    expect(after[4].flags).toContain(SERIES_FLAG.PAGE_MOVED);
+    expect(after[0].flags).not.toContain(SERIES_FLAG.PAGE_MOVED);
+  });
+
+  it('⛔ a row that publishes NOTHING is not a witness and is not flagged', () => {
+    // ⚠⚠ A refused or uncorroborated reading is exactly the kind of figure
+    // that would drag a median toward itself. Letting one into the baseline
+    // would let a bad reading excuse the next one.
+    const rows = [
+      ...steady('Alda', [300_000, 310_000, 305_000, 295_000])
+        .map((r) => ({ ...r, status: 'OK', flags: [] })),
+      { name: 'Alda', fy: 2022, revenue: 129, disbursements: 129,
+        status: 'IMPLAUSIBLE_TOTAL', flags: [] },
+    ];
+    const after = applySeriesFlags(rows);
+    expect(after[4].flags).toEqual([]);
+    // and it did not become part of anyone's baseline
+    expect(after.slice(0, 4).every((r) => r.flags.length === 0)).toBe(true);
+  });
+
+  it('⚠ existing flags survive, and a second pass adds nothing', () => {
+    const once = applySeriesFlags(census().map(
+      (r) => ({ ...r, flags: ['READ_FROM_A_SCAN'] })));
+    expect(once.every((r) => r.flags.includes('READ_FROM_A_SCAN'))).toBe(true);
+    const twice = applySeriesFlags(once);
+    for (let i = 0; i < once.length; i++) {
+      expect(twice[i].flags, `row ${i}`).toEqual(once[i].flags);
+    }
+  });
+
+  it('⚠⚠ THE MILLEDGEVILLE RULE — every note is a caveat, never a verdict', () => {
+    // ⭐ These notes reach readers. Hall County FY2025 is the standing proof
+    // that a flagged figure can be exactly right, so the copy may not say the
+    // figure is wrong and may not say the government did anything.
+    for (const code of Object.values(SERIES_FLAG)) {
+      const note = SERIES_NOTES[code];
+      expect(note, code).toBeTruthy();
+      expect(note, code).not.toMatch(/\b(wrong|error|failed|incorrect|poor|unreliable|bad|suspicious)\b/i);
+      // ⭐ It must offer the reading as a cause, because the reader is the
+      // most likely one and saying so is what keeps this from being an
+      // accusation against a government.
+      expect(note, code).toMatch(/read|reading/i);
+    }
+  });
+});
+
+describe('⛔⛔⛔ a series is per SCOPE — two quantities are not one history', () => {
+  // ─────────────────────────────────────────────────────────────────────────
+  // ⛔⛔ FOUND BY RUNNING IT. This module was written for counties, where every
+  // filing publishes the same quantity, so it grouped on the name alone. The
+  // municipal corpus has TWO HALVES THAT DO NOT SHARE A FUND SCOPE: a waiver
+  // form is `all_funds` and includes the electric utility, a municipal audit
+  // is `total_governmental` and does not.
+  //
+  // ⚠⚠ Mason City publishes six waiver years of $156,901 to $2,129,688 and
+  // ONE audit year of $84,842. Pooled, that is a 25x spread and the village
+  // gets told its years cannot all be right. They can: two of them are
+  // measuring different things.
+  //
+  // ⭐ `fundScope.areComparable` already requires EQUAL scopes. A witness that
+  // pools them contradicts the rule the rest of this codebase follows, and it
+  // would be attaching a caveat to a GOVERNMENT for our own scope-blindness.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const BY_SCOPE = (r) => `${r.name}|${r.fundScope}`;
+
+  /** Mason City's real shape: one governmental-funds year among all-funds ones. */
+  const masonCity = () => [
+    { name: 'Mason City', fy: 2012, fundScope: 'all_funds', revenue: 16_613_800, disbursements: 16_613_800 },
+    { name: 'Mason City', fy: 2013, fundScope: 'all_funds', revenue: 15_690_100, disbursements: 15_690_100 },
+    { name: 'Mason City', fy: 2021, fundScope: 'all_funds', revenue: 67_304_588, disbursements: 67_304_588 },
+    { name: 'Mason City', fy: 2022, fundScope: 'all_funds', revenue: 34_140_472, disbursements: 34_140_472 },
+    { name: 'Mason City', fy: 2024, fundScope: 'all_funds', revenue: 79_506_130, disbursements: 79_506_130 },
+    { name: 'Mason City', fy: 2025, fundScope: 'all_funds', revenue: 212_968_853, disbursements: 212_968_853 },
+    { name: 'Mason City', fy: 2018, fundScope: 'total_governmental', revenue: 8_484_200, disbursements: 8_484_200 },
+  ];
+
+  it('⛔⛔ the audit year is NOT weighed against the waiver years', () => {
+    const pooled = seriesCoherence(masonCity());
+    const split = seriesCoherence(masonCity(), { seriesKey: BY_SCOPE });
+    // Pooled, the lone governmental-funds year reads low against all-funds ones.
+    expect(pooled.outliers.some((o) => o.fy === 2018)).toBe(true);
+    // Split, it has no series of its own — one year is not a history.
+    expect(split.outliers.some((o) => o.fy === 2018)).toBe(false);
+  });
+
+  it('⚠ a scope with too few years says NOTHING, rather than borrowing the other', () => {
+    // ⭐ This is the right answer and not a gap. You cannot judge a series you
+    // do not have, and the nearest series available measures something else.
+    const split = seriesCoherence(masonCity(), { seriesKey: BY_SCOPE });
+    expect(split.counties.some((c) => c.name === 'Mason City'
+      && c.scope === 'total_governmental')).toBe(false);
+  });
+
+  it('⭐ each scope is still judged on its OWN years', () => {
+    // ⚠ Splitting must not silence the check. Mason City's six all-funds
+    // years really do span 13.6x, which is over SERIES_SPREAD_MAX, and that
+    // claim survives the split because it never depended on the audit year.
+    const split = seriesCoherence(masonCity(), { seriesKey: BY_SCOPE });
+    const allFunds = split.counties.filter(
+      (c) => c.name === 'Mason City' && c.scope === 'all_funds');
+    expect(allFunds.length).toBeGreaterThan(0);
+    expect(allFunds.every((c) => c.incoherent)).toBe(true);
+    expect(allFunds[0].years).toBe(6);
+  });
+
+  it('⚠⚠ the reported name is still the GOVERNMENT, and the scope is beside it', () => {
+    // ⛔ The key is an implementation detail. A report that printed
+    // "Mason City|all_funds" as a name would leak it into copy a reader sees.
+    const split = seriesCoherence(masonCity(), { seriesKey: BY_SCOPE });
+    for (const c of split.counties) {
+      expect(c.name).toBe('Mason City');
+      expect(c.name).not.toMatch(/\|/);
+    }
+  });
+
+  it('⭐⭐ applySeriesFlags uses the SAME key, or the spread flag lands wrong', () => {
+    // ⛔⛔ The spread flag is raised per GOVERNMENT-SCOPE, not per government.
+    // Keyed on the name alone it would mark Mason City's audit year with a
+    // finding about its waiver years — the very pooling this describe removes.
+    const rows = masonCity().map((r) => ({ ...r, status: 'OK', flags: [] }));
+    const after = applySeriesFlags(rows, { seriesKey: BY_SCOPE });
+    const audit = after.find((r) => r.fy === 2018);
+    expect(audit.flags).toEqual([]);
+    expect(after.filter((r) => r.fundScope === 'all_funds')
+      .every((r) => r.flags.includes(SERIES_FLAG.SPREAD))).toBe(true);
   });
 });

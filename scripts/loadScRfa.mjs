@@ -63,6 +63,7 @@ import {
 import { SC_LOAD_WINDOW, scBulkEntities } from './data/scKnightEntities.mjs';
 import { SC_STATEWIDE_ENTITIES, SC_STATEWIDE_LOAD_WINDOW } from './data/scStatewideEntities.mjs';
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 import {
   declaredResidue, residueKey, assertResiduesObserved,
 } from './data/scRfaPublisherResidue.mjs';
@@ -348,6 +349,16 @@ export async function main() {
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
   const db = createClient(url, key);
+
+  // ⛔ Ask the gate's question before resolving entities or writing anything.
+  // The list is built from the SAME `sourceNameFor` the write loop below uses,
+  // over the SAME filings — a hand-typed list here could name a family the
+  // loader never writes, and refuse a run the gate would have accepted.
+  // The registries are the SOURCE; treasury.registered_source_families is the
+  // COPY the gate matches with `~`. See scripts/lib/registeredFamilies.mjs.
+  const families = [...new Set(filings.flatMap((f) => ['operating', 'revenue']
+    .map((datasetType) => sourceNameFor(datasetType, f.fiscalYear))))];
+  if (!(await preflightFamilies(db, families))) process.exit(1);
 
   const ids = new Map();
   for (const ent of entities) {

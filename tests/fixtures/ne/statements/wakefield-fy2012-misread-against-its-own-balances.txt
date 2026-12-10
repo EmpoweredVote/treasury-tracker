@@ -1,0 +1,53 @@
+                                                                         CITY OF WAKEFIELD, NEBRASKA
+                                                                  STATEMENT OF REVENUES, EXPENDITURES, AND
+                                                                CHANGES IN FUND BALANCES -MODIFIED CASH BASIS
+                                                                             GOVERNMENTAL FUNDS
+                                                                        YEAR ENDED SEPTEMBER 30, 2012
+
+                                                                                                                                      Cemetary                                    Totals
+                                                                          Street                      Economic         Swimming       Perpetual         Loan        Other      (Memorandum
+                                                         General         and Alley      Police       Development         Pool           Care          Revolving   Non-Major       Only)
+REVENUES
+   Property taxes                                          220,141         4,518               0                0              0               0             0           0         224,659
+   Motor vehicle taxes                                      18,904             0               0                0              0               0             0           0          18,904
+   Occupation tax                                           19,155             0               0                0              0               0             0           0          19,155
+   Licenses and fees                                         4,845             0               0                0              0               0             0           0           4,845
+   Intergovernmental                                       112,258       155,005               0                0              0               0             0      67,154         334,417
+   Charges for services/rent                                     0             0               0           93,153         17,814               0             0      37,367         148,334
+   Interest                                                    393             0               0              125            595               0            35         978           2,126
+   Miscellaneous receipts                                    1,447         5,796               0                0            263               0             0     125,380         132,886
+   Program income                                                0             0               0            7,795              0               0        36,538       5,706          50,039
+          Total revenues                                   377,143       165,319               0          101,073         18,672               0        36,573     236,585         935,365
+
+EXPENDITURES
+   General Government                                      207,933             0             0                  0              0               0             0       7,319         215,252
+   Public Safety                                                 0             0       138,154                  0              0               0             0      32,169         170,323
+   Public Works                                                  0        89,002             0                  0              0               0             0      17.486         106,488
+   Culture and Recreation                                        0             0             0                  0         44,338               0             0      73,973         118.311
+   Capital outlay                                           12.459       134,991             0                  0          2.416               0             0     144,347         294,213
+   Community Development                                         0             0             0             31,528              0               0        15,738         484          47,750
+"' Debt Service
+     Principal                                                   0             0             0             20,000              0               0             0           0          20,000
+     Interest                                                    0             0             0             21,105              0               0             0           0          21,105
+          Total expenditures                               220,392       223,993       138,154             72,633         46,754               0        15,738     275,778         993.442
+
+REVENUES OVER (UNDER) EXPENDITURES                         156,751        ~58,674~     ~138,154}           28,440         ~28,082~             0        20,835      ~39,193~        ~58,077~
+
+OTHER FINANCING SOURCES (USES)
+   Transfers in                                            351,110        92,251       153,200                   0        41,851               0             0      58,453          696,865
+   Transfers (out)                                        ~387,085~       ~58,409~     {15,046l                  0        ~13,174~             0             0           0         {473,714l
+         Total other financing sources (uses)              ~35,975~       33,842       138,154                   0        28,677               0             0      58,453          223,151
+
+NET CHANGES IN FUND BALANCES                               120,776        (24,832)               0         28,440             595              0        20,835      19,260         165,074
+
+FUND BALANCE, beginning of year                            329,897       208,911                 0        170,765         78,835         91,275         66,588     121,108        1,067,379
+FUND BALANCE (DEFICIT), end of year                        450,673       184,079                 0        199,205         79,430         91,275         87,423     140,368        1,232,453
+
+Reconciliation to the Statement of Activities:
+Net change in fund balances - total governmental funds                                                                                                                             165,074
+     Elimination of interfund transfers                                                                                                                                            (223,151)
+     Governmental funds report bond principal payment as an expenditure, while governmental activities report as a liability reduction                                              20,000
+     Governmental funds report capital outlays as expenditures while governmental activities report depreciation, allocated over life of the assets                                168,106
+            Change in Net Assets of Governmental Activities                                                                                                                        130,029
+
+See accompanying notes to the financial statements.

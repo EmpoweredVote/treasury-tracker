@@ -178,6 +178,7 @@ export function cicoidsForEntity(key) {
 }
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
+import { preflightFamilies } from './lib/registeredFamilies.mjs';
 const SOURCE_PREFIX = 'Georgia DCA Report of Local Government Finances';
 const SOURCE_URL = 'https://apps.dca.ga.gov/RLGF/Default.aspx';
 const FUND_SCOPE = 'unknown';
@@ -879,6 +880,16 @@ async function main() {
   // ⚠ Excluded filings never reach the write loop, and never contribute an
   // entity to it either.
   const writable = filings.filter((f) => !f.excluded);
+
+  // ⛔ Ask the gate's question before seeding a single municipality. Built from
+  // the SAME `sourceNameFor` the write loop uses, over the SAME writable
+  // filings — so it can neither miss a family the loader writes nor refuse one
+  // it does not. ⚠ `audited` is part of the name, so it has to travel here
+  // too: the audited and unaudited branches are different families.
+  // See scripts/lib/registeredFamilies.mjs.
+  const families = [...new Set(writable.flatMap((f) => ['operating', 'revenue']
+    .map((datasetType) => sourceNameFor(datasetType, f.fiscalYear, f.log1.audited))))];
+  if (!(await preflightFamilies(db, families))) process.exit(1);
   const loading = new Set(writable.map((f) => f.cicoid));
   const involved = GA_ALL_ENTITIES.filter((e) => loading.has(e.cicoid));
   // Counties first: a city's county_id must exist before the city is created.
