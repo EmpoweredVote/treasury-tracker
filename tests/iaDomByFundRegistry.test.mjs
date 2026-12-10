@@ -65,10 +65,16 @@ describe('by-fund families are registered on all three axes', () => {
 
 describe('every string the loader can emit classifies', () => {
   it('classifies each to its own scope and basis', () => {
-    for (const { id, scope, s } of everySourceString()) {
-      expect(scopeOf(s), ` FY `).toBe(scope);
-      expect(basisOf(s), ` FY `).toBe(BY_FUND[id].basis);
-      expect(gradeOf(s), ` FY `).toBe('unknown');
+    for (const { id, fy, scope, s } of everySourceString()) {
+      // ⚠ These three messages were the literal ` FY ` from this file's first
+      // commit (281e35d9) — the `${id}`/`${fy}` were never there. This loop
+      // runs every dataset × every year in its window × every scope, so a
+      // failure printed "FY" and named none of them. The STRING is what is
+      // being classified, so the string goes in the message.
+      const where = `${id} FY${fy} ${scope} "${s}"`;
+      expect(scopeOf(s), where).toBe(scope);
+      expect(basisOf(s), where).toBe(BY_FUND[id].basis);
+      expect(gradeOf(s), where).toBe('unknown');
     }
   });
 
@@ -99,8 +105,8 @@ describe('out-of-window years are NOT claimed', () => {
   it('refuses FY2027 on both adopted datasets', () => {
     for (const id of [926, 929]) {
       const s = dataSourceString(BY_FUND[id], 2027, 'all_funds');
-      expect(scopeOf(s), ``).toBe('unknown');
-      expect(basisOf(s), ``).toBe('unknown');
+      expect(scopeOf(s), `${id} FY2027 scope "${s}"`).toBe('unknown');
+      expect(basisOf(s), `${id} FY2027 basis "${s}"`).toBe('unknown');
     }
   });
 
