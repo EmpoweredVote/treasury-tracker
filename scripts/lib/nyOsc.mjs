@@ -404,7 +404,7 @@ export function readYear(zipPath, year, memberClass = 'City') {
   } catch (err) {
     throw new Error(
       `could not read ${member} from ${zipPath} `
-      + `(the archive covers FY${first}-FY${last}): ${err.message}`);
+      + `(the archive covers FY${first}-FY${last}): ${err.message}`, { cause: err });
   }
 
   const grid = parseCsv(text);

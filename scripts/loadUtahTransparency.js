@@ -419,7 +419,7 @@ async function runGuardedQuery(opts, maxBytesBilled = MAX_BYTES_BILLED) {
         `(~35–47 GiB each) — disabled by default after the 2026-06-19 cost incident. Use the ` +
         `Phase 71.1 rollup ETL (--rollup --confirm), or set LOADER_MAX_GIB=<n> for a deliberate one-off. ` +
         `Original: ${err.message}`
-      );
+      , { cause: err });
     }
     throw err;
   }

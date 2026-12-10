@@ -364,7 +364,7 @@ async function processMode(treasuryClient, publicClient, muniId, population, dry
       try {
         extracted = extractPDF(pdfPath, mode);
       } catch (e) {
-        throw new Error(`Extract failed: ${e.message}`);
+        throw new Error(`Extract failed: ${e.message}`, { cause: e });
       }
 
       // Fiscal-year cross-check: the extractor's reported fiscal_year must

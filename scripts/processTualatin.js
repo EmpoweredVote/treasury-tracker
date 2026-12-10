@@ -286,7 +286,7 @@ async function processMode(supabase, muniId, dryRun, mode, targetFY, pdfsByFY) {
       try {
         extracted = extractPDF(pdfPath, mode);
       } catch (e) {
-        throw new Error(`Extract failed: ${e.message}`);
+        throw new Error(`Extract failed: ${e.message}`, { cause: e });
       }
 
       if (extracted.fiscal_year !== fy) {

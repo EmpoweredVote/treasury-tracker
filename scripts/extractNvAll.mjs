@@ -74,7 +74,7 @@ function runExtractor(entityKey, pdfPath, mode) {
   try {
     parsed = JSON.parse(r.stdout);
   } catch (e) {
-    throw new Error(`${entityKey} ${mode} ${pdfPath}: stdout was not JSON — ${e.message}`);
+    throw new Error(`${entityKey} ${mode} ${pdfPath}: stdout was not JSON — ${e.message}`, { cause: e });
   }
   return parsed;
 }

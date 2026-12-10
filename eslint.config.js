@@ -62,6 +62,23 @@ export default defineConfig([
       'no-misleading-character-class': 'error',
       'no-control-regex': 'error',
       'no-constant-binary-expression': 'error',
+      // ⚠⚠ allowEmptyCatch IS A STATEMENT ABOUT STYLE, NOT ABOUT SAFETY.
+      // All 250 hits were empty CATCH blocks and zero were any other empty
+      // block, so this permits exactly the idiom the codebase already uses —
+      // `try { optional thing } catch {}` — and nothing else. An empty `if`
+      // or `for` body still fails.
+      //
+      // ⛔ It does NOT assert those 250 catches are correct. They are 250
+      // places an error is swallowed in silence, in a project whose whole
+      // problem is silent failure. Auditing them is a real question and a
+      // separate one: lint cannot tell a deliberate optional read from a
+      // swallowed defect, and rewriting error handling under cover of a
+      // lint cleanup is how a cleanup breaks a loader.
+      'no-empty': ['error', { allowEmptyCatch: true }],
+      // ⭐ Keeps the original error attached when a catch rethrows. 23 sites
+      // threw `new Error(\`...: ${e.message}\`)`, which keeps the text and
+      // drops the stack and the original object.
+      'preserve-caught-error': 'error',
     },
   },
   {

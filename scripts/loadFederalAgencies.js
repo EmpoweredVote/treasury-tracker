@@ -387,7 +387,7 @@ async function loadFromOMB() {
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   } catch (e) {
     const stderr = e.stderr ? String(e.stderr) : e.message;
-    throw new Error(`Extractor failed for column "${COLUMN}": ${stderr.trim()}`);
+    throw new Error(`Extractor failed for column "${COLUMN}": ${stderr.trim()}`, { cause: e });
   }
   const { rows, net_total } = JSON.parse(json);
   console.log(`Extracted ${rows.length} account rows; net total $${(net_total / 1e9).toFixed(1)}B`);

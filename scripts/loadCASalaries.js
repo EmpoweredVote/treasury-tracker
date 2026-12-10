@@ -292,7 +292,7 @@ async function fetchCityRows(year, city) {
       { maxBuffer: 100 * 1024 * 1024, timeout: 120_000 }
     );
   } catch (err) {
-    throw new Error(`curl download failed for ${year}: ${err.message}`);
+    throw new Error(`curl download failed for ${year}: ${err.message}`, { cause: err });
   }
 
   // Verify we got a real ZIP (not an HTML error page)

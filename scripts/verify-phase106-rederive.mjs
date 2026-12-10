@@ -229,7 +229,7 @@ function extractPages(pdfPath, pageStart, pageEnd) {
     ], { maxBuffer: 10 * 1024 * 1024 });
     return result.toString('utf8');
   } catch (e) {
-    throw new Error(`pdftotext failed on ${pdfPath} pp.${pageStart}-${pageEnd}: ${e.message}`);
+    throw new Error(`pdftotext failed on ${pdfPath} pp.${pageStart}-${pageEnd}: ${e.message}`, { cause: e });
   }
 }
 
