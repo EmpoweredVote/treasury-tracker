@@ -713,11 +713,24 @@ async function main() {
       // Pass pre-built tree + total directly via a rollup-aware call to importEntityData.
       // importEntityData builds the tree internally, but for rollup we've already built it.
       // Use the RPC directly to pass our pre-built tree.
-      const { id: municipalityId } = await ensureMunicipality(supabase, {
-        name: displayName, state: state, entityType: group.entityType, population: 0,
-      });
-      if (munErr) {
-        console.error(`  ERROR ${label} — municipality: ${munErr.message}`);
+      // ⚠ A stale `if (munErr)` guard stood here, left behind when a raw
+      // insert was replaced by ensureMunicipality. `munErr` was never bound,
+      // so the line threw a ReferenceError on EVERY group — this rollup path
+      // could not complete at all.
+      //
+      // ⭐ The guard's INTENT is kept rather than dropped: it counted the
+      // failure and moved to the next group, and every other failure in this
+      // loop still does that (`errors++; continue`). ensureMunicipality
+      // signals by THROWING, so catching is what "count it and carry on" now
+      // looks like — letting it propagate would abandon the remaining groups,
+      // which is a different behaviour from the one that was written here.
+      let municipalityId;
+      try {
+        ({ id: municipalityId } = await ensureMunicipality(supabase, {
+          name: displayName, state: state, entityType: group.entityType, population: 0,
+        }));
+      } catch (e) {
+        console.error(`  ERROR ${label} — municipality: ${e.message}`);
         errors++;
         continue;
       }

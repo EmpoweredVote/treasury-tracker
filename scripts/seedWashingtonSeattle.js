@@ -144,9 +144,11 @@ async function ensureKingCounty(supabase, publicClient) {
     const { id: newId } = await ensureMunicipality(publicClient, {
       name: KING_COUNTY_NAME, state: KING_COUNTY_STATE, entityType: 'county', population: KING_COUNTY_POPULATION_2024,
     });
-    if (insErr) {
-      throw new Error(`creating "${KING_COUNTY_NAME}": ${insErr.message}`);
-    }
+    // ⚠ A stale `if (insErr)` guard stood here, left behind when a raw insert
+    // was replaced by ensureMunicipality. `insErr` was never bound, so the
+    // line threw a ReferenceError on the create path. ensureMunicipality
+    // THROWS with the name and state in the message, which is what the guard
+    // was reaching for.
     countyId = newId;
     console.log(`  Created county entity [${countyId}]`);
   }

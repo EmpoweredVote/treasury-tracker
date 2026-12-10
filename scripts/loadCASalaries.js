@@ -37,6 +37,11 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
+// ⚠ 4eaa20c0 added the CALL to twelve loaders and this import to nine of them,
+// so `monthForSource(...)` below threw a ReferenceError on every write. The
+// value is month 1, on the SCO GCC instructions — a W-2-based CALENDAR-year
+// report, which contain zero occurrences of "fiscal year" (PR #62).
+import { monthForSource } from './lib/loaderFiscalCalendars.mjs';
 import { execSync } from 'node:child_process';
 import { Buffer } from 'node:buffer';
 import { fileURLToPath } from 'node:url';

@@ -134,10 +134,11 @@ async function ensureDaneCounty() {
     const { id: newId } = await ensureMunicipality(publicClient, {
       name: DANE_COUNTY_NAME, state: DANE_STATE, entityType: 'county', population: DANE_POPULATION_2024,
     });
-    if (insErr) {
-      console.error(`  ERROR creating "${DANE_COUNTY_NAME}": ${insErr.message}`);
-      process.exit(1);
-    }
+    // ⚠ A stale `if (insErr)` guard stood here, left behind when a raw insert
+    // was replaced by ensureMunicipality. `insErr` was never bound, so the
+    // line threw a ReferenceError on the create path. ensureMunicipality
+    // THROWS with the name and state in the message, which is what the guard
+    // was reaching for.
     countyId = newId;
     console.log(`  Created county entity [${countyId}]`);
   }

@@ -321,7 +321,11 @@ async function main() {
             + `"${conflict.data_source}" preserved (never-overwrite)`);
           continue;
         }
-        const { error } = await db.rpc('treasury_sync_city_budget', {
+        // ⛔ `data` IS LOAD-BEARING AND WAS NOT BOUND. 8179cf15 added the
+        // classifySyncResult(data) call below without widening this
+        // destructure, so the line threw a ReferenceError on EVERY write —
+        // success or refusal — and this loader could not write at all.
+        const { data, error } = await db.rpc('treasury_sync_city_budget', {
           p_municipality_id: municipalityId,
           p_fiscal_year: year,
           p_dataset_type: datasetType,
