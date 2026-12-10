@@ -48,7 +48,7 @@ function parseRow(line) {
     }
   }
   // label = column tokens before the first numeric column, dots stripped
-  let label = '';
+  let label;
   if (firstNumIdx > 0) label = cols.slice(0, firstNumIdx).join(' ').replace(/\.{2,}/g, ' ').replace(/\s+/g, ' ').trim();
   else if (firstNumIdx === 0) label = ''; // number-only line
   else label = cols.join(' ').replace(/\.{2,}/g, ' ').replace(/\s+/g, ' ').trim(); // pure text

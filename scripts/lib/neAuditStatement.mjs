@@ -211,7 +211,7 @@ export function resolveSecondPdfToText({ env = process.env, exists = fs.existsSy
   // would agree 100% of the time and prove NOTHING, while reading in every
   // report as a corroborated figure. That is a worse outcome than having no
   // second reader at all, so the identity is checked rather than assumed.
-  let primary = null;
+  let primary;
   try { primary = resolvePdfToText({ env, exists }); } catch { primary = null; }
   for (const c of candidates) {
     if (!exists(c)) continue;

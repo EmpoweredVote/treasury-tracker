@@ -26,7 +26,7 @@ import { parseArgs }     from 'node:util';
 import { existsSync, readFileSync } from 'node:fs';
 import path              from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolve, dirname } from 'node:path';
+import { resolve } from 'node:path';
 // ⚠ treasury_sync_budget_tree takes NO month parameter — it copies
 // `fiscal_year_start_month` off the `data_sources` row, and BOTH columns are
 // declared NOT NULL DEFAULT 1. Leaving it unset is what put these county rows on

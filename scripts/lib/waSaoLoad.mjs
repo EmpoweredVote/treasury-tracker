@@ -371,7 +371,7 @@ async function createEphemeralDataSource(treasuryClient, muniId, datasetType, de
   try {
     baseUrl = new URL(sampleUrl).origin;
   } catch (e) {
-    throw new Error(`createEphemeralDataSource base_url (${datasetType}): sourceUrlFor(${firstFy}) returned an invalid URL "${sampleUrl}": ${e.message}`);
+    throw new Error(`createEphemeralDataSource base_url (${datasetType}): sourceUrlFor(${firstFy}) returned an invalid URL "${sampleUrl}": ${e.message}`, { cause: e });
   }
   // ⚠ The month is REQUIRED here since the column default was dropped, and
   // `treasury_sync_budget_tree` copies it off this row onto every budgets row it
@@ -490,7 +490,7 @@ async function processDatasetType(treasuryClient, publicClient, muniId, dryRun, 
         try {
           extracted = extractPDF(scriptName, pdfPath, datasetType);
         } catch (e) {
-          throw new Error(`Extract failed: ${e.message}`);
+          throw new Error(`Extract failed: ${e.message}`, { cause: e });
         }
 
         // Fiscal-year cross-check: the extractor's reported fiscal_year must

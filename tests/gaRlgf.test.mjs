@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   parseCodeCell, parseLoad1, num, isErrorValue, hasNumber, aliasBareCodes,
-  buildExpenditureTree, buildRevenueTree, checkSectionTotals, checkPartTotals,
+  buildExpenditureTree, checkSectionTotals, checkPartTotals,
   readLog1, monthFromEndText, scopedLookup, readPageValues,
-  EXPENDITURE_SECTIONS, REVENUE_SECTIONS, OBJECT_COLUMNS,
+  EXPENDITURE_SECTIONS,
 } from '../scripts/lib/gaRlgf.mjs';
 import {
   parseFilename, auditBranch, sourceNameFor, resolveMonth, explainChecks,

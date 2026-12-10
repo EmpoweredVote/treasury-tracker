@@ -37,9 +37,7 @@ import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 const PDF_URL    = 'https://www.celina-tx.gov/DocumentCenter/View/15082/City-of-Celina-Texas---FINAL-ACFR-FY2025';
@@ -166,7 +164,7 @@ function parseExpenditureLines(lines, sectionStart, verbose) {
     // Some have "-" for zero values e.g. "Capital outlay - - 916,595 (916,595)"
 
     // Extract the label (leading text before first digit or dash-space)
-    const labelMatch = /^([A-Za-z][A-Za-z\s,&()\/\-]*?)(?=\s+[\d\-\(])/.exec(t);
+    const labelMatch = /^([A-Za-z][A-Za-z\s,&()/-]*?)(?=\s+[\d\-(])/.exec(t);
     if (!labelMatch) {
       if (verbose) console.error(`[skip-nolabel] Line ${i}: "${t.slice(0, 60)}"`);
       continue;

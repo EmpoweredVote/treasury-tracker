@@ -35,7 +35,6 @@
 import { spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { resolvePython } from './lib/pythonBin.mjs';
-import { readOpinion } from './lib/nycOpinion.mjs';
 import { NYC_FYS, nycAcfrUrl } from './lib/nycAcfrSources.mjs';
 import { NYC_ENTITY } from './seedNewYorkCity.mjs';
 import {

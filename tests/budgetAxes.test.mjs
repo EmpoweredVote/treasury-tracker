@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  BASIS, BASIS_VALUES, REPORTING_ENTITY, REPORTING_ENTITY_VALUES,
+  BASIS, BASIS_VALUES, REPORTING_ENTITY_VALUES,
   AUDIT_GRADE_VALUES, ACCOUNTING_BASIS, ACCOUNTING_BASIS_VALUES,
   classifyAxis, validateAxisRegistry,
 } from '../scripts/lib/budgetAxes.mjs';

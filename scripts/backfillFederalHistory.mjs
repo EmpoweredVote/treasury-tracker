@@ -50,7 +50,7 @@ function runLoader(lensKey, periodArgs, label) {
   const { script, baseArgs } = LENSES[lensKey];
   const args = [join(__dirname, script), ...baseArgs, ...periodArgs];
   if (dryRun) args.push('--dry-run');
-  let out = '', ok = true, err = null;
+  let out, ok = true, err = null;
   try {
     out = execFileSync('node', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   } catch (e) {
@@ -58,7 +58,7 @@ function runLoader(lensKey, periodArgs, label) {
     out = (e.stdout || '') + (e.stderr || '');
     err = (e.stderr || e.message || '').toString().split('\n').filter(Boolean).pop();
   }
-  const deltaM = out.match(/vs anchor[^\n]*?:\s*([\-\d.]+)%/);
+  const deltaM = out.match(/vs anchor[^\n]*?:\s*([-\d.]+)%/);
   const tier2 = /Tier-2|load-anyway/i.test(out);
   const noAnchor = /No anchor/.test(out);
   const insertedM = out.match(/Inserted:\s*(\d+)/);

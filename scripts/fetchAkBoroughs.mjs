@@ -40,7 +40,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 
-import { AK_BOROUGHS, FAC_ROSTER, boroughByKey, fysFor, documentUrlFor, assertCitable } from './lib/akBoroughSources.mjs';
+import { AK_BOROUGHS, FAC_ROSTER, fysFor, documentUrlFor, assertCitable } from './lib/akBoroughSources.mjs';
 
 const MIN_BYTES = 300_000;
 const MIN_PAGES = 40;

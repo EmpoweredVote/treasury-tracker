@@ -49,14 +49,6 @@ for (const cn of COUNTIES) {
 
 // Independent reconciliation: re-fetch FY2024 from SCO, compare to DB stored total.
 console.log('=== INDEPENDENT RECONCILIATION (SCO FY2024 vs DB) ===');
-async function reconcileCounty(scoName, dbName) {
-  const sco = await scoTotal('uctr-c2j8', `entity_name='${scoName}' AND fiscal_year='2024'`);
-  const { data: m } = await sb.from('municipalities').select('id').eq('name', dbName).eq('entity_type', 'county').maybeSingle();
-  const { data: b } = await sb.from('budgets').select('total_budget').eq('municipality_id', m.id).eq('fiscal_year', 2024).eq('dataset_type', 'operating').maybeSingle();
-  const db = b?.total_budget || 0;
-  const delta = sco ? ((db - sco) / sco * 100) : 0;
-  console.log(`  ${dbName} gov op FY2024: SCO sum=$${sco.toLocaleString()} | DB=$${db.toLocaleString()} | delta ${delta.toFixed(2)}%`);
-}
 async function reconcileCity(scoName, id) {
   // SCO entity_name can collide across counties; scope the SCO sum by county too
   // would require the county name — but the city op row in DB is keyed by id, so

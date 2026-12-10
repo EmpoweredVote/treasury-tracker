@@ -34,7 +34,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'Georgia'; const STATE_ABBR = 'GA'; const POPULATION = 11_180_878;
+const STATE_NAME = 'Georgia'; const STATE_ABBR = 'GA'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/ga');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';

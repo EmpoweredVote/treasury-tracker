@@ -159,22 +159,6 @@ function leafAmount(li) {
   return Number(v);
 }
 
-/** Non-zero leaf amounts of a stored budget tree, sorted — a comparable multiset. */
-function storedLeaves(categories) {
-  const out = [];
-  for (const c of categories) for (const i of c.items) if (i.amount !== 0) out.push(i.amount);
-  return out.sort((a, b) => a - b);
-}
-
-function extractorLeaves(tree, mode) {
-  const out = [];
-  for (const c of tree?.c ?? []) {
-    if (mode === 'operating' && Array.isArray(c.c) && c.c.length) out.push(...c.c.map((g) => g.a));
-    else out.push(c.a);
-  }
-  return out.filter((a) => a !== 0).sort((a, b) => a - b);
-}
-
 const sameMultiset = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 async function main() {

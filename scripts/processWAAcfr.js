@@ -43,7 +43,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'Washington'; const STATE_ABBR = 'WA'; const POPULATION = 7_705_281;
+const STATE_NAME = 'Washington'; const STATE_ABBR = 'WA'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/wa');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';

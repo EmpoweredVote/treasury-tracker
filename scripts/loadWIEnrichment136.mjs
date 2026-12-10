@@ -174,7 +174,7 @@ async function main() {
   const rows = [];
   for (const k of [...allKeys].sort()) {
     if (SCOPED_OVERRIDES[k]) {
-      for (const [name, { id, keys }] of perEntity) {
+      for (const [, { id, keys }] of perEntity) {
         if (keys.has(k)) rows.push(row(k, SCOPED_OVERRIDES[k], id));
       }
       continue;

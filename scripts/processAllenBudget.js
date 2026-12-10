@@ -67,16 +67,12 @@ import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 const PDF_URL = 'https://www.cityofallen.org/Documents/Departments/Finance/Financial%20Transparency/Other%20Documents/FY%202025%20Annual%20Comprehensive%20Financial%20Report.pdf';
 const CACHE_PATH = 'C:/tmp/allen_acfr_fy2025.pdf';
 const FISCAL_YEAR = 2025;
-const DATA_SOURCE_NAME = 'Allen ACFR FY2025';
 const MUNI_NAME = 'Allen';
 
 // ── Supabase ───────────────────────────────────────────────────────────────────
@@ -123,6 +119,11 @@ function parsePDF(pdfPath, verbose) {
     return null;
   }
 
+  // ⚠ The control character is the POINT. pdftotext emits U+000C (form feed)
+  // at each page break, so a page's first line arrives with one glued to its
+  // front. Stripping it is what makes line 1 of page 2 comparable to line 1 of
+  // page 1 — no-control-regex is warning about a deliberate, correct match.
+  // eslint-disable-next-line no-control-regex
   const lines = text.split('\n').map(l => l.replace(/^\x0c/, '').replace(/\r$/, '').trim());
   const nLines = lines.length;
 
@@ -194,8 +195,6 @@ function parsePDF(pdfPath, verbose) {
   // Strategy: look for a block of numbers where the total matches 139,420,726
   // Scan for groups separated by blank lines
 
-  const numberPattern = /^[\d,]+$/;
-  const moneyPattern = /^[\(\d][\d,]*\)?$/;
 
   // Collect ALL number-only lines after label block until we hit "Excess (deficiency)"
   let excessIdx = -1;
@@ -227,7 +226,7 @@ function parsePDF(pdfPath, verbose) {
 
     // Check if this line contains ONLY numbers, commas, spaces, parens, dollar signs
     // (i.e., it's a data line, not a label line)
-    if (/^[\d\s$,.()\-]+$/.test(line)) {
+    if (/^[\d\s$,.()-]+$/.test(line)) {
       // Extract all numbers from this line
       const re = /\(?([\d,]+)\)?/g;
       let m;
@@ -332,7 +331,7 @@ function parsePDF(pdfPath, verbose) {
 }
 
 // ── Build the JSON tree for treasury_sync_budget_tree ─────────────────────────
-function buildTree(items, total) {
+function buildTree(items, _total) {
   const jsonTree = [];
 
   for (const [name, actual] of items) {

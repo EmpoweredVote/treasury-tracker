@@ -173,7 +173,7 @@ function extractPages(pdfPath, pageStart, pageEnd) {
     ], { maxBuffer: 10 * 1024 * 1024 });
     return result.toString('utf8');
   } catch (e) {
-    throw new Error(`pdftotext failed on ${pdfPath} pp.${pageStart}-${pageEnd}: ${e.message}`);
+    throw new Error(`pdftotext failed on ${pdfPath} pp.${pageStart}-${pageEnd}: ${e.message}`, { cause: e });
   }
 }
 
@@ -517,8 +517,8 @@ for (const target of TARGETS) {
     }
 
     let delta = null;
-    let pass = false;
-    let verdictStr = '';
+    let pass;
+    let verdictStr;
 
     if (acfrDollars === null) {
       verdictStr = 'FAIL (pdftotext parse: Total revenues/expenditures not found)';
@@ -558,7 +558,6 @@ const COL_DS      = 10;
 const COL_PRINTED = 20;
 const COL_STORED  = 20;
 const COL_DELTA   = 16;
-const COL_VERDICT = 42;
 
 function padR(s, n) { return String(s ?? 'N/A').padEnd(n); }
 function padL(s, n) { return String(s ?? 'N/A').padStart(n); }

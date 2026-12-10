@@ -52,7 +52,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { SC_STATEWIDE_ENTITIES, SC_STATEWIDE_LOAD_WINDOW } from './data/scStatewideEntities.mjs';
+import { SC_STATEWIDE_ENTITIES } from './data/scStatewideEntities.mjs';
 import { readFilings, rosterFor, SOURCE_PREFIX, BASIS_VALUE, FUND_SCOPE } from './loadScRfa.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

@@ -35,11 +35,7 @@ import { execSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
 import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT      = path.resolve(__dirname, '..');
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 const PDF_URL   = 'https://www.longviewtexas.gov/DocumentCenter/View/17978/Master-Budget-FY-25-26-';
@@ -203,7 +199,7 @@ function parsePDF(pdfPath, verbose) {
   const deptData = new Map();
 
   // Dept header pattern: starts at col 0, ALL-CAPS, followed by 2+ spaces, then a year
-  const deptHeaderRe = /^([A-Z][A-Z\s&\-\/\(\),\.]+?)\s{2,}(20\d\d-\d\d)/;
+  const deptHeaderRe = /^([A-Z][A-Z\s&\-/(),.]+?)\s{2,}(20\d\d-\d\d)/;
 
   for (let i = 0; i < nLines; i++) {
     const line = lines[i];

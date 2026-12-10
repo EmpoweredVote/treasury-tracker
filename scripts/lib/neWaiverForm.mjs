@@ -643,7 +643,22 @@ export const FORM_PAGE_RE =
   /SCHEDULE OF INVESTMENTS|STATEMENT OF CASH RECEIPTS|Exh A Page|AUDITOR OF PUBLIC ACCOUNTS/i;
 
 /** Invisible characters Garland FY2025 prints between every word (362 of them). */
-const ZERO_WIDTH_RE = /[​‌‍⁠﻿­]/g;
+// ⭐ Written as \u escapes ON PURPOSE. These six code points are INVISIBLE,
+// so as literal characters in source they could be deleted or duplicated by
+// an editor with nothing to see. Proven equivalent to the literal class it
+// replaced across all 65,536 BMP code points, not just a sample.
+// U+200B zero-width space      U+200C zero-width non-joiner
+// U+200D zero-width joiner     U+2060 word joiner
+// U+FEFF zero-width no-break   U+00AD soft hyphen
+//
+// \u26A0 no-misleading-character-class fires on U+200D in a class: it assumes a ZWJ
+// between two characters means an EMOJI SEQUENCE was intended. Not the case
+// here \u2014 each code point is stripped INDIVIDUALLY, which is exactly what
+// Garland FY2025 needs (362 invisibles sprinkled between words). Disabled with
+// the reason rather than dropped from the class: removing ZWJ would leave that
+// filing's words glued together.
+// eslint-disable-next-line no-misleading-character-class
+const ZERO_WIDTH_RE = /[\u200B\u200C\u200D\u2060\uFEFF\u00AD]/g;
 
 /**
  * The longest CD term the attached prose states, in days, with the sentence

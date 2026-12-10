@@ -474,7 +474,7 @@ async function probeOnce(url, {
   /** Statuses that mean "this client is not welcome" — try curl before believing them. */
   const FINGERPRINT_REFUSALS = new Set([403, 429]);
 
-  let last = null;
+  let last;
   try {
     last = await attempt('HEAD', {});
     if (!NEEDS_A_SECOND_OPINION.has(last.status)) {

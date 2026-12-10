@@ -72,14 +72,13 @@ class RevenueProcessor {
 
   buildHierarchy(data) {
     const hierarchy = this.config.datasets.revenue.hierarchy;
-    const amountCol = this.config.datasets.revenue.amountColumn;
     
     const tree = {};
     
     data.forEach(row => {
       let current = tree;
       
-      hierarchy.forEach((level, index) => {
+      hierarchy.forEach((level, _index) => {
         const key = row[level] || 'Uncategorized';
         
         if (!current[key]) {

@@ -15,14 +15,26 @@
  * references them, but main() is a no-op that prints this retirement notice.
  *
  * Usage: node scripts/loadEVFinances.js   (prints the retirement notice; writes nothing)
+ *
+ * ── ⚠⚠ WHY THIS FILE DISABLES no-unused-vars ───────────────────────────────
+ *
+ * main() is a no-op, so the nine CSV parsing and classification helpers below
+ * are unreachable. The header above says they are "kept import-safe in case
+ * other tooling references them" — and that reason DOES NOT CURRENTLY HOLD,
+ * because none of them is exported, so nothing outside this file can reach
+ * them at all.
+ *
+ * They are kept anyway rather than deleted under cover of a lint cleanup:
+ * what to do with a retired loader's 270 lines is a decision about the EV
+ * financials route, not about lint. Either export them and make the header
+ * true, or delete them and say so. Until then this is dead code that is
+ * deliberately dead, and the disable says so out loud rather than letting a
+ * blanket config option hide it everywhere else too.
  */
+/* eslint-disable no-unused-vars -- retired loader; see the note above */
 
 import { createClient } from '@supabase/supabase-js';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Retired: no DB writes remain, so the service key is not required to run this script.
 // The client is created lazily (null without a key) so the helpers below stay import-safe.

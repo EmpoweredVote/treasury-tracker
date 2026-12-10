@@ -55,7 +55,7 @@ import {
   MI_STATEWIDE_ENTITIES, MI_STATEWIDE_LOAD_WINDOW, entityByKey,
 } from './data/miStatewideEntities.mjs';
 import { censusGuard } from './lib/facFiscalYearCensus.mjs';
-import { SOURCE_PREFIX, BASIS_VALUE, sourceNameFor, startMonthFromEnd } from './loadMichiganF65.mjs';
+import { BASIS_VALUE, sourceNameFor, startMonthFromEnd } from './loadMichiganF65.mjs';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
 import { preflightFamilies } from './lib/registeredFamilies.mjs';

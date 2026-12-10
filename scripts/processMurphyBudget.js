@@ -61,7 +61,7 @@ function parseMoney(raw) {
   const t = raw.trim().replace(/^-$/, '');
   if (!t) return null;
   const neg = t.startsWith('(') || t.startsWith('-');
-  const n = parseFloat(t.replace(/[$()\s,\-]/g, ''));
+  const n = parseFloat(t.replace(/[$()\s,-]/g, ''));
   if (isNaN(n) || n === 0) return null;
   return neg ? -n : n;
 }

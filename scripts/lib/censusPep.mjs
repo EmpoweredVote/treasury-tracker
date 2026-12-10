@@ -90,7 +90,7 @@ export function splitCsvLine(line) {
  * the output — so it must be impossible to reach, not merely unlikely.
  */
 export function readPepCsv(path) {
-  const text = readFileSync(path, 'utf8').replace(/^﻿/, '');
+  const text = readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
   if (lines.length < 2) throw new Error(`${path}: no data rows`);
   const headers = splitCsvLine(lines[0]).map((h) => h.trim());

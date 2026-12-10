@@ -118,7 +118,7 @@ async function main() {
       { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   } catch (e) {
     const stderr = e.stderr ? String(e.stderr) : e.message;
-    throw new Error(`Receipts extractor failed for "${PERIOD}": ${stderr.trim()}`);
+    throw new Error(`Receipts extractor failed for "${PERIOD}": ${stderr.trim()}`, { cause: e });
   }
   const { buckets, total_receipts } = JSON.parse(json);
 

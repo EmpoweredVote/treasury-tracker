@@ -41,7 +41,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { CO_KS_ENTITIES, entityByKey } from './data/coKsKnightEntities.mjs';
+import { CO_KS_ENTITIES } from './data/coKsKnightEntities.mjs';
 import { CO_KS_WINDOWS, SOURCE_PAGE } from './data/coKsAcfrSources.mjs';
 import { KNOWN_DOCUMENT_GAPS } from './extractCoKsAll.mjs';
 import { censusGuard } from './lib/facFiscalYearCensus.mjs';

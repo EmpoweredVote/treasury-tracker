@@ -54,7 +54,6 @@ const DEFAULT_CONFIDENCE_THRESHOLD = 70;
 // Using scale=2 (≈144 DPI) — sufficient for ACFR table text readability
 const RENDER_DPI = 150;
 const RENDER_SCALE = 2.08; // scale factor that approximates RENDER_DPI
-const RENDER_CONCURRENCY = 2; // pages rendered per chunk (controls memory on 200-page ACFRs)
 
 // ── Download / read PDF ──────────────────────────────────────────────────────
 /**
@@ -262,7 +261,7 @@ const VALID_PAGE_TYPES = new Set(['budget_table', 'narrative', 'chart', 'cover',
  * @param {number} pageNum
  * @returns {{ ok: boolean, reason?: string }}
  */
-function validateExtractionResult(obj, pageNum) {
+function validateExtractionResult(obj, _pageNum) {
   if (!obj || typeof obj !== 'object') return { ok: false, reason: 'Schema violation: result is not an object' };
   if (typeof obj.page_type !== 'string' || !VALID_PAGE_TYPES.has(obj.page_type))
     return { ok: false, reason: 'Schema violation: page_type invalid (' + obj.page_type + ')' };

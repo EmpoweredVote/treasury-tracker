@@ -58,7 +58,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'Connecticut'; const STATE_ABBR = 'CT'; const POPULATION = 3_605_944;
+const STATE_NAME = 'Connecticut'; const STATE_ABBR = 'CT'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/ct');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';

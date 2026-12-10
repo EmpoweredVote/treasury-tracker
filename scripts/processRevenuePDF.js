@@ -22,12 +22,9 @@ import { execSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
 const TMP = process.env.TEMP || process.env.TMP || 'C:/tmp';
 
 // ── Supabase ──────────────────────────────────────────────────────────────────
@@ -73,101 +70,6 @@ async function downloadPDF(url, dest) {
   });
   if (!res.ok) throw new Error('HTTP ' + res.status + ' downloading ' + url);
   await pipeline(res.body, createWriteStream(dest));
-}
-
-// ── Detect column layout ──────────────────────────────────────────────────────
-function detectColumns(headerLines) {
-  let typeLine = null, yearLine = null;
-  for (const line of headerLines) {
-    if (!typeLine && (/\bActual\b/.test(line)) && (/\bBudget\b|\bAdopted\b/.test(line))) typeLine = line;
-    if (!yearLine) {
-      const matches = line.match(/FY\s*\d{2,4}(?:-\d{2,4})?/g);
-      if (matches && matches.length >= 2) yearLine = line;
-    }
-    if (typeLine && yearLine) break;
-  }
-  if (!yearLine) return null;
-
-  const yearRe = /FY\s*\d{2,4}(?:-\d{2,4})?/g;
-  const years = [];
-  let m;
-  while ((m = yearRe.exec(yearLine)) !== null) years.push({ str: m[0], pos: m.index });
-  if (years.length < 3) return null;
-
-  const colPositions = years.map(y => y.pos);
-
-  // Parse fiscal year numbers from year strings (e.g. "FY 24-25" -> 2025, "FY 22-23" -> 2023)
-  function parseYearStr(s) {
-    const digits = s.replace(/FY\s*/i, '');
-    if (digits.includes('-')) {
-      const parts = digits.split('-');
-      const prefix = parseInt(parts[0], 10);
-      const suffix = parseInt(parts[1], 10);
-      if (prefix < 100) {
-        const base = prefix >= 90 ? 1900 : 2000;
-        return base + suffix;
-      }
-      return prefix * 100 + suffix; // e.g. 2024 from "2024-2025" typo
-    }
-    const n = parseInt(digits, 10);
-    return n < 100 ? (n >= 90 ? 1900 + n : 2000 + n) : n;
-  }
-
-  const fyNums = years.map(y => parseYearStr(y.str));
-
-  // Identify column types by proximity to type header words
-  const TYPE_WORDS = ['Revised', 'EOY', 'End-of-Year', 'Estimate', 'Original', 'Adopted', 'Actual'];
-  const colTypes = colPositions.map(pos => {
-    if (!typeLine) return 'Actual';
-    let best = 'Actual', bestDist = Infinity;
-    for (const word of TYPE_WORDS) {
-      const re = new RegExp('\\b' + word + '\\b', 'g');
-      let wm;
-      while ((wm = re.exec(typeLine)) !== null) {
-        const d = Math.abs(wm.index - pos);
-        if (d < bestDist) { bestDist = d; best = word; }
-      }
-    }
-    return best;
-  });
-
-  // We want: adopted budget col (rightmost "Adopted" or last "Budget") and
-  // its preceding EOY/Revised col as actual_amount
-  let adoptedIdx = colTypes.lastIndexOf('Adopted');
-  if (adoptedIdx < 0) adoptedIdx = colTypes.length - 1; // fallback: last col
-
-  // EOY/Revised is the column just before adopted
-  const eoyIdx = adoptedIdx - 1;
-
-  return { colPositions, colTypes, fyNums, adoptedIdx, eoyIdx, colCount: years.length };
-}
-
-// ── Extract values from a line ────────────────────────────────────────────────
-function extractValues(line, colInfo) {
-  const { colPositions } = colInfo;
-  const dataStart = colPositions[0] - 2;
-  const dataEnd   = colPositions[colPositions.length - 1] + 22;
-  const result    = new Array(colPositions.length).fill(null);
-
-  // Midpoint-based zone assignment
-  const zones = colPositions.map((lo, i) => ({
-    lo: i === 0 ? lo - 2 : Math.round((colPositions[i - 1] + lo) / 2),
-    hi: i + 1 < colPositions.length ? Math.round((lo + colPositions[i + 1]) / 2) : lo + 22,
-  }));
-
-  const numRe = /\(?\$?\s*(?:\d{1,3}(?:,\d{3})+|\d+)\s*\)?/g;
-  let nm;
-  while ((nm = numRe.exec(line)) !== null) {
-    const pos = nm.index;
-    if (pos < dataStart || pos >= dataEnd) continue;
-    for (let i = 0; i < colPositions.length; i++) {
-      if (pos >= zones[i].lo && pos < zones[i].hi) {
-        if (result[i] === null) result[i] = parseMoney(nm[0]);
-        break;
-      }
-    }
-  }
-  return result;
 }
 
 // ── McKinney format parser ────────────────────────────────────────────────────
@@ -595,13 +497,13 @@ function parseAllenFormat(lines) {
     if (!label) continue;
     if (SKIP_RE.test(label)) {
       // "NEXT_CAT  SUBTOTAL  $..." — update currentDept to the next section name
-      const m = /^([A-Z][A-Z\s&\/\-]+?)\s+SUBTOTAL\b/i.exec(label);
+      const m = /^([A-Z][A-Z\s&/-]+?)\s+SUBTOTAL\b/i.exec(label);
       if (m) currentDept = m[1].trim();
       continue;
     }
 
     // ALL_CAPS no-data lines are department/category headers
-    if (!hasData && /^[A-Z][A-Z\s&\/\-]+$/.test(label)) {
+    if (!hasData && /^[A-Z][A-Z\s&/-]+$/.test(label)) {
       currentDept = label;
       continue;
     }

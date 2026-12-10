@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import {
   parseCsv, parseMoney, parseReportLink, parseExport, readColumn,
   pickCanonicalDuplicate, sourceUrlFor, assertNonEmptyExport,
-  assertTransposedLayout, assertYearHasFigures, fetchExport,
+  assertTransposedLayout, fetchExport,
   FIELD_LABELS, REVENUE_COMPONENTS, EMPTY_EXPORT_BODY, FIGURE_YEARS,
   SCOPED_SUBTYPES, NE_APA_LANDING, centsToDollars,
   DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor, isEmptyFiling,

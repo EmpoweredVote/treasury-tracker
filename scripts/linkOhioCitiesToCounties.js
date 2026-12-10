@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import ExcelJS from 'exceljs';
-import { cityCounty, getSupabase, detectLayout } from './loadOhioAOS.js';
+import { getSupabase, detectLayout } from './loadOhioAOS.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const RECON_DIR = join(__dirname, '..', '_oh-recon');
@@ -97,7 +97,6 @@ function buildCountyMap(workbook) {
 
   const map = new Map();
   for (let r = layout.demoDataStart; r <= ws.rowCount; r++) {
-    const row = ws.getRow(r);
     // Entity name
     const rawName = ws.getRow(r).getCell(layout.demoEntityCol)?.value;
     if (!rawName) continue;

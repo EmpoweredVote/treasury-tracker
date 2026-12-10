@@ -227,14 +227,6 @@ function findLeafHeaderRow(sheet, candidates, firstCol, lastCol) {
 
 // ── Legacy GAAP column constants (kept for backward-compat with tests) ────────
 // HEADER ROW is row 7; data starts row 8.
-const REVENUE_SOURCE_COLS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
-const REVENUE_TOTAL_COL = 16;
-const EXPENDITURE_FUNC_COLS = [17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34];
-const EXPENDITURE_TOTAL_COL = 35;
-const SOREACIFB_HEADER_ROW = 7;
-const SOREACIFB_DATA_START  = 8;
-const OI_DEMO_HEADER_ROW    = 4;
-const OI_DEMO_DATA_START    = 5;
 
 // ── Cell helpers (reused verbatim from loadVAComparativeReport.js) ──────────
 /** Raw numeric value of a cell; handles exceljs formula objects ({result}). NaN if non-numeric. */
@@ -309,11 +301,6 @@ function readGroupHeaders(ws, headerRow) {
     }
   }
   return groups;
-}
-
-/** @deprecated Use readSheetHeaders(ws, layout.headerRow) */
-function readSoreacifbHeaders(ws) {
-  return readSheetHeaders(ws, SOREACIFB_HEADER_ROW);
 }
 
 // ── City-row lookup ──────────────────────────────────────────────────────────

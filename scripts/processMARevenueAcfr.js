@@ -44,7 +44,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'Massachusetts'; const STATE_ABBR = 'MA'; const POPULATION = 7_029_917;
+const STATE_NAME = 'Massachusetts'; const STATE_ABBR = 'MA'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/ma');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';

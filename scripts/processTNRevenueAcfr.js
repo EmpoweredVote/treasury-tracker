@@ -30,7 +30,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'Tennessee'; const STATE_ABBR = 'TN'; const POPULATION = 6_910_840;
+const STATE_NAME = 'Tennessee'; const STATE_ABBR = 'TN'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/tn');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';

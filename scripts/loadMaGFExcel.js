@@ -27,7 +27,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
-import { maKey, maEntityFor } from './lib/maNames.mjs';
+import { maKey } from './lib/maNames.mjs';
 import { parseArgs } from 'node:util';
 import { writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';

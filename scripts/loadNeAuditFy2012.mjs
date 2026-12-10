@@ -42,7 +42,7 @@ import { getSupabase, resolveMunicipality, ROSTER_BY_KEY } from './loadNeApa.mjs
 import {
   DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor, FIGURE_YEARS,
   NE_FY2012_BASIS, NE_FY2012_FUND_SCOPE, isPublishable, revenueTreeFor,
-  operatingTreeFor, sourceEntityKeyFor, sourceDateFor, flagNotesFor, centsToDollars,
+  operatingTreeFor, sourceEntityKeyFor, sourceDateFor, flagNotesFor,
 } from './lib/neAuditFy2012Export.mjs';
 
 export { DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor };

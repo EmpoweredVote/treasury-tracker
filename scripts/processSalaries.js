@@ -192,7 +192,7 @@ class SalariesProcessor {
       
       // Add position breakdowns as subcategories
       const subcategories = [];
-      for (const [posKey, position] of dept.positions) {
+      for (const [, position] of dept.positions) {
         const avgPay = position.count > 0 ? position.totalPay / position.count : 0;
         
         const subcategory = {

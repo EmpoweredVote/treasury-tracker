@@ -119,7 +119,7 @@ export async function ocrImage(png, { tesseract, python = 'py', dir = path.dirna
 
   // ⭐ Tesseract's own orientation detector, asked only about a page that
   // already looks unreadable.
-  let deg = 0;
+  let deg;
   try {
     const osd = await run(bin, [png, 'stdout', '--psm', '0'], { maxBuffer: 1 << 24 });
     deg = parseOsdRotation(osd.stdout);

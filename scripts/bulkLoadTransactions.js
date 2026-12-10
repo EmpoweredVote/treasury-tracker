@@ -235,7 +235,6 @@ async function syncSource(ds, fiscalYear, { forceReload = false } = {}) {
   }
 
   const PAGE_SIZE = 5000;
-  const RPC_BATCH = 5000; // Send to RPC in 5K chunks
   let offset = 0;
   let totalFetched = 0;
   let totalInserted = 0;

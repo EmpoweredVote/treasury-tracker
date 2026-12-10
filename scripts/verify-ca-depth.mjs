@@ -56,55 +56,6 @@ const EXPECTED_DEPTH2 = {
 
 const FISCAL_YEARS = [2022, 2023, 2024, 2025, 2026];
 
-// ── Depth distribution query ──────────────────────────────────────────────────
-async function getDepthDistribution(fiscalYear) {
-  const { data, error } = await supabase.rpc('execute_sql', {
-    sql: `
-      SELECT bc.depth, count(*)::int AS cnt
-      FROM treasury.budget_categories bc
-      JOIN treasury.budgets b ON b.id = bc.budget_id
-      JOIN treasury.municipalities m ON m.id = b.municipality_id
-      WHERE m.name = 'California'
-        AND b.fiscal_year = ${fiscalYear}
-        AND b.dataset_type = 'operating'
-      GROUP BY bc.depth
-      ORDER BY bc.depth
-    `
-  });
-
-  if (error) return { error };
-  return { data };
-}
-
-// Fallback: use direct table query via Supabase JS client if RPC is not available
-async function getDepthDistributionDirect(fiscalYear) {
-  // Query budget_categories joined through budgets and municipalities
-  // We need raw SQL — use the postgres extension if available
-  const { data, error } = await supabase
-    .from('budget_categories')
-    .select(`
-      depth,
-      budgets!inner(
-        fiscal_year,
-        dataset_type,
-        municipalities!inner(name)
-      )
-    `)
-    .eq('budgets.fiscal_year', fiscalYear)
-    .eq('budgets.dataset_type', 'operating')
-    .eq('budgets.municipalities.name', 'California');
-
-  if (error) return { error };
-
-  // Aggregate depth counts
-  const counts = {};
-  for (const row of data || []) {
-    const d = row.depth;
-    counts[d] = (counts[d] || 0) + 1;
-  }
-  return { data: Object.entries(counts).map(([depth, cnt]) => ({ depth: parseInt(depth), cnt })) };
-}
-
 // ── Main assertion loop ───────────────────────────────────────────────────────
 async function main() {
   console.log('Phase 35 — CA depth distribution verification');

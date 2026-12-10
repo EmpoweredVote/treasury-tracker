@@ -32,9 +32,7 @@ import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // ── Supabase ───────────────────────────────────────────────────────────────────
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
@@ -776,7 +774,7 @@ async function processFY(supabase, muniId, fiscalYear, opts) {
   let totalRowCount = 0;
 
   for (const section of sections) {
-    const { fundName, revenuesLine, revenueHeaderActual, is4col } = section;
+    const { fundName, revenuesLine, revenueHeaderActual } = section;
 
     let fundData;
 
@@ -822,7 +820,7 @@ async function processFY(supabase, muniId, fiscalYear, opts) {
   // Capital Projects Fund is budgeted over project life — no annual B&A statement.
   // Derive from: Total Governmental - sum of all B&A fund actuals.
   const allFundsTotal = extractAllFundsTotal(lines, verbose);
-  let capitalProjectsActual = null;
+  let capitalProjectsActual;
 
   if (allFundsTotal !== null) {
     capitalProjectsActual = allFundsTotal - totalActual;

@@ -304,7 +304,6 @@ describe('⭐⭐ villages publish ALONGSIDE counties, so the caveats must match'
 });
 
 describe('⭐⭐⭐ the basis of accounting, which a village figure must answer too', () => {
-  const pagesOf = (...names) => names.map(fixture);
 
   it('⛔⛔ the COUNTY declaration reader is BLIND here — that is not silence', () => {
     // It returns NOT STATED on all 16 readable sampled waivers, including the

@@ -43,7 +43,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { parse } from 'node:path';
 
 import {
   MI_CENSUS_ALIASES, MI_TV_CENSUS_ALIASES, displayFromCensusName, displayFromCensusTownship,
@@ -78,7 +77,7 @@ export function countyFipsFromMunicode(municode) {
 }
 
 function readCsv(path) {
-  const text = readFileSync(path, 'utf8').replace(/^﻿/, '');
+  const text = readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
   const head = lines[0].split(',');
   return lines.slice(1).map((l) => {

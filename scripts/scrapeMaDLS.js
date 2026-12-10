@@ -251,7 +251,7 @@ async function tryExcelExport(report, rdDataCache, formFields, cookies) {
   }
 }
 
-async function parseExcelBytes(bytes, report) {
+async function parseExcelBytes(bytes, _report) {
   const wb = new Workbook();
   await wb.xlsx.load(bytes);
   const ws = wb.worksheets[0];
@@ -473,9 +473,9 @@ async function exploreReport(report) {
   console.log(`\n🔍  ${report.label}`);
   console.log(`    URL: ${url}`);
 
-  let html, cookies;
+  let html;
   try {
-    ({ html, cookies } = await getPage(url));
+    ({ html } = await getPage(url));
   } catch (err) {
     console.log(`    ❌ GET failed: ${err.message}`);
     return;

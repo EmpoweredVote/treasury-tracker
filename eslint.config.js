@@ -32,6 +32,12 @@ export default defineConfig([
   // that catches a crash; the rest is a separate, arguable cleanup.
   {
     files: ['scripts/**/*.{js,mjs}', 'tests/**/*.{js,mjs}', 'e2e/**/*.{js,mjs}'],
+    // ⭐ THE WHOLE RECOMMENDED SET, not a hand-picked list. It reported 529
+    // problems when scripts/ was first linted and reports ZERO now, so taking
+    // all of it costs nothing today and covers the rules nobody thought to
+    // enumerate. The entries under `rules` below only adjust OPTIONS, each
+    // against a measured sub-count — they do not pick which rules apply.
+    extends: [js.configs.recommended],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
@@ -42,7 +48,72 @@ export default defineConfig([
       // disable the rule that caught the fifteen that were real.
       globals: { ...globals.node, ...globals.browser },
     },
-    rules: { 'no-undef': 'error' },
+    rules: {
+      'no-undef': 'error',
+      // ── Cleared 2026-12-10, so they ratchet from here ──────────────────
+      // Each was fixed by hand, not by `--fix`: this rule offers SUGGESTIONS
+      // and no autofix, and the 35 removals were verified by rebuilding every
+      // touched regex from HEAD and the working copy and comparing matches
+      // over a corpus — not by trusting that "useless" meant harmless.
+      'no-useless-escape': 'error',
+      // ⚠ Default options (skipStrings: true). The three real hits were a
+      // LITERAL byte-order mark sitting inside a BOM-stripping regex, now
+      // written as the escape instead. (Spelled out in words here on purpose:
+      // a comment about an invisible character must not contain one — the
+      // first draft of this line did.) Irregular whitespace INSIDE strings is
+      // deliberate test fixture data (neWaiverForm, iaDomZip) and must keep
+      // being skipped.
+      'no-irregular-whitespace': 'error',
+      // The three below each have exactly one site, each a DELIBERATE
+      // construct with an inline disable naming why: a zero-width class that
+      // must contain ZWJ, a form-feed strip for pdftotext page breaks, and
+      // the pinned `0 || null` defect that cost McKinney $79.1M.
+      'no-misleading-character-class': 'error',
+      'no-control-regex': 'error',
+      'no-constant-binary-expression': 'error',
+      // ⚠⚠ allowEmptyCatch IS A STATEMENT ABOUT STYLE, NOT ABOUT SAFETY.
+      // All 250 hits were empty CATCH blocks and zero were any other empty
+      // block, so this permits exactly the idiom the codebase already uses —
+      // `try { optional thing } catch {}` — and nothing else. An empty `if`
+      // or `for` body still fails.
+      //
+      // ⛔ It does NOT assert those 250 catches are correct. They are 250
+      // places an error is swallowed in silence, in a project whose whole
+      // problem is silent failure. Auditing them is a real question and a
+      // separate one: lint cannot tell a deliberate optional read from a
+      // swallowed defect, and rewriting error handling under cover of a
+      // lint cleanup is how a cleanup breaks a loader.
+      'no-empty': ['error', { allowEmptyCatch: true }],
+      // ⭐ Keeps the original error attached when a catch rethrows. 23 sites
+      // threw `new Error(\`...: ${e.message}\`)`, which keeps the text and
+      // drops the stack and the original object.
+      'preserve-caught-error': 'error',
+      // ⚠ Each option below was chosen against a MEASURED sub-count of the
+      // 173 findings, not copied from a template.
+      //   argsIgnorePattern  21 were trailing parameters. The `_` convention
+      //                      already existed here (scripts/data/
+      //                      inCountyAcfrEntities.mjs carries `_fiscalYear`)
+      //                      but was not configured, so even that one was
+      //                      reported.
+      //   ignoreRestSiblings ⛔ LOAD-BEARING. `({ county, ...row }) => row` is
+      //                      how a property is OMITTED. Deleting `county` to
+      //                      satisfy the rule would put the column BACK into
+      //                      the row — a lint fix that changes data.
+      //   caughtErrors:'all' 18 unused catch bindings became `catch {}`
+      //                      rather than being excused by config.
+      'no-unused-vars': ['error', {
+        args: 'after-used',
+        argsIgnorePattern: '^_',
+        caughtErrors: 'all',
+        ignoreRestSiblings: true,
+      }],
+      // ⚠ The most stylistic rule of the set, and it found no defect: all 16
+      // were `let x = <init>;` where every path reassigns before any read, so
+      // the initializer was dead by dataflow, not merely redundant. Removing
+      // them is behaviour-preserving TODAY; the rule's value from here is
+      // keeping it that way.
+      'no-useless-assignment': 'error',
+    },
   },
   {
     files: ['**/*.{ts,tsx}'],

@@ -161,7 +161,7 @@ function downloadAndIndexYear(year, cacheDir) {
         { maxBuffer: 120 * 1024 * 1024, timeout: 180_000 }
       );
     } catch (err) {
-      throw new Error(`curl download failed for ${year}: ${err.message}`);
+      throw new Error(`curl download failed for ${year}: ${err.message}`, { cause: err });
     }
     const tmpPath = `${cachePath}.tmp-${process.pid}`;
     fs.writeFileSync(tmpPath, zipBuf);

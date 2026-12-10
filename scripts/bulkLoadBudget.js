@@ -23,8 +23,8 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
-import { buildBudgetTree, parseAmount } from './buildBudgetTree.mjs';
-import { buildSocrataWhere, skipFyFilterMultiYearProblem } from './lib/socrataFilter.mjs';
+import { buildBudgetTree } from './buildBudgetTree.mjs';
+import { buildSocrataWhere } from './lib/socrataFilter.mjs';
 import { resolveYearColumns } from './lib/yearColumnMapping.mjs';
 
 // ── Config ──────────────────────────────────────────────────────────────

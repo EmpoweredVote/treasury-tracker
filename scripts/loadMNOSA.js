@@ -189,7 +189,7 @@ function assertSubtotal(groupName, childSum, subtotalVal) {
  * Returns { tree, total } where tree is [{n,a,c?}] (variable depth; leaves {n,a}).
  * Includes Intergovernmental (D-04). total = `Total Revenues` column (D-05).
  */
-export function buildRevenueTree(workbook, entityName, entityType = 'city') {
+export function buildRevenueTree(workbook, entityName, _entityType = 'city') {
   const tm = treeMap();
   const ws = getSheet(workbook);
   const headerMap = headerIndex(ws, tm.header_row || 1);
@@ -245,7 +245,7 @@ export function buildRevenueTree(workbook, entityName, entityType = 'city') {
  * Returns { tree, total }. function -> {Current,Capital} deepest leaves where both exist (D-02).
  * total = `Total Expenditures` column (D-05). Cross-function rollups never placed (D-03).
  */
-export function buildExpenditureTree(workbook, entityName, entityType = 'city') {
+export function buildExpenditureTree(workbook, entityName, _entityType = 'city') {
   const tm = treeMap();
   const ws = getSheet(workbook);
   const headerMap = headerIndex(ws, tm.header_row || 1);
@@ -306,7 +306,7 @@ export function buildExpenditureTree(workbook, entityName, entityType = 'city') 
 
 // ── Identity reads (label-driven; tolerate absent columns on county files — D-08) ──
 /** Per-capita population from the `Population` column. null if absent. */
-export function entityPopulation(workbook, entityName, entityType = 'city') {
+export function entityPopulation(workbook, entityName, _entityType = 'city') {
   const tm = treeMap();
   const ws = getSheet(workbook);
   const headerMap = headerIndex(ws, tm.header_row || 1);
@@ -316,7 +316,7 @@ export function entityPopulation(workbook, entityName, entityType = 'city') {
 }
 
 /** Parent county from the `ParentEntityName` column. '' if absent (counties have no parent — D-08). */
-export function entityCounty(workbook, entityName, entityType = 'city') {
+export function entityCounty(workbook, entityName, _entityType = 'city') {
   const tm = treeMap();
   const ws = getSheet(workbook);
   const headerMap = headerIndex(ws, tm.header_row || 1);
@@ -348,7 +348,7 @@ export function entityCounty(workbook, entityName, entityType = 'city') {
  * because it only maps the labels the HIERARCHY needs. Reading the real header row
  * is what found this column.
  */
-export function entityGovId(workbook, entityName, entityType = 'city') {
+export function entityGovId(workbook, entityName, _entityType = 'city') {
   const tm = treeMap();
   const ws = getSheet(workbook);
   const headerMap = headerIndex(ws, tm.header_row || 1);
@@ -363,7 +363,7 @@ export function entityGovId(workbook, entityName, entityType = 'city') {
  * Accounting basis from the per-row `GAAPInd` column (D-07): 'GAAP' | 'Cash'.
  * Returns null when the column is absent (county files have no GAAPInd — D-08).
  */
-export function entityBasis(workbook, entityName, entityType = 'city') {
+export function entityBasis(workbook, entityName, _entityType = 'city') {
   const tm = treeMap();
   const ws = getSheet(workbook);
   const headerMap = headerIndex(ws, tm.header_row || 1);
@@ -389,7 +389,7 @@ export function entityBasis(workbook, entityName, entityType = 'city') {
  * Returns an array of names in sheet order (deduped by normalized key). Mirrors Ohio's
  * enumerateCities, minus the layout/precedence machinery (MN has one sheet, header row 1).
  */
-export function enumerateEntities(workbook, entityType = 'city') {
+export function enumerateEntities(workbook, _entityType = 'city') {
   const tm = treeMap();
   const ws = getSheet(workbook);
   const headerMap = headerIndex(ws, tm.header_row || 1);
@@ -428,7 +428,7 @@ export function enumerateEntities(workbook, entityType = 'city') {
  *
  * Returns [] when the layout prints no id at all (every county file).
  */
-export function enumerateEntityKeys(workbook, entityType = 'city') {
+export function enumerateEntityKeys(workbook, _entityType = 'city') {
   const tm = treeMap();
   const ws = getSheet(workbook);
   const headerMap = headerIndex(ws, tm.header_row || 1);

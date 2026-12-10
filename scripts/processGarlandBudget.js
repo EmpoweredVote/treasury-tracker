@@ -34,11 +34,7 @@ import { execSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
 import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 const PDF_URL = 'https://garlandtx.gov/DocumentCenter/View/20565/City-of-Garland-2024-25-Annual-Operating-Budget-PDF';
@@ -140,7 +136,7 @@ function parseMoney(raw) {
 //   "Department Detail               DEPT NAME"
 function extractDeptNameFromLine(line) {
   // Pattern: "General Fund" or "Department Detail" followed by 10+ spaces then ALL CAPS name
-  const m = line.match(/^(?:General Fund|Department Detail)\s{10,}([A-Z][A-Z\s&\-\/\(\)\.,']+?)\s*$/);
+  const m = line.match(/^(?:General Fund|Department Detail)\s{10,}([A-Z][A-Z\s&\-/().,']+?)\s*$/);
   if (!m) return null;
   const raw = m[1].trim();
   // Skip lines that are just "General Fund" with trailing whitespace

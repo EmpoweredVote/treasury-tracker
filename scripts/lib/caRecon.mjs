@@ -98,7 +98,7 @@ export function reconcile(acfr, sco, cal) {
   } else {
     const ctx = { acfr, sco, deltaAbs, deltaPct, unmatchedAcfr, unmatchedSco, depth };
     for (const rule of cal.structural ?? []) {
-      let hit = false;
+      let hit;
       try {
         hit = rule.test(ctx) === true;
       } catch {

@@ -41,7 +41,7 @@ import { parseArgs }             from 'node:util';
 import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import path                      from 'node:path';
 import { fileURLToPath }         from 'node:url';
-import { resolve, dirname }      from 'node:path';
+import { resolve }      from 'node:path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT      = path.resolve(__dirname, '..');
@@ -93,7 +93,7 @@ function resolvePdfDir() {
     const mainRoot = path.dirname(path.resolve(ROOT, gitDir));
     const mainCandidate = path.join(mainRoot, 'docs', 'Santa Ana');
     if (existsSync(mainCandidate)) return mainCandidate;
-  } catch (_) { /* not in git repo or no main worktree */ }
+  } catch { /* not in git repo or no main worktree */ }
 
   return candidate;
 }
@@ -163,7 +163,7 @@ async function ensureMunicipality() {
 }
 
 // ── Upsert a per-fiscal-year data_source record ────────────────────────────────
-async function upsertDataSource(muniId, fiscalYear, datasetType, pdfAbsPath) {
+async function upsertDataSource(muniId, fiscalYear, datasetType, _pdfAbsPath) {
   const label = datasetType === 'revenue' ? 'General Fund Revenue Budget'
               : 'General Fund Operating Budget';
   const src = {

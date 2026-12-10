@@ -15,7 +15,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  linkKey, linkKeyFromMapping, DEFAULT_LINK_KEY_COLUMNS,
+  linkKeyFromMapping, DEFAULT_LINK_KEY_COLUMNS,
 } from '../scripts/lib/publisherIds.mjs';
 
 const read = (row) => (name) => (name == null ? undefined : row[name]);

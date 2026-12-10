@@ -323,7 +323,7 @@ async function processMode(supabase, muniId, dryRun, mode, targetFY, pdfsByFY) {
         extracted = extractPDF(pdfPath, mode);
       } catch (e) {
         // fail loud -- never load partial/mis-parsed data (T-129-02b)
-        throw new Error(`Extract failed: ${e.message}`);
+        throw new Error(`Extract failed: ${e.message}`, { cause: e });
       }
 
       if (extracted.tie_delta !== 0) {

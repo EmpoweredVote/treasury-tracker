@@ -140,7 +140,7 @@ function gfValue(line, colAnchors) {
   }
   return best; // null = blank/dash GF cell (row's first number belongs to a later column)
 }
-const normLabel = (raw) => raw.replace(/\s+/g, ' ').trim().replace(/[:\-]+$/, '').trim();
+const normLabel = (raw) => raw.replace(/\s+/g, ' ').trim().replace(/[:-]+$/, '').trim();
 function labelOf(line) {
   MONEY_RE.lastIndex = 0;
   const m = MONEY_RE.exec(line);
@@ -189,9 +189,9 @@ function buildOperating(lines, colAnchors) {
     if (!st) continue;
     const hasNum = numsWithPos(l).length > 0;
     if (!hasNum) {
-      const strippedLow = st.replace(/[:\-]+$/, '').trim().toLowerCase();
+      const strippedLow = st.replace(/[:-]+$/, '').trim().toLowerCase();
       if (st.endsWith(':') || strippedLow === 'current' || strippedLow === 'debt service') {
-        const label = labelOf(l) || st.replace(/[:\-]+$/, '').trim();
+        const label = labelOf(l) || st.replace(/[:-]+$/, '').trim();
         parent = { label, value: 0, children: [], isParent: true };
         categories.push(parent);
       }
