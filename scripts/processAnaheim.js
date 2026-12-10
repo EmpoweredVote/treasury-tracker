@@ -91,7 +91,7 @@ function resolvePdfDir() {
     const mainRoot = path.dirname(path.resolve(ROOT, gitDir));
     const mainCandidate = path.join(mainRoot, 'docs', 'Anaheim');
     if (existsSync(mainCandidate)) return mainCandidate;
-  } catch (_) { /* not in git repo or no main worktree */ }
+  } catch { /* not in git repo or no main worktree */ }
 
   return candidate;
 }
@@ -161,7 +161,7 @@ async function ensureMunicipality() {
 }
 
 // ── Upsert a per-fiscal-year data_source record ────────────────────────────────
-async function upsertDataSource(muniId, fiscalYear, datasetType, pdfAbsPath) {
+async function upsertDataSource(muniId, fiscalYear, datasetType, _pdfAbsPath) {
   const label = datasetType === 'revenue' ? 'General Fund Revenue Budget'
               : 'General Fund Operating Budget';
   const src = {

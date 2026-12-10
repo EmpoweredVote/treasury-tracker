@@ -75,7 +75,7 @@ class TransactionsProcessor {
     if (!dateStr) return null;
     try {
       return new Date(dateStr);
-    } catch (e) {
+    } catch {
       return null;
     }
   }

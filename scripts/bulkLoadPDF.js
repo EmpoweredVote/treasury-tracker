@@ -262,7 +262,7 @@ const VALID_PAGE_TYPES = new Set(['budget_table', 'narrative', 'chart', 'cover',
  * @param {number} pageNum
  * @returns {{ ok: boolean, reason?: string }}
  */
-function validateExtractionResult(obj, pageNum) {
+function validateExtractionResult(obj, _pageNum) {
   if (!obj || typeof obj !== 'object') return { ok: false, reason: 'Schema violation: result is not an object' };
   if (typeof obj.page_type !== 'string' || !VALID_PAGE_TYPES.has(obj.page_type))
     return { ok: false, reason: 'Schema violation: page_type invalid (' + obj.page_type + ')' };

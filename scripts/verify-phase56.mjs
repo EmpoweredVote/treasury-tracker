@@ -185,7 +185,7 @@ if (!SUPABASE_URL || !SUPABASE_KEY) {
       `/rest/v1/municipalities?county_id=eq.${OC_COUNTY_ID}&entity_type=eq.city&select=id`
     );
     ocCityIds = Array.isArray(rows) ? rows.map(r => r.id) : [];
-  } catch (e) {
+  } catch {
     // If this fails, downstream checks will fall back to individual failures
   }
 

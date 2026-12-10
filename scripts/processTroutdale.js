@@ -52,7 +52,7 @@ function resolvePdfDir() {
     const mainRoot = path.dirname(path.resolve(ROOT, gitDir));
     const mainCandidate = path.join(mainRoot, 'docs', 'Troutdale');
     if (existsSync(mainCandidate)) return mainCandidate;
-  } catch (_) { /* ignore — not in a git repo */ }
+  } catch { /* ignore — not in a git repo */ }
 
   return candidate; // return original path so readdirSync gives a clear error
 }

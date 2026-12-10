@@ -85,7 +85,7 @@ function normalizeCensusName(name) {
 function downloadFile(url, dest) {
   return new Promise((resolve, reject) => {
     const file = createWriteStream(dest);
-    const cleanup = () => { try { unlinkSync(dest); } catch (_) {} };
+    const cleanup = () => { try { unlinkSync(dest); } catch {} };
     httpsGet(url, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         file.close();

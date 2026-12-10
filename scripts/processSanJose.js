@@ -85,7 +85,7 @@ function resolvePdfDir() {
       const mainCandidate = path.join(mainRoot, 'docs', dirName);
       if (existsSync(mainCandidate)) return mainCandidate;
     }
-  } catch (_) { /* not in git */ }
+  } catch { /* not in git */ }
 
   return path.join(ROOT, 'docs', 'SanJose');
 }
@@ -412,7 +412,7 @@ async function main() {
     let files;
     try {
       files = readdirSync(pdfDir).filter(f => f.toLowerCase().endsWith('.pdf'));
-    } catch (e) {
+    } catch {
       console.error(`No PDFs directory found at ${pdfDir}`);
       console.error('Download San Jose Adopted Operating Budget PDFs from sanjoseca.gov into docs/SanJose/');
       console.error('Expected filenames: fy2022-23-adopted-operating-budget.pdf through fy2025-26-adopted-operating-budget.pdf');

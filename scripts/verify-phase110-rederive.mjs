@@ -190,7 +190,7 @@ function extractAllPages(pdfPath) {
 // statements), NOT "budget" (budgetary comparison schedules), NOT "expenses"
 // in the title phrase (proprietary funds use Expenses). Totals may sit on the
 // candidate page or its continuation, so parse page i then i..i+1.
-function findStatementTotals(pages, label) {
+function findStatementTotals(pages, _label) {
   for (let i = 0; i < pages.length; i++) {
     // -table mode pads column gaps into the title line ("Changes    in Fund
     // Balances") — collapse whitespace before phrase checks.

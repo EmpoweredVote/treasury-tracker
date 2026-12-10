@@ -337,7 +337,7 @@ function parsePDF(pdfPath, verbose) {
 }
 
 // ── Build the JSON tree for treasury_sync_budget_tree ─────────────────────────
-function buildTree(items, total) {
+function buildTree(items, _total) {
   const jsonTree = [];
 
   for (const [name, actual] of items) {

@@ -91,7 +91,7 @@ function resolvePdfDir() {
     const mainRoot = path.dirname(path.resolve(ROOT, gitDir));
     const mainCandidate = path.join(mainRoot, 'docs', 'Oakland');
     if (existsSync(mainCandidate)) return mainCandidate;
-  } catch (_) { /* not in git repo or no main worktree */ }
+  } catch { /* not in git repo or no main worktree */ }
 
   return candidate;
 }

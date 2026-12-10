@@ -251,7 +251,7 @@ async function tryExcelExport(report, rdDataCache, formFields, cookies) {
   }
 }
 
-async function parseExcelBytes(bytes, report) {
+async function parseExcelBytes(bytes, _report) {
   const wb = new Workbook();
   await wb.xlsx.load(bytes);
   const ws = wb.worksheets[0];

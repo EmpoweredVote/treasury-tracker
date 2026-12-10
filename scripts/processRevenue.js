@@ -79,7 +79,7 @@ class RevenueProcessor {
     data.forEach(row => {
       let current = tree;
       
-      hierarchy.forEach((level, index) => {
+      hierarchy.forEach((level, _index) => {
         const key = row[level] || 'Uncategorized';
         
         if (!current[key]) {

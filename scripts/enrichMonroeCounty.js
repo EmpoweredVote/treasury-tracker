@@ -131,7 +131,7 @@ function shortDept(parentName) {
 
 // ─── Revenue Description Generator ──────────────────────────────────────────
 
-function generateRevenueDescription(name, parentName, nl, pl) {
+function generateRevenueDescription(name, parentName, nl, _pl) {
   // General Property Taxes
   if (nl.includes('general property tax') || nl.includes('property taxes')) {
     return desc('Property Tax Revenue',
@@ -621,7 +621,7 @@ function generateCountyGeneralSubcategory(name, nl) {
 
 // ─── Education Subcategory Descriptions ──────────────────────────────────────
 
-function generateEducationSubcategory(name, parentName, nl, pl) {
+function generateEducationSubcategory(name, parentName, nl, _pl) {
   // General education categories
   if (nl.includes('instruction') || nl.includes('teaching')) {
     return desc('Classroom Instruction',

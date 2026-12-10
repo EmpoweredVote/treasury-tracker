@@ -82,7 +82,7 @@ async function fetchWithRetry(url, opts) {
       clearTimeout(t);
       if (res.status >= 500 && attempt === 1) { await sleep(2000); continue; }
       return res;
-    } catch (e) {
+    } catch {
       if (attempt === 2) return null;
       await sleep(2000);
     }

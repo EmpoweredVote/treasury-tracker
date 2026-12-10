@@ -956,7 +956,7 @@ function stackedBandCaptions(groupsPerLine, bands) {
  * and on the printed total. A `-table` fallback to 0 against a `-lineprinter`
  * band 1 is a loud disagreement, not a quiet pass.
  */
-export function generalFundOrdinal(lines, bands, label) {
+export function generalFundOrdinal(lines, bands, _label) {
   const headIdx = lines.findIndex((l) => {
     const t = l.trim();
     return REV_HEAD_RE.test(t) && !/expenditures|statement/i.test(t);
@@ -1328,7 +1328,7 @@ const labelKey = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '')
  * entity takes exactly its previous path, and assertion 3 then still has to
  * pass on band 0, which is what it has always asserted.
  */
-function chooseGeneralFundBand(lines, split, bands, totalIdx, label) {
+function chooseGeneralFundBand(lines, split, bands, totalIdx, _label) {
   // Band-independent caption window: everything above the first row whose
   // label is exactly the revenue section header. Narrower than the window
   // assertion 3 uses, never wider.
