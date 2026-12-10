@@ -34,7 +34,7 @@ const MUNI_ID = '391bf791-1c1f-424f-a7a5-1b698c79093f'; // Los Angeles, CA (city
 const FY = 2025;
 const SOURCE_NAME = 'LA City Revenue (ACFR)';
 const SOURCE_URL = 'https://pafr25.lacontroller.app/documents/City_of_LA_-_FY25_ACFR_Final.pdf';
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // ── Governmental funds (Total Governmental Funds column) — $K ──

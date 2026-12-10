@@ -96,7 +96,7 @@ loadEnv();
 const STATE_NAME = 'New Mexico'; const STATE_ABBR = 'NM'; const POPULATION = 2_117_522;
 const EXPECTED_MUNI_ID = '1e60ff76-c9fa-48d0-9442-042f61cd40ea';
 const UNITS = 1_000; // NM ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

@@ -90,7 +90,7 @@ loadEnv();
 const STATE_NAME = 'Mississippi'; const STATE_ABBR = 'MS'; const POPULATION = 2_961_279;
 const EXPECTED_MUNI_ID = 'ebec9e07-a79e-44b0-b5d5-2551625d4b8e';
 const UNITS = 1_000; // MS ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

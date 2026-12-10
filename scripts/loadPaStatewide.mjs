@@ -249,7 +249,7 @@ async function main() {
     loadEnv();
     const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
-    db = createClient(process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co', key);
+    db = createClient(process.env.SUPABASE_URL, key);
   }
 
   const stats = {

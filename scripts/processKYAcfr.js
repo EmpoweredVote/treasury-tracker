@@ -66,7 +66,7 @@ loadEnv();
 const STATE_NAME = 'Kentucky'; const STATE_ABBR = 'KY'; const POPULATION = 4_505_836;
 const EXPECTED_MUNI_ID = '6d9dfe88-f908-466c-95d5-66dce0777ee0';
 const UNITS = 1_000; // KY ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

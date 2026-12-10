@@ -120,7 +120,7 @@ function extractTree(cfg, pdfPath, mode) {
 
 async function main() {
   const { values } = parseArgs({ options: { entity: { type: 'string' } } });
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
   const db = createClient(url, key, { db: { schema: 'treasury' } });

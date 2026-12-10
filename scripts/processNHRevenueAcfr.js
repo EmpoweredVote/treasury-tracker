@@ -67,7 +67,7 @@ loadEnv();
 const STATE_NAME = 'New Hampshire'; const STATE_ABBR = 'NH'; const POPULATION = 1_377_529;
 const EXPECTED_MUNI_ID = 'c54f6dbd-3f2a-453e-b0b9-259e377aef67';
 const UNITS = 1_000; // NH ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

@@ -73,7 +73,7 @@ loadEnv();
 const STATE_NAME = 'Rhode Island'; const STATE_ABBR = 'RI'; const POPULATION = 1_097_379;
 const EXPECTED_MUNI_ID = '483f02b4-2167-4e3d-9f5c-0f3ed83be2e6';
 const UNITS = 1_000; // RI ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

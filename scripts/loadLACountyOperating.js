@@ -24,7 +24,7 @@ import { monthForSource } from './lib/loaderFiscalCalendars.mjs';
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 import { preflightFamilies } from './lib/registeredFamilies.mjs';
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPABASE_KEY) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);

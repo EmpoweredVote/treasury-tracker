@@ -39,7 +39,7 @@ const DATA_SOURCE_NAME = 'Wylie Operating Budget FY2026';
 const MUNICIPALITY_NAME = 'Wylie';
 
 // ── Supabase ───────────────────────────────────────────────────────────────────
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // ── Parse a money token (handles negatives in parens, $ prefix, commas) ──────

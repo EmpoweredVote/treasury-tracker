@@ -480,7 +480,7 @@ const linkKey = s => s.toLowerCase().replace(/[\s&/]+/g, '-');
 // ── DB layer (lazy — not touched by offline tests) ───────────────────────────
 async function getSupabase() {
   const { createClient } = await import('@supabase/supabase-js');
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY env var'); process.exit(1); }
   return createClient(url, key, { db: { schema: 'treasury' } });

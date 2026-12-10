@@ -96,7 +96,7 @@ loadEnv();
 const STATE_NAME = 'Wyoming'; const STATE_ABBR = 'WY'; const POPULATION = 587_618;
 const EXPECTED_MUNI_ID = '4009951b-8a23-457e-9591-1597356dfe34';
 const UNITS = 1; // WY ACFR is in dollars (already dollars — no scaling)
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

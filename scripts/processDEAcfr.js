@@ -44,7 +44,7 @@ loadEnv();
 const STATE_NAME = 'Delaware'; const STATE_ABBR = 'DE'; const POPULATION = 989_948;
 const EXPECTED_MUNI_ID = 'a7854fa3-8e68-4a0e-b92a-415bad6bccd2';
 const UNITS = 1_000; // DE ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

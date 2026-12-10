@@ -236,7 +236,7 @@ export async function main() {
     process.exit(1);
   }
   const { createClient } = await import('@supabase/supabase-js');
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) {
     // ⚠ A check that cannot reach its source must not look like a clean pass.

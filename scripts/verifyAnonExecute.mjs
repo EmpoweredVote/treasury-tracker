@@ -32,7 +32,7 @@ async function main() {
   const rerun = process.argv.includes('--run');
 
   const { createClient } = await import('@supabase/supabase-js');
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   // ⚠ A missing credential is INCONCLUSIVE, never a pass — the same rule

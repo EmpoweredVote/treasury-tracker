@@ -147,7 +147,7 @@ function quote(s) {
 
 async function readIaCities() {
   const { createClient } = await import('@supabase/supabase-js');
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY (set it in .env).'); process.exit(1); }
   const db = createClient(url, key, { db: { schema: 'treasury' } });
@@ -219,7 +219,7 @@ async function main() {
   // the reviewable artifact, this is what reaches the database.
   const { createClient } = await import('@supabase/supabase-js');
   const db = createClient(
-    process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co',
+    process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY,
     { db: { schema: 'treasury' } });
 

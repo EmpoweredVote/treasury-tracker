@@ -55,7 +55,7 @@ function loadEnv() {
 }
 loadEnv();
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const SUPPLEMENTAL = 'https://www.whitehouse.gov/omb/information-resources/budget/supplemental-materials/';
@@ -186,7 +186,7 @@ async function main() {
   console.log(`\n=== Function lens: ${PERIOD_LABEL_HUMAN} (PBD column "${COLUMN}") ===`);
 
   // A supabase client is used (read-only in dry-run) to fetch the per-year anchor.
-  const supabase = SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  const supabase = (SUPABASE_KEY && SUPABASE_URL) ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
   if (!supabase) console.warn('No SUPABASE key — anchor check skipped (net reported unverified).');
 
   // Locate + download current-edition files

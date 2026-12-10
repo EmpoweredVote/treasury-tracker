@@ -46,7 +46,7 @@ loadEnv();
 const STATE_NAME = 'Washington'; const STATE_ABBR = 'WA'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/wa');
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 const WA_CAFR_BASE = 'https://ofm.wa.gov/wp-content/uploads/sites/default/files/public/accounting/report/CAFR';

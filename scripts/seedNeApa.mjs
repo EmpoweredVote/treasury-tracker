@@ -100,10 +100,10 @@ export async function seed({ dryRun = false } = {}) {
   loadEnv();
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key && !dryRun) { console.error('Missing SUPABASE_SERVICE_KEY (set it in .env).'); process.exit(1); }
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
-  const db = key ? createClient(url, key, { db: { schema: 'treasury' } }) : null;
+  const url = process.env.SUPABASE_URL;
+  const db = (key && url) ? createClient(url, key, { db: { schema: 'treasury' } }) : null;
   // treasury_ensure_municipality and detect_forked_entities live in `public`.
-  const rpc = key ? createClient(url, key) : null;
+  const rpc = (key && url) ? createClient(url, key) : null;
 
   assertSeedableRoster(NE_APA_ENTITIES);
 

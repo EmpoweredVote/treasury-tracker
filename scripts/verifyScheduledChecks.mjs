@@ -69,7 +69,7 @@ import { judgeScheduledChecks } from './lib/scheduledChecks.mjs';
 const EXPECTED = ['frozen-invariant', 'anon-execute-sweep', 'transaction-trees', 'zero-baseline-tie'];
 
 const db = createClient(
-  process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co',
+  process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '',
 );
 

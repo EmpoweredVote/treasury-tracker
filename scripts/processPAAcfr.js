@@ -57,7 +57,7 @@ function loadEnv() {
 loadEnv();
 const STATE_NAME = 'Pennsylvania'; const STATE_ABBR = 'PA'; const POPULATION = 13_002_700;
 const UNITS = 1_000; // PA ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const PA_BASE_HYPHEN = 'https://www.pa.gov/content/dam/copapwp-pagov/en/budget/documents/publications-and-reports/annualfinancialreport';

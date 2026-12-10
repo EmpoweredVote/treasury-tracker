@@ -40,7 +40,7 @@ const { values } = parseArgs({
 // UV_HANDLE_CLOSING)" — AFTER the message has printed, so a clean refusal looks
 // like a crash. Same lesson as scripts/checkForkedEntities.mjs.
 async function main() {
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) {
     console.error('Missing SUPABASE_SERVICE_KEY. Run with: npm run frozen:snapshot');

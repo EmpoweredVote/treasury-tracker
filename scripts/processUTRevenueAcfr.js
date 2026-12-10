@@ -70,7 +70,7 @@ loadEnv();
 const STATE_NAME = 'Utah'; const STATE_ABBR = 'UT'; const POPULATION = 3_271_616;
 const EXPECTED_MUNI_ID = '740cffee-3111-44c0-9473-a77acb6c42f8';
 const UNITS = 1_000; // UT ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

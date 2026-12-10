@@ -37,7 +37,7 @@ function loadEnv() {
 loadEnv();
 const STATE_NAME = 'California'; const POPULATION = 39_538_223;
 const STATE_NODE_ID = 'e1007bf5-bac9-4b1c-878e-f6834885f850'; // D-01: upgrade this node in place
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // Per-FY source: each year's own published State of California ACFR (source_date = Jun 30 FYE).

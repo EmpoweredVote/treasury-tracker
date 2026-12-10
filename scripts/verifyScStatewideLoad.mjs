@@ -95,7 +95,7 @@ async function main() {
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY (set it in .env).'); process.exit(1); }
   const { createClient } = await import('@supabase/supabase-js');
-  const db = createClient(process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co', key);
+  const db = createClient(process.env.SUPABASE_URL, key);
 
   const { entities, window } = rosterFor({ statewide: true });
   const years = Array.from({ length: window.last - window.first + 1 }, (_, i) => window.first + i);

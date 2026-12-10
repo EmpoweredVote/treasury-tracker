@@ -42,7 +42,7 @@ loadEnv();
 const STATE_NAME = 'Florida'; const POPULATION = 21_538_187;
 const STATE_NODE_ID = 'adb19ea0-de7c-4cd5-9445-cbf2108a8a1a'; // D-05: upgrade this node in place
 const UNITS = 1_000; // FL ACFR is in thousands → ×1,000 to store dollars (D-06)
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const FL_BASE = 'https://www.myfloridacfo.com/docs-sf/default-source/transparency-docs/cafr';

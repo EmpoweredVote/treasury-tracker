@@ -61,7 +61,7 @@ loadEnv();
 const STATE_NAME = 'Kansas'; const STATE_ABBR = 'KS'; const POPULATION = 2_937_880;
 const EXPECTED_MUNI_ID = 'bb3dcf05-586c-4e68-85d3-26a6199cc4ab';
 const UNITS = 1_000; // KS ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

@@ -254,7 +254,7 @@ async function main() {
   const i = argv.indexOf('--entity');
   const only = i >= 0 ? argv[i + 1] : null;
 
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('ERROR: SUPABASE_SERVICE_KEY required'); process.exit(1); }
   const db = createClient(url, key, { db: { schema: 'treasury' } });

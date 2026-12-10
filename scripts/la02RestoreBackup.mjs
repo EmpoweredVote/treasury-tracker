@@ -33,10 +33,10 @@ const onlyIdx = argv.indexOf('--only');
 const ONLY = onlyIdx >= 0 && argv[onlyIdx + 1] ? Number(argv[onlyIdx + 1]) : null;
 if (!file) { console.error('usage: la02RestoreBackup.mjs <archive.json.gz> [--only FY] [--commit]'); process.exit(1); }
 
-const SB_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SB_URL = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!KEY && COMMIT) { console.error('Missing SUPABASE_SERVICE_KEY (needed for --commit)'); process.exit(1); }
-const db = KEY ? createClient(SB_URL, KEY) : null;
+const db = (KEY && SB_URL) ? createClient(SB_URL, KEY) : null;
 
 const buf = readFileSync(file);
 const archive = JSON.parse((file.endsWith('.gz') ? gunzipSync(buf) : buf).toString('utf8'));

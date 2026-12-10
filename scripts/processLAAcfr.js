@@ -99,7 +99,7 @@ loadEnv();
 const STATE_NAME = 'Louisiana'; const STATE_ABBR = 'LA'; const POPULATION = 4_657_757;
 const EXPECTED_MUNI_ID = 'b7e9e7cd-8b7e-4272-8e42-ef41b293120b';
 const UNITS = 1_000; // LA ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

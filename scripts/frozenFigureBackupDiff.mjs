@@ -63,7 +63,7 @@ async function main() {
     },
   });
 
-  const liveUrl = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const liveUrl = process.env.SUPABASE_URL;
   const liveKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   const restoredUrl = values.url || process.env.RESTORE_SUPABASE_URL;
   const restoredKey = values.key || process.env.RESTORE_SUPABASE_SERVICE_KEY;

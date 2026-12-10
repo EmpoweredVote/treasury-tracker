@@ -43,7 +43,7 @@ const DATA_SOURCE_NAME = 'Princeton Operating Budget FY2026';
 const MUNICIPALITY_NAME = 'Princeton';
 
 // ── Supabase ───────────────────────────────────────────────────────────────────
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // ── GF function groups extracted from "GENERAL FUND - EXPENDITURES" section ───

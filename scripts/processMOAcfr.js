@@ -39,7 +39,7 @@ loadEnv();
 const STATE_NAME = 'Missouri'; const STATE_ABBR = 'MO'; const POPULATION = 6_154_913;
 const EXPECTED_MUNI_ID = '21892bb7-1a1d-4038-8665-51c256ab5875';
 const UNITS = 1_000; // MO ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

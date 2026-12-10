@@ -37,7 +37,7 @@ import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPABASE_KEY) { console.error('Missing SUPABASE_SERVICE_KEY env var'); process.exit(1); }
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);

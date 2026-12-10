@@ -57,7 +57,7 @@ function manifestFor(key) {
   return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : {};
 }
 
-const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
 const db = createClient(url, key, { db: { schema: 'treasury' } });

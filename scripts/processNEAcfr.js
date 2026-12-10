@@ -65,7 +65,7 @@ loadEnv();
 const STATE_NAME = 'Nebraska'; const STATE_ABBR = 'NE'; const POPULATION = 1_961_504;
 const EXPECTED_MUNI_ID = 'ccfb8751-ae32-4974-96a9-d8c8ea85a898';
 const UNITS = 1_000; // NE ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

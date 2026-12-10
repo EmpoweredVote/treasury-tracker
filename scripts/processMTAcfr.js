@@ -90,7 +90,7 @@ loadEnv();
 const STATE_NAME = 'Montana'; const STATE_ABBR = 'MT'; const POPULATION = 1_084_225;
 const EXPECTED_MUNI_ID = '6e085a8b-97e3-479d-8879-9bb7ff4f9fb1';
 const UNITS = 1_000; // MT ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

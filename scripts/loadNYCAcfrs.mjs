@@ -146,7 +146,7 @@ async function main() {
   let db = null;
   let municipalityId = null;
   if (!dryRun) {
-    const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+    const url = process.env.SUPABASE_URL;
     const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
     db = createClient(url, key);

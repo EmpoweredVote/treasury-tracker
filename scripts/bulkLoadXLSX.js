@@ -67,7 +67,7 @@ function client() {
   }
   if (!_supabase) {
     _supabase = createClient(
-      process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co', key,
+      process.env.SUPABASE_URL, key,
     );
   }
   return _supabase;

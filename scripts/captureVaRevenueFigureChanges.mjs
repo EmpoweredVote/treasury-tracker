@@ -72,7 +72,7 @@ export async function capture({ dryRun = false } = {}) {
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) throw new Error('SUPABASE_SERVICE_KEY is not set');
   const supabase = createClient(
-    process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co', key);
+    process.env.SUPABASE_URL, key);
 
   // ⚠ `total_budget::text` — cast in Postgres. See the warning above.
   // ⚠ Ordered by id and asserted DISTINCT: an unpaged read over this table has
@@ -124,7 +124,7 @@ export async function recordNew({ dryRun = false } = {}) {
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) throw new Error('SUPABASE_SERVICE_KEY is not set');
   const supabase = createClient(
-    process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co', key);
+    process.env.SUPABASE_URL, key);
 
   const entries = JSON.parse(readFileSync(OUT, 'utf8'));
   if (entries.length === 0) throw new Error(`${OUT} is empty — run the capture phase first`);

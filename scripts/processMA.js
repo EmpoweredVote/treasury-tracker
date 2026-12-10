@@ -26,7 +26,7 @@ function loadEnv() {
 }
 loadEnv();
 const STATE_NAME = 'Massachusetts'; const STATE_ABBR = 'MA'; const POPULATION = 7_029_917;
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const EXPENDITURES = {

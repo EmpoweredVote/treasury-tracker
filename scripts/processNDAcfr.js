@@ -75,7 +75,7 @@ loadEnv();
 const STATE_NAME = 'North Dakota'; const STATE_ABBR = 'ND'; const POPULATION = 779_094;
 const EXPECTED_MUNI_ID = 'e84aafe0-eeaa-470a-8fd3-708c88af2a80';
 const UNITS = 1; // ND ACFR is in dollars (already dollars — no scaling)
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

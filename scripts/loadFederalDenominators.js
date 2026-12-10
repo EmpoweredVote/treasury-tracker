@@ -47,7 +47,7 @@ function loadEnv() {
 }
 loadEnv();
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36';
 
@@ -105,7 +105,7 @@ async function loadReturns() {
 }
 
 async function main() {
-  const supabase = SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  const supabase = (SUPABASE_KEY && SUPABASE_URL) ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
   if (!supabase && !dryRun) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
 
   console.log('Fetching FRED POPTHM + IRS histab21b...');

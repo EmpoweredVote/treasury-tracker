@@ -62,7 +62,7 @@ import {
 const DEFAULT_YEARS = [2023, 2022, 2014];
 const RECON_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '_mn-recon');
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 /** Resolve --fy to a local workbook path, downloading from the manifest if absent. */

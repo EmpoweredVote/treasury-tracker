@@ -48,7 +48,7 @@ loadEnv();
 const STATE_NAME = 'Idaho'; const STATE_ABBR = 'ID'; const POPULATION = 1_839_106;
 const EXPECTED_MUNI_ID = '247ca2d0-44bc-4ef0-bc0d-4875758bae5e';
 const UNITS = 1_000; // ID ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

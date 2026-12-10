@@ -34,7 +34,7 @@ import { listAllSourcesResult } from './lib/listAllSources.mjs';
 // (sha256-matched against the parsed file) and THROWS otherwise — a loader
 // that cannot say where its document came from must stop, not invent it.
 import { publisherUrlFor } from './data/documentPublisherUrls.mjs';
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!SUPABASE_KEY) {

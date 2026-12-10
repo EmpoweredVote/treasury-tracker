@@ -37,7 +37,7 @@ loadEnv();
 const STATE_NAME = 'Georgia'; const STATE_ABBR = 'GA'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/ga');
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const GA_DOC = 'https://sao.georgia.gov/document/document';
 const SLUG = {

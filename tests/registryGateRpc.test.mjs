@@ -29,9 +29,15 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { classifySyncResult } from '../scripts/lib/rpcResult.mjs';
 
 const KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-const URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
-const REASON = 'no SUPABASE_SERVICE_KEY — the gate was not exercised';
-if (!KEY) console.warn(`\n  ⚠ registryGateRpc.test.mjs SKIPPED: ${REASON}\n`);
+const URL = process.env.SUPABASE_URL;
+// ⚠⚠ BOTH halves are required, and until 2026-12-09 only the key was checked.
+// The URL fell back to a hardcoded production project, so a service key sitting
+// in the environment pointed this test at the LIVE database without saying so.
+// That fallback is gone; the guard has to name the URL too, or the test errors
+// with `supabaseUrl is required.` instead of skipping.
+const LIVE = Boolean(KEY && URL);
+const REASON = `no ${KEY ? 'SUPABASE_URL' : 'SUPABASE_SERVICE_KEY'} — the gate was not exercised`;
+if (!LIVE) console.warn(`\n  ⚠ registryGateRpc.test.mjs SKIPPED: ${REASON}\n`);
 
 let client = null;
 let muniId = null;
@@ -96,7 +102,7 @@ async function rowsFor(name) {
 }
 
 beforeAll(async () => {
-  if (!KEY) return;
+  if (!LIVE) return;
   const { createClient } = await import('@supabase/supabase-js');
   client = createClient(URL, KEY);
 
@@ -135,18 +141,18 @@ afterAll(async () => {
 });
 
 describe('treasury_sync_city_budget refuses what the reader cannot use', () => {
-  it('refuses a family no registry entry matches', { skip: !KEY && REASON }, async () => {
+  it('refuses a family no registry entry matches', { skip: !LIVE && REASON }, async () => {
     const r = await syncCity();
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/unregistered source family/i);
   });
 
-  it('writes NOTHING when it refuses', { skip: !KEY && REASON }, async () => {
+  it('writes NOTHING when it refuses', { skip: !LIVE && REASON }, async () => {
     await syncCity();
     expect(await rowsFor(UNREGISTERED)).toBe(0);
   });
 
-  it('names the unmatched axes, so the message is actionable', { skip: !KEY && REASON }, async () => {
+  it('names the unmatched axes, so the message is actionable', { skip: !LIVE && REASON }, async () => {
     const r = await syncCity();
     expect(r.message).toMatch(/audit_grade/);
     expect(r.message).toMatch(/fund_scope/);
@@ -154,20 +160,20 @@ describe('treasury_sync_city_budget refuses what the reader cannot use', () => {
 
   // ⚠ Review Focus #3 — a stale mirror is the likeliest way this gate ever
   // refuses something it should not.
-  it('tells the reader a stale mirror is a possible cause', { skip: !KEY && REASON }, async () => {
+  it('tells the reader a stale mirror is a possible cause', { skip: !LIVE && REASON }, async () => {
     const r = await syncCity();
     expect(r.message).toMatch(/syncRegisteredFamilies/);
   });
 
   // ⚠ Whitespace must mean the same thing to the gate and the preflight. This
   // repo has already lost a day to a trailing space (ga_dca_rlgf).
-  it('treats a padded family name as the same family', { skip: !KEY && REASON }, async () => {
+  it('treats a padded family name as the same family', { skip: !LIVE && REASON }, async () => {
     const r = await syncCity({ p_data_source_name: `  ${UNREGISTERED}  ` });
     expect(r.ok).toBe(false);
     expect(r.message).toContain(UNREGISTERED);
   });
 
-  it('refuses a blank family name', { skip: !KEY && REASON }, async () => {
+  it('refuses a blank family name', { skip: !LIVE && REASON }, async () => {
     const r = await syncCity({ p_data_source_name: '   ' });
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/blank|empty/i);
@@ -175,7 +181,7 @@ describe('treasury_sync_city_budget refuses what the reader cannot use', () => {
 
   // ⚠ Review Focus #4 — 24,947 rows are `null OR ''`.
   it('refuses a new row with an empty-string link, not just a null one',
-    { skip: !KEY && REASON }, async () => {
+    { skip: !LIVE && REASON }, async () => {
       for (const url of [null, '', '   ']) {
         const r = await syncCity({ p_data_source_name: REGISTERED, p_source_url: url });
         expect(r.ok, `source_url ${JSON.stringify(url)}`).toBe(false);
@@ -184,7 +190,7 @@ describe('treasury_sync_city_budget refuses what the reader cannot use', () => {
       expect(await rowsFor(REGISTERED)).toBe(0);
     });
 
-  it('accepts a registered family that brings a link', { skip: !KEY && REASON }, async () => {
+  it('accepts a registered family that brings a link', { skip: !LIVE && REASON }, async () => {
     const r = await syncCity({ p_data_source_name: REGISTERED });
     expect(r.ok, r.message).toBe(true);
     expect(await rowsFor(REGISTERED)).toBe(1);
@@ -196,7 +202,7 @@ describe('treasury_sync_city_budget refuses what the reader cannot use', () => {
   // past Goal 2. The rule now keys on whether the family has ever had a
   // LINKLESS row, which is stable across a run.
   it('still demands a link for the SECOND row of a family whose first row had one',
-    { skip: !KEY && REASON }, async () => {
+    { skip: !LIVE && REASON }, async () => {
       const ok = await syncCity({ p_data_source_name: REGISTERED });
       expect(ok.ok, ok.message).toBe(true);
       const r = await syncCity({
@@ -208,7 +214,7 @@ describe('treasury_sync_city_budget refuses what the reader cannot use', () => {
 
   // ⚠ An empty string must never ERASE a link an earlier load established.
   it('does not let an empty-string link wipe an existing one',
-    { skip: !KEY && REASON }, async () => {
+    { skip: !LIVE && REASON }, async () => {
       await syncCity({ p_data_source_name: REGISTERED });
       await syncCity({ p_data_source_name: REGISTERED, p_source_url: '' });
       const { data } = await client.schema('treasury').from('budgets')
@@ -218,12 +224,12 @@ describe('treasury_sync_city_budget refuses what the reader cannot use', () => {
 });
 
 describe('treasury_sync_budget_tree — the majority write path — is gated too', () => {
-  it('refuses a family no registry entry matches', { skip: !KEY && REASON }, async () => {
+  it('refuses a family no registry entry matches', { skip: !LIVE && REASON }, async () => {
     const r = await syncTree(UNREGISTERED);
     expect(r?.error, JSON.stringify(r)).toMatch(/unregistered source family/i);
   });
 
-  it('writes NOTHING when it refuses', { skip: !KEY && REASON }, async () => {
+  it('writes NOTHING when it refuses', { skip: !LIVE && REASON }, async () => {
     await syncTree(UNREGISTERED);
     expect(await rowsFor(UNREGISTERED)).toBe(0);
   });
@@ -240,7 +246,7 @@ describe('treasury_sync_budget_tree — the majority write path — is gated too
   // reading idle and last_error NULL — the invisible-failure shape PR #86
   // removed. The pre-existing p_basis guard raises for exactly this reason.
   it('leaves no sync_logs row stranded at running, and says why on the source',
-    { skip: !KEY && REASON }, async () => {
+    { skip: !LIVE && REASON }, async () => {
       await syncTree(UNREGISTERED);
 
       const { data: logs, error: logErr } = await client.schema('treasury').from('sync_logs')
@@ -254,7 +260,7 @@ describe('treasury_sync_budget_tree — the majority write path — is gated too
       expect(ds?.last_error).toMatch(/unregistered source family/i);
     });
 
-  it('accepts a registered family', { skip: !KEY && REASON }, async () => {
+  it('accepts a registered family', { skip: !LIVE && REASON }, async () => {
     const r = await syncTree(REGISTERED);
     expect(r?.error, JSON.stringify(r)).toBeUndefined();
     expect(r?.status).toBe('success');
@@ -262,7 +268,7 @@ describe('treasury_sync_budget_tree — the majority write path — is gated too
 
   // ⚠ The tree path grandfathers the same way the city path does.
   it('accepts an unregistered family that already exists in the database',
-    { skip: !KEY && REASON }, async () => {
+    { skip: !LIVE && REASON }, async () => {
       const known = 'Ohio Auditor of State Summarized Annual Financial Reports';
       const r = await syncTree(known);
       expect(r?.error, JSON.stringify(r)).toBeUndefined();

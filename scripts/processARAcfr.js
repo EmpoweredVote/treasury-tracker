@@ -47,7 +47,7 @@ loadEnv();
 const STATE_NAME = 'Arkansas'; const STATE_ABBR = 'AR'; const POPULATION = 3_011_524;
 const EXPECTED_MUNI_ID = '5efd2f95-6deb-4118-a07a-9f48cdca681c';
 const UNITS = 1_000; // AR ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

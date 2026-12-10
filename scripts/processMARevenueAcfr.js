@@ -47,7 +47,7 @@ loadEnv();
 const STATE_NAME = 'Massachusetts'; const STATE_ABBR = 'MA'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/ma');
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const MA_BASE = 'https://www.macomptroller.org/wp-content/uploads';
 const YEARS = Array.from({ length: 2025 - 2001 + 1 }, (_, i) => 2001 + i);

@@ -53,7 +53,7 @@ function loadEnv() {
 }
 loadEnv();
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const API = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service';
@@ -364,7 +364,7 @@ async function loadFromOMB() {
   const HUMAN = isTQ ? 'Transition Quarter (Jul–Sep 1976)' : `FY${FY}`;
 
   console.log(`\n=== Agency lens (OMB PBD): ${HUMAN} (column "${COLUMN}") ===`);
-  const supabase = SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  const supabase = (SUPABASE_KEY && SUPABASE_URL) ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
   if (!supabase) console.warn('No SUPABASE key — anchor check skipped.');
 
   const suppHtml = await fetchText(SUPPLEMENTAL);

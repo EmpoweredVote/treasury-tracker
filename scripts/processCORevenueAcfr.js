@@ -47,7 +47,7 @@ loadEnv();
 const STATE_NAME = 'Colorado'; const STATE_ABBR = 'CO'; const POPULATION = 5_773_714;
 const EXPECTED_MUNI_ID = '89d2aff1-6980-4c20-80fe-513618bce8ac';
 const UNITS = 1_000; // CO ACFR is in thousands → ×1,000 to store dollars
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // EXPLICIT per-year URLs (no derivable pattern).

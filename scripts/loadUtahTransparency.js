@@ -46,14 +46,14 @@ import { fileURLToPath } from 'node:url';
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 import { assertRegisteredFamily } from './lib/registeredFamilies.mjs';
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 // ⚠ Do NOT hard-exit at import time. This module is imported by its unit tests,
 // which run in CI with no Supabase key — a top-level process.exit(1) takes the
 // whole vitest worker down with "process.exit unexpectedly called with 1". The
 // CLI entry point at the bottom enforces the key instead, so running the loader
 // for real still fails fast and loud.
-const supabase = SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const supabase = (SUPABASE_KEY && SUPABASE_URL) ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
 // ── Constants ───────────────────────────────────────────────────────────────
 const BQ_TABLE = 'ut-sao-transparency-prod.transaction.transaction';

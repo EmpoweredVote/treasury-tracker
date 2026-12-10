@@ -60,7 +60,7 @@ console.log(`         ${c3} books read\n`);
 
 // ── CHECK 4 ─────────────────────────────────────────────────────────────────
 console.log('CHECK 4  database parity against the INDEPENDENT glyph reader');
-const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
 const db = createClient(url, key);

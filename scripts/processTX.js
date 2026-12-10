@@ -44,7 +44,7 @@ function loadEnv() {
 }
 loadEnv();
 const STATE_NAME = 'Texas'; const STATE_ABBR = 'TX'; const POPULATION = 29_145_505;
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // Per-FY source: each year's own published State of Texas ACFR (source_date = Aug 31 FYE).

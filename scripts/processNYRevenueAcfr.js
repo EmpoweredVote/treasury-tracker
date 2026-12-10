@@ -46,7 +46,7 @@ loadEnv();
 const STATE_NAME = 'New York'; const POPULATION = 20_201_249;
 const STATE_NODE_ID = '1a7f871c-7f2e-4786-9c55-5ab3409716f4'; // D-01
 const UNITS = 1_000_000; // MILLIONS → dollars (D-03)
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const NY_BASE = 'https://www.osc.ny.gov/files/reports/finance/pdf';

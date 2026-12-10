@@ -39,7 +39,7 @@ import { compareExclusionSources, compareExclusionUnions } from './lib/frozenMir
 const BASELINE = 'scripts/data/scopeBaseline.json';
 const PAGE = 1000;
 
-const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!key) { console.error('Missing SUPABASE_SERVICE_KEY (set it in .env).'); process.exit(1); }
 const db = createClient(url, key);

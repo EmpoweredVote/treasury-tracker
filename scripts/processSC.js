@@ -21,7 +21,7 @@ function loadEnv() {
 }
 loadEnv();
 const STATE_NAME = 'South Carolina'; const STATE_ABBR = 'SC'; const POPULATION = 5_118_425;
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const EXPENDITURES = {

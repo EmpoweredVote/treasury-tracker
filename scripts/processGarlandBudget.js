@@ -43,7 +43,7 @@ const FISCAL_YEAR = 2025;
 const DATA_SOURCE_NAME = 'Garland Operating Budget FY2025';
 
 // ── Supabase ───────────────────────────────────────────────────────────────────
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // ── Department name mapping (ALL-CAPS PDF name → display name) ─────────────────

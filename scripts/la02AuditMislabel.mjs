@@ -12,7 +12,7 @@
  */
 import { createClient } from '@supabase/supabase-js';
 
-const SB_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SB_URL = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const db = createClient(SB_URL, KEY);
 const DS = { operating: 'ju3w-4gxp', revenue: 'rrtv-rsj9' };

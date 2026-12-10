@@ -46,7 +46,7 @@ import {
 let _supabase = null;
 function db() {
   if (_supabase) return _supabase;
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) throw new Error('Missing SUPABASE_SERVICE_KEY env var');
   _supabase = createClient(url, key);

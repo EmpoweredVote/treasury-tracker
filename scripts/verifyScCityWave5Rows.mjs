@@ -17,7 +17,7 @@
  */
 import { createClient } from '@supabase/supabase-js';
 
-const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!key) { console.error('No service key in the environment.'); process.exit(1); }
 const s = createClient(url, key).schema('treasury');

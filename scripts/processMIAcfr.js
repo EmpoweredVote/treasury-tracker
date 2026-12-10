@@ -59,7 +59,7 @@ const STATE_NAME = 'Michigan'; const STATE_ABBR = 'MI';
 const UNITS = 1_000; const TOL = 5; // TOL absorbs the documented FY2025 $1K GAAP thousands-rounding ONLY
 const FY_END_MONTH_DAY = '09-30'; // D-03: September 30 fiscal year end (Oct 1 start)
 const WORK = resolve(__dirname, '../_acfr-work/mi');
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 const MI_BASE = 'https://www.michigan.gov/budget/-/media/Project/Websites/budget/Archive/Annual-Comprehensive-Financial-Report';
