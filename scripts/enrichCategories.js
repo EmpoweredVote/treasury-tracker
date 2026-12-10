@@ -131,12 +131,6 @@ function detectFormat(categoryNames) {
     'taxes',
     'charges for current services',
   ];
-  const gatewayPatterns = [
-    /^[A-Z\s&\-#()]+$/,      // ALL_CAPS names
-    /motor vehicle highway/i,
-    /local road/i,
-    /cumulative capital/i,
-  ];
 
   const names = categoryNames.map(n => n.toLowerCase());
   const cafrScore = cafrPatterns.filter(p => names.some(n => n.includes(p))).length;

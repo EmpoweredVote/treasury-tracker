@@ -46,7 +46,6 @@ const distinctDS = [...new Set((salSample||[]).map(r => r.data_source))];
 console.log('Distinct data_source values (sample):', distinctDS);
 
 // Non-publicpay CA salary rows
-const salOtherGCC = salTotal - salGCC - salNullBoth;
 const {count: salOtherWithDS} = await s.from('budgets').select('*',{count:'exact',head:true})
   .in('municipality_id', allCaIds.slice(0, CHUNK))
   .eq('dataset_type','salaries')

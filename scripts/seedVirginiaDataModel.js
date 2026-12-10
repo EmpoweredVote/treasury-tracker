@@ -45,7 +45,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * Retrieved: 2026-06-23
  */
 const VA_POPULATION_2020 = 8_631_393;
-const VA_POPULATION_YEAR = 2020;
 
 // ── .env loader ───────────────────────────────────────────────────────────────
 

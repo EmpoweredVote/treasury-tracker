@@ -38,7 +38,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'California'; const STATE_ABBR = 'CA'; const POPULATION = 39_538_223;
+const STATE_NAME = 'California'; const POPULATION = 39_538_223;
 const STATE_NODE_ID = 'e1007bf5-bac9-4b1c-878e-f6834885f850'; // D-01
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;

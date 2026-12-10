@@ -44,7 +44,7 @@ import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
 
 import { shouldPublishYear, BLOOMINGTON_PARTIAL_YEARS } from './lib/bloomingtonSalaries.mjs';
-import { MUNICIPALITY, STATE, SOURCE_NAME, SOCRATA_BASE, SOCRATA_DATASET, fetchAsOfDates }
+import { MUNICIPALITY, STATE, SOURCE_NAME, fetchAsOfDates }
   from './fixBloomingtonSalaries.mjs';
 
 const SYNC_URL = 'https://kxsdzaojfaibhuzmclfq.supabase.co/functions/v1/treasury-sync';

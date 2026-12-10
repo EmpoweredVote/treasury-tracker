@@ -36,7 +36,6 @@
  * finding reads as a crash.
  */
 
-import path from 'path';
 import { analyzeRepo, listWorktrees, makeGitRunner } from './lib/singleCopyCommits.mjs';
 
 function parseArgs(argv) {

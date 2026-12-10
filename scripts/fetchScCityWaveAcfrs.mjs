@@ -36,7 +36,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 import {
-  FAC_PDF_BASE, SC_CITY_ENTITIES, scCityYearsFor, scCityDocumentFor,
+  SC_CITY_ENTITIES, scCityYearsFor, scCityDocumentFor,
 } from './data/scCityAcfrEntities.mjs';
 
 const ROOT = process.cwd();

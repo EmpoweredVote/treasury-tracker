@@ -18,11 +18,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Retired: no DB writes remain, so the service key is not required to run this script.
 // The client is created lazily (null without a key) so the helpers below stay import-safe.

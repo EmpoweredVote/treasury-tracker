@@ -54,7 +54,7 @@ import { createClient } from '@supabase/supabase-js';
 import {
   CORRECT_MONTH, DEFAULT_MONTH, BASELINE, BUDGET_ROWS_BY_ENTITY,
   SOURCE_ROWS_BY_ENTITY, ESTABLISHED, PROTECTED_ENTITIES,
-  classify, classifySource, establishedFor, protectedEntityFor,
+  classify, classifySource, protectedEntityFor,
 } from './lib/txLocalFiscalCalendars.mjs';
 
 const ROOT = path.resolve(

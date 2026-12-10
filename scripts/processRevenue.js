@@ -72,7 +72,6 @@ class RevenueProcessor {
 
   buildHierarchy(data) {
     const hierarchy = this.config.datasets.revenue.hierarchy;
-    const amountCol = this.config.datasets.revenue.amountColumn;
     
     const tree = {};
     

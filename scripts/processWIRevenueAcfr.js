@@ -46,7 +46,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'Wisconsin'; const STATE_ABBR = 'WI'; const POPULATION = 5_893_718;
+const STATE_NAME = 'Wisconsin'; const STATE_ABBR = 'WI'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/wi');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';

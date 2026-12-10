@@ -55,7 +55,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'Michigan'; const STATE_ABBR = 'MI'; const POPULATION = 10_077_331;
+const STATE_NAME = 'Michigan'; const STATE_ABBR = 'MI'; 
 const UNITS = 1_000; const TOL = 5; // TOL absorbs the documented FY2025 $1K GAAP thousands-rounding ONLY
 const FY_END_MONTH_DAY = '09-30'; // D-03: September 30 fiscal year end (Oct 1 start)
 const WORK = resolve(__dirname, '../_acfr-work/mi');

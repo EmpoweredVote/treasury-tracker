@@ -41,7 +41,7 @@ import { parseArgs }             from 'node:util';
 import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import path                      from 'node:path';
 import { fileURLToPath }         from 'node:url';
-import { resolve, dirname }      from 'node:path';
+import { resolve }      from 'node:path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT      = path.resolve(__dirname, '..');

@@ -41,7 +41,7 @@ import { parseArgs }             from 'node:util';
 import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import path                      from 'node:path';
 import { fileURLToPath }         from 'node:url';
-import { resolve, dirname }      from 'node:path';
+import { resolve }      from 'node:path';
 // ⚠⚠⚠ PROVENANCE IS NOT A FILE PATH. This loader used to write
 // `'file://' + <local path>` into `base_url`, recording the operator's hard
 // disk as the record of where a public document came from. 51 of those

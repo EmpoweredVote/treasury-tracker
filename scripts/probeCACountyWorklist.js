@@ -54,7 +54,6 @@ async function main() {
 
   const counties = munis.filter(m => m.entity_type === 'county');
   const cities = munis.filter(m => m.entity_type === 'city');
-  const byId = new Map(munis.map(m => [m.id, m]));
 
   // 2. Which municipality_ids have budget rows, and which dataset_types.
   //    Page through budgets to collect (municipality_id -> set of dataset_type).
@@ -79,7 +78,6 @@ async function main() {
 
   // 3. SCO full county universe.
   const sco = await fetchScoCountyCityCounts();
-  const scoByName = new Map(sco.map(s => [s.county.toLowerCase(), s]));
 
   // Helper: county entity name normalize ("Los Angeles County" -> "los angeles")
   const normCounty = n => n.replace(/\s+county$/i, '').trim().toLowerCase();

@@ -7,7 +7,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { CONCEPTS, EXPECTED_CONCEPTS } from '../data/mnEnrichment92.mjs';
-import { buildRows, findDollarLeaks, findLocalityLeaks, lastSegment, GUARD_NAME_SKIP } from './loadMNEnrichment92.mjs';
+import { buildRows, findDollarLeaks, findLocalityLeaks, lastSegment } from './loadMNEnrichment92.mjs';
 
 // The 136 live MN distinct composite keys verified by DB extraction (2026-06-27).
 // Depth 0 = 25 keys, Depth 1 = 72 keys, Depth 2 = 39 keys.

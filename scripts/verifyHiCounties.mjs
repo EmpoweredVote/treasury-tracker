@@ -73,7 +73,7 @@ import { spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 
-import { HI_COUNTIES, countyByKey } from './lib/hiCountySources.mjs';
+import { HI_COUNTIES } from './lib/hiCountySources.mjs';
 import { runConfigFor } from './processHiCounties.js';
 
 /** Flatten an extractor tree to its valued leaves, as `label\u0000amount`. */

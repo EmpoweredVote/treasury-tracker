@@ -72,7 +72,6 @@ const { data: keyRows, error: keyErr } = await db
   .select('municipality_id,source_entity_key')
   .eq('source', 'NY_OSC');
 if (keyErr) throw new Error(`source-key lookup failed: ${keyErr.message}`);
-const idByCode = new Map(keyRows.map((k) => [k.source_entity_key, k.municipality_id]));
 const codeById = new Map(keyRows.map((k) => [k.municipality_id, k.source_entity_key]));
 
 const rows = await allNyOscBudgets();

@@ -24,7 +24,7 @@ import {
   GA_ALL_ENTITIES, entityByCicoid, assertAliases, cicoidsForEntity,
 } from '../scripts/loadGeorgiaRLGF.mjs';
 import {
-  GA_FYE_MONTH_CHANGES, GA_FYE_MONTH_DEFECTS, fyeMonthChange, fyeMonthDefect,
+  GA_FYE_MONTH_CHANGES, GA_FYE_MONTH_DEFECTS, 
   GA_UNVERIFIABLE_FILINGS, unverifiableFiling, formTotalDefect, consolidationOverlap,
   GA_FIGURE_FLAGS, GA_EMPTY_DATASETS, emptyDataset,
 } from '../scripts/data/gaRlgfAnomalies.mjs';

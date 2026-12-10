@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DURHAM_CITY_DOCS, DURHAM_CITY_FYS, durhamCityUrls,
+  DURHAM_CITY_DOCS, DURHAM_CITY_FYS, 
   DURHAM_COUNTY_FILES, DURHAM_COUNTY_FYS, durhamCountyUrls,
   ASHEVILLE_DRIVE_IDS, ASHEVILLE_REJECTED_IDS, ashevilleUrls, ashevilleViewerUrl,
   BUNCOMBE_DOC_IDS, BUNCOMBE_REJECTED_IDS, BUNCOMBE_LEGACY_FYS, BUNCOMBE_FYS, buncombeUrls,

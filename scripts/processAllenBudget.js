@@ -67,16 +67,12 @@ import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 const PDF_URL = 'https://www.cityofallen.org/Documents/Departments/Finance/Financial%20Transparency/Other%20Documents/FY%202025%20Annual%20Comprehensive%20Financial%20Report.pdf';
 const CACHE_PATH = 'C:/tmp/allen_acfr_fy2025.pdf';
 const FISCAL_YEAR = 2025;
-const DATA_SOURCE_NAME = 'Allen ACFR FY2025';
 const MUNI_NAME = 'Allen';
 
 // ── Supabase ───────────────────────────────────────────────────────────────────
@@ -199,8 +195,6 @@ function parsePDF(pdfPath, verbose) {
   // Strategy: look for a block of numbers where the total matches 139,420,726
   // Scan for groups separated by blank lines
 
-  const numberPattern = /^[\d,]+$/;
-  const moneyPattern = /^[(\d][\d,]*\)?$/;
 
   // Collect ALL number-only lines after label block until we hit "Excess (deficiency)"
   let excessIdx = -1;

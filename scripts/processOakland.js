@@ -36,9 +36,8 @@ import { parseArgs }             from 'node:util';
 import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import path                      from 'node:path';
 import { fileURLToPath }         from 'node:url';
-import { resolve, dirname }      from 'node:path';
+import { resolve }      from 'node:path';
 
-import { listAllSourcesResult } from './lib/listAllSources.mjs';
 // ⚠⚠⚠ PROVENANCE IS NOT A FILE PATH. This loader used to write
 // `'file://' + <local path>` into `base_url`, recording the operator's hard
 // disk as the record of where a public document came from. 51 of those
@@ -153,19 +152,6 @@ async function ensureMunicipality() {
 
   console.error('  Oakland, CA municipality not found — run seedOaklandSanJoseCA.js first');
   process.exit(2);
-}
-
-// ── Look up the canonical data_source row by name ────────────────────────────
-// The seeder (Plan 01) created "Oakland General Purpose Fund Operating Budget".
-// Matches by name from the paged source listing.
-async function resolveDataSourceByName(name) {
-  const { data: listing, error } = await listAllSourcesResult(supabase);
-  if (error) {
-    console.error('  ERROR listing sources:', error.message);
-    return null;
-  }
-  const hit = (listing || []).find(r => r.name === name);
-  return hit || null;
 }
 
 // ── Upsert a per-fiscal-year data_source record ────────────────────────────────

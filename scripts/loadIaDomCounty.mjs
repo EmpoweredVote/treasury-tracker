@@ -19,7 +19,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { readZippedCsv } from './lib/iaDom.mjs';
 import {
-  COUNTY_DATASETS, COUNTY_IDS, FY_WINDOW_COUNTY, inWindowCounty, money,
+  COUNTY_DATASETS, COUNTY_IDS, FY_WINDOW_COUNTY, inWindowCounty,
 } from './lib/iaDomCounty.mjs';
 import { buildCountyTree } from './lib/iaDomCountyTree.mjs';
 import {

@@ -47,7 +47,6 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { NV_ENTITIES, nvEntityByKey } from './data/nvAcfrEntities.mjs';

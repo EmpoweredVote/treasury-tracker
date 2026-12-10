@@ -43,7 +43,6 @@ import { parseArgs } from 'node:util';
 // report, which contain zero occurrences of "fiscal year" (PR #62).
 import { monthForSource } from './lib/loaderFiscalCalendars.mjs';
 import { execSync } from 'node:child_process';
-import { Buffer } from 'node:buffer';
 import { fileURLToPath } from 'node:url';
 import { preflightFamilies } from './lib/registeredFamilies.mjs';
 
@@ -80,8 +79,6 @@ const GCC_ZIP_URL = gccCityExportUrl;
 
 // ── GCC CSV field indices (0-based, from spike findings Section 2.2) ─────────
 
-const COL_YEAR            = 0;
-const COL_EMPLOYER_TYPE   = 1;
 const COL_EMPLOYER_NAME   = 2;
 const COL_DEPT            = 3;
 const COL_POSITION        = 4;
@@ -239,7 +236,6 @@ function extractCsvFromZipSync(zipBuffer) {
       const namePeek  = zipBuffer.slice(offset + 30, offset + 30 + fnLenPeek).toString('utf8');
       throw new Error(`ZIP entry ${namePeek} uses a data descriptor (streamed); compSize is in the trailing descriptor and is unsupported by this extractor.`);
     }
-    const uncompSize   = zipBuffer.readUInt32LE(offset + 22);
     const fnLen        = zipBuffer.readUInt16LE(offset + 26);
     const extraLen     = zipBuffer.readUInt16LE(offset + 28);
     const fileName     = zipBuffer.slice(offset + 30, offset + 30 + fnLen).toString('utf8');

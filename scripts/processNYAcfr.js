@@ -50,7 +50,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'New York'; const STATE_ABBR = 'NY'; const POPULATION = 20_201_249;
+const STATE_NAME = 'New York'; const POPULATION = 20_201_249;
 const STATE_NODE_ID = '1a7f871c-7f2e-4786-9c55-5ab3409716f4'; // D-01: upgrade this node in place
 const UNITS = 1_000_000; // NY ACFR is in MILLIONS → ×1,000,000 to store dollars (D-03)
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';

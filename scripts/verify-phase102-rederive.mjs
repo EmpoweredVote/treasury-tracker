@@ -558,7 +558,6 @@ const COL_DS      = 10;
 const COL_PRINTED = 20;
 const COL_STORED  = 20;
 const COL_DELTA   = 16;
-const COL_VERDICT = 42;
 
 function padR(s, n) { return String(s ?? 'N/A').padEnd(n); }
 function padL(s, n) { return String(s ?? 'N/A').padStart(n); }

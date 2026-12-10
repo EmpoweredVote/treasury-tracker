@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createClient } from '@supabase/supabase-js';
-import { maKey, maEntityFor } from './lib/maNames.mjs';
+import { maKey } from './lib/maNames.mjs';
 import { readFileSync, existsSync, createWriteStream, unlinkSync } from 'node:fs';
 import { get as httpsGet } from 'node:https';
 import { tmpdir } from 'node:os';

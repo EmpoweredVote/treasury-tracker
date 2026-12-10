@@ -40,7 +40,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'Florida'; const STATE_ABBR = 'FL'; const POPULATION = 21_538_187;
+const STATE_NAME = 'Florida'; const POPULATION = 21_538_187;
 const STATE_NODE_ID = 'adb19ea0-de7c-4cd5-9445-cbf2108a8a1a'; // D-05
 const UNITS = 1_000; // thousands → dollars (D-06)
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';

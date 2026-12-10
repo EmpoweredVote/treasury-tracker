@@ -37,7 +37,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'North Carolina'; const STATE_ABBR = 'NC'; const POPULATION = 10_439_388;
+const STATE_NAME = 'North Carolina'; const STATE_ABBR = 'NC'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/nc');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';

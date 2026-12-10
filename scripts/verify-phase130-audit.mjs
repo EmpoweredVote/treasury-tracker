@@ -110,7 +110,6 @@ async function main() {
   record('D-04(b·1) each row.source_url == correct-per-FY 128-RECON URL',
     urlMismatch === 0, urlMismatch ? `${urlMismatch} mismatched URLs` : 'all 20 rows point at their FY ACFR');
 
-  const distinctUrls = [...new Set(rows.map((r) => r.source_url))];
   const reach = [];
   for (const fy of FYS) {
     const url = EXPECTED_URL[fy];

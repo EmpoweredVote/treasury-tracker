@@ -43,7 +43,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { parse } from 'node:path';
 
 import {
   MI_CENSUS_ALIASES, MI_TV_CENSUS_ALIASES, displayFromCensusName, displayFromCensusTownship,

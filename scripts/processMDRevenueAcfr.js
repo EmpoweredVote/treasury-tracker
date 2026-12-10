@@ -35,7 +35,7 @@ function loadEnv() {
   }
 }
 loadEnv();
-const STATE_NAME = 'Maryland'; const STATE_ABBR = 'MD'; const POPULATION = 6_177_224;
+const STATE_NAME = 'Maryland'; const STATE_ABBR = 'MD'; 
 const UNITS = 1_000; const TOL = 5;
 const WORK = resolve(__dirname, '../_acfr-work/md');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';

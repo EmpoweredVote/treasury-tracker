@@ -76,7 +76,6 @@ const OUT_BY_KIND = Object.freeze({
 // ⚠⚠ ONE FILE PER KIND. A single default output would have the municipality run
 // OVERWRITE the 148 counties the previous run generated, silently deleting a
 // loaded registry.
-const DEFAULT_OUT = OUT_BY_KIND.county;
 
 /**
  * The county registry, if it has been generated yet.
