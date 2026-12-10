@@ -473,9 +473,9 @@ async function exploreReport(report) {
   console.log(`\n🔍  ${report.label}`);
   console.log(`    URL: ${url}`);
 
-  let html, cookies;
+  let html;
   try {
-    ({ html, cookies } = await getPage(url));
+    ({ html } = await getPage(url));
   } catch (err) {
     console.log(`    ❌ GET failed: ${err.message}`);
     return;

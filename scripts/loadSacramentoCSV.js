@@ -219,9 +219,12 @@ async function syncYear(fiscalYear, datasetType, dryRun) {
   const { operating, revenue, sourceRegistryId } = await getDataSources();
   const ds = datasetType === 'revenue' ? revenue : operating;
 
-  let csvText, csvUrl;
+  // ⚠ `fetchFlowCSV` also returns the URL it read, and this loader records NO
+  // source_url on the rows it writes. The capture was dead, so it is gone —
+  // but the gap it points at is real and is not a lint problem. See the PR.
+  let csvText;
   try {
-    ({ text: csvText, url: csvUrl } = await fetchFlowCSV(fiscalYear));
+    ({ text: csvText } = await fetchFlowCSV(fiscalYear));
   } catch (err) {
     console.log(`  (skipped — ${err.message})`);
     return { status: 'skipped', rows_fetched: 0, rows_inserted: 0 };

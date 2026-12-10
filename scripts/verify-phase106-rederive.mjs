@@ -675,8 +675,8 @@ for (const target of TARGETS) {
     }
 
     let delta = null;
-    let pass = false;
-    let verdictStr = '';
+    let pass;
+    let verdictStr;
 
     if (acfrDollars === null) {
       verdictStr = `FAIL (pdftotext: Total ${dataset === 'revenue' ? 'revenues' : 'expenditures'} not found in extracted pages)`;

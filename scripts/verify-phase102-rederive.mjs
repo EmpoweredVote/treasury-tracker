@@ -517,8 +517,8 @@ for (const target of TARGETS) {
     }
 
     let delta = null;
-    let pass = false;
-    let verdictStr = '';
+    let pass;
+    let verdictStr;
 
     if (acfrDollars === null) {
       verdictStr = 'FAIL (pdftotext parse: Total revenues/expenditures not found)';

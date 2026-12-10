@@ -165,7 +165,7 @@ describe('the guard is doing real work, not passing on ignorance', () => {
 });
 
 describe('calendar-year compensation rows are a legitimate split', () => {
-  for (const { name, state, month, fy } of CALENDAR_YEAR_COMPENSATION) {
+  for (const { name, state, month } of CALENDAR_YEAR_COMPENSATION) {
     it(`${name}, ${state} salaries month ${month} is not treated as drift`, () => {
       // These are asserted to be *recorded*, not census-clean: publicpay's
       // calendar year is expected to differ from the entity's fiscal year, so a

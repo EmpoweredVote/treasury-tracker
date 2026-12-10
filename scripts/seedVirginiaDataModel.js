@@ -103,7 +103,7 @@ async function main() {
 
   console.log('Step 1: Virginia state navigation node');
 
-  let virginiaNodeId = null;
+  let virginiaNodeId;
 
   if (dryRun) {
     // Dry-run: check what's already in DB to report accurately

@@ -67,7 +67,7 @@ export function applyRowPolicies(rows, cm = {}) {
     afterAllocation: rows.length,
     doubledDays: null,
   };
-  let blocked = null;
+  let blocked;
   let current = rows;
 
   // ── 1. The publisher's own grand total is NOT a payment ──────────────────

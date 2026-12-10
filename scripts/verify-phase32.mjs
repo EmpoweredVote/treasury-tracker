@@ -225,7 +225,7 @@ if (!SUPABASE_URL || !SUPABASE_KEY) {
   // Approach: attempt an INSERT and expect error code 23514 (check_violation)
   // The insert is designed to fail — a non-23514 error would indicate the constraint is missing.
   try {
-    const { data: insertData, error: insertErr } = await supabase
+    const { error: insertErr } = await supabase
       .schema('treasury')
       .from('municipalities')
       .insert({

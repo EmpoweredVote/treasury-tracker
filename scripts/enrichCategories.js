@@ -528,7 +528,7 @@ async function main() {
   if (SKIP_UNIVERSAL) console.log(`Universal enrichments loaded: ${universalKeys.size} keys\n`);
 
   // Resolve municipality list
-  let municipalities = [];
+  let municipalities;
 
   if (ALL_MODE) {
     municipalities = await getAllMunicipalities({ state: STATE, entityType: ENTITY_TYPE });

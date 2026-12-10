@@ -3,7 +3,7 @@ import { FUND_SCOPE_REGISTRY } from '../scripts/data/fundScopeRegistry.mjs';
 import { BASIS_REGISTRY } from '../scripts/data/basisRegistry.mjs';
 import { AUDIT_GRADE_REGISTRY } from '../scripts/data/auditGradeRegistry.mjs';
 import { classify } from '../scripts/lib/fundScope.mjs';
-import { classifyAxis, BASIS_VALUES, AUDIT_GRADE_VALUES, BASIS, AUDIT_GRADE } from '../scripts/lib/budgetAxes.mjs';
+import { classifyAxis, BASIS_VALUES, AUDIT_GRADE_VALUES } from '../scripts/lib/budgetAxes.mjs';
 import { IA_DOM_BY_FUND_FAMILIES } from '../scripts/data/iaDomByFundFamilies.mjs';
 import { BY_FUND, SCOPES, FY_WINDOW_BY_FUND } from '../scripts/lib/iaDomByFund.mjs';
 import { dataSourceString } from '../scripts/loadIaDomByFund.mjs';
@@ -65,7 +65,7 @@ describe('by-fund families are registered on all three axes', () => {
 
 describe('every string the loader can emit classifies', () => {
   it('classifies each to its own scope and basis', () => {
-    for (const { id, fy, scope, s } of everySourceString()) {
+    for (const { id, scope, s } of everySourceString()) {
       expect(scopeOf(s), ` FY `).toBe(scope);
       expect(basisOf(s), ` FY `).toBe(BY_FUND[id].basis);
       expect(gradeOf(s), ` FY `).toBe('unknown');

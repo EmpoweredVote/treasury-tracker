@@ -798,7 +798,7 @@ export async function processMode(supabase, cfg, muni, { dryRun, mode, targetFY 
   for (const s of staged) {
     console.log(`  FY${s.fy} -> ${datasetType}`);
     const ds = await createEphemeralDataSource(supabase, cfg, muni.id, datasetType, s.fy);
-    let ok = false;
+    let ok;
     try {
       ok = await loadFiscalYear(supabase, cfg, muni.id, ds.id, s.fy, datasetType,
         s.tree, s.total, s.rowCount, s.url);

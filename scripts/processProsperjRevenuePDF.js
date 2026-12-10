@@ -774,7 +774,7 @@ async function processFY(supabase, muniId, fiscalYear, opts) {
   let totalRowCount = 0;
 
   for (const section of sections) {
-    const { fundName, revenuesLine, revenueHeaderActual, is4col } = section;
+    const { fundName, revenuesLine, revenueHeaderActual } = section;
 
     let fundData;
 
@@ -820,7 +820,7 @@ async function processFY(supabase, muniId, fiscalYear, opts) {
   // Capital Projects Fund is budgeted over project life — no annual B&A statement.
   // Derive from: Total Governmental - sum of all B&A fund actuals.
   const allFundsTotal = extractAllFundsTotal(lines, verbose);
-  let capitalProjectsActual = null;
+  let capitalProjectsActual;
 
   if (allFundsTotal !== null) {
     capitalProjectsActual = allFundsTotal - totalActual;

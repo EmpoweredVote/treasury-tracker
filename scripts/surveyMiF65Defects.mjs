@@ -61,7 +61,7 @@ function main() {
     // as the Detroit FY2015 duplicated-detail defect and is NOT it. A survey
     // that skips the dedupe reports 19 filings as broken and would have had
     // them declared, SUPPRESSING A CORRECT BREAKDOWN.
-    let rows = filing.rows;
+    let rows;
     try { ({ rows } = dedupeFilingRows(filing.rows, `${entity.name} FY${filing.fiscalYear}`)); }
     catch (err) { otherErrors.push(`${entity.name} FY${filing.fiscalYear}: ${err.message}`); continue; }
     let hadDefect = false;
