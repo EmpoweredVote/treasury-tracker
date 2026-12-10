@@ -43,7 +43,7 @@ function db() {
     console.error('✗ SUPABASE_SERVICE_KEY (or SUPABASE_SERVICE_ROLE_KEY) is required.');
     process.exit(1);
   }
-  _db = createClient(process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co', key);
+  _db = createClient(process.env.SUPABASE_URL, key);
   return _db;
 }
 

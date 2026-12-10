@@ -133,7 +133,7 @@ const WHY_SECOND = ' ‖ THEN FY2023 amended: the same row is restated again by 
 function db() {
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) throw new Error('SUPABASE_SERVICE_KEY is not set');
-  return createClient(process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co', key);
+  return createClient(process.env.SUPABASE_URL, key);
 }
 
 async function figuresNow(supabase) {

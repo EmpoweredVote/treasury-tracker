@@ -127,7 +127,7 @@ if (process.argv.includes('--print-sql')) {
 }
 
 const { createClient } = await import('@supabase/supabase-js');
-const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!key) {
   console.error('no SUPABASE_SERVICE_KEY / SUPABASE_SERVICE_ROLE_KEY — try --print-sql');

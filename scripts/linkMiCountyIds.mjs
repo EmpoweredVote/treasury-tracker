@@ -127,7 +127,7 @@ async function main() {
   }
   if (values['dry-run']) { console.log('\n--dry-run: no writes performed.'); return 0; }
 
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY'); return 1; }
   const db = createClient(url, key, { db: { schema: 'treasury' } });

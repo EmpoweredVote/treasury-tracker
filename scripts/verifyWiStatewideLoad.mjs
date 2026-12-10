@@ -129,7 +129,7 @@ export async function verify() {
   loadEnv();
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) { console.error('Missing SUPABASE_SERVICE_KEY (set it in .env).'); process.exit(1); }
-  const db = createClient(process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co', key);
+  const db = createClient(process.env.SUPABASE_URL, key);
 
   const munis = await readWiMunicipalities(db);
   const nameById = new Map(munis.map((m) => [m.id, `${m.name}|${m.entity_type}`]));

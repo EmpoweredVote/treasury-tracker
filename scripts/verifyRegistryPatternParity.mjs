@@ -73,7 +73,7 @@ async function distinctFamilies(client) {
 
 async function main() {
   const { createClient } = await import('@supabase/supabase-js');
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) {
     console.error('INCONCLUSIVE: no SUPABASE_SERVICE_KEY, so no pattern was compared.');

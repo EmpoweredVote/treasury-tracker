@@ -173,7 +173,7 @@ let c4 = 0;
 if (skipDb) {
   console.log('         skipped (--skip-db)\n');
 } else {
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) {
     console.log('         skipped (no SUPABASE_SERVICE_KEY)\n');

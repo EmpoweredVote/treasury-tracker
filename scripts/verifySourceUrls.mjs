@@ -147,7 +147,7 @@ const hostPacer = createHostPacer({ basePauseMs: PER_HOST_PAUSE_MS });
 let _db = null;
 function db() {
   if (_db) return _db;
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) throw new Error('SUPABASE_SERVICE_KEY (or SUPABASE_SERVICE_ROLE_KEY) is required');
   _db = createClient(url, key);

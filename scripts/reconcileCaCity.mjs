@@ -154,7 +154,7 @@ async function main() {
 
   loadEnv();
   const db = createClient(
-    process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co',
+    process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
   );
   const existing = existsSync(RECON_PATH) ? JSON.parse(readFileSync(RECON_PATH, 'utf8')) : [];

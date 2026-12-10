@@ -79,7 +79,7 @@ export async function syncRegisteredFamilies(client, { check = false } = {}) {
 async function main() {
   const check = process.argv.includes('--check');
   const { createClient } = await import('@supabase/supabase-js');
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) {
     console.error('INCONCLUSIVE: no SUPABASE_SERVICE_KEY, so the mirror was not read.');

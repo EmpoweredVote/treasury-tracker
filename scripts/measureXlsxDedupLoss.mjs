@@ -48,7 +48,7 @@ const { values: opts } = parseArgs({
 });
 
 const db = createClient(
-  process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co',
+  process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '',
 );
 

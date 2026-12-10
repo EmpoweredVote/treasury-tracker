@@ -59,7 +59,7 @@ let _supabase;
 async function getSupabase() {
   if (_supabase) return _supabase;
   const { createClient } = await import('@supabase/supabase-js');
-  const url = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) {
     console.error('Missing SUPABASE_SERVICE_KEY (set it in .env).');

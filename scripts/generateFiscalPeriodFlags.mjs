@@ -349,7 +349,7 @@ function report(label, d, extra) {
 async function main(argv = process.argv.slice(2)) {
   const check = argv.includes('--check');
   const db = createClient(
-    process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co',
+    process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '',
   );
 

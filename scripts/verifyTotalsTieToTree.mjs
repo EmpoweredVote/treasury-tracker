@@ -138,7 +138,7 @@ if (argv.includes('--check')) {
   // ⚠ Default path: the database aggregates, exactly as verify:frozen does.
   // treasury.totals_tie_status() is read-only and moves no figure.
   const db = createClient(
-    process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co',
+    process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '',
   );
   const { data, error } = await db.schema('treasury').rpc('totals_tie_status');

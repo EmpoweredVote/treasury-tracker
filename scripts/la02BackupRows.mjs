@@ -13,7 +13,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { writeFileSync } from 'node:fs';
 
-const URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const URL = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!KEY) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
 const db = createClient(URL, KEY);

@@ -79,7 +79,7 @@ function client() {
     console.error('INCONCLUSIVE: no SUPABASE_SERVICE_KEY.');
     process.exit(2);
   }
-  return createClient(process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co', key);
+  return createClient(process.env.SUPABASE_URL, key);
 }
 
 /**

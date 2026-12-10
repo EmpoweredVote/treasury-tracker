@@ -782,7 +782,7 @@ async function main() {
       process.exit(1);
     }
 
-    const supabase = SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+    const supabase = (SUPABASE_KEY && SUPABASE_URL) ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
     for (const report of toScrape) {
       try {

@@ -38,9 +38,9 @@ import { createClient } from '@supabase/supabase-js';
 
 // Retired: no DB writes remain, so the service key is not required to run this script.
 // The client is created lazily (null without a key) so the helpers below stay import-safe.
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-const supabase = SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'treasury' } }) : null;
+const supabase = (SUPABASE_KEY && SUPABASE_URL) ? createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'treasury' } }) : null;
 
 // ── Color palette ──────────────────────────────────────────────────────────────
 

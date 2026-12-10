@@ -20,7 +20,7 @@ import { createClient } from '@supabase/supabase-js';
 import { CORRECT_MONTH as LEONARDTOWN_FY_START_MONTH } from './lib/leonardtownFiscalCalendar.mjs';
 
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPABASE_KEY) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(2); }
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
