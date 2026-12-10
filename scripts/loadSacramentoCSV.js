@@ -1,6 +1,12 @@
-#!/usr/bin/env node
 /**
  * Sacramento CSV Budget Loader
+ *
+ * ⛔ NO SHEBANG. tests/sacramentoCitation.test.mjs imports this file, and on a
+ * Windows checkout core.autocrlf makes the line CRLF — Vite's shebang strip
+ * matches `#!.*\n`, `.` does not match `\r`, so the `#` reaches the parser and
+ * EVERY test in the importing file vanishes behind a SyntaxError naming no
+ * position. That outage has happened twice here; tests/waSao.test.mjs guards it.
+ * This loader is always invoked as `node scripts/loadSacramentoCSV.js`.
  *
  * Loads operating expense and revenue budget data from Open Budget Sacramento's
  * GitHub repository into treasury.budgets + treasury.budget_categories via the
@@ -11,6 +17,17 @@
  *  distinguished by ExpenseRevenue: "E" = expense/operating, "R" = revenue)
  *
  * Attribution: Open Budget Sacramento (https://openbudgetsac.org), MIT license
+ *
+ * ⭐⭐ CITATION. Every row this loader writes is stamped with the exact CSV URL
+ * it just read, keyed on the `budget_id` the RPC returns. `treasury_sync_budget_tree`
+ * takes no `p_source_url` (unlike `treasury_sync_city_budget`), so the stamp is a
+ * second statement — and an existing citation is never overwritten.
+ *
+ * ⚠ NO `source_date` IS STAMPED, deliberately. raw.githubusercontent serves an
+ * ETag and no Last-Modified, so any date here would be invented rather than
+ * published. If a real one is ever needed, the GitHub commits API gives the date
+ * that file last changed:
+ *   api.github.com/repos/opensacorg/openbudgetsac.org/commits?path=<file>&per_page=1
  *
  * CSV columns:
  *   Fiscal_Year, Department, Fund, CATEGORY, Amount, ExpenseRevenue, Fund_Category, ObjectId
@@ -52,23 +69,33 @@ loadEnv();
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!SUPABASE_KEY) {
-  console.error('Missing SUPABASE_SERVICE_KEY env var');
-  process.exit(1);
+// ⚠ NO TOP-LEVEL EXIT AND NO TOP-LEVEL CLIENT. This module is imported by
+// tests/sacramentoCitation.test.mjs for its pure URL derivation; a module-scope
+// `process.exit(1)` takes the whole vitest worker down with "process.exit
+// unexpectedly called with 1", and a module-scope createClient throws
+// `supabaseUrl is required.` at import. main() enforces the env instead, so
+// running the loader for real still fails fast and loud.
+let _db = null;
+function db() {
+  if (!_db) {
+    if (!SUPABASE_URL || !SUPABASE_KEY) {
+      throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_KEY');
+    }
+    _db = createClient(SUPABASE_URL, SUPABASE_KEY);
+  }
+  return _db;
 }
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-
 // FY2013 is "FY13" in the GitHub filenames; 4-digit year → 2-digit suffix
-const GITHUB_BASE = 'https://raw.githubusercontent.com/opensacorg/openbudgetsac.org/main/_src/data/flow';
+export const GITHUB_BASE = 'https://raw.githubusercontent.com/opensacorg/openbudgetsac.org/main/_src/data/flow';
 
-function flowCsvUrl(fiscalYear) {
+export function flowCsvUrl(fiscalYear) {
   const yy = String(fiscalYear).slice(-2);
   return `${GITHUB_BASE}/FY${yy}.csv`;
 }
 
 // Fiscal years available in the Open Budget Sacramento repo
-const ALL_FISCAL_YEARS = [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+export const ALL_FISCAL_YEARS = [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
 // ── CSV fetch ────────────────────────────────────────────────────────────────
 async function fetchFlowCSV(fiscalYear) {
@@ -182,7 +209,7 @@ async function getDataSources() {
   // from the list, so this loader exited with "run seedSacramentoCA.js first" against
   // rows that already existed. Verified over HTTP: the call returns exactly 1000 rows
   // and contains neither Sacramento source.
-  const { data: sources, error } = await supabase.rpc('treasury_list_sources', {
+  const { data: sources, error } = await db().rpc('treasury_list_sources', {
     p_api_type: 'csv_download',
     p_dataset_types: ['operating', 'revenue'],
   });
@@ -203,7 +230,7 @@ async function getDataSources() {
   }
 
   // Also get the source_registry id for attribution backfill
-  const { data: sr } = await supabase
+  const { data: sr } = await db()
     .schema('treasury')
     .from('source_registry')
     .select('id')
@@ -219,12 +246,14 @@ async function syncYear(fiscalYear, datasetType, dryRun) {
   const { operating, revenue, sourceRegistryId } = await getDataSources();
   const ds = datasetType === 'revenue' ? revenue : operating;
 
-  // ⚠ `fetchFlowCSV` also returns the URL it read, and this loader records NO
-  // source_url on the rows it writes. The capture was dead, so it is gone —
-  // but the gap it points at is real and is not a lint problem. See the PR.
-  let csvText;
+  // ⭐⭐ THE CITATION IS THIS URL, and it is kept because the bytes came back
+  // from it. A URL rebuilt after the fact proves nothing about what was read —
+  // 227 rows once shipped a link that expired in 30 seconds. This one returned
+  // the CSV we are about to publish, which is the strongest provenance this
+  // loader can offer.
+  let csvText, csvUrl;
   try {
-    ({ text: csvText } = await fetchFlowCSV(fiscalYear));
+    ({ text: csvText, url: csvUrl } = await fetchFlowCSV(fiscalYear));
   } catch (err) {
     console.log(`  (skipped — ${err.message})`);
     return { status: 'skipped', rows_fetched: 0, rows_inserted: 0 };
@@ -273,13 +302,16 @@ async function syncYear(fiscalYear, datasetType, dryRun) {
 
   if (dryRun) {
     console.log('  (dry run — skipping RPC)');
+    // Show the citation too: a dry run that hides the provenance cannot be used
+    // to check the provenance.
+    console.log(`    would cite: ${csvUrl}`);
     for (const c of jsonTree.slice(0, 3)) {
       console.log(`    ${c.n}: $${Math.round(c.a).toLocaleString()} (${c.c.length} subcategories)`);
     }
     return { status: 'dry_run', rows_fetched: rows.length, rows_inserted: 0 };
   }
 
-  const { data: rpcResult, error: rpcErr } = await supabase.rpc('treasury_sync_budget_tree', {
+  const { data: rpcResult, error: rpcErr } = await db().rpc('treasury_sync_budget_tree', {
     p_data_source_id: ds.id,
     p_fiscal_year: fiscalYear,
     p_dataset_type: datasetType,
@@ -294,19 +326,74 @@ async function syncYear(fiscalYear, datasetType, dryRun) {
     return { status: 'error', rows_fetched: rows.length, rows_inserted: 0, error: rpcErr.message };
   }
 
-  // Backfill source_registry on the budget row for UI attribution ("Data sourced from Open Budget Sacramento")
-  if (sourceRegistryId) {
-    await supabase
-      .schema('treasury')
-      .from('budgets')
-      .update({ data_source_id: sourceRegistryId })
-      .eq('municipality_id', ds.municipality_id)
-      .eq('fiscal_year', fiscalYear)
-      .eq('dataset_type', datasetType);
+  // ⚠⚠ `treasury_sync_budget_tree` takes NO p_source_url — unlike
+  // `treasury_sync_city_budget`, which carries the citation as a parameter and
+  // leaves no window in which a row exists uncited. Here the stamp is a second
+  // statement, so it has to name the row exactly.
+  //
+  // ⭐ The RPC hands back `budget_id`: the row it just wrote. The previous
+  // attribution update matched on (municipality_id, fiscal_year, dataset_type)
+  // instead, which can also reach a row some OTHER data source wrote for the
+  // same city and year — and relabelling that row would put Sacramento's name
+  // on another publisher's figures.
+  const budgetId = rpcResult?.budget_id ?? null;
+  if (!budgetId) {
+    console.error('  ⚠ RPC returned no budget_id — row is written but NOT cited');
+    return {
+      status: 'uncited', rows_fetched: rows.length,
+      rows_inserted: rpcResult?.rows_inserted ?? 0, cited: false,
+    };
   }
 
+  // ⚠ `.is('source_url', null)` is the never-overwrite rule, enforced in the
+  // WHERE clause rather than by a read-then-write that can race.
+  const stamp = { source_url: csvUrl };
+  if (sourceRegistryId) stamp.data_source_id = sourceRegistryId;
+
+  const { data: stamped, error: stampErr } = await db()
+    .schema('treasury')
+    .from('budgets')
+    .update(stamp)
+    .eq('id', budgetId)
+    .is('source_url', null)
+    .select('id');
+
+  if (stampErr) {
+    console.error(`  ⚠ citation failed: ${stampErr.message}`);
+    return {
+      status: 'uncited', rows_fetched: rows.length,
+      rows_inserted: rpcResult?.rows_inserted ?? 0, cited: false,
+    };
+  }
+
+  // ⚠⚠ "I stamped it" IS NOT "it is cited". On every re-run the row already
+  // carries a source_url, so `.is(null)` matches nothing and a naive check would
+  // report UNCITED — an alarm that fires on correct behaviour is an alarm that
+  // gets ignored. When the stamp is a no-op, ask the row what it actually holds.
+  let cited = (stamped?.length ?? 0) > 0;
   console.log(`  inserted ${rpcResult?.rows_inserted ?? 0} line items`);
-  return { status: 'ok', rows_fetched: rows.length, rows_inserted: rpcResult?.rows_inserted ?? 0 };
+  if (cited) {
+    console.log(`  cited: ${csvUrl}`);
+  } else {
+    const { data: existing } = await db()
+      .schema('treasury').from('budgets')
+      .select('source_url').eq('id', budgetId).maybeSingle();
+    cited = Boolean(existing?.source_url);
+    if (!cited) {
+      console.error('  ⚠ row has NO source_url and the stamp did not apply');
+    } else if (existing.source_url !== csvUrl) {
+      // Not an error: never-overwrite is the rule. But a row cited to something
+      // other than the file we just read is worth a human's attention.
+      console.log(`  already cited to a DIFFERENT url, left untouched: ${existing.source_url}`);
+    } else {
+      console.log('  already cited to this url');
+    }
+  }
+
+  return {
+    status: 'ok', rows_fetched: rows.length,
+    rows_inserted: rpcResult?.rows_inserted ?? 0, cited,
+  };
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────────
@@ -330,6 +417,13 @@ async function main() {
     return;
   }
 
+  // ⚠ Enforced HERE, not at import — the CLI is the place that may exit.
+  // `--list` above needs no database, so the check sits after it.
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_KEY env var');
+    process.exit(1);
+  }
+
   const fiscalYears = values.fy ? values.fy.map(Number) : ALL_FISCAL_YEARS;
   const types = values.operating ? ['operating'] : values.revenue ? ['revenue'] : ['operating', 'revenue'];
   const dryRun = values['dry-run'] ?? false;
@@ -351,7 +445,32 @@ async function main() {
   for (const r of results) {
     console.log(`  Sacramento ${r.type} FY${r.fy}: ${r.status} — ${r.rows_fetched} rows fetched, ${r.rows_inserted} inserted`);
   }
+
+  // ⭐ An uncited row is the thing this loader used to produce silently, so the
+  // run says so in its own last line rather than leaving it to a later audit.
+  const written = results.filter((r) => r.status === 'ok' || r.status === 'uncited');
+  const uncited = written.filter((r) => !r.cited);
+  if (!dryRun && written.length) {
+    console.log(`\n  cited ${written.length - uncited.length} of ${written.length} written row(s)`);
+    for (const r of uncited) console.log(`  ⚠ UNCITED: ${r.type} FY${r.fy}`);
+  }
   console.log('');
+  if (uncited.length) process.exitCode = 1;
 }
 
-main().catch(err => { console.error('Fatal:', err); process.exit(1); });
+// ⛔⛔⛔ THE ENTRY-POINT GUARD. Without it, `import('./loadSacramentoCSV.js')`
+// RUNS THE WHOLE LOADER — and `loadEnv()` above reads .env off disk, so clearing
+// SUPABASE_* from the shell does not make an import safe. That is not
+// hypothetical: it is how all 28 Sacramento datasets were written to the live
+// database during what was meant to be a check that the module imports cleanly.
+//
+// Every loader in this repo that a test imports carries this guard
+// (loadCASalaries.js, loadUtahTransparency.js). This one did not, because
+// nothing imported it until now.
+//
+// ⚠ A COMMENT CANNOT ENFORCE THIS. tests/sacramentoCitation.test.mjs imports the
+// module in a CHILD PROCESS pointed at an unroutable database and asserts the
+// only output is the import marker — so a future edit that drops this guard
+// fails loudly instead of loading production.
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) main().catch(err => { console.error('Fatal:', err); process.exit(1); });
