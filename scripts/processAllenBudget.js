@@ -123,6 +123,11 @@ function parsePDF(pdfPath, verbose) {
     return null;
   }
 
+  // ⚠ The control character is the POINT. pdftotext emits U+000C (form feed)
+  // at each page break, so a page's first line arrives with one glued to its
+  // front. Stripping it is what makes line 1 of page 2 comparable to line 1 of
+  // page 1 — no-control-regex is warning about a deliberate, correct match.
+  // eslint-disable-next-line no-control-regex
   const lines = text.split('\n').map(l => l.replace(/^\x0c/, '').replace(/\r$/, '').trim());
   const nLines = lines.length;
 
@@ -195,7 +200,7 @@ function parsePDF(pdfPath, verbose) {
   // Scan for groups separated by blank lines
 
   const numberPattern = /^[\d,]+$/;
-  const moneyPattern = /^[\(\d][\d,]*\)?$/;
+  const moneyPattern = /^[(\d][\d,]*\)?$/;
 
   // Collect ALL number-only lines after label block until we hit "Excess (deficiency)"
   let excessIdx = -1;
@@ -227,7 +232,7 @@ function parsePDF(pdfPath, verbose) {
 
     // Check if this line contains ONLY numbers, commas, spaces, parens, dollar signs
     // (i.e., it's a data line, not a label line)
-    if (/^[\d\s$,.()\-]+$/.test(line)) {
+    if (/^[\d\s$,.()-]+$/.test(line)) {
       // Extract all numbers from this line
       const re = /\(?([\d,]+)\)?/g;
       let m;

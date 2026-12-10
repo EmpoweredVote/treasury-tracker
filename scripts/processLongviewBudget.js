@@ -203,7 +203,7 @@ function parsePDF(pdfPath, verbose) {
   const deptData = new Map();
 
   // Dept header pattern: starts at col 0, ALL-CAPS, followed by 2+ spaces, then a year
-  const deptHeaderRe = /^([A-Z][A-Z\s&\-\/\(\),\.]+?)\s{2,}(20\d\d-\d\d)/;
+  const deptHeaderRe = /^([A-Z][A-Z\s&\-/(),.]+?)\s{2,}(20\d\d-\d\d)/;
 
   for (let i = 0; i < nLines; i++) {
     const line = lines[i];

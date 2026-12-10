@@ -595,13 +595,13 @@ function parseAllenFormat(lines) {
     if (!label) continue;
     if (SKIP_RE.test(label)) {
       // "NEXT_CAT  SUBTOTAL  $..." — update currentDept to the next section name
-      const m = /^([A-Z][A-Z\s&\/\-]+?)\s+SUBTOTAL\b/i.exec(label);
+      const m = /^([A-Z][A-Z\s&/-]+?)\s+SUBTOTAL\b/i.exec(label);
       if (m) currentDept = m[1].trim();
       continue;
     }
 
     // ALL_CAPS no-data lines are department/category headers
-    if (!hasData && /^[A-Z][A-Z\s&\/\-]+$/.test(label)) {
+    if (!hasData && /^[A-Z][A-Z\s&/-]+$/.test(label)) {
       currentDept = label;
       continue;
     }

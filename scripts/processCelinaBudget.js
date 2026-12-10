@@ -166,7 +166,7 @@ function parseExpenditureLines(lines, sectionStart, verbose) {
     // Some have "-" for zero values e.g. "Capital outlay - - 916,595 (916,595)"
 
     // Extract the label (leading text before first digit or dash-space)
-    const labelMatch = /^([A-Za-z][A-Za-z\s,&()\/\-]*?)(?=\s+[\d\-\(])/.exec(t);
+    const labelMatch = /^([A-Za-z][A-Za-z\s,&()/-]*?)(?=\s+[\d\-(])/.exec(t);
     if (!labelMatch) {
       if (verbose) console.error(`[skip-nolabel] Line ${i}: "${t.slice(0, 60)}"`);
       continue;

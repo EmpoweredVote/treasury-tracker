@@ -58,7 +58,7 @@ function runLoader(lensKey, periodArgs, label) {
     out = (e.stdout || '') + (e.stderr || '');
     err = (e.stderr || e.message || '').toString().split('\n').filter(Boolean).pop();
   }
-  const deltaM = out.match(/vs anchor[^\n]*?:\s*([\-\d.]+)%/);
+  const deltaM = out.match(/vs anchor[^\n]*?:\s*([-\d.]+)%/);
   const tier2 = /Tier-2|load-anyway/i.test(out);
   const noAnchor = /No anchor/.test(out);
   const insertedM = out.match(/Inserted:\s*(\d+)/);

@@ -117,7 +117,7 @@ function gfValue(line, colAnchors) {
   }
   return best;
 }
-const normLabel = (raw) => raw.replace(/\s+/g, ' ').trim().replace(/[:\-]+$/, '').trim();
+const normLabel = (raw) => raw.replace(/\s+/g, ' ').trim().replace(/[:-]+$/, '').trim();
 function labelOf(line) {
   MONEY_RE.lastIndex = 0;
   const m = MONEY_RE.exec(line);

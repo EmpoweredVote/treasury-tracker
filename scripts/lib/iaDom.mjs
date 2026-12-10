@@ -368,5 +368,5 @@ export function readZippedCsv(zipPath) {
   const text = found.method === 0
     ? raw.toString('utf8')
     : inflateRawSync(raw).toString('utf8');
-  return parseCsv(text.replace(/^﻿/, ''));
+  return parseCsv(text.replace(/^\uFEFF/, ''));
 }

@@ -150,7 +150,7 @@ function parsePDF(fullPath) {
     // Detect department header: "DEPT NAME [4+ spaces] GENERAL FUND"
     // Must start with a capital letter and end with "GENERAL FUND" (not a page number).
     // TOC entries have a number at the end: "CITY COUNCIL     157"
-    const headerMatch = lines[i].match(/^([A-Z][A-Z\s&\-\/\(\)]+?)\s{4,}GENERAL FUND\s*$/);
+    const headerMatch = lines[i].match(/^([A-Z][A-Z\s&\-/()]+?)\s{4,}GENERAL FUND\s*$/);
     if (headerMatch) {
       lastDeptName = headerMatch[1].trim();
       continue;

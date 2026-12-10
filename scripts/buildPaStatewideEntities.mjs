@@ -350,7 +350,7 @@ async function main() {
  * all the money sits on \`PHILADELPHIA CITY\` (510012).
  *
  * ⚠ \`fiscalYears\` lists ONLY years DCED marked APPROVED. 'P' is pending and a
- * blank status means NOT FILED — neither is written as \$0.
+ * blank status means NOT FILED — neither is written as $0.
  *
  * ⚠ \`population\` is DCED's own published figure from the entity's LATEST
  * approved year, taken from the same row as the name.

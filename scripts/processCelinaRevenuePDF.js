@@ -235,7 +235,7 @@ function parseRevenueLines(lines, startIdx, verbose) {
 
       // Extract label: text before first number
       const labelMatch = /^([A-Za-z][^$\d(]*)/.exec(line);
-      const rawLabel = labelMatch ? labelMatch[1].trim() : t.replace(/[\d,\s$()\-]+$/, '').trim();
+      const rawLabel = labelMatch ? labelMatch[1].trim() : t.replace(/[\d,\s$()-]+$/, '').trim();
 
       if (!rawLabel || rawLabel.length < 2) {
         pendingLabel = null; pendingGF = null; pendingHasTotal = false;

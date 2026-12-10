@@ -120,6 +120,12 @@ describe('idOrNull — the falsy-zero bug', () => {
     expect(idOrNull('   ')).toBeNull();
   });
   it('is not what plain truthiness does', () => {
+    // ⛔ THE CONSTANT IS THE TEST. `0 || null` is the defect that cost McKinney
+    // $79.1M — the integer 0 is falsy, so `x || null` discards a real figure.
+    // no-constant-binary-expression is right that the left side is constant;
+    // that is precisely what this line exists to demonstrate. "Fixing" it
+    // would delete the pinned bug and leave the next line proving nothing.
+    // eslint-disable-next-line no-constant-binary-expression
     expect(0 || null).toBeNull();                // the bug, pinned
     expect(idOrNull(0)).not.toBeNull();          // the fix
   });

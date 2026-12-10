@@ -78,7 +78,7 @@ export function countyFipsFromMunicode(municode) {
 }
 
 function readCsv(path) {
-  const text = readFileSync(path, 'utf8').replace(/^﻿/, '');
+  const text = readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
   const head = lines[0].split(',');
   return lines.slice(1).map((l) => {

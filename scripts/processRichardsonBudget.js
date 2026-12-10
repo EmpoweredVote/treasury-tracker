@@ -153,7 +153,7 @@ function parseMoney(v) {
 function titleCase(s) {
   return s.trim()
     .toLowerCase()
-    .replace(/(?:^|\s|[-\/])\S/g, c => c.toUpperCase())
+    .replace(/(?:^|\s|[-/])\S/g, c => c.toUpperCase())
     .replace(/\bTv\b/g, 'TV')
     .replace(/\bVs\b/g, 'vs.')
     .replace(/\bOr\b/g, 'or')

@@ -42,7 +42,27 @@ export default defineConfig([
       // disable the rule that caught the fifteen that were real.
       globals: { ...globals.node, ...globals.browser },
     },
-    rules: { 'no-undef': 'error' },
+    rules: {
+      'no-undef': 'error',
+      // ── Cleared 2026-12-10, so they ratchet from here ──────────────────
+      // Each was fixed by hand, not by `--fix`: this rule offers SUGGESTIONS
+      // and no autofix, and the 35 removals were verified by rebuilding every
+      // touched regex from HEAD and the working copy and comparing matches
+      // over a corpus — not by trusting that "useless" meant harmless.
+      'no-useless-escape': 'error',
+      // ⚠ Default options (skipStrings: true). The three real hits were a
+      // LITERAL U+FEFF inside `replace(/^﻿/, '')` — a BOM strip, now an
+      // escape. Irregular whitespace INSIDE strings is deliberate test
+      // fixture data (neWaiverForm, iaDomZip) and must keep being skipped.
+      'no-irregular-whitespace': 'error',
+      // The three below each have exactly one site, each a DELIBERATE
+      // construct with an inline disable naming why: a zero-width class that
+      // must contain ZWJ, a form-feed strip for pdftotext page breaks, and
+      // the pinned `0 || null` defect that cost McKinney $79.1M.
+      'no-misleading-character-class': 'error',
+      'no-control-regex': 'error',
+      'no-constant-binary-expression': 'error',
+    },
   },
   {
     files: ['**/*.{ts,tsx}'],
