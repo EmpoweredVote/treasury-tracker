@@ -194,7 +194,7 @@ export function makeExtractorSelector(defaultScript, overrides = {}) {
 
 // ── Supabase ──────────────────────────────────────────────────────────────────
 function supabaseUrl() {
-  return process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
+  return process.env.SUPABASE_URL;
 }
 function supabaseKey() {
   return process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;

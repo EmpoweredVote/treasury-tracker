@@ -558,9 +558,14 @@ describe('the sibling RPC is keyed differently, and that is why cron is safe', (
  */
 describe('EXEMPT is a claim about the live table, so measure it', () => {
   const KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const URL = process.env.SUPABASE_URL || 'https://kxsdzaojfaibhuzmclfq.supabase.co';
-  const REASON = 'no SUPABASE_SERVICE_KEY — the exemptions were NOT re-measured';
-  if (!KEY) console.warn(`\n  ⚠ syncCityBudgetAxisKey live check SKIPPED: ${REASON}\n`);
+  const URL = process.env.SUPABASE_URL;
+  // ⚠⚠ BOTH halves are required. See tests/registryGateRpc.test.mjs — until
+  // 2026-12-09 the URL fell back to a hardcoded production project, so this
+  // read-only check silently ran against the LIVE database whenever a service
+  // key was in the environment.
+  const LIVE = Boolean(KEY && URL);
+  const REASON = `no ${KEY ? 'SUPABASE_URL' : 'SUPABASE_SERVICE_KEY'} — the exemptions were NOT re-measured`;
+  if (!LIVE) console.warn(`\n  ⚠ syncCityBudgetAxisKey live check SKIPPED: ${REASON}\n`);
 
   /** Distinct families, so the three publicpay loaders cost one query. */
   const families = [...new Set(Object.values(EXEMPT).map((e) => e.family))];
@@ -583,7 +588,7 @@ describe('EXEMPT is a claim about the live table, so measure it', () => {
       .filter(([, e]) => e.family === family).map(([f]) => f);
 
     it(`"${family}" is still wholly unknown/unknown — exempts ${owners.join(', ')}`,
-      { skip: !KEY && REASON }, async () => {
+      { skip: !LIVE && REASON }, async () => {
         const rows = await measure(family);
 
         // ⚠ A family with no rows cannot support an exemption: the reason
