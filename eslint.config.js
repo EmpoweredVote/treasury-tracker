@@ -77,12 +77,29 @@ export default defineConfig([
       // `try { optional thing } catch {}` — and nothing else. An empty `if`
       // or `for` body still fails.
       //
-      // ⛔ It does NOT assert those 250 catches are correct. They are 250
-      // places an error is swallowed in silence, in a project whose whole
-      // problem is silent failure. Auditing them is a real question and a
-      // separate one: lint cannot tell a deliberate optional read from a
-      // swallowed defect, and rewriting error handling under cover of a
-      // lint cleanup is how a cleanup breaks a loader.
+      // ⚠⚠⚠ 250 IS NOT THE NUMBER OF EMPTY CATCHES. `no-empty` ignores any
+      // block containing a COMMENT, so a `catch { /* why */ }` is never
+      // reported. A parser pass over all 1,082 files finds 387 empty catch
+      // bodies: 250 bare (what lint counts) and 137 carrying an explanation
+      // (what it cannot see). Read "250" as "the ones lint can speak about".
+      //
+      // ⭐ AUDITED 2026-12-09, after this rule was turned on. The 250 are not
+      // 250 decisions — they are 8 distinct try-block shapes:
+      //   245  the hand-rolled .env loader (readFileSync of .env.local, .env)
+      //     5  unlinkSync cleanup of a partial download or temp dir
+      // Zero swallow a database call, a network call, a parse or an `await`.
+      // Both idioms guard a read whose only failure IS "not there", which is
+      // what an empty catch is for. The 137 commented ones were read too; the
+      // riskiest (33 that swallow a write, a spawn or a fetch) hold up, and
+      // two surface the failure elsewhere rather than losing it —
+      // verify-phase56.mjs turns its swallowed query into an explicit FAIL,
+      // and loadMNOSABatch.js has already recorded the error twice before its
+      // best-effort log append.
+      //
+      // ⛔ What the audit DID find was not in the catches but one line below
+      // them: `process.env.SUPABASE_URL || '<the production project>'`, so an
+      // unloaded .env silently meant production. That default is gone now and
+      // tests/noProductionDefault.test.mjs keeps it gone.
       'no-empty': ['error', { allowEmptyCatch: true }],
       // ⭐ Keeps the original error attached when a catch rethrows. 23 sites
       // threw `new Error(\`...: ${e.message}\`)`, which keeps the text and
