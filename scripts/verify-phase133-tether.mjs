@@ -135,7 +135,11 @@ async function main() {
 // process.exit() while the undici keep-alive socket is mid-close (the Windows
 // libuv `UV_HANDLE_CLOSING` assertion). An unref'd safety timer force-exits if the
 // idle keep-alive socket keeps the process alive past 1s.
-main()
+// ⛔ ENTRY-POINT GUARD. A bare call here runs on `import`, not only on
+// `node <file>` — which is how a "does it import cleanly?" check once ran a
+// full loader against production. Keep the call inside it.
+const isMain = process.argv[1] && import.meta.filename === process.argv[1];
+if (isMain) main()
   .then((code) => { process.exitCode = code; })
   .catch((e) => { console.error('Fatal:', e); process.exitCode = 2; })
   .finally(() => { setTimeout(() => process.exit(process.exitCode ?? 0), 1000).unref(); });
