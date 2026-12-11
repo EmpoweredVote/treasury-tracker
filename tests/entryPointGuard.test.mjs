@@ -113,6 +113,22 @@ describe('every script keeps its work behind an entry-point guard', () => {
 
 describe('each guard actually selects — no silent no-ops', () => {
   /**
+   * ⚠⚠ THIS CHECK IS PLATFORM-SPECIFIC, AND THAT IS THE POINT. It evaluates each
+   * guard against the paths THIS machine really produces, so Windows and Linux
+   * reach different verdicts on the same line — which is exactly how a guard
+   * breaks. `fetchAustinTravis.mjs` carried
+   *     import.meta.url === `file:///${argv[1].replace(/\\/g, '/')}`
+   * which matches on Windows (argv[1] is `C:\…`) and NEVER matches on Linux
+   * (argv[1] is already `/home/…`, so the template yields four slashes). It ran
+   * green on a developer's Windows box and was a silent no-op on CI for months.
+   * This suite caught it on the first CI run and nowhere else.
+   *
+   * So: the fleet is covered by the UNION of the platforms this runs on, not by
+   * any single run. Do not "simplify" this to a string comparison against a
+   * fixed expected form — a syntactic check cannot tell a working guard from a
+   * broken one, and there are 20+ working shapes here.
+   */
+  /**
    * Evaluates a guard's test expression as a pure function of
    * (import.meta.url, process.argv[1]). Nothing from the script runs.
    */
