@@ -118,6 +118,12 @@ export const NE_APA_ENDPOINT = 'https://www.nebraska.gov/auditor/reports/index.c
  */
 export const NE_APA_LANDING = 'https://www.nebraska.gov/auditor/reports/index.cgi?audit=1';
 
+// ⚠ The module's one import, and it is a pure one: `fundScope.mjs` has no
+// imports of its own, no shebang, and touches neither disk nor database. The
+// enum is imported rather than re-typed so `fundScopeFor` cannot drift from
+// the value the registry stamps — a drift that would double a county's rows.
+import { SCOPE } from './fundScope.mjs';
+
 /**
  * ⚠⚠ THE PUBLISHER STRING CARRIES THE FILING TYPE, AND IT HAS TO.
  *
@@ -151,6 +157,24 @@ export const FILING_BRANCHES = Object.freeze({
 });
 
 /**
+ * ⭐⭐ AND THE SUBDIVISION TYPE TRAVELS TOO, FOR COUNTIES ONLY.
+ *
+ * ⛔⛔ THE BLOCKER THIS CLEARS, AND IT HELD FOR THREE WEEKS. `Counties` and
+ * `Cities and Villages` both produced `(audit filing)`, so 2,046 county rows
+ * and 6,136 municipal ones shared ONE string — and a registry keyed on
+ * `data_source` could not tell a county from a village. That is why FY2001-11
+ * fund scope had to stay `unknown` for all 23,050 rows: the evidence for
+ * `unknown` is a MUNICIPAL argument (a city whose separately-filed utility is
+ * outside its figure), and a county files no utility at all.
+ *
+ * ⚠ Counties only. Townships keep the municipal branch: nobody has measured a
+ * township's scope, and inventing a third family would assert that somebody
+ * had.
+ */
+export const COUNTY_SUBTYPE = 'Counties';
+const COUNTY_AUDIT_BRANCH = 'county audit filing';
+
+/**
  * The publisher string for one entity-year.
  *
  * ⚠⚠ THROWS on an unrecognised filing type rather than defaulting. A new third
@@ -159,20 +183,74 @@ export const FILING_BRANCHES = Object.freeze({
  * registry is built never to overstate.
  */
 export function dataSourceFor(entity) {
+  const who = `${entity?.name ?? '?'} (${entity?.county ?? '?'}) FY${entity?.fiscalYear ?? '?'}`;
+
+  // ⚠⚠ THE SUBDIVISION TYPE IS CHECKED FIRST AND HAS NO DEFAULT. A county row
+  // arriving without it would fall into the municipal family and inherit a
+  // fund scope measured on utilities a county does not have.
+  const subtype = entity?.typeOfSubdivision;
+  if (!Object.prototype.hasOwnProperty.call(SCOPED_SUBTYPES, subtype ?? '')) {
+    throw new Error(
+      `${who}: unrecognised subdivision type ${JSON.stringify(subtype ?? null)}. In scope are ` +
+      `${Object.keys(SCOPED_SUBTYPES).join(', ')}, and the subdivision type decides whether this ` +
+      'is the county family — refusing to guess.');
+  }
+
   const branch = FILING_BRANCHES[entity?.filingType];
   if (!branch) {
     throw new Error(
-      `${entity?.name ?? '?'} (${entity?.county ?? '?'}) FY${entity?.fiscalYear ?? '?'}: ` +
-      `unrecognised Filing Type "${entity?.filingType}". Known values are ` +
+      `${who}: unrecognised Filing Type "${entity?.filingType}". Known values are ` +
       `${Object.keys(FILING_BRANCHES).join(' and ')}, and the filing type decides the ` +
       'audit grade — refusing to guess which branch this belongs in.');
   }
+
+  if (subtype === COUNTY_SUBTYPE) {
+    // ⛔ Measured FY2001-FY2011: counties filed 1,023 audits and ZERO waivers.
+    // A county waiver would be a different level of assurance AND a fund scope
+    // nobody has measured — the county finding rests on audited statements.
+    if (entity.filingType !== 'Audit') {
+      throw new Error(
+        `${who}: a county with Filing Type "${entity.filingType}" — but counties filed 1,023 ` +
+        'audits and NO waiver in FY2001-FY2011, and the county fund scope was measured against ' +
+        'audited statements only. Refusing to publish a county waiver under either family; ' +
+        'measure it before naming it.');
+    }
+    return `${DATA_SOURCE_BASE} (${COUNTY_AUDIT_BRANCH})`;
+  }
+
   return `${DATA_SOURCE_BASE} (${branch})`;
+}
+
+/**
+ * The fund scope for one entity-year.
+ *
+ * ⛔⛔⛔ THIS EXISTS BECAUSE `p_fund_scope` IS PART OF THE WRITE KEY, AND A
+ * CONSTANT HERE WOULD CONTRADICT THE REGISTRY. `treasury_sync_city_budget`
+ * looks a row up by (municipality, fiscal_year, dataset_type, period_label,
+ * FUND SCOPE, basis) — the same six columns as the unique index — so a loader
+ * passing `unknown` for a county the registry stamps `total_governmental` does
+ * not update the live row. It INSERTS A SECOND ONE and the county doubles.
+ *
+ * ⚠ That is also why the FY2001-11 narrowing could not be done by re-running
+ * this loader over the existing rows: the write key moves with the value being
+ * changed. It was done as an in-place re-stamp instead, and this function is
+ * what keeps a FUTURE run agreeing with it.
+ *
+ * ⚠⚠ Counties only — see `ne-apa-county-query-tg` in fundScopeRegistry for the
+ * measurement, and the entry above it for why the municipal half stays
+ * `unknown`. This must return exactly what the registry would stamp for
+ * `dataSourceFor(entity)`; a test asserts the two agree family by family.
+ */
+export function fundScopeFor(entity) {
+  return dataSourceFor(entity).endsWith(`(${COUNTY_AUDIT_BRANCH})`)
+    ? SCOPE.TOTAL_GOVERNMENTAL
+    : SCOPE.UNKNOWN;
 }
 
 /** Every data_source string this loader can write. Used by the never-overwrite guard. */
 export const DATA_SOURCE_NAMES = Object.freeze(
-  Object.values(FILING_BRANCHES).map((b) => `${DATA_SOURCE_BASE} (${b})`));
+  [...Object.values(FILING_BRANCHES), COUNTY_AUDIT_BRANCH]
+    .map((b) => `${DATA_SOURCE_BASE} (${b})`));
 
 /**
  * The years this source actually carries figures for.

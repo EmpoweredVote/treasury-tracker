@@ -1049,8 +1049,14 @@ export const BASIS_REGISTRY = [
     // CGI serves a separate `?budget=1` form, which is where adopted figures
     // would be. The two are distinct endpoints on one page, so "actual" is the
     // publisher's own distinction rather than an inference from the numbers.
+    //
+    // ⚠ ONE ENTRY COVERS THE COUNTY FAMILY TOO. `(county audit filing)` was
+    // split off so FUND SCOPE could differ — see fundScopeRegistry — but the
+    // basis argument is the publisher's own naming of the whole query, and it
+    // does not vary by subdivision type. A second entry carrying an identical
+    // value would be two places to revise and one to forget.
     id: 'ne-apa-audit-data-query',
-    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \((?:audit|waiver) filing\)$/,
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \((?:county audit|audit|waiver) filing\)$/,
     value: BASIS.ACTUAL,
     evidence: {
       document: 'Nebraska Auditor of Public Accounts, Audit (Actual) Data Query, '

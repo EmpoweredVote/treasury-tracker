@@ -2246,6 +2246,72 @@ export const FUND_SCOPE_REGISTRY = [
     },
   },
   {
+    // ⭐⭐⭐ NEBRASKA **COUNTIES** FY2001-FY2011 — THE ENTRY ABOVE WAS TOO
+    // CAUTIOUS FOR THEM, AND THE DIFFERENCE IS MEASURED RATHER THAN ARGUED.
+    //
+    // ⛔⛔ THE ENTRY ABOVE IS A MUNICIPAL ARGUMENT WEARING A STATEWIDE LABEL.
+    // Its evidence is a city whose separately-filed utility sits OUTSIDE its
+    // figure, so the figure is neither all_funds nor total_governmental and
+    // `unknown` is the only honest member. A COUNTY files no separate utility
+    // return — there is no "Counties - Utilities" subtype — so that argument
+    // never applied to the 2,046 county rows it was deciding. They shared the
+    // municipal answer only because they shared the municipal `data_source`
+    // string, which is the blocker `(county audit filing)` exists to clear.
+    //
+    // ⚠⚠ FY2010 AND FY2011 ARE THE OVERLAP YEARS, AND THEY ARE THE EVIDENCE.
+    // They are the only years holding BOTH a query figure and the county's own
+    // audit report. The reconciliation below is a RE-READ of those reports by
+    // a blind extractor that is never shown the query figure.
+    id: 'ne-apa-county-query-tg',
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \(county audit filing\)$/,
+    scope: SCOPE.TOTAL_GOVERNMENTAL,
+    evidence: {
+      document: 'Nebraska Auditor of Public Accounts, Audit (Actual) Data Query, '
+        + 'https://www.nebraska.gov/auditor/reports/index.cgi?audit=1, "Counties" subtype, '
+        + 'FY2001-FY2011, read against each county\'s OWN audit report for the two overlap '
+        + 'years — the reports the query itself links, at auditors.nebraska.gov.',
+      figures: 'MEASURED 2026-12-11 by re-reading the linked reports with '
+        + '`scripts/validateNeApaExtraction.mjs`, which never shows the extractor the '
+        + 'published figure. FY2011: of 93 counties the reader produces a figure for 45, '
+        + 'and 44 of those tie the query\'s Total Revenue/Receipts TO THE CENT against '
+        + 'receipts + other financing read off the county\'s own Statement of Cash '
+        + 'Receipts, Disbursements and Changes in Cash Basis Fund Balances — the exact '
+        + 'measure the FY2012+ county route publishes. The 45th, Saunders, is off by $1. '
+        + 'Expenditures tie 45 of 45 and beginning fund balance 43 of 43. FY2010: 20 of 93 '
+        + 'produce a figure (69 are scans and are not read), 19 tie to the cent, Hall is '
+        + 'off by $2; expenditures 19 of 20, beginning balance 19 of 19. COMBINED: 63 of '
+        + '65 county-years tie exactly and both exceptions are rounding of $2 or less. '
+        + 'Structurally the APA\'s own four-way revenue split sums to its own printed '
+        + 'total on 1,023 of 1,023 county-years, in all eleven years. '
+        + '⚠⚠ INHERITANCE, STATED RATHER THAN HIDDEN: only FY2010 and FY2011 carry both a '
+        + 'query figure and a readable report. The query publishes NO report link at all '
+        + 'for FY2001-FY2007 (0 of 93 each year), 2 of 93 for FY2008, and 93 of 93 for '
+        + 'FY2009, FY2010 and FY2011. FY2001-FY2009 therefore INHERIT this finding from '
+        + 'the two measured years rather than being measured themselves. What supports the '
+        + 'inheritance: the publisher\'s format does not change across the window, the '
+        + 'four-way split ties in every one of the eleven years, and no county files a '
+        + 'separate utility return in any year. What it rests on remains two years. '
+        + '⛔⛔ DOES NOT TRANSFER TO CITIES AND VILLAGES. The same four-way split FAILS on '
+        + '1,422 of 5,837 municipal entity-years, and the municipal `unknown` rests on '
+        + 'separately-filed utilities a county does not have. A village is not a small '
+        + 'county, and the entry above keeps its value unchanged. '
+        + 'REPORTING ENTITY: primary_government. Measured 2026-12-11 over all 93 FY2011 '
+        + 'county reports, of which 76 carry a text layer: 45 state in terms that their '
+        + 'statements EXCLUDE a legally separate component unit ("include only the primary '
+        + 'government"; "no component units were identified"; "have been excluded"), and '
+        + 'ZERO state anywhere in the whole document that one is included. Corroborated '
+        + 'from the other direction by Dundy FY2011, whose $1,671,400 of other financing '
+        + 'is "Passed Through to Component Unit" as a USE — money leaving these columns, '
+        + 'which only makes sense if the component unit sits outside them. '
+        + '⚠ HONEST LIMIT: 31 of the 76 use wording these patterns did not classify, so '
+        + 'they are unclassified rather than confirmed; the claim rests on 45 explicit '
+        + 'exclusions against 0 contrary readings. ⚠⚠ A first pass counted MENTIONS of '
+        + '"component unit" and found 63 of 76, which reads like consolidation and is the '
+        + 'opposite of what the sentences say — every mention read by hand is a mention of '
+        + 'EXCLUSION. Count the sentence, never the phrase.',
+    },
+  },
+  {
     // ⛔⛔⛔ THE MUNICIPAL CORPUS HAS TWO SCOPES AND THIS IS THE REASON THERE
     // ARE TWO ENTRIES. A waiver form and a municipal audit are different
     // documents measuring different things, and the FY2001-11 query route
@@ -2303,9 +2369,16 @@ export const FUND_SCOPE_REGISTRY = [
     //
     // ⚠⚠ SO NEBRASKA HOLDS TWO SCOPES AND MUST. Collapsing the FY2012+ rows to
     // `unknown` to match the older ones would discard a scope that was read off
-    // a document; raising the older ones to total_governmental would assert one
-    // nobody measured. The seam is at FY2011/FY2012 and the two routes never
-    // write the same government-year.
+    // a document. The seam is at FY2011/FY2012 and the two routes never write
+    // the same government-year.
+    //
+    // ⭐ REVISED 2026-12-11. This comment used to end "raising the older ones
+    // to total_governmental would assert one nobody measured" — and that was
+    // true when it was written. It is not any more: `ne-apa-county-query-tg`
+    // above carries the measurement, 63 of 65 county-years tying to the cent
+    // across the two overlap years. The claim that nobody had measured it was
+    // a statement about the work done, not about the documents, and the work
+    // has since been done. The MUNICIPAL half of that sentence still stands.
     //
     // ⚠ One entry covers BOTH basis branches: the cash/modified-cash split
     // changes how the money was counted (see accountingBasisRegistry), not

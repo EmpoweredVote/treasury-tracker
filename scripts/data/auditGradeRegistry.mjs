@@ -1803,8 +1803,15 @@ export const AUDIT_GRADE_REGISTRY = [
     // exists and stands behind it, but a transcription step sits between. That
     // is exactly what compiled_from_audited is for, and it is the weaker of the
     // two honest readings.
+    //
+    // ⭐ COUNTIES ARE IN THIS ENTRY, NOT A FORK OF IT. `(county audit filing)`
+    // was split off so FUND SCOPE could differ — a county files no separate
+    // utility, which is the whole municipal argument for `unknown`. The
+    // ASSURANCE claim does not vary that way: both are the APA's own summary
+    // of a filing the "Filing Type" column calls an Audit, and the
+    // reconciliation below is itself a COUNTY one.
     id: 'ne-apa-audit-filing',
-    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \(audit filing\)$/,
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \((?:county )?audit filing\)$/,
     value: AUDIT_GRADE.COMPILED_FROM_AUDITED,
     evidence: {
       document: 'Adams County, Nebraska, audit report for July 1 2010 through June 30 2011, '

@@ -866,7 +866,41 @@ export const EXPECTED_ROWS = Object.freeze({
   // and capital assets — which is the publisher's placeholder for nothing
   // filed, not a government that spent $0. They are skipped; see isEmptyFiling
   // in scripts/lib/neApaExport.mjs. Counties and cities have ZERO such rows.
-  'ne-apa-audit-data-query': 23050,
+  //
+  // ⭐ RE-MEASURED 2026-12-11: 23,050 -> 21,004. This is the PATTERN CHANGED
+  // case, and deliberately so — the 2,046 COUNTY rows were split out onto
+  // their own `(county audit filing)` string so their fund scope could be
+  // narrowed to total_governmental. Nothing was loaded and nothing was
+  // deleted; 21,004 + 2,046 = 23,050 exactly, and the entity counts partition
+  // as cleanly (961 + 93 = 1,054 governments, every one of Nebraska's 93
+  // counties in the county half).
+  //
+  //   entry                    rows    DISTINCT ids  strings  entities
+  //   ne-apa-audit-data-query  21,004  21,004        2        961
+  //
+  // ⚠ This expectation remains STRUCTURALLY UNREACHABLE and that is not a
+  // defect here: `classify()` in scripts/lib/fundScope.mjs returns a null
+  // entryId for ANY entry whose scope is UNKNOWN, so the gate can never
+  // attribute these rows to this id. The number is kept true anyway, because
+  // the day this entry stops being `unknown` is the day it starts being read.
+  'ne-apa-audit-data-query': 21004,
+
+  // ⭐⭐⭐ NEBRASKA COUNTIES FY2001-FY2011 — the narrowing, 2026-12-11.
+  //
+  // Measured in the live table BEFORE the fund-scope stamp, house style:
+  //
+  //   entry                   rows   DISTINCT ids  strings  entities
+  //   ne-apa-county-query-tg  2,046  2,046         1        93
+  //
+  // rows == DISTINCT ids, so no paged read duplicated anything. 2,046 is
+  // 93 counties x 11 years x 2 faces (revenue + operating) EXACTLY, with no
+  // county-year missing and none unpaired — which is itself the check that the
+  // split took the whole county corpus and nothing else.
+  //
+  // ⚠ Unlike `ne-apa-county-audit-tg` below (86 of 93 counties, because a
+  // reader's gates withheld seven), this family is the APA's own summary table
+  // and every county filed in every year. 93 is the number to expect back.
+  'ne-apa-county-query-tg': 2046,
 
   // ⭐ NEBRASKA COUNTIES FY2012+ — LOADED 2026-12-07, and this number is the
   // re-measurement the ZERO that stood here was put in place to force.

@@ -271,27 +271,72 @@ describe('source_url — cite the report, or say it is the dataset', () => {
 });
 
 describe('the filing type travels in the data_source string', () => {
+  const MUNI = 'Cities and Villages';
+
   it('splits the two branches, Florida-style', () => {
-    expect(dataSourceFor({ filingType: 'Audit' })).toBe(`${DATA_SOURCE_BASE} (audit filing)`);
-    expect(dataSourceFor({ filingType: 'Waiver' })).toBe(`${DATA_SOURCE_BASE} (waiver filing)`);
-    expect(DATA_SOURCE_NAMES).toHaveLength(2);
-    expect(DATA_SOURCE_NAMES).toContain(dataSourceFor({ filingType: 'Audit' }));
+    expect(dataSourceFor({ filingType: 'Audit', typeOfSubdivision: MUNI }))
+      .toBe(`${DATA_SOURCE_BASE} (audit filing)`);
+    expect(dataSourceFor({ filingType: 'Waiver', typeOfSubdivision: MUNI }))
+      .toBe(`${DATA_SOURCE_BASE} (waiver filing)`);
+    expect(DATA_SOURCE_NAMES).toContain(dataSourceFor({ filingType: 'Audit', typeOfSubdivision: MUNI }));
+  });
+
+  it('⭐⭐ a COUNTY gets its OWN family — a village is not a small county', () => {
+    // ⛔⛔ THE BLOCKER THIS CLEARS. Until now `Counties` and `Cities and
+    // Villages` both produced `(audit filing)`, so 2,046 county rows and 6,136
+    // municipal ones shared one string and NO registry could tell them apart.
+    // That is why the FY2001-11 fund scope had to stay `unknown` for everyone:
+    // the municipal evidence (a separately-filed utility) decided the value for
+    // counties, which file no utility at all.
+    expect(dataSourceFor({ filingType: 'Audit', typeOfSubdivision: 'Counties' }))
+      .toBe(`${DATA_SOURCE_BASE} (county audit filing)`);
+    expect(dataSourceFor({ filingType: 'Audit', typeOfSubdivision: 'Townships' }))
+      .toBe(`${DATA_SOURCE_BASE} (audit filing)`);
+    expect(DATA_SOURCE_NAMES).toHaveLength(3);
+  });
+
+  it('⛔ REFUSES a county WAIVER rather than inventing a family for it', () => {
+    // Measured FY2001-FY2011: counties filed 1,023 audits and ZERO waivers.
+    // If one ever appears it is a different level of assurance AND a scope
+    // nobody has measured — the county total_governmental finding rests on
+    // audited statements. Refusing is the correct answer, not a new string.
+    expect(() => dataSourceFor({
+      filingType: 'Waiver', typeOfSubdivision: 'Counties', name: 'X', county: 'X County', fiscalYear: 2011,
+    })).toThrow(/county .*waiver/i);
   });
 
   it('⚠⚠ THROWS on an unknown filing type rather than defaulting', () => {
     // A third value landing silently in whichever branch the default chose
     // would be a wrong claim about assurance — the one thing the audit-grade
     // registry exists never to overstate.
-    expect(() => dataSourceFor({ filingType: 'Review', name: 'X', county: 'Y County', fiscalYear: 2011 }))
-      .toThrow(/unrecognised Filing Type "Review"/);
-    expect(() => dataSourceFor({ filingType: null })).toThrow(/refusing to guess/);
-    expect(() => dataSourceFor({})).toThrow(/unrecognised Filing Type/);
+    expect(() => dataSourceFor({
+      filingType: 'Review', typeOfSubdivision: MUNI, name: 'X', county: 'Y County', fiscalYear: 2011,
+    })).toThrow(/unrecognised Filing Type "Review"/);
+    expect(() => dataSourceFor({ filingType: null, typeOfSubdivision: MUNI })).toThrow(/refusing to guess/);
+    expect(() => dataSourceFor({ typeOfSubdivision: MUNI })).toThrow(/unrecognised Filing Type/);
   });
 
-  it('every real fixture row produces one of the two registered families', () => {
+  it('⚠⚠ THROWS on an unknown SUBDIVISION TYPE too — the county branch depends on it', () => {
+    // ⛔ A county row arriving without its subdivision type would otherwise
+    // fall silently into the municipal family and inherit a scope measured on
+    // utilities it does not have. The default is the bug, so there is none.
+    expect(() => dataSourceFor({ filingType: 'Audit' })).toThrow(/subdivision type/i);
+    expect(() => dataSourceFor({ filingType: 'Audit', typeOfSubdivision: 'School Districts' }))
+      .toThrow(/subdivision type/i);
+  });
+
+  it('every real fixture row produces one of the registered families', () => {
     for (const fx of [CITIES_2011, COUNTIES_2011]) {
       const { entities } = parseExport(fx, { fiscalYear: 2011 });
       for (const e of entities) expect(DATA_SOURCE_NAMES).toContain(dataSourceFor(e));
+    }
+  });
+
+  it('⭐ and every COUNTY fixture row lands in the county family', () => {
+    const { entities } = parseExport(COUNTIES_2011, { subtype: 'Counties', fiscalYear: 2011 });
+    expect(entities.length, 'an empty fixture would make the loop vacuous').toBeGreaterThan(0);
+    for (const e of entities) {
+      expect(dataSourceFor(e)).toBe(`${DATA_SOURCE_BASE} (county audit filing)`);
     }
   });
 
