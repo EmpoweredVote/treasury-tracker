@@ -1,0 +1,54 @@
+                                        Sarpy County, Nebraska
+         Statement of Revenues, Expenditures, and Changes in Fund Balances
+                                Governmental Funds
+                             Year Ended June 30, 2012
+
+
+
+                                                                                           Other
+                                                       General            Special       Governmental
+                                                        Fund               Roads           Funds                Total
+ Revenues
+   Taxes                                             $ 28,623,335     $         -        $    4,361,294    $ 32,984,629
+   Intergovernmental
+    Federal                                               213,594             28,355          1,994,617          2,236,566
+    State                                               1,720,627          8,666,968            624,213         11,011,808
+    Local                                              17,842,400            349,398          3,391,870         21,583,668
+
+        Total revenues                                 48,399,956          9,044,721         10,371,994         67,816,671
+
+ Expenditures
+   Current
+     General government                                15,461,583               -             3,416,840         18,878,423
+     Special roads                                           -             5,683,951               -             5,683,951
+     Public safety                                     25,199,521               -             5,657,418         30,856,939
+     Public health                                        519,972               -                36,022            555,994
+     Public welfare                                     1,009,055               -               160,651          1,169,706
+    Capital outlay                                        738,220          2,410,420          1,101,294          4,249,934
+   Debt service
+     Debt service principal                               239,712          1,452,487          2,294,169          3,986,368
+     Debt service interest                                 17,944             61,044            403,898            482,886
+
+        Total expenditures                             43,186,007          9,607,902         13,070,292         65,864,201
+
+ Excess (Deficiency) of Revenues Over Expenditures      5,213,949           (563,181)        (2,698,298)         1,952,470
+
+ Other Financing Sources (Uses)
+   Operating transfers in                                     -            2,710,432          2,344,010          5,054,442
+   Operating transfers out                              (5,154,442)             -                  -            (5,154,442)
+   Proceeds from issuance of debt                             -                 -             4,165,000          4,165,000
+   Transfer to bond refunding agent                           -                 -            (4,165,000)        (4,165,000)
+
+          Total other financing sources (uses)          (5,154,442)        2,710,432          2,344,010           (100,000)
+
+ Net Change in Fund Balances                               59,507          2,147,251           (354,288)         1,852,470
+
+ Fund Balances - Beginning of Year                     29,142,992          1,621,885          7,556,704         38,321,581
+
+ Fund Balances - End of Year                         $ 29,202,499     $    3,769,136     $    7,202,416    $ 40,174,051
+
+
+
+
+See Notes to Financial Statements                                                                          17
+
