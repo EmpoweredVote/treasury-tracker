@@ -221,6 +221,14 @@ async function main() {
   console.log(`\n${failed} year(s) unavailable.`);
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
+// ⛔⛔ THIS GUARD WAS BROKEN ON LINUX, AND SILENTLY. It read:
+//     import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`
+// On Windows argv[1] is `C:\…`, so the hardcoded three slashes produce
+// `file:///C:/…` and it matches. On Linux argv[1] is ALREADY `/home/…`, so the
+// same template produces `file:////home/…` — four slashes — and it never
+// matches. Running this script directly on any POSIX machine did nothing and
+// exited 0. Found by tests/entryPointGuard.test.mjs on CI, not by reading it.
+const isMain = process.argv[1] && import.meta.filename === process.argv[1];
+if (isMain) {
   await main();
 }

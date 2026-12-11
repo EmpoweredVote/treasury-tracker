@@ -32,7 +32,11 @@
 import { run } from './lib/acfrGfLoad.mjs';
 import { MYRTLE_BEACH_LOAD_YEARS, MYRTLE_BEACH_PUBLICATION_PAGE } from './data/scAcfrSources.mjs';
 
-run({
+// ⛔ ENTRY-POINT GUARD. A bare call here runs on `import`, not only on
+// `node <file>` — which is how a "does it import cleanly?" check once ran a
+// full loader against production. Keep the call inside it.
+const isMain = process.argv[1] && import.meta.filename === process.argv[1];
+if (isMain) run({
   entityLabel: 'City of Myrtle Beach',
   muniName: 'Myrtle Beach',
   entityType: 'city',

@@ -1107,7 +1107,11 @@ async function main() {
 // Set exitCode and let the event loop drain rather than calling process.exit():
 // an abrupt exit races undici's keep-alive socket into a Windows libuv
 // UV_HANDLE_CLOSING assertion.
-main()
+// ⛔ ENTRY-POINT GUARD. A bare call here runs on `import`, not only on
+// `node <file>` — which is how a "does it import cleanly?" check once ran a
+// full loader against production. Keep the call inside it.
+const isMain = process.argv[1] && import.meta.filename === process.argv[1];
+if (isMain) main()
   .then((code) => { process.exitCode = code; })
   .catch((e) => { console.error('Fatal:', e); process.exitCode = 2; })
   .finally(() => { setTimeout(() => process.exit(process.exitCode ?? 0), 2000).unref(); });

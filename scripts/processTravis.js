@@ -34,7 +34,11 @@ import { run } from './lib/acfrGfLoad.mjs';
 
 const FYS = Array.from({ length: 22 }, (_, i) => 2004 + i); // 2004..2025
 
-await run({
+// ⛔ ENTRY-POINT GUARD. A bare call here runs on `import`, not only on
+// `node <file>` — which is how a "does it import cleanly?" check once ran a
+// full loader against production. Keep the call inside it.
+const isMain = process.argv[1] && import.meta.filename === process.argv[1];
+if (isMain) await run({
   entityLabel: 'Travis County',
   muniName: 'Travis County',
   entityType: 'county',

@@ -458,4 +458,8 @@ async function main() {
   return { cityResults, covered, gapped };
 }
 
-main().catch(err => { console.error('Fatal:', err); process.exit(1); });
+// ⛔ ENTRY-POINT GUARD. A bare call here runs on `import`, not only on
+// `node <file>` — which is how a "does it import cleanly?" check once ran a
+// full loader against production. Keep the call inside it.
+const isMain = process.argv[1] && import.meta.filename === process.argv[1];
+if (isMain) main().catch(err => { console.error('Fatal:', err); process.exit(1); });
