@@ -561,10 +561,18 @@ describe('the shipped registry', () => {
     // ⚠ `ne-apa-county-audit-tg` joins on 2026-12-07 by a FOURTH route: the
     // statement itself is headed "- GOVERNMENTAL FUNDS" and prints a "Total
     // Governmental Funds" column, so the scope is read off the page rather than
-    // summed, excluded or inferred from a single published view. Nebraska's
-    // FY2001-FY2011 query rows keep `unknown` — same state, two scopes, because
-    // the older source has no fund dimension at all.
-    expect(totGov.map((e) => e.id).sort()).toEqual(['ca-sco-derived-tg', 'fl-dfs-afr', 'ia-dom-by-fund-actual-total-governmental', 'ia-dom-by-fund-adopted-total-governmental', 'ia-dom-county-exp-actual', 'ia-dom-county-exp-adopted', 'ia-dom-county-rev-actual', 'ia-dom-county-rev-adopted', 'in-county-acfr-tg', 'mi-treasury-f65-tg', 'mn-osa', 'ne-apa-county-audit-tg', 'ne-apa-municipal-audit-tg', 'ny-osc-city-total-governmental', 'ny-osc-county-total-governmental', 'ny-osc-school-total-governmental', 'ny-osc-town-total-governmental', 'ny-osc-village-total-governmental', 'oh-aos', 'pa-dced-clgs30-county']);
+    // summed, excluded or inferred from a single published view.
+    // ⚠ `ne-apa-county-query-tg` joins on 2026-12-11 by a FIFTH route, and it is
+    // the only one that reaches the scope WITHOUT READING A STATEMENT AT ALL.
+    // The APA's FY2001-FY2011 query publishes a summary table with no fund
+    // dimension, so the scope is established through the OVERLAP: in FY2010 and
+    // FY2011 the same county-years have both a query figure and the county's
+    // own report, and 63 of 65 readable ones tie TO THE CENT against receipts +
+    // other financing. What the report covers is therefore what the query
+    // figure covers. ⛔ Nebraska's FY2001-FY2011 MUNICIPAL rows keep `unknown` —
+    // same state, same query, two scopes — because the municipal evidence is a
+    // separately-filed utility and a county files none.
+    expect(totGov.map((e) => e.id).sort()).toEqual(['ca-sco-derived-tg', 'fl-dfs-afr', 'ia-dom-by-fund-actual-total-governmental', 'ia-dom-by-fund-adopted-total-governmental', 'ia-dom-county-exp-actual', 'ia-dom-county-exp-adopted', 'ia-dom-county-rev-actual', 'ia-dom-county-rev-adopted', 'in-county-acfr-tg', 'mi-treasury-f65-tg', 'mn-osa', 'ne-apa-county-audit-tg', 'ne-apa-county-query-tg', 'ne-apa-municipal-audit-tg', 'ny-osc-city-total-governmental', 'ny-osc-county-total-governmental', 'ny-osc-school-total-governmental', 'ny-osc-town-total-governmental', 'ny-osc-village-total-governmental', 'oh-aos', 'pa-dced-clgs30-county']);
     for (const e of totGov) {
       expect(e.evidence.figures, e.id).toMatch(/REPORTING ENTITY|reporting-entity/);
     }

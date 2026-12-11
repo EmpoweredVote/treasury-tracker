@@ -114,7 +114,7 @@ import { ACCOUNTING_BASIS } from './budgetAxes.mjs';
  * construction, since the waiver is filed INSTEAD OF an audit. And the FY2001-11
  * route already found the one way the title could lie: where a utility files
  * its own return, the municipal filing EXCLUDES it (Hastings $30.2m against
- * Hastings Utilities $77.6m — see NE_APA_FUND_SCOPE). Only six governments file
+ * Hastings Utilities $77.6m — see NE_APA_MUNICIPAL_FUND_SCOPE). Only six governments file
  * that separate return and all are cities, which file audits rather than
  * waivers — so the confound probably does not touch this population. PROBABLY
  * is not a measurement. Intersect the waiver filers with the APA's "Cities and

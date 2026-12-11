@@ -38,7 +38,7 @@
  *     "Auburn Board of Public Works" files $8,159,353 under the separate
  *     Utilities subtype, so a municipal row EXCLUDES a separately-filed
  *     utility. Only six governments file that return, so the scope varies by
- *     entity. See NE_APA_FUND_SCOPE.
+ *     entity. See NE_APA_MUNICIPAL_FUND_SCOPE.
  *   - A MIX OF AUDITS AND WAIVERS. "Filing Type" is Audit or Waiver; a waiver
  *     is a small subdivision excused from a full audit. Both are loaded, and
  *     the distinction is recorded, because it predicts whether the revenue
@@ -78,8 +78,8 @@ import { ACCOUNTING_BASIS, BASIS } from './lib/budgetAxes.mjs';
 import { SCOPE } from './lib/fundScope.mjs';
 import {
   fetchExport, sourceUrlFor, centsToDollars,
-  DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor, FIGURE_YEARS, REVENUE_LEAF_NAMES,
-  isEmptyFiling,
+  DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor, fundScopeFor, FIGURE_YEARS,
+  REVENUE_LEAF_NAMES, isEmptyFiling,
 } from './lib/neApaExport.mjs';
 import { NE_APA_ENTITIES } from './data/neApaEntities.mjs';
 import { preflightFamilies } from './lib/registeredFamilies.mjs';
@@ -125,7 +125,26 @@ export { DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor };
  * audit, which is its own piece of work.
  */
 export const NE_APA_BASIS = BASIS.ACTUAL;
-export const NE_APA_FUND_SCOPE = SCOPE.UNKNOWN;
+/**
+ * ⭐⭐⭐ REVISED 2026-12-11 — THIS IS NOW THE **MUNICIPAL AND TOWNSHIP** VALUE,
+ * NOT THE ROUTE'S. Everything above is a MUNICIPAL argument: a city whose
+ * separately-filed utility sits outside its figure. A county files no separate
+ * utility return, so the argument never applied to the 2,046 county rows it
+ * was deciding — they shared it only because they shared the municipal
+ * `data_source` string.
+ *
+ * Counties are `total_governmental` on the FY2010/FY2011 overlap measurement:
+ * 63 of 65 readable county-years tie the query figure TO THE CENT against the
+ * county's own audit report. See `ne-apa-county-query-tg` in
+ * scripts/data/fundScopeRegistry.mjs for the full evidence and its limits.
+ *
+ * ⚠ The loader no longer passes this constant. It calls `fundScopeFor(entity)`,
+ * which must return exactly what the registry would stamp — `p_fund_scope` is
+ * part of the write key, so a disagreement inserts a duplicate row rather than
+ * updating the live one. Kept exported because the decision, and the municipal
+ * reasoning above, is what the next person will come here to read.
+ */
+export const NE_APA_MUNICIPAL_FUND_SCOPE = SCOPE.UNKNOWN;
 
 /**
  * ⚠⚠ accounting_basis = UNKNOWN FOR THIS ROUTE, AND IT MUST STAY THAT WAY.
@@ -151,7 +170,7 @@ export const NE_APA_FUND_SCOPE = SCOPE.UNKNOWN;
  * ⚠ Not passed to the RPC because `treasury_sync_city_budget` has no
  * `p_accounting_basis` parameter — the axis is stamped from `data_source` by
  * ACCOUNTING_BASIS_REGISTRY. Declared here anyway so the decision is recorded
- * where the next person will look for it, exactly as NE_APA_FUND_SCOPE is.
+ * where the next person will look for it, exactly as NE_APA_MUNICIPAL_FUND_SCOPE is.
  */
 export const NE_APA_ACCOUNTING_BASIS = ACCOUNTING_BASIS.UNKNOWN;
 
@@ -365,7 +384,11 @@ export async function importDataset(supabase, muni, entity, datasetType, built) 
     p_source_url:       src.url,
     p_source_date:      sourceDateFor(entity, muni.entity_type),
     p_fiscal_year_start_month: neApaMonthFor({ entity_type: muni.entity_type, name: muni.name }),
-    p_fund_scope:       NE_APA_FUND_SCOPE,
+    // ⛔⛔⛔ PER ENTITY, NEVER THE CONSTANT. `p_fund_scope` is part of the write
+    // key, so passing `unknown` for a county the registry stamps
+    // `total_governmental` would not update that county's live row — it would
+    // insert a SECOND one and double the county. See `fundScopeFor`.
+    p_fund_scope:       fundScopeFor(entity),
     p_basis:            NE_APA_BASIS,
   });
   if (error) throw new Error(`RPC error (${datasetType} FY${entity.fiscalYear}): ${error.message}`);
