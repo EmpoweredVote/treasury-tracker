@@ -1097,11 +1097,14 @@ export const BASIS_REGISTRY = [
     // statement IS: a Statement of Receipts, Disbursements and Changes in Fund
     // Balances for a year that has ended, signed by the Auditor.
     //
-    // ⚠ One entry covers BOTH basis branches. The cash/modified-cash split
-    // changes how the money was counted (see accountingBasisRegistry); it does
-    // not make a closed year's receipts any less actual.
+    // ⚠ One entry covers ALL THREE accounting-basis branches. The
+    // cash/modified-cash/GAAP split changes how the money was counted (see
+    // accountingBasisRegistry); it does not make a closed year's revenue any
+    // less actual. ⭐ GAAP added 2026-12-11 — the three GAAP counties file the
+    // same kind of document, after the same kind of year, signed by the same
+    // auditor. `basis` here is adopted-vs-actual, nothing else.
     id: 'ne-apa-county-audit-actual',
-    match: /^Nebraska Auditor of Public Accounts — County Audit Report \((?:cash|modified cash) basis\)$/,
+    match: /^Nebraska Auditor of Public Accounts — County Audit Report \((?:cash|modified cash|GAAP) basis\)$/,
     value: BASIS.ACTUAL,
     evidence: {
       document: 'Each Nebraska county\'s own audit report, Nebraska Auditor of Public '
@@ -1118,7 +1121,12 @@ export const BASIS_REGISTRY = [
         + '⚠ No row in the publish set rests on a check that failed: 0 of 795. '
         + 'There is also no adopted-figure route into this loader at all — it reads audit '
         + 'reports only, and every one of the 1,302 documents swept carries Filing Type '
-        + '"Audit" (0 "Waiver"), so no budget document can reach it even by accident.',
+        + '"Audit" (0 "Waiver"), so no budget document can reach it even by accident. '
+        + '⭐ MEASURED AGAIN 2026-12-11 over the 31 published GAAP county-years, which this '
+        + 'entry also covers: the roll-forward (beginning + net change + any prior-period '
+        + 'adjustment = ending) was checkable and PASSED on 31 of 31, and all 31 carry a '
+        + 'beginning and an ending fund balance that DIFFER — the same evidence of a year '
+        + 'that happened rather than one that was planned.',
     },
   },
 ];

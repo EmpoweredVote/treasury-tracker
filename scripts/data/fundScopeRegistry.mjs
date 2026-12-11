@@ -2439,11 +2439,21 @@ export const FUND_SCOPE_REGISTRY = [
     // a statement about the work done, not about the documents, and the work
     // has since been done. The MUNICIPAL half of that sentence still stands.
     //
-    // ⚠ One entry covers BOTH basis branches: the cash/modified-cash split
-    // changes how the money was counted (see accountingBasisRegistry), not
-    // which funds are in the column.
+    // ⚠ One entry covers ALL THREE accounting-basis branches: the
+    // cash/modified-cash/GAAP split changes how the money was counted (see
+    // accountingBasisRegistry), not which funds are in the column.
+    //
+    // ⭐⭐⭐ GAAP ADDED 2026-12-11, AND THAT IS THE WHOLE POINT OF THE CHOICE IT
+    // IMPLEMENTS. Douglas, Lancaster and Sarpy each file TWO statements — a
+    // GOVERNMENT-WIDE one and a GOVERNMENTAL FUNDS one — and the APA's own
+    // FY2001-FY2011 figure for them is the government-wide total. So their
+    // FY2012+ series could continue THEIR OWN HISTORY or be comparable with
+    // THE OTHER 90 COUNTIES, and not both. Comparability was chosen (Chris,
+    // 2026-12-11): the reader takes the GOVERNMENTAL FUNDS statement, which is
+    // why these rows belong in THIS entry rather than needing a scope member
+    // that does not exist. The basis difference is declared on its own axis.
     id: 'ne-apa-county-audit-tg',
-    match: /^Nebraska Auditor of Public Accounts — County Audit Report \((?:cash|modified cash) basis\)$/,
+    match: /^Nebraska Auditor of Public Accounts — County Audit Report \((?:cash|modified cash|GAAP) basis\)$/,
     scope: SCOPE.TOTAL_GOVERNMENTAL,
     evidence: {
       document: 'Each Nebraska county\'s own audit report, published by the Auditor of '
@@ -2464,7 +2474,18 @@ export const FUND_SCOPE_REGISTRY = [
         + 'columns are the county\'s own funds and the total sums those. Corroborated from '
         + 'the other direction by Dundy FY2011, whose other financing is $1,671,400 passed '
         + 'OUT to a component unit, which only makes sense if the component unit sits '
-        + 'outside these columns.',
+        + 'outside these columns. '
+        + '⭐ THE GAAP BRANCH, MEASURED 2026-12-11 over its 31 published county-years: the '
+        + 'statement is titled "STATEMENT OF REVENUES, EXPENDITURES, AND CHANGES IN FUND '
+        + 'BALANCES - GOVERNMENTAL FUNDS" and the reader REFUSES any page whose title block '
+        + 'does not say both "statement of revenues, expenditures, and changes in fund '
+        + 'balances" AND "governmental funds", so no page can be read without the scope '
+        + 'printed on it — 31 of 31 name it, and a combining schedule is refused by title '
+        + 'even though it cross-foots. The total column itself is identified BY ARITHMETIC: '
+        + 'the fund columns must sum to it, which is what makes it the funds total and not '
+        + 'one fund. ⚠ These three counties ALSO file a government-wide statement carrying '
+        + 'business-type activities, which this scope excludes and which is NOT what is '
+        + 'published here; Douglas FY2011 measures the gap at 11%.',
     },
   },
 ];

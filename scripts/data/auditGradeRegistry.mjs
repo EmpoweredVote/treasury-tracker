@@ -1913,12 +1913,19 @@ export const AUDIT_GRADE_REGISTRY = [
     // STATEMENT OF RECEIPTS, DISBURSEMENTS, AND CHANGES IN FUND BALANCES. The
     // document TT cites IS the document the auditor signed.
     //
-    // ⚠ AND IT IS NOT GAAP, deliberately. Every published row is cash or
-    // modified cash; the 38 county-years whose opinion declares GAAP accrual
-    // are WITHHELD by `isPublishable` rather than graded here, because a GAAP
-    // filing is a different measurement and not a better one. So `audited_ocboa`
-    // is not a fallback for "audited but we are unsure of the basis" — the
-    // basis was read, per filing, and it is an OCBOA by the opinion's own words.
+    // ⚠ AND IT IS NOT GAAP, deliberately. Every row in THIS family is cash or
+    // modified cash. So `audited_ocboa` is not a fallback for "audited but we
+    // are unsure of the basis" — the basis was read, per filing, and it is an
+    // OCBOA by the opinion's own words.
+    //
+    // ⭐ REVISED 2026-12-11. This note used to end "the 38 county-years whose
+    // opinion declares GAAP accrual are WITHHELD by `isPublishable` rather
+    // than graded here". They are no longer withheld — they are published by
+    // the sibling entry `ne-apa-county-audit-gaap` below, under a data_source
+    // string this pattern cannot match. The sentence was true of the work
+    // done at the time, not of the documents, and the work has since been
+    // done. What it was protecting still holds: a GAAP filing must not be
+    // graded as an OCBOA one.
     //
     // ⚠⚠ THIS GRADE CARRIES ONLY HALF THE FACT. The other half — WHICH OCBOA —
     // lives in scripts/data/accountingBasisRegistry.mjs under
@@ -1944,14 +1951,55 @@ export const AUDIT_GRADE_REGISTRY = [
         + 'Across the full publish set of 795 county-years the opinion declares CASH on 767 '
         + 'and MODIFIED CASH on 28; every one of the 1,302 documents swept carries the '
         + 'APA\'s Filing Type "Audit" and none carries "Waiver". '
-        + '⚠ The 38 county-years whose opinion declares GAAP accrual are withheld from '
-        + 'publication rather than graded under this entry, so no GAAP filing can reach '
+        + '⚠ The 38 county-years whose opinion declares GAAP accrual carry a DIFFERENT '
+        + 'data_source string ("... (GAAP basis)") that this pattern cannot match, and are '
+        + 'graded AUDITED_GAAP by the sibling entry below — so no GAAP filing can reach '
         + 'this family. '
         + '⚠⚠ 126 of the published rows were read from SCANNED pages and 7 from pages whose '
         + 'scope caption did not survive text recognition; those carry READ_FROM_A_SCAN and '
         + 'SCOPE_NOT_STATED_ON_PAGE to the reader beside the figure. The scan is a defect '
         + 'of the COPY, not of the audit — the opinion still stands behind the number, '
         + 'which is why they are flagged rather than downgraded.',
+    },
+  },
+  {
+    // ⭐⭐⭐ NEBRASKA'S THREE GAAP COUNTIES — AUDITED_GAAP, AND A SEPARATE ENTRY
+    // RATHER THAN A WIDER PATTERN ON THE ONE ABOVE.
+    //
+    // ⛔⛔ `audited_ocboa` MEANS "AUDITED ON A BASIS OTHER THAN GAAP", in those
+    // words, and the entry above spends a paragraph saying so deliberately. Had
+    // this family been folded in by widening that pattern — which is what the
+    // fund-scope and dataset-basis registries correctly do, because those two
+    // claims really are identical across the branches — the registry would
+    // assert of a GAAP audit the single thing that value exists to deny. The
+    // cheapest edit would have been the wrong one.
+    //
+    // ⚠ THE ASSURANCE IS IDENTICAL AND THE GRADE STILL DIFFERS. The APA is the
+    // independent auditor for all 93 counties and signs every one of these
+    // opinions itself; nothing about Douglas's audit is stronger than Adams's.
+    // What differs is the BASIS of the statements audited, and this axis
+    // carries that, per the enum's own note: assurance is not comparability.
+    id: 'ne-apa-county-audit-gaap',
+    match: /^Nebraska Auditor of Public Accounts — County Audit Report \(GAAP basis\)$/,
+    value: AUDIT_GRADE.AUDITED_GAAP,
+    evidence: {
+      document: 'The audit reports of Douglas, Lancaster and Sarpy Counties, published by '
+        + 'the Nebraska Auditor of Public Accounts at auditors.nebraska.gov, FY2012-FY2025. '
+        + 'The APA is the independent auditor for these counties and signs the opinion '
+        + 'itself; the report TT cites per row is that signed report, linked by the APA\'s '
+        + 'own Audit (Actual) Data Query as the filing for that county-year.',
+      figures: 'THE FIGURE IS READ OFF THE AUDITED STATEMENT PAGE ITSELF — the total column '
+        + 'of the "STATEMENT OF REVENUES, EXPENDITURES, AND CHANGES IN FUND BALANCES - '
+        + 'GOVERNMENTAL FUNDS" — so the document TT cites IS the document the auditor '
+        + 'signed, with no transcription step between. ⚠ The basis is read off the '
+        + 'OPINION, per filing: these three declare conformity with accounting principles '
+        + 'generally accepted in the United States of America and carry no other-basis '
+        + 'paragraph, which is why they are graded here and not under the OCBOA entry '
+        + 'above. MEASURED 2026-12-11 over the 38 GAAP county-years in the corpus: 31 '
+        + 'produce a reading whose every identity holds and are published; 4 read but fail '
+        + 'an identity and 3 carry no readable governmental-funds statement, and all 7 are '
+        + 'WITHHELD rather than published with a caveat — nothing in this family rests on a '
+        + 'check that did not pass.',
     },
   },
 ];
