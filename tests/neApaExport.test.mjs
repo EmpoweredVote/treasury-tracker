@@ -292,7 +292,10 @@ describe('the filing type travels in the data_source string', () => {
       .toBe(`${DATA_SOURCE_BASE} (county audit filing)`);
     expect(dataSourceFor({ filingType: 'Audit', typeOfSubdivision: 'Townships' }))
       .toBe(`${DATA_SOURCE_BASE} (audit filing)`);
-    expect(DATA_SOURCE_NAMES).toHaveLength(3);
+    // ⚠ FOUR, not three: Douglas, Lancaster and Sarpy file GAAP and their
+    // query figure is the GOVERNMENT-WIDE total, so they carry a fourth string
+    // and are held at `unknown`. See GAAP_FILER_COUNTIES.
+    expect(DATA_SOURCE_NAMES).toHaveLength(4);
   });
 
   it('⛔ REFUSES a county WAIVER rather than inventing a family for it', () => {

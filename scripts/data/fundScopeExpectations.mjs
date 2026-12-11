@@ -897,10 +897,34 @@ export const EXPECTED_ROWS = Object.freeze({
   // county-year missing and none unpaired — which is itself the check that the
   // split took the whole county corpus and nothing else.
   //
-  // ⚠ Unlike `ne-apa-county-audit-tg` below (86 of 93 counties, because a
-  // reader's gates withheld seven), this family is the APA's own summary table
-  // and every county filed in every year. 93 is the number to expect back.
-  'ne-apa-county-query-tg': 2046,
+  // ⛔⛔ CORRECTED 2026-12-11, SAME DAY: 2,046 -> 1,980. Three counties left
+  // this entry, not because the table moved but because the measurement never
+  // covered them. Douglas, Lancaster and Sarpy file GAAP, and for a GAAP filer
+  // the APA's query figure is the GOVERNMENT-WIDE total rather than the
+  // governmental-funds one. They were withheld from the 63-of-65 tie
+  // measurement AS GAAP and were never in the 65 — then narrowed anyway,
+  // because the registry keys on `data_source` and they shared one.
+  //
+  //   90 counties x 11 years x 2 faces = 1,980
+  //    3 counties x 11 years x 2 faces =    66  -> the entry below
+  //
+  // ⚠ This is neither of the header's two cases. It is not PATTERN BUG (the
+  // pattern was right for what it claimed) and not TABLE GREW (nothing was
+  // loaded). It is a narrower claim replacing a wider one, which is why the
+  // row count falls without a single row moving.
+  'ne-apa-county-query-tg': 1980,
+
+  // ⭐⭐ The three GAAP filers — Omaha, Lincoln and Papillion — held at
+  // `unknown` because no SCOPE member describes "government-wide primary
+  // government". 3 x 11 x 2 = 66, every county-year present and paired.
+  //
+  // ⚠ STRUCTURALLY UNREACHABLE, exactly like `ne-apa-audit-data-query` above:
+  // `classify()` returns a null entryId for any UNKNOWN-scope entry, so the
+  // partition gate can never attribute these rows to this id and will report
+  // the expectation as unmatched. It is recorded because the fund-scope suite
+  // requires every entry to carry one — a rule that exists so no entry can
+  // claim rows nobody measured — and because the number is true.
+  'ne-apa-county-query-gaap-unknown': 66,
 
   // ⭐ NEBRASKA COUNTIES FY2012+ — LOADED 2026-12-07, and this number is the
   // re-measurement the ZERO that stood here was put in place to force.

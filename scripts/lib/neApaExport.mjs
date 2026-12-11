@@ -175,6 +175,47 @@ export const COUNTY_SUBTYPE = 'Counties';
 const COUNTY_AUDIT_BRANCH = 'county audit filing';
 
 /**
+ * ⛔⛔⛔ THE THREE COUNTIES WHOSE QUERY FIGURE IS A DIFFERENT QUANTITY.
+ *
+ * Nebraska's three largest counties file GAAP, and for a GAAP filer the APA's
+ * query figure is the GOVERNMENT-WIDE total — primary government INCLUDING
+ * business-type activities, on the accrual basis — not the governmental-funds
+ * total the other 90 counties report. Measured in the overlap years, six of
+ * six checkable figures matching EXACTLY:
+ *
+ *     Sarpy   FY2011  70,624,024 / 63,649,441   (its government-wide summary)
+ *     Sarpy   FY2010  67,757,495 / 66,805,636   (that table's prior-year column)
+ *     Douglas FY2011  269,497,863 = 142,159,990 program + 127,337,873 general
+ *                     263,036,085 = "Total primary government" expenses
+ *
+ * Douglas's GOVERNMENTAL FUNDS statement for the same year reads 237,538,243
+ * plus 1,885,806 of other financing = 239,424,049, which is 11% BELOW the
+ * published figure. An earlier reading had put a similar ratio down to normal
+ * year-to-year variation; it does not survive a SAME-YEAR test. The gap was
+ * never timing, it is business-type activity.
+ *
+ * ⚠ LANCASTER IS UNVERIFIED AND HELD HERE ANYWAY. Pages 5-17 of its FY2011
+ * report carry ZERO characters — rasterised statements inside an otherwise
+ * born-digital PDF. It joins the set because every year in which detection
+ * could run at all (FY2011, and FY2012-FY2025 across 38 documents) names
+ * exactly these three counties and no others.
+ *
+ * ⚠⚠ FY2001-FY2009 IS INFERENCE, NOT MEASUREMENT. The APA publishes no report
+ * link before FY2008, so which basis these three filed in those years cannot
+ * be checked. Holding them at `unknown` is the conservative direction: it
+ * withholds a comparability claim rather than making one.
+ *
+ * ⛔ Keyed on the APA's OWN printed name, the same identity `sourceEntityKey`
+ * uses, so a re-spelling cannot quietly drop a county out of the set.
+ */
+export const GAAP_FILER_COUNTIES = Object.freeze([
+  'Douglas County',    // Omaha
+  'Lancaster County',  // Lincoln
+  'Sarpy County',      // Papillion
+]);
+const COUNTY_GAAP_BRANCH = 'county audit filing, GAAP filer';
+
+/**
  * The publisher string for one entity-year.
  *
  * ⚠⚠ THROWS on an unrecognised filing type rather than defaulting. A new third
@@ -215,7 +256,9 @@ export function dataSourceFor(entity) {
         'audited statements only. Refusing to publish a county waiver under either family; ' +
         'measure it before naming it.');
     }
-    return `${DATA_SOURCE_BASE} (${COUNTY_AUDIT_BRANCH})`;
+    return GAAP_FILER_COUNTIES.includes(entity.name)
+      ? `${DATA_SOURCE_BASE} (${COUNTY_GAAP_BRANCH})`
+      : `${DATA_SOURCE_BASE} (${COUNTY_AUDIT_BRANCH})`;
   }
 
   return `${DATA_SOURCE_BASE} (${branch})`;
@@ -242,6 +285,9 @@ export function dataSourceFor(entity) {
  * `dataSourceFor(entity)`; a test asserts the two agree family by family.
  */
 export function fundScopeFor(entity) {
+  // ⚠ The GAAP-filer branch falls through to UNKNOWN deliberately: its figure
+  // is government-wide, and no enum member describes that. See
+  // GAAP_FILER_COUNTIES.
   return dataSourceFor(entity).endsWith(`(${COUNTY_AUDIT_BRANCH})`)
     ? SCOPE.TOTAL_GOVERNMENTAL
     : SCOPE.UNKNOWN;
@@ -249,7 +295,7 @@ export function fundScopeFor(entity) {
 
 /** Every data_source string this loader can write. Used by the never-overwrite guard. */
 export const DATA_SOURCE_NAMES = Object.freeze(
-  [...Object.values(FILING_BRANCHES), COUNTY_AUDIT_BRANCH]
+  [...Object.values(FILING_BRANCHES), COUNTY_AUDIT_BRANCH, COUNTY_GAAP_BRANCH]
     .map((b) => `${DATA_SOURCE_BASE} (${b})`));
 
 /**
