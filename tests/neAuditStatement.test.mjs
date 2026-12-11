@@ -702,6 +702,62 @@ describe('receiptLeaves — the tree', () => {
     expect(leaves.reduce((s, l) => s + l.cents, 0)).toBe(191034000);
   });
 
+  it('NEVER emits the same label twice — the group header disambiguates', () => {
+    // ⛔⛔ THIS REACHED PRODUCTION. Potter FY2012 published TEN root categories
+    // under NINE distinct names. The statement prints `Other` twice: once
+    // indented under the `Taxes` group header ($5,540) and once as a receipt
+    // line of its own ($15,153). The tree SUMS TO THE PRINTED TOTAL EXACTLY,
+    // so every arithmetic gate waved it through — the same shape as the
+    // combining-schedule trap. Only the duplicate-root-label arm of
+    // `totals_tie_status()` saw it, the night after the municipal load.
+    //
+    // ⚠ A reader shown `Other` twice cannot tell which is which, and the
+    // nightly gate's own instruction is explicit: fix the loader, and do NOT
+    // deduplicate by appending a code. `Taxes` is the DOCUMENT'S OWN WORD for
+    // the first one, so it is the label to qualify with.
+    const page = fixture('potter-fy2012-other-under-taxes-and-other-at-top');
+    const reading = readStatementPage(page, { fiscalYear: 2012 });
+    const leaves = receiptLeaves(page, reading);
+    const labels = leaves.map((l) => l.label);
+    expect(new Set(labels).size, `duplicate label among: ${labels.join(' | ')}`)
+      .toBe(labels.length);
+    const byLabel = Object.fromEntries(leaves.map((l) => [l.label, l.cents]));
+    expect(byLabel['Taxes — Other']).toBe(554000);
+    expect(byLabel.Other).toBe(1515300);
+    expect(leavesTie(leaves, reading.receipts)).toBe(true);
+  });
+
+  it('leaves an UNAMBIGUOUS label alone — the qualifier only disambiguates', () => {
+    // ⚠⚠ THE RULE IS DELIBERATELY NOT "always prefix the group header".
+    // Always-qualify would relabel every tree in the corpus that prints a
+    // `Taxes` group — hundreds of published rows churned to fix two. Measured
+    // over both readings corpora (1,151 municipal + 900 county trees), exactly
+    // TWO documents repeat a label. So the rule disambiguates where there is
+    // ambiguity and is otherwise inert.
+    const page = fixture('potter-fy2012-other-under-taxes-and-other-at-top');
+    const reading = readStatementPage(page, { fiscalYear: 2012 });
+    const labels = receiptLeaves(page, reading).map((l) => l.label);
+    expect(labels).toContain('Property taxes');
+    expect(labels).toContain('Motor vehicle');
+    expect(labels).not.toContain('Taxes — Property taxes');
+  });
+
+  it('the same defect in Brady FY2012 — the only other one in the corpus', () => {
+    // ⚠ Brady is UNCORROBORATED, so it never published a tree and never
+    // tripped the gate. It is here because the fix must hold on the document
+    // it was NOT found on.
+    const page = fixture('brady-fy2012-other-under-taxes-and-other-at-top');
+    const reading = readStatementPage(page, { fiscalYear: 2012 });
+    const leaves = receiptLeaves(page, reading);
+    const labels = leaves.map((l) => l.label);
+    expect(new Set(labels).size, `duplicate label among: ${labels.join(' | ')}`)
+      .toBe(labels.length);
+    const byLabel = Object.fromEntries(leaves.map((l) => [l.label, l.cents]));
+    expect(byLabel['Taxes — Other']).toBe(642500);
+    expect(byLabel.Other).toBe(1191500);
+    expect(leavesTie(leaves, reading.receipts)).toBe(true);
+  });
+
   it('does not call an unchecked tree tied', () => {
     expect(leavesTie(null, { cents: 100 })).toBeNull();
     expect(leavesTie([{ label: 'x', cents: 1 }], {})).toBeNull();

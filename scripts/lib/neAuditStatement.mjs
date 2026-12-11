@@ -1356,7 +1356,19 @@ export function receiptLeaves(page, reading) {
   }
 
   const leaves = [];
+  // ⛔⛔ THE GROUP HEADER IS LOAD-BEARING, AND IT REACHED PRODUCTION BEFORE
+  // ANYONE READ IT. Potter FY2012 prints `Other` TWICE — once indented under
+  // a figure-less `Taxes` header ($5,540), once as a receipt line of its own
+  // ($15,153) — and the flat read published both as root categories with the
+  // same name. The tree SUMMED TO THE PRINTED TOTAL EXACTLY, so no arithmetic
+  // check could fault it; the nightly duplicate-root-label gate caught it.
+  //
+  // ⚠ A header is a labelled line in the receipts block carrying NO figures of
+  // its own. It closes as soon as a line reaches its own indentation or less.
+  let group = null;
   for (let i = startIdx; i < endIdx; i++) {
+    const indent = lines[i].length - lines[i].replace(/^\s+/, '').length;
+    if (group && lines[i].trim() && indent <= group.indent) group = null;
     // ⚠⚠ TRIM BEFORE COLLAPSING ON THE GUTTER. These lines are INDENTED, so
     // running /\s{2,}.*$/ against the untrimmed line matches the LEADING
     // whitespace and deletes the whole label. That silently emptied 18 of 59
@@ -1368,9 +1380,12 @@ export function receiptLeaves(page, reading) {
       .trim()
       .replace(/\s{2,}.*$/, '')                // anything past the label gutter
       .trim();
-    if (label.length < 3) continue;
     const nums = numbersOnLine(lines[i]).filter((n) => n.moneyish);
-    if (!nums.length) continue;
+    if (!nums.length) {
+      if (label.length >= 3) group = { label, indent };
+      continue;
+    }
+    if (label.length < 3) continue;
     // ⚠ Read at the SAME column the totals came from. Taking the last number
     // on the line would mix per-fund figures into the total column's tree.
     //
@@ -1384,9 +1399,38 @@ export function receiptLeaves(page, reading) {
       const dist = Math.abs(n.end - reading.receipts.end);
       if (dist <= 3 && (best == null || dist < best.dist)) best = { dist, n };
     }
-    if (best) leaves.push({ label, cents: best.n.cents });
+    if (best) leaves.push({ label, cents: best.n.cents, group: group?.label ?? null });
   }
-  return leaves.length ? leaves : null;
+  return leaves.length ? qualifyDuplicateLabels(leaves) : null;
+}
+
+/** How a leaf wears its group header when, and only when, it has to. */
+export const GROUP_LABEL_SEPARATOR = ' — ';
+
+/**
+ * Qualify ONLY the labels that would otherwise collide.
+ *
+ * ⚠⚠ DELIBERATELY NOT "ALWAYS PREFIX THE GROUP HEADER". Always-qualifying
+ * would relabel every tree in the corpus that prints a `Taxes` group —
+ * hundreds of published rows churned to repair two. Measured over both
+ * readings corpora (1,151 municipal trees + 900 county), exactly TWO documents
+ * repeat a label: Potter FY2012 and Brady FY2012, both `Other`. So this rule
+ * is inert everywhere else, which is the property that makes it safe to ship
+ * against already-published trees.
+ *
+ * ⛔ A collision the group header CANNOT break is left alone rather than
+ * papered over with a counter. `revenueTreeFor` refuses a tree whose labels
+ * still repeat, so the row publishes its total instead of a breakdown that
+ * shows the reader one name twice. The gate's own instruction is the rule:
+ * fix the loader, do NOT deduplicate by appending a code.
+ */
+function qualifyDuplicateLabels(leaves) {
+  const seen = new Map();
+  for (const l of leaves) seen.set(l.label, (seen.get(l.label) ?? 0) + 1);
+  return leaves.map(({ label, cents, group }) => ({
+    label: seen.get(label) > 1 && group ? `${group}${GROUP_LABEL_SEPARATOR}${label}` : label,
+    cents,
+  }));
 }
 
 /**
