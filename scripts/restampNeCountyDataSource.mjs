@@ -35,16 +35,18 @@
  */
 import { parseArgs } from 'node:util';
 import { getSupabase } from './loadNeApa.mjs';
-import { DATA_SOURCE_BASE } from './lib/neApaExport.mjs';
+import { DATA_SOURCE_BASE, GAAP_FILER_COUNTIES } from './lib/neApaExport.mjs';
 import { chunkForIn } from './lib/inChunks.mjs';
 
 const FROM = `${DATA_SOURCE_BASE} (audit filing)`;
 const TO = `${DATA_SOURCE_BASE} (county audit filing)`;
+const GAAP = `${DATA_SOURCE_BASE} (county audit filing, GAAP filer)`;
 
 /** What the table must look like before this is allowed to write. */
 export const EXPECTED = Object.freeze({
   counties: 93,
   rows: 2046,          // 93 counties x 11 fiscal years x 2 faces
+  gaapRows: 66,        // of those, 3 GAAP filers x 11 x 2 — held at unknown
   fyFirst: 2001,
   fyLast: 2011,
 });
@@ -111,6 +113,7 @@ async function main() {
     if (error) throw new Error(`verify read failed: ${error.message}`);
     console.log(`\nPhase 1: nothing to move. ${count} row(s) already carry:\n  ${TO}`);
     await narrowFundScope(db, opts['dry-run']);
+    await holdGaapCounties(db, opts['dry-run']);
     return;
   }
 
@@ -175,6 +178,7 @@ async function main() {
   console.log('\n⚠ Run `node scripts/syncRegisteredFamilies.mjs` before the scope phase:');
   console.log('   the registries are the source, the mirror is what the DB gate reads.');
   await narrowFundScope(db, opts['dry-run']);
+  await holdGaapCounties(db, opts['dry-run']);
 }
 
 /**
@@ -229,8 +233,16 @@ export async function narrowFundScope(db, dryRun) {
   console.log(`  rows on the county string         : ${rows.length}`);
   console.log(`  not yet total_governmental        : ${stale.length}`);
 
-  if (rows.length !== EXPECTED.rows) {
-    throw new Error(`expected ${EXPECTED.rows} rows on the county string, found ${rows.length}.`);
+  // ⚠ TWO LEGAL COUNTS, because phase 3 takes 66 rows back out of this family.
+  // Before it has run the string holds all 2,046; after, 1,980. Accepting
+  // only the first would make a second full run throw instead of reporting
+  // nothing to do — the script has to survive being re-run, which is the only
+  // way anyone can check what it did.
+  const afterHold = EXPECTED.rows - EXPECTED.gaapRows;
+  if (rows.length !== EXPECTED.rows && rows.length !== afterHold) {
+    throw new Error(
+      `expected ${EXPECTED.rows} rows on the county string (or ${afterHold} once the GAAP ` +
+      `filers are held), found ${rows.length}.`);
   }
   if (!stale.length) { console.log('  ✅ already narrowed — nothing to write.'); return; }
 
@@ -257,6 +269,84 @@ export async function narrowFundScope(db, dryRun) {
   }
   console.log(`\n  narrowed ${done} row(s).`);
   if (done !== stale.length) throw new Error(`narrowed ${done} of ${stale.length}.`);
+}
+
+/**
+ * Phase 3 — take the three GAAP filers back OUT of the narrowed family.
+ *
+ * ⛔⛔ THIS CORRECTS PHASE 2, SAME DAY. The tie measurement behind
+ * `total_governmental` — 63 of 65 county-years to the cent — came entirely
+ * from CASH-BASIS counties. Douglas, Lancaster and Sarpy were withheld from it
+ * AS GAAP and were never among the 65. They were narrowed anyway, because the
+ * registry keys on `data_source` and they shared one with the other 90.
+ *
+ * For a GAAP filer the APA's figure is the GOVERNMENT-WIDE total — primary
+ * government including business-type activities — which no SCOPE member
+ * describes. See `GAAP_FILER_COUNTIES` for the six exact matches that measured
+ * it, and the registry entry `ne-apa-county-query-gaap-unknown`.
+ *
+ * ⚠ Both columns move together and `fund_scope` is in the unique key, so the
+ * collision check runs here too rather than being inherited from phase 2.
+ */
+export async function holdGaapCounties(db, dryRun) {
+  const { data: munis, error: mErr } = await db
+    .schema('treasury').from('municipalities')
+    .select('id, name')
+    .eq('state', 'NE')
+    .eq('entity_type', 'county')
+    .in('name', GAAP_FILER_COUNTIES);
+  if (mErr) throw new Error(`municipalities read failed: ${mErr.message}`);
+
+  console.log('\nPhase 3 — the GAAP filers');
+  console.log(`  counties matched : ${munis.length} (${munis.map((m) => m.name).join(', ')})`);
+  if (munis.length !== GAAP_FILER_COUNTIES.length) {
+    throw new Error(
+      `expected ${GAAP_FILER_COUNTIES.length} GAAP counties, matched ${munis.length}. ` +
+      'Refusing to act on a partial set.');
+  }
+
+  const { data: rows, error } = await db
+    .schema('treasury').from('budgets')
+    .select('id, fiscal_year, dataset_type, fund_scope')
+    .eq('data_source', TO)
+    .in('municipality_id', munis.map((m) => m.id))
+    .order('id');
+  if (error) throw new Error(`budgets read failed: ${error.message}`);
+
+  console.log(`  rows to hold     : ${rows.length}`);
+  if (!rows.length) { console.log('  ✅ already held — nothing to write.'); return; }
+
+  const years = [...new Set(rows.map((r) => r.fiscal_year))].sort((a, b) => a - b);
+  if (rows.length !== EXPECTED.gaapRows) {
+    throw new Error(
+      `expected ${EXPECTED.gaapRows} rows (3 counties x 11 years x 2 faces), found ${rows.length}.`);
+  }
+  if (new Set(rows.map((r) => r.id)).size !== rows.length) {
+    throw new Error('duplicate ids in the read — paged wrong.');
+  }
+  if (years[0] !== EXPECTED.fyFirst || years.at(-1) !== EXPECTED.fyLast) {
+    throw new Error(`fiscal years ${years[0]}-${years.at(-1)}, expected ${EXPECTED.fyFirst}-${EXPECTED.fyLast}.`);
+  }
+
+  if (dryRun) {
+    console.log(`  [dry-run] would move ${rows.length} row(s) to\n    ${GAAP}\n  and set fund_scope back to unknown.`);
+    return;
+  }
+
+  let done = 0;
+  for (const chunk of chunkForIn(rows.map((r) => r.id), 200)) {
+    const { data, error: upErr } = await db
+      .schema('treasury').from('budgets')
+      .update({ data_source: GAAP, fund_scope: 'unknown' })
+      .in('id', chunk)
+      .eq('data_source', TO)
+      .select('id');
+    if (upErr) throw new Error(`hold update failed: ${upErr.message}`);
+    done += data?.length ?? 0;
+    process.stdout.write(`  held ${done}/${rows.length}\r`);
+  }
+  console.log(`\n  held ${done} row(s) at fund_scope = unknown.`);
+  if (done !== rows.length) throw new Error(`held ${done} of ${rows.length}.`);
 }
 
 // ⛔ ENTRY-POINT GUARD. A bare call here runs on `import`, not only on

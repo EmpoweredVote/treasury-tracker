@@ -2262,6 +2262,13 @@ export const FUND_SCOPE_REGISTRY = [
     // They are the only years holding BOTH a query figure and the county's own
     // audit report. The reconciliation below is a RE-READ of those reports by
     // a blind extractor that is never shown the query figure.
+    // ⛔⛔ THREE COUNTIES ARE NOT IN THIS ENTRY AND THE REASON IS A CORRECTION.
+    // Douglas, Lancaster and Sarpy file GAAP, and for a GAAP filer the query
+    // figure is the GOVERNMENT-WIDE total, not this one. They carry
+    // `(county audit filing, GAAP filer)` and are held at `unknown` in the
+    // entry below. The measurement under this entry never included them: they
+    // were withheld from it as GAAP, and were narrowed anyway on the first
+    // pass because the registry keys on `data_source` and they shared one.
     id: 'ne-apa-county-query-tg',
     match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \(county audit filing\)$/,
     scope: SCOPE.TOTAL_GOVERNMENTAL,
@@ -2309,6 +2316,58 @@ export const FUND_SCOPE_REGISTRY = [
         + '"component unit" and found 63 of 76, which reads like consolidation and is the '
         + 'opposite of what the sentences say — every mention read by hand is a mention of '
         + 'EXCLUSION. Count the sentence, never the phrase.',
+    },
+  },
+  {
+    // ⛔⛔⛔ NEBRASKA'S THREE LARGEST COUNTIES PUBLISH A DIFFERENT QUANTITY, AND
+    // `unknown` IS THE HONEST ANSWER RATHER THAN A MISSING ONE.
+    //
+    // Douglas (Omaha), Lancaster (Lincoln) and Sarpy (Papillion) file GAAP.
+    // For a GAAP filer the APA's query figure is the GOVERNMENT-WIDE total —
+    // primary government INCLUDING business-type activities, accrual basis —
+    // not the governmental-funds total the other 90 counties report. No member
+    // of SCOPE describes "government-wide primary government", which is the
+    // same shape of answer the municipal entry gives for a different reason.
+    //
+    // ⚠⚠ THIS CORRECTS THE ENTRY ABOVE. Its measurement — 63 of 65 county-years
+    // tying to the cent — came entirely from CASH-BASIS counties; these three
+    // were withheld from it as GAAP and were never in the 65. They were
+    // narrowed anyway on the first pass, because the registry keys on
+    // `data_source` and they shared one. 66 rows, reverted.
+    id: 'ne-apa-county-query-gaap-unknown',
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \(county audit filing, GAAP filer\)$/,
+    scope: SCOPE.UNKNOWN,
+    evidence: {
+      document: 'Nebraska Auditor of Public Accounts, Audit (Actual) Data Query, "Counties" '
+        + 'subtype, read against Douglas, Lancaster and Sarpy counties\' own FY2010 and '
+        + 'FY2011 audit reports at auditors.nebraska.gov.',
+      figures: 'MEASURED 2026-12-11 in the overlap years — six of six checkable figures '
+        + 'match the GOVERNMENT-WIDE statements EXACTLY, not the governmental-funds ones. '
+        + 'Sarpy FY2011 total revenues 70,624,024 and expenses 63,649,441 appear verbatim '
+        + 'in its own summary of government-wide operations, and that table\'s prior-year '
+        + 'column carries FY2010\'s 67,757,495 and 66,805,636 — both the APA\'s published '
+        + 'figures for that year. Douglas FY2011: 142,159,990 of program revenues plus '
+        + '127,337,873 of general revenues and transfers = 269,497,863, the published '
+        + 'figure, and "Total primary government" expenses are 263,036,085, likewise; the '
+        + 'change in net assets 6,461,778 reconciles. By contrast Douglas\'s GOVERNMENTAL '
+        + 'FUNDS statement for the SAME YEAR totals 237,538,243 in revenues plus 1,885,806 '
+        + 'of other financing = 239,424,049 — 11% below. '
+        + '⚠⚠ AN EARLIER READING PUT A SIMILAR RATIO DOWN TO NORMAL YEAR-TO-YEAR '
+        + 'VARIATION, comparing FY2012 GAAP against FY2011 cash. It does not survive a '
+        + 'SAME-YEAR test: the gap is systematic and it is business-type activity, not '
+        + 'timing. Compare like years before calling a difference noise. '
+        + '⚠ LANCASTER IS UNVERIFIED and held here anyway: pages 5-17 of its FY2011 report '
+        + 'carry ZERO characters — rasterised statements inside an otherwise born-digital '
+        + 'PDF — so no figure can be read from it without OCR. It joins the set because '
+        + 'every year in which basis detection could run at all (FY2011, and FY2012-FY2025 '
+        + 'across 38 documents) names exactly these three counties and no others. '
+        + '⚠ FY2001-FY2009 is INFERENCE: the APA publishes no report link before FY2008, '
+        + 'so the basis those three filed on cannot be checked there. `unknown` is the '
+        + 'conservative direction — it withholds a comparability claim rather than making '
+        + 'one. REPORTING ENTITY: unknown, and not for want of looking — a government-wide '
+        + 'statement covers the primary government by construction, but whether these '
+        + 'three consolidate a component unit was not read, and the figure\'s scope is the '
+        + 'open question here rather than its boundary.',
     },
   },
   {

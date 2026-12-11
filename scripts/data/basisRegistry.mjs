@@ -1056,7 +1056,7 @@ export const BASIS_REGISTRY = [
     // does not vary by subdivision type. A second entry carrying an identical
     // value would be two places to revise and one to forget.
     id: 'ne-apa-audit-data-query',
-    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \((?:county audit|audit|waiver) filing\)$/,
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \((?:county audit|audit|waiver) filing(?:, GAAP filer)?\)$/,
     value: BASIS.ACTUAL,
     evidence: {
       document: 'Nebraska Auditor of Public Accounts, Audit (Actual) Data Query, '

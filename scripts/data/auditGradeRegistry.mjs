@@ -1811,7 +1811,7 @@ export const AUDIT_GRADE_REGISTRY = [
     // of a filing the "Filing Type" column calls an Audit, and the
     // reconciliation below is itself a COUNTY one.
     id: 'ne-apa-audit-filing',
-    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \((?:county )?audit filing\)$/,
+    match: /^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \(county audit filing, GAAP filer\)$|^Nebraska Auditor of Public Accounts — Audit \(Actual\) Data Query \((?:county )?audit filing\)$/,
     value: AUDIT_GRADE.COMPILED_FROM_AUDITED,
     evidence: {
       document: 'Adams County, Nebraska, audit report for July 1 2010 through June 30 2011, '

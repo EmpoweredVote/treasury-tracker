@@ -84,6 +84,68 @@ describe('⭐⭐⭐ fund scope — the axis this whole change exists to move', (
   });
 });
 
+describe('⛔⛔⛔ the THREE GAAP COUNTIES publish a DIFFERENT QUANTITY', () => {
+  /**
+   * ⛔⛔ THE CORRECTION TO #461, FOUND 2026-12-11 WHILE OPENING THE BASIS
+   * QUESTION. The narrowing's evidence — 63 of 65 county-years tying to the
+   * cent — came entirely from CASH-BASIS counties. Douglas, Lancaster and
+   * Sarpy were withheld from that measurement as GAAP filers and were never in
+   * the 65. They were narrowed anyway, because the registry keys on
+   * `data_source` and they shared one.
+   *
+   * For a GAAP filer the APA's query figure is the GOVERNMENT-WIDE total —
+   * primary government including BUSINESS-TYPE activities, on the accrual
+   * basis — not the governmental-funds total. Measured in the overlap years,
+   * six of six checkable figures matching EXACTLY:
+   *     Sarpy FY2011   70,624,024 / 63,649,441   (government-wide summary)
+   *     Sarpy FY2010   67,757,495 / 66,805,636   (its prior-year column)
+   *     Douglas FY2011 269,497,863 = 142,159,990 program + 127,337,873 general
+   *                    263,036,085 = "Total primary government" expenses
+   * Douglas's GOVERNMENTAL FUNDS statement the same year reads 237,538,243 +
+   * 1,885,806 other financing = 239,424,049 — 11% below. The gap was never
+   * timing; it is business-type activity.
+   *
+   * ⚠ Lancaster is UNVERIFIED: pages 5-17 of its FY2011 report carry ZERO
+   * characters — rasterised statements inside a born-digital PDF. It is held
+   * with the other two because every year detection COULD run (FY2011 and
+   * FY2012-FY2025) names exactly these three and no others.
+   *
+   * ⛔ No enum member describes "government-wide primary government", so the
+   * honest value is `unknown` — which is where these rows were before #461.
+   */
+  const GAAP = `${DATA_SOURCE_BASE} (county audit filing, GAAP filer)`;
+
+  it('get their own family, not the narrowed county one', () => {
+    for (const name of ['Douglas County', 'Lancaster County', 'Sarpy County']) {
+      const e = { filingType: 'Audit', typeOfSubdivision: 'Counties', name };
+      expect(dataSourceFor(e), name).toBe(GAAP);
+    }
+    // ⚠ A cash county is untouched by this.
+    expect(dataSourceFor({ filingType: 'Audit', typeOfSubdivision: 'Counties', name: 'Adams County' }))
+      .toBe(COUNTY);
+    expect(DATA_SOURCE_NAMES).toContain(GAAP);
+  });
+
+  it('⛔ and are held at `unknown` — total_governmental would be a wrong claim', () => {
+    expect(fundScopeFor({ filingType: 'Audit', typeOfSubdivision: 'Counties', name: 'Sarpy County' }))
+      .toBe(SCOPE.UNKNOWN);
+    expect(scopeOf(GAAP).scope).toBe(SCOPE.UNKNOWN);
+  });
+
+  it('are REGISTERED on every active axis all the same', () => {
+    expect(missingAxes(GAAP), `unregistered on: ${missingAxes(GAAP).join(', ')}`).toEqual([]);
+    expect(gradeOf(GAAP).value).toBe(AUDIT_GRADE.COMPILED_FROM_AUDITED);
+    expect(basisOf(GAAP).value).toBe(BASIS.ACTUAL);
+  });
+
+  it('⛔ no string is claimed by two fund-scope entries, still', () => {
+    for (const s of [GAAP, COUNTY, MUNI_AUDIT, MUNI_WAIVER]) {
+      const hits = FUND_SCOPE_REGISTRY.filter((e) => e.match instanceof RegExp && e.match.test(s));
+      expect(hits.map((h) => h.id), `${s} is claimed by ${hits.length} entries`).toHaveLength(1);
+    }
+  });
+});
+
 describe('⛔⛔ the LOADER and the REGISTRY must agree, or the row moves silently', () => {
   it('fundScopeFor matches what the registry would stamp, for every family', () => {
     // ⛔⛔⛔ `p_fund_scope` IS PART OF THE WRITE KEY. `treasury_sync_city_budget`
