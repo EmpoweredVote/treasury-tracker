@@ -929,7 +929,40 @@ export const EXPECTED_ROWS = Object.freeze({
   // survives the reader's gates — see the withheld tallies in the readings
   // file. A later sweep that recovers any of them moves this number
   // legitimately, and must re-measure rather than adjust it.
-  'ne-apa-county-audit-tg': 1590,
+  //
+  // ⭐⭐ RE-MEASURED 2026-12-11: 1,590 -> 1,616. That sentence anticipated
+  // exactly this, and the sweep it describes is PR #451 — the DOWNWARD
+  // continuation join, which gained 13 county-years and lost none. The number
+  // was never re-measured when it landed, so the partition gate has been
+  // failing on this entry ever since; it surfaced while narrowing the
+  // FY2001-FY2011 county rows, which is unrelated work that had to step
+  // around it.
+  //
+  // ⛔ TOLD APART BY MEASURING, NOT ASSUMING — this is the TABLE GREW case and
+  // all three of the header's tests pass:
+  //   1. both claimed strings are this publisher's own (the cash and
+  //      modified-cash branches of "County Audit Report");
+  //   2. neither string is claimed by any other entry — checked against the
+  //      whole registry, one match each;
+  //   3. the entity count reconciles with the load's own record.
+  //
+  // Measured in the live table, house style:
+  //
+  //   entry                   rows   DISTINCT ids  strings  entities
+  //   ne-apa-county-audit-tg  1,616  1,616         2        87
+  //
+  // rows == DISTINCT ids, so no paged read duplicated anything. 808 revenue +
+  // 808 operating = 1,616, none unpaired, and 0 rows carry a fund_scope other
+  // than total_governmental. `scripts/data/neAuditFy2012Readings.json` — the
+  // load's own record — holds 808 publishable county-years across 87 counties,
+  // 780 cash + 28 modified cash, which is 1,560 + 56 rows live. Every number
+  // reconciles in both directions.
+  //
+  // ⭐ 87 counties, not 86: the thirteenth gain brought HAMILTON in from zero
+  // (6 county-years). Six counties still publish nothing — Boyd, Perkins and
+  // Sherman fail the reader's gates, and Douglas, Lancaster and Sarpy are GAAP
+  // filers, deliberately withheld as a different quantity.
+  'ne-apa-county-audit-tg': 1616,
 
   // ⭐⭐ NEBRASKA MUNICIPALITIES FY2012+ — LOADED 2026-12-09, and these are the
   // re-measurement the ZEROES that stood here were put in place to force.
