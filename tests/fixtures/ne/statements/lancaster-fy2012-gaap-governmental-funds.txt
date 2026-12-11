@@ -1,0 +1,52 @@
+                                                               LANCASTER COUNTY, NEBRASKA
+                                              STATEMENT OF REVENUES, EXPENDITURES, AND CHANGE IN FUND BALANCE
+                                                                  GOVERNMENTAL FUNDS
+                                                                  Year Ended June 30, 2012
+
+                                                                                   Major Governmental Funds
+                                                                                                Bridge and Special
+                                                                              General Fund          Road Fund                  Other Governmental    Total Governmental
+                                                                                 (011)                 (021)                         Funds                  Funds
+REVENUES
+ Taxes                                                                    $         62,651,907      $                    -     $        5,819,850    $       68,471,757
+ Charges for Services                                                               13,768,441                     757,333              3,814,214            18,339,988
+ Federal Receipts                                                                    2,427,897                           -              3,984,009             6,411,906
+ State Revenues                                                                      2,985,291                           -             10,741,300            13,726,591
+ Medicaid/Medicare/MRO Reimbursements                                                        -                           -              2,682,736             2,682,736
+ License, Fees and Rental Income                                                        64,464                           -              1,415,491             1,479,955
+ Interest Income                                                                       292,482                      25,135                 54,955               372,572
+ Intergovernmental                                                                     296,745                           -                267,995               564,740
+ Other                                                                                 549,831                       6,323              1,121,305             1,677,459
+   Total Revenues                                                                   83,037,058                     788,791             29,901,855           113,727,704
+
+EXPENDITURES
+ General Government                                                                 77,127,315                           -                224,719            77,352,034
+ Public Safety - Law Enforcement                                                             -                           -                120,207               120,207
+ Community Development                                                                       -                           -              2,828,565             2,828,565
+ Public Works                                                                                -                   7,770,579             11,348,833            19,119,412
+ Public Health and Human Services                                                            -                           -             12,927,020            12,927,020
+ Culture and Recreation                                                                      -                           -                811,122               811,122
+ Debt Service                                                                                -                           -                 47,900                47,900
+  Total Expenditures                                                                77,127,315                   7,770,579             28,308,366           113,206,260
+
+EXCESS (DEFICIENCY) OF REVENUES OVER EXPENDITURES                                    5,909,743                   (6,981,788)            1,593,489               521,444
+
+OTHER FINANCING SOURCES (USES)
+ Debt Payments                                                                         (15,857)                          -               (330,000)             (345,857)
+ Proceeds from Sale of Capital Assets                                                  135,473                           -                 24,000               159,473
+ Operating Transfers In                                                              1,644,812                   6,171,566                210,538             8,026,916
+ Operating Transfers Out                                                            (6,354,045)                          -             (1,672,871)           (8,026,916)
+ Transfers Out - Public Building Commission                                           (137,264)                          -               (316,583)             (453,847)
+  Total Other Financing Sources (Uses)                                              (4,726,881)                  6,171,566             (2,084,916)             (640,231)
+
+CHANGE IN FUND BALANCE                                                               1,182,862                    (810,222)              (491,427)             (118,787)
+
+FUND BALANCE - BEGINNING OF YEAR                                                    30,060,123                   6,149,828             17,939,445            54,149,396
+
+FUND BALANCE - END OF YEAR                                                $         31,242,985      $            5,339,606     $       17,448,018    $       54,030,609
+
+
+                                                                 The accompanying notes to financial
+                                                          statements are an integral part of these statements.
+                                                                                 -7-
+

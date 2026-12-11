@@ -1,0 +1,58 @@
+                                                          DOUGLAS COUNTY, NEBRASKA
+                                         Statement of Revenues, Expenditures, and Changes in Fund Balances -
+                                                                 Governmental Funds
+                                                           For the year ended June 30, 2012
+
+
+                                                                                                                      Non-Major           Total
+                                                                                                     Health          governmental      governmental
+                                                             General              Road             d!l!artment          funds             funds
+Revenues:
+  Taxes:
+     Property and real estate                         $      75,502,431 $                      $      1,697,344 $       12,448,605 $      89,648,380
+     Homestead                                                2,176,338                                  19,040            319,832         2,515,210
+     Motor vehicle                                           14,318,067                                   4,651             38,733        14,361,451
+     Carline/airline                                            351,663                                                                      351,663
+     Other                                                   13,017,174                                                  2,471,969        15,489,143
+  Charges for services                                       50,774,216             166,025           2,071,865          2,622,609        55,634,715
+  intergovernmental                                          22,062,861          14,749,113          18,117,467          2,837,523        57,766,964
+  investment income                                             285,106                                                      4,836           289,942
+  Payments in lieu of taxes                                   2,394,090                                     53,326         301,861         2,749,277
+
+               Total revenues                               180,881,946          14,915,138          21,963,693        21,045,968       238,806,745
+Expenditures:
+  Current:
+     General government                                      73,367,099                                                                  73,367,099
+     Public safety                                           56,617,114                                                   615,207        57,232,321
+     Public safety judicial                                  21,509,191                                                                  21,509,191
+     Ecological services                                     11,871,314                                                    259,479       12,130,793
+     Transportation services                                    198,446           8,596,471                                690,299        9,485,216
+     Public health/social services                                                                   23,141,668          7,596,580       30,738,248
+     Culture and recreation                                                                                              5,572,362        5,572,362
+  Debt service:
+     Principal                                                                                                          2,775,000          2,775,000
+     interest                                                                                                           2,705,732          2,705,732
+  Capital outlay                                               1,015,789          2,973,754             334,151         3,945,308          8,269,002
+
+               Total expenditures                           164,578,953          11,570,225          23,475,819        24,159,967       223,784,964
+               Excess (deficiency) of revenues
+                 over expenditures                            16,302,993          3,344,913          (1,512,126)        (3,113,999)       15,021,781
+Other financing sources (uses):
+  Transfers in                                                 1,976,904                              1,500,000         4,180,601          7,657,505
+  Transfers out                                               (9,300,000)          (250,000)                           (2,104,743)       (11,654,743)
+  Refunding bonds issued                                                                                               27,085,000         27,085,000
+  Premium on refunding bond issued                                                                                        857,912            857,912
+  Payments to refund bonds                                                                                            (27,740,000)       (27,740,000)
+               Total other financing sources (uses)           !7 ,323,096}         (250,000}          1,500,000         2,278,770         {3,794,326}
+               Net change in fund balances                     8,979,897          3,094,913             (12, 126)        (835,229)        11,227,455
+Fund balances- beginning of year                             61,890,179          11,067,500           2,238,619        26,442,205       101,638,503
+
+
+Fund balances- end of year                            $      70,870,076 $        14,162,413 $         2,226,493 $      25,606,976 $     112,865,958
+
+
+
+
+                                                 See accompanying notes and independent auditor's report.
+                                                                         - 29-
+
