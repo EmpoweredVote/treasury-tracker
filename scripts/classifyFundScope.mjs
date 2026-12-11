@@ -59,18 +59,26 @@ async function getSupabase() {
   return _supabase;
 }
 
-/** Every distinct data_source with its row count. Paged — the table is ~80k rows. */
+/**
+ * Every distinct data_source with its row count. Paged BY KEY (id > the last id seen), never by OFFSET: the table
+ * was ~80k rows when this was written and is ~772k now (2026-12-11), and OFFSET paging re-walks every earlier row
+ * on each page. ev-accounts job-health rule (l) measured the OFFSET form at 1.1 GB read from disk in 4,002 calls.
+ */
 async function fetchSourceCounts(supabase) {
   const counts = new Map();
   const PAGE = 1000;
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
+  let lastId = null;
+  for (;;) {
+    let q = supabase
       .schema('treasury').from('budgets')
-      .select('data_source')
-      .order('id').range(from, from + PAGE - 1);
+      .select('id, data_source')
+      .order('id').limit(PAGE);
+    if (lastId !== null) q = q.gt('id', lastId);
+    const { data, error } = await q;
     if (error) throw new Error(`fetch data_source: ${error.message}`);
     if (!data?.length) break;
     for (const r of data) counts.set(r.data_source, (counts.get(r.data_source) ?? 0) + 1);
+    lastId = data[data.length - 1].id;
     if (data.length < PAGE) break;
   }
   return counts;
