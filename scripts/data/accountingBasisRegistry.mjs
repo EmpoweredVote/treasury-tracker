@@ -276,4 +276,51 @@ export const ACCOUNTING_BASIS_REGISTRY = [
         + 'refuses those two against each other even inside one state.',
     },
   },
+  {
+    // ⭐⭐⭐ NEBRASKA'S THREE GAAP COUNTIES — Douglas (Omaha), Lancaster
+    // (Lincoln) and Sarpy (Papillion), 56.8% of the state's county population
+    // and no county data at all after FY2011 until 2026-12-11.
+    //
+    // ⚠⚠ THE SAME MEASUREMENT COUNT THAT PRODUCED THE TWO ENTRIES ABOVE
+    // PRODUCED THIS ONE: 1,018 born-digital county filings, 933 CASH, 47
+    // MODIFIED CASH, 38 GAAP. The 38 were withheld rather than published while
+    // the only reader available read the CASH statement; this entry exists
+    // because a second reader now reads the GAAP one.
+    //
+    // ⛔⛔ AND THIS IS NOT A THIRD FLAVOUR OF THE SAME THING. A cash-basis
+    // statement recognises nothing until money moves; a GAAP governmental-funds
+    // statement recognises revenue when it is measurable and available and
+    // carries liabilities the cash one does not. `isComparablePair` must keep
+    // these apart from the cash branches for exactly the reason it keeps cash
+    // and modified cash apart, and more so.
+    //
+    // ⚠ WHICH STATEMENT, AND WHY IT MATTERS. These filings carry BOTH a
+    // government-wide statement and a governmental-funds one. The figure
+    // published here is the GOVERNMENTAL FUNDS one — the same column the other
+    // 86 counties publish — so that the three are comparable with the state
+    // they sit in. The APA's own FY2001-FY2011 figure for these same three is
+    // the GOVERNMENT-WIDE total, a different quantity, and it stays in its own
+    // family at `unknown` scope. See tests/neApaCountyRegistry.test.mjs.
+    id: 'ne-apa-county-audit-gaap',
+    match: /^Nebraska Auditor of Public Accounts — County Audit Report \(GAAP basis\)$/,
+    value: ACCOUNTING_BASIS.GAAP,
+    evidence: {
+      document: 'The audit reports of Douglas, Lancaster and Sarpy Counties, published by '
+        + 'the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from '
+        + 'the APA\'s Audit (Actual) Data Query. FY2012-FY2025.',
+      figures: 'The statement is TITLED "STATEMENT OF REVENUES, EXPENDITURES, AND CHANGES '
+        + 'IN FUND BALANCES - GOVERNMENTAL FUNDS" — REVENUES and EXPENDITURES, where a '
+        + 'cash-basis county prints RECEIPTS and DISBURSEMENTS and says "CASH BASIS" in the '
+        + 'caption — and the auditor\'s opinion states the statements present fairly "in '
+        + 'accordance with accounting principles generally accepted in the United States of '
+        + 'America", with no other-basis paragraph. ⚠ The label is written per filing from '
+        + 'that document\'s own wording, never carried from another year or another county. '
+        + '⚠⚠ NO ANSWER KEY EXISTS FOR THESE FIGURES and that is the normal condition for '
+        + 'FY2012+: the APA publishes no number for any county after FY2011, and for these '
+        + 'three its older numbers measure the GOVERNMENT-WIDE entity, so they cannot score '
+        + 'this one. Correctness rests on the statement\'s own identities — revenues minus '
+        + 'expenditures plus other financing equals the change in fund balance, and the '
+        + 'fund columns sum to the total column — exactly as the cash route\'s does.',
+    },
+  },
 ];

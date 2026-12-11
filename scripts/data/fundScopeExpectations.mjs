@@ -986,7 +986,43 @@ export const EXPECTED_ROWS = Object.freeze({
   // (6 county-years). Six counties still publish nothing — Boyd, Perkins and
   // Sherman fail the reader's gates, and Douglas, Lancaster and Sarpy are GAAP
   // filers, deliberately withheld as a different quantity.
-  'ne-apa-county-audit-tg': 1616,
+  //
+  // ⭐⭐⭐ RE-MEASURED 2026-12-11 AFTER THE GAAP LOAD: 1,616 -> 1,678, 87 -> 90
+  // counties, 2 -> 3 strings. The three counties the note above calls
+  // "deliberately withheld" are no longer withheld. They are Douglas (Omaha),
+  // Lancaster (Lincoln) and Sarpy (Papillion) — 56.8% of Nebraska's county
+  // population, with no county data since FY2011 — and they are published from
+  // the GOVERNMENTAL FUNDS statement of their own GAAP audits, which is the
+  // same column this entry's other 87 counties publish. The basis difference
+  // rides on `accounting_basis` (`gaap`) and the audit grade on `audit_grade`
+  // (`audited_gaap`), so the scope claim here is unchanged and true of all 90.
+  //
+  // ⛔ TOLD APART BY MEASURING, NOT ASSUMING — the TABLE GREW case again, and
+  // all three of the header's tests pass:
+  //   1. all three claimed strings are this publisher's own (the cash,
+  //      modified-cash and GAAP branches of "County Audit Report");
+  //   2. no string is claimed by any other entry — one match each against the
+  //      whole registry;
+  //   3. the entity count reconciles with the load's own record.
+  //
+  // Measured in the live table, house style:
+  //
+  //   entry                   rows   DISTINCT ids  strings  entities
+  //   ne-apa-county-audit-tg  1,678  1,678         3        90
+  //
+  // rows == DISTINCT ids, so no paged read duplicated anything. 839 revenue +
+  // 839 operating = 1,678, none unpaired, 0 rows carry a fund_scope other than
+  // total_governmental and 0 are uncited. The two readings files — the load's
+  // own record — hold 808 + 31 = 839 publishable county-years, 780 cash + 28
+  // modified cash + 31 GAAP, which is 1,560 + 56 + 62 rows live. Every number
+  // reconciles in both directions.
+  //
+  // ⚠ THREE counties still publish nothing: Boyd, Perkins and Sherman, which
+  // fail the cash reader's gates. SEVEN GAAP county-years are also withheld —
+  // 4 read but did not prove out, 3 carry no readable statement — and FOUR
+  // more are scans, outside the born-digital scope. None is published with a
+  // caveat; nothing in this family rests on a check that did not pass.
+  'ne-apa-county-audit-tg': 1678,
 
   // ⭐⭐ NEBRASKA MUNICIPALITIES FY2012+ — LOADED 2026-12-09, and these are the
   // re-measurement the ZEROES that stood here were put in place to force.

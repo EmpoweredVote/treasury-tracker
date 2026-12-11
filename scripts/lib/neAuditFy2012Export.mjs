@@ -45,9 +45,16 @@
  * across two pages and this reader takes one. That is a known gap with a known
  * fix, recorded rather than quietly published.
  *
- * ⚠ GAAP filings are refused separately (`GAAP_BASIS`): a GAAP
- * governmental-funds statement is a different measurement from a cash-basis
- * one and must not join this series.
+ * ⭐⭐ GAAP FILINGS ARE NO LONGER REFUSED, AS OF 2026-12-11. The cash sweep
+ * still marks them `GAAP_BASIS` and still reads none of them — its reader
+ * would be reading the wrong statement. A SECOND sweep
+ * (`sweepNeGaapCounties.mjs`) reads the GOVERNMENTAL FUNDS statement of those
+ * same documents with `neGaapCountyStatement.mjs` and writes its own readings
+ * file, which this module's rules then publish under a third basis branch.
+ *
+ * ⚠⚠ SO `GAAP_BASIS` IN `neAuditFy2012Readings.json` IS A POINTER, NOT A
+ * DEAD END. A row with that status is covered by the other file; it is not a
+ * county-year nobody has.
  */
 import { ACCOUNTING_BASIS, BASIS } from './budgetAxes.mjs';
 import { SCOPE } from './fundScope.mjs';
@@ -71,20 +78,44 @@ import { SERIES_NOTES } from './neSeriesCoherence.mjs';
 export const DATA_SOURCE_BASE =
   'Nebraska Auditor of Public Accounts — County Audit Report';
 
-/** The declared bases this route publishes, mapped to their data_source suffix. */
+/**
+ * The declared bases this route publishes, mapped to their data_source suffix.
+ *
+ * ⭐⭐⭐ `gaap` WAS ADDED 2026-12-11, AND IT IS A REVERSAL OF A DECISION THIS
+ * FILE USED TO STATE. The header below still said "GAAP filings are refused
+ * separately" because, until there was a reader for the GAAP statement,
+ * admitting one would have published a different quantity under this label.
+ * There is a reader now — `neGaapCountyStatement.mjs` — and it takes the
+ * GOVERNMENTAL FUNDS statement, the same column the cash branches take.
+ *
+ * ⛔⛔ THE REFUSAL THAT MATTERED IS STILL HERE. It was never "GAAP is
+ * unwelcome"; it was "a basis nobody read must not pick a family by default".
+ * `unknown` still throws. What changed is that three counties' basis IS read.
+ *
+ * ⚠⚠ Douglas (Omaha), Lancaster (Lincoln) and Sarpy (Papillion) are 56.8% of
+ * Nebraska's county population and have carried no county data since FY2011.
+ * Their FY2001-FY2011 APA figure is the GOVERNMENT-WIDE total while every
+ * other county's is governmental funds, so a FY2012+ series could continue
+ * THEIR OWN HISTORY or be comparable with THE OTHER COUNTIES — not both.
+ * Comparability was chosen (Chris, 2026-12-11); the difference is declared
+ * here, on the basis axis, instead of being smoothed away.
+ */
 export const BASIS_BRANCHES = Object.freeze({
   [ACCOUNTING_BASIS.CASH]: 'cash basis',
   [ACCOUNTING_BASIS.MODIFIED_CASH]: 'modified cash basis',
+  [ACCOUNTING_BASIS.GAAP]: 'GAAP basis',
 });
 
 /**
  * The publisher string for one county-year.
  *
  * ⚠⚠ THROWS on a basis this route does not publish, rather than defaulting.
- * `gaap` and `unknown` both reach here only through a bug — GAAP filings are
- * refused upstream with their own status, and a row whose basis could not be
+ * `unknown` reaches here only through a bug — a row whose basis could not be
  * read is not `OK`. Defaulting would put a row carrying an unexamined basis
  * into a family whose whole purpose is to assert a known one.
+ *
+ * ⚠ `gaap` used to throw here too and no longer does; see BASIS_BRANCHES for
+ * why that is a narrowing of the refusal rather than an abandonment of it.
  */
 export function dataSourceFor(row) {
   const branch = BASIS_BRANCHES[row?.accountingBasis];
@@ -315,6 +346,16 @@ export const FLAG_NOTES = Object.freeze({
   SECOND_READER_UNAVAILABLE:
     'Only one PDF text extractor could read this page, so the figures were not cross-checked '
     + 'against a second reading of the same page.',
+  // ⭐⭐ RAISED BY THE GAAP SWEEP. A prior-period adjustment printed between
+  // the two fund balances is part of the roll-forward, and the reader sums it
+  // rather than ignoring it — Lancaster FY2013's $125,000 is what makes that
+  // year close to the cent. ⚠ THE COPY DOES NOT BLAME THE COUNTY: restating a
+  // beginning balance is ordinary accounting, the audited figure is the
+  // restated one, and all this note says is that the year began from a figure
+  // different from the one its predecessor ended on.
+  FUND_BALANCE_RESTATED:
+    'This filing restates the fund balance it started the year with, so the opening figure '
+    + 'differs from the closing figure reported for the year before.',
   TRANSFERS_INSIDE_RECEIPTS:
     'This statement lists operating transfers among its receipts, so the receipts subtotal '
     + 'includes money moved between the county\'s own funds.',

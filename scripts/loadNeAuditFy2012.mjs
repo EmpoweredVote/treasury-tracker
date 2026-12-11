@@ -9,10 +9,22 @@
  * Source: the per-entity audit PDFs at auditors.nebraska.gov, linked from the
  *         APA's Audit (Actual) Data Query. Free, no auth, no key.
  *
- * ⚠⚠ THIS LOADER NEVER OPENS A PDF. The reading was done once by
- * `scripts/sweepNeAuditFy2012.mjs` into `scripts/data/neAuditFy2012Readings.json`,
- * which is committed. A load that could only run on the machine holding 1,302
- * PDFs is a load nobody else can reproduce or review.
+ * ⚠⚠ THIS LOADER NEVER OPENS A PDF. The reading was done once by a sweep,
+ * into a committed file. A load that could only run on the machine holding
+ * 1,302 PDFs is a load nobody else can reproduce or review.
+ *
+ * ⭐⭐ THERE ARE TWO READING SETS AND ONE LOADER, because the publishing rules
+ * are the same and only the READER differs:
+ *
+ *   scripts/data/neAuditFy2012Readings.json   ← sweepNeAuditFy2012.mjs
+ *       The 1,302 cash and modified-cash filings. The default.
+ *   scripts/data/neGaapCountyReadings.json    ← sweepNeGaapCounties.mjs
+ *       The 38 GAAP filings of Douglas, Lancaster and Sarpy, read from the
+ *       GOVERNMENTAL FUNDS statement. Pass it with --file.
+ *
+ * ⛔ THE TWO FILES NEVER CARRY THE SAME COUNTY-YEAR. Every row in the second
+ * is a row the first marked `GAAP_BASIS` and refused, and the second sweep
+ * derives its corpus from exactly that status rather than from a county list.
  *
  * All publishing rules — what is publishable, the data_source strings, the
  * revenue tree, the caveats that travel with a figure — live in
@@ -29,6 +41,8 @@
  *   node --env-file=.env scripts/loadNeAuditFy2012.mjs --dry-run
  *   node --env-file=.env scripts/loadNeAuditFy2012.mjs --fy 2012 --dry-run
  *   node --env-file=.env scripts/loadNeAuditFy2012.mjs --entity "Adams County" --fy 2012
+ *   node --env-file=.env scripts/loadNeAuditFy2012.mjs \
+ *     --file scripts/data/neGaapCountyReadings.json --dry-run
  *
  * ⚠ A dry run WITHOUT a key still checks the readings and the trees, but it
  * cannot resolve a county or exercise the never-overwrite guard, and it says so.
@@ -51,7 +65,9 @@ export const READINGS_FILE = 'scripts/data/neAuditFy2012Readings.json';
 
 export function loadReadings(file = READINGS_FILE) {
   if (!fs.existsSync(file)) {
-    throw new Error(`${file} not found — produce it with scripts/sweepNeAuditFy2012.mjs`);
+    throw new Error(`${file} not found — produce it with scripts/sweepNeAuditFy2012.mjs `
+      + '(cash and modified cash) or scripts/sweepNeGaapCounties.mjs (the three GAAP '
+      + 'counties)');
   }
   const payload = JSON.parse(fs.readFileSync(file, 'utf8'));
   if (!Array.isArray(payload.rows) || !payload.rows.length) {
