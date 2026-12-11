@@ -239,11 +239,18 @@ export function revenueTreeFor(row) {
   const sum = row.receiptLeaves.reduce((s, l) => s + l.cents, 0) + (other === 0 ? 0 : other);
   if (sum !== row.revenue) return totalOnly;
 
-  return {
-    tree: nodes.filter((n) => n.a !== 0).sort((a, b) => b.a - a.a),
-    total,
-    drillDown: true,
-  };
+  const tree = nodes.filter((n) => n.a !== 0).sort((a, b) => b.a - a.a);
+
+  // ⛔⛔ A BREAKDOWN THAT SHOWS THE READER ONE LABEL TWICE IS NOT PUBLISHABLE,
+  // AND SUMMING CORRECTLY DOES NOT REDEEM IT. The municipal route published
+  // Potter FY2012 with TEN roots under NINE names; it tied to the dollar, so
+  // every check above passed it. No county trips this today — the measured
+  // count is ZERO over 900 county trees — which is exactly why it belongs
+  // here: the county route differs from the municipal one by documents, not
+  // by rules, and the next corpus is the one nobody has measured.
+  if (new Set(tree.map((n) => n.n)).size !== tree.length) return totalOnly;
+
+  return { tree, total, drillDown: true };
 }
 
 /**

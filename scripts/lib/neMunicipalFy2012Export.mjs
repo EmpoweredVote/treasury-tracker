@@ -275,11 +275,22 @@ export function revenueTreeFor(row) {
   const sum = row.receiptLeaves.reduce((s, l) => s + l.cents, 0) + (other === 0 ? 0 : other);
   if (sum !== row.revenue) return totalOnly;
 
-  return {
-    tree: nodes.filter((n) => n.a !== 0).sort((a, b) => b.a - a.a),
-    total,
-    drillDown: true,
-  };
+  const tree = nodes.filter((n) => n.a !== 0).sort((a, b) => b.a - a.a);
+
+  // ⛔⛔ A BREAKDOWN THAT SHOWS THE READER ONE LABEL TWICE IS NOT PUBLISHABLE,
+  // AND SUMMING CORRECTLY DOES NOT REDEEM IT. Potter FY2012 reached production
+  // with TEN roots under NINE names: `Other` once under the statement's
+  // `Taxes` header and once as a receipt line of its own. It tied to the
+  // dollar, so every check above passed it, and only the nightly
+  // duplicate-root-label gate caught it.
+  //
+  // ⚠ `receiptLeaves` now qualifies a colliding label with its group header,
+  // so this should be unreachable in the corpus as it stands. It is the
+  // backstop for the collisions that header cannot break. ⛔ The fallback is
+  // the TOTAL, never a counter: `Other (2)` is a label no filing printed.
+  if (new Set(tree.map((n) => n.n)).size !== tree.length) return totalOnly;
+
+  return { tree, total, drillDown: true };
 }
 
 /**

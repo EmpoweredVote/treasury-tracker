@@ -221,6 +221,30 @@ describe('the trees', () => {
     expect(tree.reduce((s, n) => s + n.a, 0)).toBeCloseTo(184_842.95, 2);
   });
 
+  it('⛔⛔ and REFUSES a tree that shows the reader one label twice', () => {
+    // ⛔⛔ THE BACKSTOP FOR POTTER FY2012, WHICH REACHED PRODUCTION. The leaves
+    // tie to the dollar — that is exactly why it got through — so every check
+    // in this function passed and the row published TEN roots under NINE
+    // names. Summing correctly is not the same as being readable.
+    //
+    // ⚠ `receiptLeaves` now qualifies a colliding label with its group header,
+    // so this should never fire. It is here because the reader cannot break
+    // every collision (two leaves under the SAME header, or neither under
+    // one), and a breakdown nobody can read is worse than an honest total.
+    // ⛔ The fallback is the TOTAL, never a counter suffix: `Other (2)` is a
+    // label the filing never printed.
+    const row = {
+      ...AUDIT,
+      receiptLeaves: [{ label: 'Other', cents: 12_000_000 },
+        { label: 'Other', cents: 6_484_295 }],
+      leavesTie: true,
+    };
+    const { tree, drillDown } = revenueTreeFor(row);
+    expect(drillDown).toBe(false);
+    expect(tree).toHaveLength(1);
+    expect(tree[0].n).toBe('Total Revenue/Receipts');
+  });
+
   it('⛔ and falls back to the total alone when they do not tie', () => {
     const row = { ...AUDIT, receiptLeaves: [{ label: 'Property Taxes', cents: 1 }], leavesTie: false };
     expect(revenueTreeFor(row).drillDown).toBe(false);
