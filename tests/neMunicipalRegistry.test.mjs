@@ -142,7 +142,10 @@ describe('⛔⛔⛔ accounting basis — and the family that is DELIBERATELY ABS
 
 describe('⚠⚠ every string the loader can write is covered on all four axes', () => {
   it('no family is left to be discovered in production', () => {
-    expect(DATA_SOURCE_NAMES).toHaveLength(5);
+    // ⚠ SIX since 2026-12-11 — the GAAP audit branch. The count is asserted
+    // so that adding a family without registering it fails HERE rather than
+    // at the database gate on row 1 of a load.
+    expect(DATA_SOURCE_NAMES).toHaveLength(6);
     for (const s of DATA_SOURCE_NAMES) {
       expect(scopeOf(s).entryId, `fund scope: ${s}`).not.toBeNull();
       expect(gradeOf(s).entryId, `audit grade: ${s}`).not.toBeNull();

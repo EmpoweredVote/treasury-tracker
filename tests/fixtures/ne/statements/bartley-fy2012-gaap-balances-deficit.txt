@@ -1,0 +1,57 @@
+                                   Village of Bartley, Nebraska
+              Statement of Revenues, Expenditures and Changes in Fund Balances
+                                       Governmental Funds
+                            For the Year Ended September 30, 2012
+
+                                                                                    Total
+                                                                                 Governmental
+                                                General Fund     Street Fund        Funds
+REVENUES
+Local taxes:
+  Property taxes                                 $    24,269     $               $    24,269
+  Motor vehicle taxes                                                  7,211           7,211
+State sources:
+  Homestead exemption                                   2,393                          2,393
+  Carline                                                 142                            142
+  Motor vehicle prorate                                                  105             105
+  State tax credit                                        788                            788
+  Equalization payments                                 2,317                          2,317
+  Highway allocation                                                  35,813          35,813
+  Motor vehicle fees                                                   3,152           3,152
+  Highway incentive                                                      600             600
+Fees, permits and licenses                             1,564                           1,564
+Miscellaneous                                         37,835                          37,835
+Investment income                                      11034             363           11397
+   Total revenues                                $    70,342     $    47,244     $   117,586
+
+EXPENDITURES
+Personnel services                               $    51,316     $       525     $    51,841
+Purchased services                                    13,635                          13,635
+Repairs and maintenance                               16,403           5,221          21,624
+Supplies                                              36,639           2,949          39,588
+Capital outlay                                         5,153          39,553          44,706
+Utilities                                              8,694           6,888          15,582
+Professional fees                                     42,547                          42,547
+Miscellaneous                                          4,250             952           5,202
+Debt service:
+  Principal                                          100,000                         100,000
+  Interest                                             3,125                           3,125
+    Total expenditures                           $   281,762     $    56,088     $   337,850
+
+
+Excess (deficiency) of revenues over
+ (under) expenditures                            $   (211,420)   $    (8,844)    $   (220,264)
+
+OTHER FINANCING SOURCES (USES)
+Transfers in                                     $   155,000     $       368     $   155,368
+Transfers out                                           {368)                           {368)
+   Total other financing sources (uses)          $   154,632     $      368      $   155,000
+     Net change in fund balances                 $    (56,788)   $   (8,476)     $    (65,264)
+Fund balances (deficit)- beginning                   {115,275)       97,250           {18,025)
+Fund balances (deficit)- ending                  $   ~172,063)   $   88,774      $    ~83,289)
+
+
+
+
+See notes to financial statements.
+                                          6

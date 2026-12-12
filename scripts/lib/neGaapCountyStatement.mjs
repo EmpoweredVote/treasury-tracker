@@ -100,25 +100,150 @@ export function totalColumnOf(nums) {
   return { cents: nums.at(-1).cents, proved: false };
 }
 
-/** The row labels, across all three counties' dialects. */
+/**
+ * The left-hand side of a fund-balance caption, up to the word that says WHICH
+ * balance it is.
+ *
+ * ⭐⭐ THE `(deficit)` QUALIFIER IS PART OF THE LABEL, NOT NOISE. Nebraska's
+ * municipal auditors write `Fund balances (deficit) - beginning`,
+ * `FUND BALANCES (DEFICIT), END OF YEAR` and `FUND BALANCES/(DEFICITS) AT END
+ * OF YEAR` — a village whose street fund is overdrawn gets the parenthetical,
+ * and a pattern that has only ever seen three counties has never met it.
+ */
+const BALANCE_LABEL = String.raw`^\s*fund\s+balances?(?:\s*\/?\s*\(deficits?\))?\s*(?:[-–—]|,|\bat\b)?\s*,?\s*`;
+
+const MONTHS = Object.freeze(['january', 'february', 'march', 'april', 'may', 'june', 'july',
+  'august', 'september', 'october', 'november', 'december']);
+
+/**
+ * ⭐⭐⭐ A BALANCE LABELLED BY ITS DATE — `Fund balances - September 30, 2023`.
+ *
+ * ⚠⚠ Nebraska counties run JULY-JUNE and say "end of year". § 16-701 and
+ * § 17-701 put cities and villages on OCTOBER-SEPTEMBER, and their auditors
+ * routinely print the two dates instead of the two words. Measured over all
+ * 715 municipal GAAP filings: 97 pages say SEPTEMBER and 91 say OCTOBER.
+ *
+ * ⛔⛔ WHICH ONE IS THE ENDING IS DECIDED BY THE DATE, NEVER BY THE ORDER.
+ * Taking the second would be right 254 times in 255 — and the 255th would be
+ * silent, because a swapped pair cross-foots in every column exactly as the
+ * right one does.
+ */
+const DATED_BALANCE = new RegExp(
+  `${BALANCE_LABEL}(${MONTHS.join('|')})\\s+(\\d{1,2})\\s*,?\\s*(\\d{4})`, 'i');
+
+/** The period the statement declares in its own header. */
+const PERIOD = new RegExp(
+  `\\b(?:for\\s+the\\s+)?(?:fiscal\\s+)?years?\\s+end(?:ed|ing)\\s+(?:${MONTHS.join('|')})\\s+`
+  + `\\d{1,2}\\s*,?\\s*(\\d{4})`, 'i');
+
+/** The row labels, across the counties' dialects and the municipalities'. */
 const ROWS = Object.freeze({
   revenues: /^\s*total\s+revenues?\s*[:.]?\s*(?=[\s$({!\d])/i,
   expenditures: /^\s*total\s+expenditures?\s*[:.]?\s*(?=[\s$({!\d])/i,
   // ⚠ Sarpy says `Net other financing sources (uses)` where the other two say
   // `Total`. Same subtotal, same row, different word.
   otherFinancing: /^\s*(?:total|net)\s+other\s+financing\s+sources/i,
+  // ⚠⚠ A SEPARATE KEY AND NOT A BRANCH OF THE ONE ABOVE. Ainsworth captions
+  // the subtotal `Net transfers`, because transfers are the only other
+  // financing it has. Where a filing prints BOTH — bond proceeds, then
+  // transfers, then a grand subtotal — `Net transfers` covers part of the
+  // section and `Total other financing sources` covers all of it, so the two
+  // must not compete for one slot. `otherFinancing` wins when both are there.
+  netTransfers: /^\s*net\s+transfers\b/i,
+  // ⭐⭐ THE STATEMENT'S OWN NET CHANGE, read so it can be CHECKED against the
+  // one this module computes. See `netChangeTies` below.
+  netChange: /^\s*net\s+changes?\s+in\s+fund\s+balances?\b/i,
   // ⚠ `AT beginning of year` is a fourth joiner and it cost 11 of Lancaster's
   // 12 documents on the first sweep — the dash, the comma and the bare space
   // were all allowed for, and the word was not.
-  beginning: /^\s*fund\s+balances?\s*(?:[-–—]|,|\bat\b)?\s*,?\s*beginning\s+of\s+(?:the\s+)?year/i,
-  ending: /^\s*fund\s+balances?\s*(?:[-–—]|,|\bat\b)?\s*,?\s*end\s+of\s+(?:the\s+)?year/i,
+  //
+  // ⚠⚠ `beginning\b` and `end(?:ing)?\b`, NOT `beginning of year`. 49 municipal
+  // pages print a bare `Fund balances - beginning` with no "of year" after it.
+  //
+  // ⚠ The second alternative is the SAME TWO WORDS THE OTHER WAY ROUND —
+  // `Beginning fund balance, as restated`, `ENDING FUND BALANCE`. Measured:
+  // ten more filings, and Hickman's restated balance is one of them.
+  beginning: new RegExp(`${BALANCE_LABEL}beginning\\b|^\\s*beginning\\s+fund\\s+balances?\\b`, 'i'),
+  ending: new RegExp(`${BALANCE_LABEL}end(?:ing)?\\b|^\\s*end(?:ing)?\\s+fund\\s+balances?\\b`, 'i'),
 });
 
-/** This statement, by its own title, not by the fund captions beside it. */
-const TITLE = /statement\s+of\s+revenues,?\s+expenditures,?\s+and\s+chan?ges?\s+in\s+fund\s+balances?/i;
+/**
+ * This statement, by its own title, not by the fund captions beside it.
+ *
+ * ⚠ `statements?` — some auditors pluralise the title. One letter, and
+ * measured: 14 of the 715 municipal GAAP filings turn on it.
+ */
+const TITLE = /statements?\s+of\s+revenues,?\s+expenditures,?\s+and\s+chan?ges?\s+in\s+fund\s+balances?/i;
 const GOVERNMENTAL = /governmental\s+funds?/i;
 /** ⛔ A combining schedule is internally consistent; only the title tells. */
 const COMBINING = /\bCOMB[A-Z]{2,6}G\b/i;
+/**
+ * ⛔⛔⛔ THE RECONCILIATION PAGE IS THE COMMONEST DECOY IN THIS CORPUS.
+ *
+ * `RECONCILIATION OF THE STATEMENT OF REVENUES, EXPENDITURES, AND CHANGES IN
+ * FUND BALANCES - GOVERNMENTAL FUNDS TO THE STATEMENT OF ACTIVITIES` contains
+ * the title test's exact phrase AND the words GOVERNMENTAL FUNDS. Measured on
+ * a 240-document sample: 208 of the 636 pages that pass the title test are
+ * this page — more than the 173 real statements. It opens with the correct
+ * net change attached to the wrong statement, and everything below it is a
+ * government-wide adjustment.
+ */
+const RECONCILIATION = /reconcil/i;
+
+/**
+ * ⭐⭐⭐ REWRITE DATED BALANCE LABELS AS THE WORDS THEY MEAN, so a statement
+ * split sideways across two pages can be joined back together.
+ *
+ * ⛔⛔ WHY THIS IS NEEDED AT ALL. `joinContinuationPage` pairs each row of one
+ * page with the row overleaf that makes the combined figures ADD UP — that
+ * arithmetic is the whole safety of the join, because nothing else says which
+ * row belongs with which. `Fund balances - September 30, 2011` carries a `30`
+ * and a `2011` in its LABEL, and those two are counted as figures by the
+ * general-purpose row scanner the join uses. The row then adds up to nothing
+ * and gets no partner, so the one statement in this corpus that most needs
+ * joining — Alliance's, whose total column is entirely overleaf — comes back
+ * with its revenues joined and its fund balances not.
+ *
+ * ⭐ So the dates are turned into the words the other dialects already use,
+ * BEFORE the join and never after. The decision is the same one
+ * `readGaapGovernmentalFunds` makes: the later date is the ending balance.
+ * Nothing is guessed here that is not guessed there.
+ *
+ * ⚠ Returns the page UNCHANGED when there is no dated pair to rewrite, so a
+ * caller can use it unconditionally.
+ */
+export function wordDatedBalances(page) {
+  const lines = String(page ?? '').split(/\r?\n/);
+  const dated = [];
+  lines.forEach((line, i) => {
+    const lead = line.length - line.replace(/^\s+/, '').length;
+    const m = DATED_BALANCE.exec(line.slice(lead));
+    if (!m) return;
+    const key = (Number(m[3]) * 10000)
+      + ((MONTHS.indexOf(m[1].toLowerCase()) + 1) * 100) + Number(m[2]);
+    dated.push({ key, i, lead, matched: m[0] });
+  });
+  if (dated.length < 2) return String(page ?? '');
+  const keys = dated.map((d) => d.key);
+  const earliest = Math.min(...keys);
+  const latest = Math.max(...keys);
+  if (earliest === latest) return String(page ?? '');
+
+  const out = [...lines];
+  for (const d of dated) {
+    if (d.key !== earliest && d.key !== latest) continue;
+    const word = d.key === latest ? 'Fund balances - end of year' : 'Fund balances - beginning of year';
+    // ⚠ Padded back to the original label's width so every column on the line
+    // stays where it was. The join pads page A to a common width anyway, but
+    // a label that changed length would move this row's figures relative to
+    // the rows above it, and a reader looking at the joined text would see a
+    // table that no longer lines up.
+    const line = out[d.i];
+    out[d.i] = ' '.repeat(d.lead) + word.padEnd(d.matched.length)
+      + line.slice(d.lead + d.matched.length);
+  }
+  return out.join('\n');
+}
 
 /**
  * Read one page. Returns null when the page is not this statement.
@@ -134,11 +259,34 @@ export function readGaapGovernmentalFunds(page, { fiscalYear } = {}) {
   const head = lines.slice(0, 12).join(' ').replace(/\s+/g, ' ');
   if (!TITLE.test(head) || !GOVERNMENTAL.test(head)) return null;
   if (COMBINING.test(head)) return null;
+  if (RECONCILIATION.test(head)) return null;
 
   const found = {};
   const at = {};
+  const dated = [];
   lines.forEach((line, i) => {
-    const label = line.replace(/^\s+/, '');
+    const lead = line.length - line.replace(/^\s+/, '').length;
+    const label = line.slice(lead);
+
+    // ⛔⛔ MONEY IS READ FROM AFTER THE LABEL, NEVER FROM THE WHOLE LINE.
+    // `Fund balances - September 30, 2022   1,220,615 ...` carries a `30` and
+    // a `2022` to the LEFT of the first column. `totalColumnOf` proves the
+    // total by summing its neighbours, so two numbers that are not money
+    // would not merely be noise — they would break the proof on a page that
+    // is perfectly readable.
+    const moneyAfter = (m) => totalColumnOf(moneyOnLine(line.slice(lead + m[0].length)));
+
+    const dm = DATED_BALANCE.exec(label);
+    if (dm) {
+      const picked = moneyAfter(dm);
+      // ⚠ Month index + day + year as one sortable integer. Nothing else here
+      // needs a Date, and a Date would drag a timezone into a comparison.
+      const key = (Number(dm[3]) * 10000)
+        + ((MONTHS.indexOf(dm[1].toLowerCase()) + 1) * 100) + Number(dm[2]);
+      if (picked) dated.push({ key, line: i, picked });
+      return;
+    }
+
     for (const [key, re] of Object.entries(ROWS)) {
       // ⛔⛔ THE BEGINNING BALANCE TAKES THE **LAST** MATCH, THE OTHERS THE
       // FIRST. Sarpy prints it TWICE — `BEGINNING OF YEAR, AS ORIGINALLY
@@ -147,11 +295,32 @@ export function readGaapGovernmentalFunds(page, { fiscalYear } = {}) {
       // balance, and taking the first left the adjustment row sitting between
       // two balances where it was summed as if it were one.
       if (key !== 'beginning' && found[key] !== undefined) continue;
-      if (!re.test(label)) continue;
-      const picked = totalColumnOf(moneyOnLine(line));
+      const m = re.exec(label);
+      if (!m) continue;
+      const picked = moneyAfter(m);
       if (picked) { found[key] = picked; at[key] = i; }
     }
   });
+
+  // ⭐⭐ THE DATED PAIR, RESOLVED BY THE DATE. The latest date is the ending
+  // balance and the earliest is the beginning, whichever order they appear in.
+  //
+  // ⛔ TWO ROWS CARRYING THE SAME DATE PROVE NOTHING, so the page is left
+  // without balances and refuses below. ⚠ Where one date repeats — `October
+  // 1, 2016` and then `October 1, 2016, as restated` — the LAST of them wins,
+  // the same rule the worded beginning balance follows and for the same
+  // reason.
+  if (dated.length >= 2) {
+    const keys = dated.map((d) => d.key);
+    const earliest = Math.min(...keys);
+    const latest = Math.max(...keys);
+    if (earliest !== latest) {
+      const end = dated.filter((d) => d.key === latest).at(-1);
+      const beg = dated.filter((d) => d.key === earliest).at(-1);
+      if (found.ending === undefined) { found.ending = end.picked; at.ending = end.line; }
+      if (found.beginning === undefined) { found.beginning = beg.picked; at.beginning = beg.line; }
+    }
+  }
 
   const need = ['revenues', 'expenditures', 'beginning', 'ending'];
   if (need.some((k) => found[k] == null)) return null;
@@ -161,7 +330,8 @@ export function readGaapGovernmentalFunds(page, { fiscalYear } = {}) {
   // ⚠ A statement with no other-financing section is legitimate: zero, not
   // missing. The distinction matters because `?? 0` on a MISSING subtotal is
   // the defect that understated Washington County FY2019 by 47%.
-  const otherFinancing = found.otherFinancing ? found.otherFinancing.cents : 0;
+  const otherFinancingRow = found.otherFinancing ?? found.netTransfers ?? null;
+  const otherFinancing = otherFinancingRow ? otherFinancingRow.cents : 0;
   const beginning = found.beginning.cents;
   const ending = found.ending.cents;
 
@@ -184,17 +354,46 @@ export function readGaapGovernmentalFunds(page, { fiscalYear } = {}) {
 
   const excess = revenues - expenditures;
   const netChange = excess + otherFinancing;
+
+  // ⭐⭐⭐ `netChangeTies` USED TO BE TRUE BY CONSTRUCTION, AND IT ISN'T ANY
+  // MORE. Where the statement prints its own `Net change in fund balances`
+  // row, the computed figure must EQUAL it — which is what catches an
+  // other-financing subtotal under a caption this reader does not know.
+  // Ainsworth FY2023 with its `Net transfers` row unrecognised computes
+  // -350,686 against the -469,866 it prints, a $119,180 understatement that
+  // every column on the page still cross-foots through.
+  //
+  // ⚠ A statement that prints no such row is NOT failed for the absence. Its
+  // net change is then checked only by the roll-forward, as before.
+  const printedNetChange = found.netChange ? found.netChange.cents : null;
+
   const arithmetic = {
     excessTies: true,                                   // computed, so true by construction
-    netChangeTies: true,
+    netChangeTies: printedNetChange == null || printedNetChange === netChange,
     rollForward: beginning + netChange + adjustments === ending,
     columnsTie: need.every((k) => found[k].proved)
-      && (found.otherFinancing ? found.otherFinancing.proved : true),
+      && (otherFinancingRow ? otherFinancingRow.proved : true),
   };
-  arithmetic.anyFailed = !arithmetic.rollForward || !arithmetic.columnsTie;
+  arithmetic.anyFailed = !arithmetic.rollForward || !arithmetic.columnsTie
+    || !arithmetic.netChangeTies;
 
   return {
     fiscalYear: fiscalYear ?? null,
+    /**
+     * ⭐⭐ THE YEAR THE STATEMENT ITSELF SAYS IT COVERS — from its own
+     * `For the year ended …` header, or failing that from the later of its two
+     * dated balance rows.
+     *
+     * ⛔⛔ THE FY ON THE FILING IS NOT THIS. Giltner's FY2022 document holds
+     * the FY2021 audit from cover to cover. Nothing inside it is wrong, so no
+     * identity can catch it; only the printed period can, and only a caller
+     * that compares the two. This module reports it and judges nothing — the
+     * sweep is where the comparison belongs.
+     */
+    periodEndYear: Number(PERIOD.exec(head)?.[1])
+      || (dated.length ? Math.floor(Math.max(...dated.map((d) => d.key)) / 10000) : null)
+      || null,
+    printedNetChange,
     revenues,
     expenditures,
     otherFinancing,

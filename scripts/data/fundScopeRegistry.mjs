@@ -2375,8 +2375,16 @@ export const FUND_SCOPE_REGISTRY = [
     // ARE TWO ENTRIES. A waiver form and a municipal audit are different
     // documents measuring different things, and the FY2001-11 query route
     // could not tell them apart (it carries 'unknown' for both, above).
+    //
+    // ⭐ WIDENED 2026-12-11 TO COVER `(GAAP basis)`, AND THIS AXIS IS ONE
+    // WHERE WIDENING IS RIGHT. The claim is about WHICH FUNDS the figure
+    // covers, and a GAAP municipal audit publishes the identical column of
+    // the identical statement — "Total Governmental Funds" — read by the
+    // identical rule. ⛔ `audit_grade` is NOT widened the same way: see
+    // auditGradeRegistry, where `audited_ocboa` means "audited on a basis
+    // other than GAAP" and a GAAP filing needs an entry of its own.
     id: 'ne-apa-municipal-audit-tg',
-    match: /^Nebraska Auditor of Public Accounts — Municipal Audit Report \((?:cash|modified cash) basis\)$/,
+    match: /^Nebraska Auditor of Public Accounts — Municipal Audit Report \((?:cash|modified cash|GAAP) basis\)$/,
     scope: SCOPE.TOTAL_GOVERNMENTAL,
     evidence: {
       document: 'Each government\'s own filing, published by the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit (Actual) Data Query, "Cities and Villages" subtype. FY2012-FY2025.',
@@ -2394,7 +2402,13 @@ export const FUND_SCOPE_REGISTRY = [
         + 'funds and the total sums those. ⚠ This is the SAME measurement the county '
         + 'family records above, run separately against the municipal corpus rather than '
         + 'inherited from it: a village is not a small county, and the two halves of this '
-        + 'state are already known to differ on fund scope.',
+        + 'state are already known to differ on fund scope. '
+        + '⭐ GAAP branch MEASURED 2026-12-11 over scripts/data/neGaapMunicipalReadings.json: '
+        + '287 publishable municipality-years across 69 governments, every one read off a '
+        + 'page whose own title names GOVERNMENTAL FUNDS, with the total column found BY '
+        + 'ARITHMETIC — the fund columns must sum to it — rather than by position. ⚠ 50 of '
+        + 'the 287 were read across a sideways page break, where the total column is '
+        + 'printed overleaf; the join is kept only where it makes the row prove itself.',
     },
   },
   {

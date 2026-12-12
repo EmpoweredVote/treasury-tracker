@@ -1,0 +1,72 @@
+                                                                        City of Hickman, Nebraska
+                                    STATEMENT OF REVENUES, EXPENDITURES, AND CHANGES IN
+                                           FUND BALANCES - GOVERNMENTAL FUNDS
+                                                            For the year ended September 30, 2021
+
+                                                                                                        Sales                                           Other           Total
+                                                                                         Debt            Tax            Park        Building         Governmental    Governmental
+                                                       General          Street          Service         Fund            Fund       Foundation           Funds           Funds
+
+    Revenues
+      Property taxes                                  $ 826,469     $          -    $    376,711    $         -     $         -    $           -     $          -    $   1,203,180
+      Homestead exemption                                18,731                -           9,169              -               -                -                -           27,900
+      Motor vehicle taxes                                81,555                -               -              -               -                -                -           81,555
+      Motor vehicle prorate                               2,006                -           1,016              -               -                -                -            3,022
+      Property tax credit                                35,075                -          17,226              -               -                -                -           52,301
+      Street allocation                                       -          246,904               -              -               -                -                -          246,904
+      Incentive payment                                       -            3,000               -              -               -                -                -            3,000
+      Motor vehicle fee                                       -           16,742               -              -               -                -                -           16,742
+      Permits and licenses                               10,392                -               -              -               -                -                -           10,392
+      Building permit fee                               121,829           27,280               -              -          47,740                -                -          196,849
+      Franchise fees                                      1,152                -               -              -               -                -                -            1,152
+      Interest income                                       605            3,127               -              -               -                -               60            3,792
+      Miscellaneous                                      14,311            3,831             164              -             695                -                -           19,001
+      Rental income                                      11,563                -               -              -               -          159,974                -          171,537
+      Keno income                                             -                -               -              -               -                -           52,391           52,391
+      Park program fees                                       -                -               -              -          41,045                -                -           41,045
+      Special assessments                                     -            9,396               -              -               -                -                -            9,396
+      Grants and contributions                          537,562              495               -              -         261,185                -              649          799,891
+      City sales tax                                    112,585                -               -        505,319               -                -                -          617,904
+
+               Total revenues                         1,773,835          310,775         404,286        505,319         350,665          159,974           53,100        3,557,954
+
+    Expenditures
+      General government                              1,024,099                -           3,766              -               -                -            8,563        1,036,428
+      Public safety                                           -                -               -              -               -                -          125,052          125,052
+      Streets and highways                                    -          455,876               -              -               -                -                -          455,876
+      Culture and recreation                                  -                -               -              -         118,791                -              138          118,929
+      Debt service                                       78,712            4,654               -              -               -        3,534,590                -        3,617,956
+      Capital outlay                                      5,116           51,529               -              -         266,380                -                -          323,025
+      Sales tax                                               -                -               -        175,050               -                -                -          175,050
+
+               Total expenditures                     1,107,927          512,059           3,766        175,050         385,171        3,534,590          133,753        5,852,316
+
+               Excess (deficiency) of revenues
+                 over (under) expenditures              665,908         (201,284)        400,520        330,269         (34,506)       (3,374,616)        (80,653)       (2,294,362)
+
+    Other financing sources (uses)
+      Debt issued (note J)                             3,315,000               -               -               -              -                -                -         3,315,000
+      Premium on debt issued                              70,083               -               -               -              -                -                -            70,083
+      Interfund transfers in (note G)                    442,737         846,774               -               -         47,135        3,374,616          131,542         4,842,804
+      Interfund transfers out (note G)                (4,218,166)        (48,296)       (396,542)       (136,574)             -          (47,992)               -        (4,847,570)
+
+      Total other financing sources (uses)             (390,346)         798,478        (396,542)       (136,574)        47,135        3,326,624          131,542        3,380,317
+
+               Excess (deficiency) of revenues
+                 and other financing sources (uses)
+                 over (under) expenditures              275,562          597,194           3,978        193,695          12,629          (47,992)          50,889        1,085,955
+
+    Fund balance
+     Beginning fund balance, previously stated          125,684          478,257          10,227        232,105          53,283           47,992           97,777        1,045,325
+     Restatement (note P)                                34,478                -               -              -               -                -                -           34,478
+
+      Beginning fund balance, as restated               160,162          478,257          10,227        232,105          53,283           47,992           97,777        1,079,803
+
+      Ending fund balance                             $ 435,724     $ 1,075,451     $     14,205    $   425,800     $    65,912    $            -    $    148,666    $   2,165,758
+
+
+
+
+See accompanying notes to financial statements.
+
+                                                                                           6

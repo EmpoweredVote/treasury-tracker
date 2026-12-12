@@ -1060,6 +1060,46 @@ export const EXPECTED_ROWS = Object.freeze({
   // auditor's opinion, so a missing one is a failed read rather than a silent
   // document. A later sweep that recovers any of them moves these numbers
   // legitimately, and must RE-MEASURE rather than adjust them.
-  'ne-apa-municipal-audit-tg': 1592,
+  //
+  // ── ⭐⭐⭐ RE-MEASURED 2026-12-11: 1,592 -> 2,166, THE GAAP MUNICIPALITIES ──
+  //
+  // 287 municipality-years across 69 governments were loaded from the GAAP
+  // audits the cash sweep had refused — Bellevue, Grand Island, Norfolk,
+  // Columbus, La Vista, Gretna, Papillion, Beatrice, Blair, Kearney, Hastings
+  // and the city of Omaha among them. 287 x 2 datasets = 574 rows.
+  //
+  // ⛔ THE SCOPE ENTRY WAS WIDENED RATHER THAN FORKED, and all three of the
+  // header's tests pass:
+  //   1. all three claimed strings are this publisher's own (the cash,
+  //      modified-cash and GAAP branches of "Municipal Audit Report");
+  //   2. no string is claimed by any other entry — one match each against
+  //      the whole registry (tests/neMunicipalRegistry.test.mjs);
+  //   3. the entity count reconciles with the load's own record.
+  // ⚠ `audit_grade` was NOT widened: `audited_ocboa` means "audited on a
+  // basis other than GAAP", so the GAAP branch has an entry of its own.
+  //
+  // Measured in the live table after the load, house style:
+  //
+  //   entry                      rows   DISTINCT ids  strings  entities
+  //   ne-apa-municipal-audit-tg  2,166  2,166         3        219
+  //
+  // rows == DISTINCT ids and 2,166 rows == 2,166 DISTINCT write keys, so no
+  // paged read duplicated anything and the per-row fund scope held. 1,083
+  // revenue + 1,083 operating = 2,166, none unpaired, 0 rows carry a
+  // fund_scope other than total_governmental and 0 are uncited. The two
+  // census files — the load's own record — hold 796 cash/modified-cash
+  // audit-years + 287 GAAP = 1,083 publishable audit-years, which is 2,166
+  // rows live. Every number reconciles in both directions.
+  //
+  // ⚠ 175 governments file cash or modified cash, 69 file GAAP, and 25 file
+  // BOTH across the window — 175 + 69 - 25 = 219. A city that moved to GAAP
+  // mid-series is ordinary here, which is why the basis is read per FILING
+  // and never per publisher.
+  //
+  // ⛔ 428 of the 715 GAAP filings publish NOTHING: 226 carry no page this
+  // reader can prove, 201 were read and failed one of the statement's own
+  // identities, and ONE — Giltner FY2022 — is a filing whose statement covers
+  // the year before. None is published with a caveat.
+  'ne-apa-municipal-audit-tg': 2166,
   'ne-apa-municipal-waiver-all-funds': 1484,
 });

@@ -230,6 +230,46 @@ export const ACCOUNTING_BASIS_REGISTRY = [
     },
   },
   {
+    // ⭐⭐⭐ THE THIRD MUNICIPAL BRANCH, ADDED 2026-12-11 — AND IT REVERSES A
+    // REFUSAL RATHER THAN EXTENDING A RULE.
+    //
+    // `sweepNeMunicipalFy2012.mjs` marks 715 municipal audits `GAAP_BASIS`
+    // and does not open them, because a GAAP governmental-funds statement is
+    // a different quantity from a cash one and cross-foots just as well.
+    // That refusal was never about the document being unreadable; it was
+    // about publishing a GAAP figure under a label that says cash. A branch
+    // of its own is what makes the figure sayable: `stampAccountingBasis`
+    // reads this axis OFF the data_source string, so the string has to name
+    // the statement the figure came from, and now it does.
+    //
+    // ⛔⛔ NO ANSWER KEY, AND THAT IS THE NORMAL CONDITION HERE. The APA
+    // publishes no FY2012+ figure for these governments at all. Correctness
+    // rests on the statement's own identities — the fund columns summing to
+    // the total column, the printed net change matching the computed one, and
+    // the roll-forward closing — exactly as the cash route's does.
+    id: 'ne-apa-municipal-gaap',
+    match: /^Nebraska Auditor of Public Accounts — Municipal Audit Report \(GAAP basis\)$/,
+    value: ACCOUNTING_BASIS.GAAP,
+    evidence: {
+      document: 'Each government\'s own filing, published by the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit (Actual) Data Query, "Cities and Villages" subtype. FY2012-FY2025.',
+      figures: 'Read per filing from that document\'s own opinion paragraph by '
+        + '`ACCOUNTING_BASIS_FOR` in scripts/lib/neAuditStatement.mjs — the same reader '
+        + 'that separates the cash and modified-cash branches above, so a government that '
+        + 'changes basis mid-series is split at the year it changed rather than labelled '
+        + 'by its latest filing. MEASURED 2026-12-11 over the committed census '
+        + 'scripts/data/neGaapMunicipalReadings.json: 715 filings declare GAAP, of which '
+        + '287 across 69 governments prove out and are published — Bellevue, Grand Island, '
+        + 'Norfolk, Columbus, La Vista, Gretna, Papillion, Beatrice, Blair, Kearney, '
+        + 'Hastings and the city of Omaha among them. ⚠ The statement is titled "STATEMENT '
+        + 'OF REVENUES, EXPENDITURES, AND CHANGES IN FUND BALANCES - GOVERNMENTAL FUNDS" '
+        + 'and carries no cash-basis qualifier; the cash and modified-cash families say so '
+        + 'in their titles and in their opinions. ⛔ 428 of the 715 are NOT published: 226 '
+        + 'carry no page this reader can prove, 201 were read and failed one of the '
+        + 'statement\'s own identities, and ONE — Giltner FY2022 — is a filing whose '
+        + 'statement covers the year before.',
+    },
+  },
+  {
     // ⭐⭐⭐ NEBRASKA COUNTIES, FY2012+ — THE FIRST FAMILY HERE WHOSE BASIS WAS
     // READ PER DOCUMENT RATHER THAN DECIDED PER PUBLISHER.
     //
