@@ -1,0 +1,40 @@
+                                                        KNOX COUNTY, NEBRASKA
+                                       STATEMENT OF CASH RECEIPTS, DISBURSEMENTS, AND CHANGES IN
+                                             FUND BALANCES (ALL GOVERNMENTAL FUND TYPES)
+                                                        YEAR ENDED JUNE 30, 2013
+
+                                                                        Governmental Fund T~E!es
+                                                                                Flowage       Inheritance       Other
+                                                 General           Road        Easement          Tax          Non major         Total
+ CASH RECEIPTS
+   Taxes                                         3,188,251               0              0        435,086         38,122       3,661.459
+   Federal                                          37,267          32,616              0          7.413         14,030          91,326
+   State                                           301,567       1,524,389              0              0         34,375       1,860,331
+   Local                                           557,823       1,834,193        118,583        127,753        210,397       2,848,749
+ TOTAL CASH RECEIPTS                             4,084,908       3,391,198        118,583        570,252        296,924       8.461,865
+
+      CASH DISBURSEMENTS
+        General Government                       1,543.442               0              0          5,503         72,405       1,621,350
+        Public Safety                              705,845               0              0         79,785         58,468         844,098
+        Public Works                               128,269       4,320,021      2,594,746              0              0       7,043,036
+-.....) Public Health                               26,510               0              0              0              0          26,510
+        Public Welfare and Social Services          46,948               0              0              0          2,000          48,948
+        Culture and Recreation                           0               0              0         21,000         11,858          32,858
+        Capital Outlay                              56.410         374,104         29,411        267,540         29,760         757,225
+ TOTAL CASH DISBURSEMENTS                        2,507.424       4,694,125      2,624,157        373,828        174,491      10,374,025
+  CASH RECEIPTS OVER (UNDER)
+  CASH DISBURSEMENTS                             1,577.484       (1,302,927)    (2,505,574)      196.424        122,433      (1,912,160)
+
+ OTHER FINANCING SOURCES
+   Operating transfers in                          330,000       1,678,318        273,000          78,323          8,361      2,368,002
+   Operating transfers out                      ~1 ,954,818l             0              0        (330,000~       ~83, 184~   ~2,368,002~
+ TOTAL OTHER FINANCING SOURCES                  ~1,624,818l      1,678,318        273,000        ~251 ,677~      (74,823~               0
+
+ CASH RECEIPTS AND OTHER
+  FINANCING SOURCES OVER
+  (UNDER) CASH DISBURSEMENTS
+  AND OTHER FINANCING USES                          (47,334)       375,391      (2,232,574)       (55,253)       47,610      (1 ,912, 160)
+
+ FUND BALANCES, beginning of year                1,731.440         308,005      9,525,019       1,573,512       675,197      13,813,173
+ FUND BALANCES, end of year                      1,684,106         683,396      7,292.445       1,518,259       722,807      11,901,013
+ The notes are an integral part of these financial statements.

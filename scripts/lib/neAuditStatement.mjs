@@ -595,6 +595,82 @@ export function titleLines(lines) {
 const DISBURSEMENTS = 'DISB[A-Z]{4,10}S';
 
 /**
+ * ⭐⭐ THE SAME RULE FOR THE OTHER HALF OF THE TITLE: the word RECEIPTS, both
+ * anchors kept, damage bounded between them.
+ *
+ * Five filings print it broken, and no two break it the same way:
+ *
+ *     WEBSTER FY2015   STATEMENT OF ILECEIPTS       R extracted as `IL`
+ *     FILLMORE FY2013  STATEMENT OF R~CEIPTS        E as a tilde
+ *     HOWARD FY2014    STATEMENT OF RECE/~TS        IP as `/~`
+ *     HOWARD FY2016    STATEMENT OF RECEI~PTS       a tilde inserted
+ *     THURSTON FY2022  STATEMENT OF CASH RECEJJ>TS  IP as `JJ>`
+ *
+ * `CE` and the closing `TS` survive all five, so they are the anchors, and the
+ * run between them is bounded at five characters. The damage glyphs admitted
+ * are the ones these documents actually print — a widening to "any character"
+ * would let ASSETS and REPORTS through.
+ *
+ * ⭐⭐⭐ MEASURED over every born-digital document in the corpus before it was
+ * used, with the rejects below running: it admits FIVE documents, all five
+ * currently NO_STATEMENT, and NOT ONE page in any document that already reads.
+ */
+const RECEIPTS = "[A-Z~/>|!.]{1,4}CE[A-Z~/>|!.]{0,5}TS";
+
+/**
+ * ⛔⛔ THE COMMA BETWEEN THE TWO WORDS IS NOT RELIABLY A COMMA, AND ON ELEVEN
+ * FILINGS IT IS NOT A COMMA AT ALL.
+ *
+ *     BOONE FY2012      CASH RECEIPTS 1 DISBURSEMENTS   the DIGIT ONE
+ *     MADISON FY2023    CASH RECEIPTS.DISBURSEMENTS     a full stop, no space
+ *     SAUNDERS FY2025   CASH RECEIPTS DISBURSEMENTS     nothing at all
+ *     BOYD/GRANT/SHERMAN FY2012                         the digit one again
+ *
+ * ⚠ Bounded at three characters and admitting NO LETTER, so it cannot reach
+ * out of one word and into another: `RECEIPTS AND OTHER DISBURSEMENTS` is a
+ * different phrase and stays refused.
+ */
+const JOINER = '[ ,.;:~1]{0,3}';
+
+/**
+ * ⚠ And neither the space inside STATEMENT OF nor the WORD STATEMENT is
+ * reliable. Gage FY2025 and Thurston FY2017 print `STATEMENTOF`; Fillmore
+ * FY2018 prints `STATENEENT OF RECEIPTS` — the M read as `NE`. Both ends of
+ * the word are kept and the damage bounded between them, as everywhere else.
+ */
+const STATEMENT_OF = 'STATE[A-Z~/>|!.]{1,5}NT ?OF';
+
+/**
+ * ⭐⭐⭐ A TEXT LAYER THAT IS NOT ENGLISH, AND IS MECHANICALLY REVERSIBLE.
+ *
+ * Hamilton FY2012 page 9 is headed `ST Α ΤΕΜΕΝΤ OF CASH BASIS ASSETS AND FUND
+ * BALANCES AND CASH RECEIPTS, DISBURSEMENTS` — where `Α` is a Greek capital
+ * Alpha and `ΤΕΜΕΝΤ` is Tau-Epsilon-Mu-Epsilon-Nu-Tau. The same font writes
+ * `NEBRASΚA` with a Greek Kappa, `ΒΟΟΝΕ COUNτY` with four substitutions, and
+ * `ΕΧΗΙΒΙΤ Β` for EXHIBIT B. It is a font encoding without a usable ToUnicode
+ * map, not OCR, and both pdftotext builds reproduce it exactly.
+ *
+ * ⭐ Mapping each of these to the Latin letter it imitates cannot change a
+ * title that was already readable: none of them belongs inside an English
+ * word, and the map is restricted to the capitals that are visually identical.
+ */
+const HOMOGLYPHS = new Map(Object.entries({
+  Α: 'A', Β: 'B', Ε: 'E', Ζ: 'Z', Η: 'H', Ι: 'I', Κ: 'K', Μ: 'M', Ν: 'N',
+  Ο: 'O', Ρ: 'P', Τ: 'T', Υ: 'Y', Χ: 'X', τ: 'T', ι: 'I', ο: 'O', ν: 'N',
+  А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X',
+}));
+
+/**
+ * Latin letters that a Greek or Cyrillic lookalike was standing in for.
+ *
+ * ⚠ The class is built from the map itself, so it touches ONLY the characters
+ * listed above and nothing else in the document can be rewritten by accident.
+ */
+const HOMOGLYPH_RE = new RegExp(`[${[...HOMOGLYPHS.keys()].join('')}]`, 'g');
+export const deHomoglyph = (text) =>
+  String(text ?? '').replace(HOMOGLYPH_RE, (c) => HOMOGLYPHS.get(c));
+
+/**
  * ⭐⭐ TWENTY-SEVEN COUNTY-YEARS PRINT THE BALANCE SHEET AND THE OPERATING
  * STATEMENT AS ONE STATEMENT, and its title names both halves:
  *
@@ -610,9 +686,15 @@ const DISBURSEMENTS = 'DISB[A-Z]{4,10}S';
  * ⚠ FUND BALANCE IS REQUIRED IN THE MIDDLE so this cannot reach the
  * balance-sheet-only page, which stops at `...ASSETS AND FUND BALANCES` and
  * never reaches `RECEIPTS, DISBURSEMENTS`.
+ *
+ * ⚠ Buffalo FY2022 punctuates the same form with COMMAS where every other
+ * filer writes AND — `ASSETS, FUND BALANCES, CASH RECEIPTS, DISBURSEMENTS` —
+ * so the joiner after FUND BALANCES is optional in both spellings. The space
+ * is not, which is what keeps `FUND BALANCESCASH RECEIPTS` out.
  */
 const COMBINED_FORM =
-  `STATEMENT OF (CASH BASIS )?ASSETS[A-Z, ]{0,30}FUND BALANCES? AND (CASH )?RECEIPTS, ?${DISBURSEMENTS}`;
+  `${STATEMENT_OF} (CASH BASIS )?ASSETS[A-Z, ]{0,30}FUND BALANCES?,? (AND )?(CASH )?`
+  + `${RECEIPTS}${JOINER}${DISBURSEMENTS}`;
 
 /**
  * ⭐⭐ A WHOLE DIALECT THIS READER COULD NOT SEE: REVENUES AND EXPENDITURES.
@@ -692,14 +774,85 @@ const REVENUE_FORM = 'STATEMENT OF REVENUES RECEIVED[,.]? ?EXPENDITURES PAID';
 const REVENUE_FORM_CASH_QUALIFIED =
   'STATEMENT OF REVENUES, ?EXPENDITURES.{0,150}?(MODIFIED )?CASH BASIS';
 
+/**
+ * ⭐ THE TWO VOCABULARIES MIXED — Platte County FY2012 and FY2013:
+ *
+ *     GOVERNMENTAL FUNDS
+ *     STATEMENT OF RECEIPTS, EXPENDITURES, AND CHANGES IN
+ *     FUND BALANCES - CASH BASIS
+ *
+ * ⛔⛔ THE BASIS QUALIFIER IS LOAD-BEARING, for the same reason it is on the
+ * Cass form above. `STATEMENT OF REVENUES, EXPENDITURES` unqualified is the
+ * standard GAAP governmental-funds title; this one says RECEIPTS, which is
+ * already a cash word, but the two titles are one word apart and the cost of
+ * confusing them is publishing accrual figures as cash. Requiring the county
+ * to have written CASH BASIS costs nothing — both Platte years print it.
+ *
+ * ⭐ MEASURED: admits TWO documents, both Platte, both NO_STATEMENT today.
+ */
+const RECEIPTS_EXPENDITURES_FORM =
+  `${STATEMENT_OF} RECEIPTS, ?EXPENDITURES.{0,150}?CASH BASIS`;
+
 const STATEMENT_TITLE_RES = [
-  new RegExp(`STATEMENT OF CASH RECEIPTS, ?${DISBURSEMENTS}`),
-  new RegExp(`STATEMENT OF RECEIPTS, ?${DISBURSEMENTS}`),
-  new RegExp(`STATEMENT OF CASH RECEIPTS AND ${DISBURSEMENTS}`),
+  new RegExp(`${STATEMENT_OF} CASH ${RECEIPTS}${JOINER}${DISBURSEMENTS}`),
+  new RegExp(`${STATEMENT_OF} ${RECEIPTS}${JOINER}${DISBURSEMENTS}`),
+  new RegExp(`${STATEMENT_OF} CASH ${RECEIPTS} AND ${DISBURSEMENTS}`),
   new RegExp(COMBINED_FORM),
   new RegExp(REVENUE_FORM),
   new RegExp(REVENUE_FORM_CASH_QUALIFIED),
+  new RegExp(RECEIPTS_EXPENDITURES_FORM),
 ];
+
+/**
+ * ⭐⭐ THE SAME TITLES WITH EVERY SPACE TAKEN OUT, for a text layer that puts
+ * its spaces INSIDE the words instead of between them.
+ *
+ * Thurston FY2015 page 15 prints
+ *
+ *     STATEM E NT O F CASH BASIS ASSETS AND FU N D BALANCES AND
+ *     CASH R ECEI PTS, DISBU RS EM ENTS, AND CHAN G ES I N FU N D BALANC ES
+ *
+ * and Hamilton FY2020 the same way. No regex over the spaced text can read
+ * that, because the gaps fall in different places on every line.
+ *
+ * ⚠⚠ EVERY GUARD HAS TO LEARN THE SAME TRICK OR THIS IS A HOLE. Thurston's
+ * own contents page reads `TABLE OF CO NTENTS`, which the spaced impostor
+ * test misses — so the squashed title test would have admitted a list of page
+ * numbers as a statement. Measured over the corpus, that page and its FY2018
+ * twin were the only two pages this widening would otherwise have cost.
+ */
+const SQUASHED_TITLE_RES = [
+  new RegExp(`STATE[A-Z]{1,5}NTOF(CASH)?${RECEIPTS}[,.;:~1]{0,3}${DISBURSEMENTS}`),
+  new RegExp(`STATE[A-Z]{1,5}NTOF(CASHBASIS)?ASSETS[A-Z,]{0,30}FUNDBALANCES?,?(AND)?(CASH)?`
+    + `${RECEIPTS}[,.;:~1]{0,3}${DISBURSEMENTS}`),
+];
+
+/**
+ * ⛔⛔⛔ THE SENTENCE THAT CERTIFIES A PAGE IS THE STATEMENT MUST NOT REFUSE IT.
+ *
+ * Every one of these statements prints, under its figures, either
+ *
+ *     The notes to the financial statements are an integral part of this statement.
+ *     See accompanying notes to the financial statements.
+ *
+ * and the impostor guard reads the first TWELVE lines. On a SHORT statement
+ * page that footer lands inside the window, so the guard threw the statement
+ * out as if it were the notes — Clay County FY2012 page 11 exactly. The head
+ * is uppercased before the test, so printing the footer in lower case is no
+ * protection at all.
+ *
+ * ⭐ A NOTES page says so in a HEADING, which opens a line. A footer never
+ * does. `[^A-Z]*` allows the centring spaces and the stray margin glyphs
+ * these text layers carry, and nothing else.
+ *
+ * ⚠⚠ THE WHOLE GUARD COULD NOT SIMPLY MOVE TO THE TITLE BLOCK, which was the
+ * first thing tried and is measurably wrong: Nance FY2012's contents page
+ * prints an `r` in every left margin, so `TABLE OF CONTENTS` reads as two
+ * cells and is filtered out of the title as a caption row. That page would
+ * have come back as a candidate and shadowed the real statement — the Cass
+ * FY2024 defect, reintroduced by the fix for a different one.
+ */
+const NOTES_HEADING_RE = /^[^A-Z]*NOTES TO (THE )?(BASIC )?FINANCIAL STATEMENTS/;
 
 /**
  * Find the page holding the governmental-funds cash-basis statement.
@@ -718,8 +871,25 @@ export function findStatementPages(pages) {
     // $1,518,322  25.82` — current year, PRIOR year, percent change. An
     // extractor that lands there returns a real total receipts figure for the
     // WRONG YEAR, which is far more dangerous than returning nothing.
-    const lines = page.split(/\r?\n/).filter((l) => l.trim()).slice(0, 12);
+    // ⚠ Homoglyphs are mapped back to Latin BEFORE anything is matched, so
+    // every rule and every guard below sees the same text. See `deHomoglyph`.
+    const lines = deHomoglyph(page).split(/\r?\n/).filter((l) => l.trim()).slice(0, 12);
     const head = lines.join(' ').toUpperCase().replace(/\s+/g, ' ');
+    // ⚠⚠ The head with every space removed, for a letter-spaced text layer.
+    // See SQUASHED_TITLE_RES — the guards use it too, or it is a hole.
+    const squashed = head.replace(/ /g, '');
+    // ⛔⛔ AND THE SQUASHED TITLE TEST ONLY RUNS ON A PAGE WHOSE WORDS ARE
+    // ACTUALLY BROKEN. Removing every space fuses words that were never one
+    // word: `STATEMENT OF RECEIPTS, DISB AND CHANGES IN…` squashes to
+    // `…DISBANDCHANGES`, which satisfies `DISB[A-Z]{4,10}S` and would admit a
+    // title the spaced test correctly refuses.
+    //
+    // ⭐ A page with NO one-letter fragment has no broken words, so squashing
+    // it can only ever fuse genuinely separate ones. The signal separates
+    // cleanly and is not a tuned threshold: measured over the chosen pages,
+    // Thurston FY2015 carries 28 such fragments and Hamilton FY2020 carries
+    // 31, while every undamaged page in the corpus carries none or one.
+    const letterSpaced = /(?:^| )[A-Z](?= |$)/.test(head);
     // ⚠⚠ THE TITLE IS THE FIRST FEW LINES; THE COLUMN CAPTIONS FOLLOW IT, AND
     // THE TWO MUST NOT BE SEARCHED TOGETHER FOR DISQUALIFYING WORDS. Dundy
     // County's real statement heads a COLUMN `NonMajor Governmental Funds`.
@@ -744,13 +914,20 @@ export function findStatementPages(pages) {
     // loses to page 10 today only because page 10 reads cleanly and the
     // chooser prefers a corroborated page — which is not a guarantee, it is a
     // coincidence of this document being healthy.
-    if (/TABLE OF CONTENTS|NOTES TO (THE )?FINANCIAL STATEMENTS/.test(head)) return;
-    const isStatement = STATEMENT_TITLE_RES.some((re) => re.test(head));
+    // ⚠ See NOTES_HEADING_RE: the contents page is still caught anywhere in
+    // the head, but the NOTES page must say so in a HEADING, because the
+    // statement's own attribution footer quotes the same words.
+    if (/TABLE OF CONTENTS/.test(head) || /TABLEOFCONTENTS/.test(squashed)) return;
+    if (lines.some((l) => NOTES_HEADING_RE.test(l.toUpperCase().replace(/\s+/g, ' ')))) return;
+    if (lines.some((l) => /^[^A-Z]*NOTESTO(THE)?(BASIC)?FINANCIALSTATEMENTS/
+      .test(l.toUpperCase().replace(/ /g, '')))) return;
+    const isStatement = STATEMENT_TITLE_RES.some((re) => re.test(head))
+      || (letterSpaced && SQUASHED_TITLE_RES.some((re) => re.test(squashed)));
     if (!isStatement) return;
     // The budgetary comparison carries the same stem plus BUDGET AND ACTUAL,
     // and a SCHEDULE is the per-fund supplementary version of the same thing.
-    if (/BUDGET/.test(head)) return;
-    if (/\bSCHEDULE OF\b/.test(head)) return;
+    if (/BUDGET/.test(head) || /BUDGET/.test(squashed)) return;
+    if (/\bSCHEDULE OF\b/.test(head) || /SCHEDULEOF/.test(squashed)) return;
     // ⚠⚠ A COMBINING STATEMENT OF NONMAJOR FUNDS IS A SUBSET WEARING THE SAME
     // TITLE. Banner County FY2011 carries the real statement on page 9
     // ($2,233,006) and a `COMBINING STATEMENT ... NONMAJOR GOVERNMENTAL FUNDS`
@@ -771,16 +948,32 @@ export function findStatementPages(pages) {
     // word in this corpus begins COMB and ends G but COMBINING. Deliberately
     // NOT widened to the fund-scope line — see the Dundy note above, where
     // testing more than the title cost 24 real statements.
-    if (/\bCOMB[A-Z]{2,6}G\b/.test(title)) return;
+    if (/\bCOMB[A-Z]{2,6}G\b/.test(title) || /COMB[A-Z]{2,6}G/.test(title.replace(/ /g, ''))) return;
     // ⚠ `NON\s*-?\s*MAJOR`, because Dawes FY2011 page 28 prints its scope line
     // as `NON - MAJOR GOVERNMENTAL FUNDS` — spaces around the hyphen. That
     // page is caught by COMBINING as well, so this costs nothing today; it is
     // widened because the two spellings are the same word and only one of them
     // was being read.
-    if (/\bNON\s*-?\s*MAJOR\b/.test(title)) return;
+    if (/\bNON\s*-?\s*MAJOR\b/.test(title) || /NON-?MAJOR/.test(title.replace(/ /g, ''))) return;
     // Governmental funds only — a proprietary/fiduciary statement is a
     // different population and the APA files those separately.
-    if (/\b(PROPRIETARY|FIDUCIARY|AGENCY FUNDS|TRUST)\b/.test(head)) return;
+    //
+    // ⚠⚠ READ OFF THE HEAD, because a fiduciary statement's scope line is
+    // often a single centred phrase that `titleLines` filters out as a
+    // caption row: Howard FY2021 page 11 prints `FIDUCIARY FUNDS      .` and
+    // Kearney FY2025 prints `FIDUCIARY    FtJNDS`. Scoping this to the title
+    // would admit both.
+    if (/\b(PROPRIETARY|FIDUCIARY|AGENCY FUNDS)\b/.test(head)
+      || /(PROPRIETARY|FIDUCIARY|AGENCYFUNDS)/.test(squashed)) return;
+    // ⛔⛔ BUT `TRUST` ALONE IS A FUND NAME, AND IT IS READ OFF THE TITLE —
+    // the Dundy lesson for the third time. Logan County FY2023 captions one
+    // of its nonmajor COLUMNS `Hanich Trust`, and that fund name refused the
+    // county's own governmental-funds statement. The word is kept in the
+    // guard, where it still refuses a statement that names a trust in its
+    // TITLE; it has no work to do on the caption block, and measurably none:
+    // over the whole born-digital corpus, dropping it from the head changes
+    // exactly one page, Logan's.
+    if (/\bTRUST\b/.test(title)) return;
     hits.push({ index: i, page });
   });
   return hits;
@@ -1895,6 +2088,147 @@ export function transfersInflateReceipts(text) {
     // signals are required, so neither one failing alone can raise a finding.
     return /\bTRANSFERS?\b[^A-Za-z]*(FROM|IN)\b/i.test(line);
   });
+}
+
+/**
+ * The shape of a money cell once its currency mark and brackets are allowed
+ * for. See `misgrouped` — a comma group that is not three digits long is
+ * damage, and a decimal that is not one or two digits long is not cents.
+ */
+const MONEY_CELL_RE = /^\(?\s*[$§]?\s*\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?\s*\)?$/;
+
+/**
+ * ⭐⭐⭐ REPAIR A FIGURE THE TEXT LAYER BROKE — AND ONLY WHERE THE ROW PROVES IT.
+ *
+ * ⛔⛔ THE DAMAGE IS IN THE DOCUMENT, NOT IN THE EXTRACTOR, which is what makes
+ * this necessary at all. Antelope FY2024 prints its total receipts row as
+ *
+ *     TOTAL RECEIPTS   9.919,981   2,801,754   1.088,284   949.029   14,759,048
+ *
+ * and BOTH pdftotext builds return exactly that. The second reader exists to
+ * disagree about extraction and it has nothing to disagree with here. Read as
+ * printed, `9.919,981` is two numbers — `9.91` and `9,981` — so the row's own
+ * prefix sum cannot name its total column, the reader falls back to a weaker
+ * rule, and a $14.7M county comes back at $8,071.
+ *
+ * Three repairs, each the inverse of a defect this corpus actually prints:
+ *
+ *     9.919,981  12.736.992   a PERIOD standing in for a thousands separator
+ *     2,5 14,306   1,0 11,048  a SINGLE SPACE fallen inside a grouped figure
+ *     1,051 '106              an APOSTROPHE where the comma belongs
+ *
+ * ⚠⚠ THREE THINGS KEEP THIS FROM BECOMING A LICENCE TO REWRITE THE PAGE:
+ *
+ * 1. A cell that is ALREADY a figure is never touched, and a cell that is
+ *    still not a figure after repair is put back exactly as it was. Madison
+ *    FY2015's `§,302,162` is a ruined DIGIT; nothing here can know what it
+ *    was, and guessing is how a reader invents money.
+ * 2. ⛔⛔ TWO FIGURES ONE SPACE APART ARE TWO COLUMNS, NOT ONE DAMAGED FIGURE.
+ *    `0 11,048` would fuse into a perfectly valid `011,048` and silently
+ *    delete a column. So a cell whose single space splits it into two cells
+ *    that are BOTH already figures is left alone — the defect only ever
+ *    appears where one half is not a figure (`2,5`, `1,0`, `,794`).
+ * 3. ⛔⛔ THE RIGHT EDGE OF EVERY CELL IS PRESERVED, by left-padding whatever
+ *    the repair shortened. These statements right-align their columns, and
+ *    this module finds the total column, the row anchor and the caption stack
+ *    by that edge. A repair that let figures slide left would re-column the
+ *    row — a worse defect than the one being fixed.
+ *
+ * ⭐ And the caller keeps the repaired page ONLY when the row proves itself by
+ * prefix sum afterwards and did not before. A repair that invents a figure
+ * cannot make a row add up. Same licence as `joinContinuationPage`.
+ */
+export function repairGroupedFigures(text) {
+  return String(text ?? '').replace(/[^\r\n]+/g, repairFigureLine);
+}
+
+function repairFigureLine(line) {
+  // Split into cells and the gutters between them, so the gutters — and with
+  // them every column position — survive untouched.
+  return line.split(/( {2,})/)
+    .map((part, i) => (i % 2 === 1 ? part : repairFigureCell(part)))
+    .join('');
+}
+
+function repairFigureCell(cell) {
+  if (!/\d/.test(cell)) return cell;
+  const original = cell.trim();
+  if (MONEY_CELL_RE.test(original)) return cell;            // nothing to repair
+  // ⛔ Guard 2: two columns a single space apart.
+  const halves = original.split(' ');
+  if (halves.length === 2 && halves.every((h) => MONEY_CELL_RE.test(h))) return cell;
+  const fixed = original
+    .replace(/(?<=[0-9,.'])[ ](?=[0-9,.'])/g, '')
+    .replace(/(?<=\d)'(?=\d)/g, ',')
+    // ⚠ A cents decimal carries ONE or TWO digits. Three digits after the
+    // point, followed by a non-digit or the end, is a thousands separator and
+    // there is no other reading of it.
+    .replace(/(?<=\d)\.(?=\d{3}(?:\D|$))/g, ',');
+  const repaired = MONEY_CELL_RE.test(fixed) ? fixed : regroupFromTheRight(fixed);
+  if (repaired == null || repaired === original) return cell;
+  if (repaired.length > cell.length) return cell;
+  return ' '.repeat(cell.length - repaired.length) + repaired;   // right edge held
+}
+
+/**
+ * ⚠⚠ THE LAST RESORT, FOR A CELL WHOSE SEPARATORS ARE BOTH WRONG AND MISSING.
+ *
+ * Antelope FY2024's beginning fund balance prints `7.216220` — a period where
+ * the first comma belongs AND no second comma at all — and its ending balance
+ * prints `$ 1769,484`. Neither is reachable by substituting one character for
+ * another, because one of the separators was never there to substitute.
+ *
+ * So the digits are kept, every separator is thrown away, and the number is
+ * regrouped in threes from the right.
+ *
+ * ⭐ FOR A CELL WITH NO PERIOD THIS CANNOT CHANGE A VALUE AT ALL — it only
+ * inserts commas, and `2012` and `2,012` parse to the same number. The only
+ * cells whose value moves are the ones where a period was doing a comma's
+ * work, which is exactly the defect.
+ *
+ * ⚠ A genuine decimal is already excluded: `0.50` and `1,234.56` are valid
+ * money cells and never reach here. What remains is a number with three or
+ * more decimal places, which is not money and does not appear on the body of
+ * these statements — and the FIVE DIGIT floor keeps this away from the short
+ * tokens (a year, a page number, a date) that litter a title block.
+ *
+ * ⚠⚠ And as everywhere else here, the repaired page is kept only if the row
+ * then proves itself by prefix sum.
+ */
+function regroupFromTheRight(cell) {
+  // ⛔⛔⛔ THE FIGURE MUST START WITH A DIGIT ONCE THE CURRENCY MARK IS OFF,
+  // and this is the whole of what keeps this function from inventing money.
+  //
+  // Madison FY2015 prints `§,302,162` for $5,302,162 — the leading FIVE read
+  // as a section sign. Regrouping its digits yields `§302,162`, a clean,
+  // plausible, perfectly formatted $302,162, off by five million. `§` is also
+  // how these scans spell a DOLLAR SIGN, so the character cannot be the test;
+  // its POSITION is. A currency mark sits before the digits, and a ruined
+  // digit sits among them.
+  const m = cell.match(/^(\(?\s*[$§]?\s*)(\d[\d,.']*?)(\s*\)?)$/);
+  if (!m) return null;
+  const digits = m[2].replace(/[,.']/g, '');
+  if (!/^\d{5,}$/.test(digits)) return null;
+  const grouped = digits.replace(/\B(?=(\d{3})+$)/g, ',');
+  return `${m[1]}${grouped}${m[3]}`;
+}
+
+/**
+ * How damaged was the worst line this repair had to touch?
+ *
+ * ⚠ Used where the published rows cannot be traced back to one original line
+ * — after a sideways join, the rows are assembled from two pages. The lines
+ * the repair CHANGED are exactly the damaged ones, so the worst of those is
+ * the honest floor for `FIGURES_READ_FROM_DAMAGED_TEXT`.
+ */
+export function worstRepairedLine(before, after) {
+  const was = String(before ?? '').split(/\r?\n/);
+  const now = String(after ?? '').split(/\r?\n/);
+  let worst = 0;
+  for (let i = 0; i < was.length; i++) {
+    if (was[i] !== now[i]) worst = Math.max(worst, damagedFigureShare(was[i]));
+  }
+  return worst;
 }
 
 export function rowSelfTotals(line) {
@@ -3523,11 +3857,52 @@ export function readAuditPdf(pdfPath, {
   // ⚠ Read every candidate rather than assuming the first. A county with
   // more than one matching page is REPORTED, not guessed at.
   const readings = hits.map((h) => {
-    const reading = readStatementPage(h.page, { fiscalYear });
+    let text = h.page;
+    let reading = readStatementPage(text, { fiscalYear });
+    // ⭐⭐⭐ A FIGURE THE TEXT LAYER BROKE, REPAIRED ONLY WHERE THE ROW PROVES
+    // THE REPAIR. See `repairGroupedFigures`.
+    //
+    // ⛔⛔ THE LICENCE IS THE ROW'S OWN ARITHMETIC, and nothing else. The
+    // repaired page is taken only where BOTH total rows go from unproved to
+    // proved by prefix sum — a repair that invented a figure could not make a
+    // row add up. Antelope FY2024 read $2.00 of disbursements against a
+    // printed $12,736,992 because `12.736.992` is three numbers as printed.
+    //
+    // ⚠ Both sides must prove, for the reason the sideways join gives: half a
+    // repaired statement is a fragment wearing a whole page.
+    const proved = (row) => row?.pickedBy === 'sum' || row?.pickedBy === 'row-sum';
+    // ⛔⛔⛔ REPAIRING THE TEXT DESTROYS THE EVIDENCE THAT IT WAS DAMAGED.
+    //
+    // `FIGURES_READ_FROM_DAMAGED_TEXT` is scored off the very lines the
+    // figures were read from. Read those off the repaired page and they come
+    // back spotless — so the caveat would vanish at exactly the moment it
+    // became most deserved, and a mended figure would publish looking
+    // cleaner than one the document printed correctly.
+    //
+    // ⭐ So the share is taken from the page AS PRINTED, over the lines the
+    // repair had to touch — which are exactly the damaged ones.
+    //
+    // ⚠ Scored off the original TEXT rather than off the reading's own
+    // `line`, because that string is trimmed on its way out of `lastNumberOn`
+    // and no longer matches any line of the page it came from.
+    let damageFloor = 0;
+    if (!proved(reading.receipts) || !proved(reading.disbursements)) {
+      const mended = repairGroupedFigures(text);
+      if (mended !== text) {
+        const alt = readStatementPage(mended, { fiscalYear });
+        if (proved(alt.receipts) && proved(alt.disbursements)) {
+          damageFloor = worstRepairedLine(text, mended);
+          text = mended;
+          reading = alt;
+        }
+      }
+    }
     // ⚠ `page` is the NUMBER, `text` is the page itself. Both are kept because
     // a caller that wants to decompose the figure by fund needs the very page
     // this function chose, not one it re-derives. See `statementText` below.
-    return { page: h.index + 1, text: h.page, reading, arithmetic: checkArithmetic(reading) };
+    return {
+      page: h.index + 1, text, reading, damageFloor, arithmetic: checkArithmetic(reading),
+    };
   });
 
   // ⭐⭐⭐ OFFER EVERY UNCORROBORATED PAGE TO THE OTHER EXTRACTOR.
@@ -3649,15 +4024,35 @@ export function readAuditPdf(pdfPath, {
     || r.receipts.pickedBy === 'header' || r.receipts.pickedBy === 'last';
   if (weak(chosen.reading)) {
     const next = pages[chosen.page];               // `page` is 1-based
-    const joinedText = next ? joinContinuationPage(chosen.text, next) : null;
-    if (joinedText) {
+    const proved = (row) => row?.pickedBy === 'row-sum' || row?.pickedBy === 'sum';
+    // ⭐⭐ THE REPAIRED HALVES ARE OFFERED TO THE JOIN TOO, and they have to
+    // be. `joinContinuationPage` pairs each row of one page with the ONE row
+    // of the other that makes the figures add up, so a broken token stops the
+    // pairing dead: Harlan FY2012 prints `1,0 11,048` on its left half, which
+    // reads as THREE numbers, and its disbursements row could never find its
+    // partner. The receipts row, undamaged, paired first time.
+    //
+    // ⚠ Still the same licence — the join is kept only when both sides come
+    // back proved — so a repair that was wrong simply fails to pair.
+    const mendedHalf = repairGroupedFigures(chosen.text);
+    for (const half of [chosen.text, mendedHalf]) {
+      const joinedText = next ? joinContinuationPage(half, next) : null;
+      if (!joinedText) continue;
       const joined = readStatementPage(joinedText, { fiscalYear });
-      const proved = (row) => row?.pickedBy === 'row-sum' || row?.pickedBy === 'sum';
       // ⚠⚠ BOTH sides must be proved. Half a joined statement is the Scotts
       // Bluff fragment again, wearing a wider page.
       if (proved(joined.receipts) && proved(joined.disbursements)) {
-        chosen = { ...chosen, text: joinedText, reading: joined,
-          arithmetic: checkArithmetic(joined), joinedPage: chosen.page + 1 };
+        chosen = { ...chosen,
+          text: joinedText,
+          reading: joined,
+          // ⚠ And the same caveat survives the join. A figure assembled from a
+          // repaired half still rests on a damaged text layer.
+          damageFloor: half === mendedHalf
+            ? Math.max(chosen.damageFloor ?? 0, worstRepairedLine(chosen.text, mendedHalf))
+            : chosen.damageFloor,
+          arithmetic: checkArithmetic(joined),
+          joinedPage: chosen.page + 1 };
+        break;
       }
     }
   }
@@ -3797,7 +4192,11 @@ export function readAuditPdf(pdfPath, {
     // survived OCR and whose disbursements row did not is not a clean read.
     flags: readingFlags(chosen.arithmetic, {
       scan, pageNumber: chosen.page, secondReader: second,
+      // ⛔ `damageFloor` is what the page said BEFORE any repair — see the
+      // readings map. Without it a mended figure would score zero and publish
+      // without the caveat it most deserves.
       damage: Math.max(
+        chosen.damageFloor ?? 0,
         damagedFigureShare(chosen.reading.receipts.line),
         damagedFigureShare(chosen.reading.disbursements.line)),
       repaired,

@@ -1,0 +1,53 @@
+                                        HOWARD COUNTY, NEBRASKA
+
+                                 STATEMENT OF RECE/~TS, DISBURSEMENTS, AND
+                                   CHANGES IN FUND BALANCES - CASH BASIS
+                                         GOVERNMENTAL FUNDS
+
+                                            Year Ended June 30, 2014
+
+                                                                                                   Total
+                                                                                Non-M2mr       Govenmaental
+                                           General Fund       Road Fund           Funds           ?Funds
+RECEIPTS:
+ Taxes                                        2,470,001                 0              112        2,470,113
+ Inheritance tax                               384,752                  0                0          384,752
+ Intergovernmental                              182,164          1,260,246          83,876        1,526,286
+ Local                                          355,908              8,952          36,024          400,884
+   TOTAL RECEIPTS                             3,392,825          1,269,198         120,012        4,782,035
+
+DISBURSEMENTS:
+ Current:
+   General goverm’nent                         1,448,223                0           14,598         1,462,821
+   Public safety                                474,630                 0            8,045          482,675
+   Public works                                 334,591          1,251,125               0         1,585,716
+   Public welfare and social services             32,232                0            9,525            41357
+ Capital outlay                                   94,080          447,499           82,734           624,313
+ Debt service:
+   Principal                                         0              95,073               0            95,073
+   Interest and other charges                        0               4,371               0             4,371
+   TOTAL DISBURSEMENTS                        2,383,756          1,798,068          114,902        4,296,726
+
+RECEIPTS OVER (UNDER)
+DISBURSEMENTS                                  1,009,069          (528,870)          5,110          485,309
+
+OTHER FINANCING SOURCES (USES):
+ Transfers in                                        0             600,000                0          600,000
+ Transfers out                                 (593,814)                0            (6,186)        (600,000)
+   TOTAL OTHER FINANCING
+   SOURCES (USES)                               (593,814)          600,000           (6,186)              0
+
+RECEIPTS OVER (UNDER)
+DISBURSEMENTS AND OTHER
+FINANCING SOURCES (USES)                        415,255                71,130        (1,076)        485,309
+
+Fund balances- beginning                       2,643,746           525,428          391,722        3,560,896
+
+FUND BALANCES - ENDING                         3,059,001           596,558          390,646        4,046,205
+
+See accompanying notes.
+
+
+
+
+                                                      -7-

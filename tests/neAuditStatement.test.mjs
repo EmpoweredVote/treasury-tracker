@@ -26,7 +26,7 @@ import {
   repairFromSecondReader, SECOND_READER_SUPPLIED_NOTE, UNFILTERED_NOTES,
   statementPageIsScan, resolvePdfImages, PUBLISHED_SCOPE, isBodyLine,
   readAuditPdf, rowSelfTotals, isFiguresOnlyContinuation, joinContinuationPage,
-  joinStatementTail,
+  joinStatementTail, repairGroupedFigures,
   otherFinancingFromItems, transfersInflateReceipts, tableReadingFor,
   TRANSFERS_INSIDE_RECEIPTS_NOTE, PAGE_READ_BY_SECOND_READER_NOTE,
   declaredBasis, despace, ACCOUNTING_BASIS_FOR, GAAP_REFUSAL_NOTE,
@@ -210,6 +210,22 @@ describe('findStatementPages', () => {
       'STATEMENT OF RECEIPTS, DISBAND THE COUNTY FUNDS')])).toHaveLength(0);
   });
 
+  it('⛔⛔ squashing the spaces must not fuse two words into DISBURSEMENTS', () => {
+    // ⚠⚠ The hole the letter-spacing pass opened, caught by the boundary case
+    // above. `STATEMENT OF RECEIPTS, DISB AND CHANGES IN FUND BALANCES`
+    // squashes to `…DISBANDCHANGES…`, which satisfies `DISB[A-Z]{4,10}S` —
+    // so the squashed test admitted a title the spaced test refuses.
+    //
+    // ⭐ The squashed test now runs only where a word is ACTUALLY broken: a
+    // page carrying no one-letter fragment has nothing to rejoin.
+    const titled = (t) => [
+      '          SOME COUNTY, NEBRASKA', `  ${t}`,
+      '  CHANGES IN FUND BALANCES - CASH BASIS', '      GOVERNMENTAL FUNDS',
+    ].join('\n');
+    expect(findStatementPages([titled(
+      'STATEMENT OF RECEIPTS, DISB AND')])).toEqual([]);
+  });
+
   it('⭐⭐ admits the combined one-page form', () => {
     // Hamilton FY2015 p17: the balance sheet and the operating statement
     // printed as one statement, titled with both halves. 27 county-years file
@@ -289,6 +305,257 @@ describe('findStatementPages', () => {
     for (const name of Object.keys(APA_FY2011)) {
       expect(findStatementPages([fixture(name)]), name).toHaveLength(1);
     }
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // ⛔⛔⛔ THE SENTENCE THAT CERTIFIES A PAGE IS THE STATEMENT WAS REFUSING IT.
+  //
+  // Clay County FY2012 page 11 is the governmental-funds statement, titled
+  // correctly. Below the title it prints the line every one of these pages
+  // prints: `The notes to the financial statements are an integral part of
+  // this statement.` The impostor guard tests the first TWELVE lines for
+  // `NOTES TO (THE )?FINANCIAL STATEMENTS`, so on a SHORT statement page that
+  // footer lands inside the window and the page is thrown out as if it were
+  // the notes.
+  //
+  // ⚠⚠ `See accompanying notes to the financial statements` is the commoner
+  // spelling of the same footer and matches just as well — the head is
+  // uppercased before the test, so the lower-case printing is no protection.
+  //
+  // ⭐ The fix is the shape the guard should always have had: a NOTES page
+  // says so in a HEADING, at the start of a line. A footer never does.
+  // ────────────────────────────────────────────────────────────────────────
+  it('⛔⛔ admits a statement carrying its own "notes are an integral part" footer', () => {
+    const page = fixture('clay-fy2012-notes-attribution-footer');
+    expect(page).toMatch(/notes to the financial statements are an integral part/i);
+    expect(page).toMatch(/STATEMENT OF CASH RECEIPTS, DISBURSEMENTS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⚠⚠ and a real NOTES page is still refused', () => {
+    // The guard still has to do its job: Sioux FY2024 page 23 quotes enough of
+    // the statement's title to match the title test.
+    const page = fixture('sioux-fy2024-notes-page-quotes-title');
+    expect(page).toMatch(/NOTES TO FINANCIAL STATEMENTS/);
+    expect(findStatementPages([page])).toEqual([]);
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // ⛔⛔ A FUND COLUMN NAMED "TRUST" IS NOT A TRUST STATEMENT — THE DUNDY
+  // LESSON FOR THE THIRD TIME.
+  //
+  // Logan County FY2023 page 10 is the real governmental-funds statement. One
+  // of its nonmajor fund columns is captioned `HANICH TRUST`, and the fund
+  // type guard reads the first twelve lines — title AND column captions — so
+  // the county's own fund name refused the county's own statement.
+  // ────────────────────────────────────────────────────────────────────────
+  it('⛔⛔ admits a statement whose FUND COLUMN is named Trust', () => {
+    const page = fixture('logan-fy2023-hanich-trust-fund-column');
+    // The fund is captioned `Hanich Trust`, stacked over its column.
+    expect(page).toMatch(/Hanich/);
+    expect(page).toMatch(/Trust/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⚠⚠ and the FIDUCIARY statements that guard protects stay refused', () => {
+    // Both are real pages, and both are why the guard may not simply move to
+    // the title block: their one-line `FIDUCIARY FUNDS` scope is filtered out
+    // of the title as a caption row, so a title-scoped guard would lose them.
+    const howard = fixture('howard-fy2021-fiduciary-funds-one-line-title');
+    expect(howard).toMatch(/FIDUCIARY FUNDS/);
+    expect(findStatementPages([howard])).toEqual([]);
+    // Kearney FY2025 prints `FIDUCIARY FtJNDS` — the U extracted as `tJ`.
+    const kearney = fixture('kearney-fy2025-fiduciary-ftjnds-damaged');
+    expect(kearney).toMatch(/FIDUCIARY\s+FtJNDS/);
+    expect(findStatementPages([kearney])).toEqual([]);
+  });
+
+  it('⚠ a contents page with a stray glyph before the heading is still refused', () => {
+    // Nance FY2012 page 3 prints `r` in the left margin of every line, so its
+    // `TABLE OF CONTENTS` line reads as two cells and drops out of the title
+    // block — the second reason the impostor guard cannot simply move there.
+    const page = fixture('nance-fy2012-contents-page-leading-glyph');
+    expect(page).toMatch(/TABLE OF CONTENTS/);
+    expect(findStatementPages([page])).toEqual([]);
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // ⭐⭐⭐ THE COMMA BETWEEN RECEIPTS AND DISBURSEMENTS IS NOT RELIABLY A
+  // COMMA. Four spellings, all real, all refused by `RECEIPTS, ?`:
+  //
+  //     CASH RECEIPTS 1 DISBURSEMENTS     the comma extracted as the DIGIT ONE
+  //     CASH RECEIPTS.DISBURSEMENTS       as a full stop, and no space
+  //     CASH RECEIPTS DISBURSEMENTS       absent altogether
+  //     STATEMENTOF CASH RECEIPTS,        the space inside STATEMENT OF gone
+  //
+  // ⚠ The run is bounded to three characters and admits no letter, so it
+  // cannot reach across a word into a different title.
+  // ────────────────────────────────────────────────────────────────────────
+  it('⭐ reads the joiner extracted as the digit ONE', () => {
+    const page = fixture('boone-fy2012-comma-extracted-as-digit-one');
+    expect(page).toMatch(/CASH RECEIPTS 1 DISBURSEMENTS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⭐ reads the joiner extracted as a FULL STOP with no space', () => {
+    const page = fixture('madison-fy2023-comma-extracted-as-full-stop');
+    expect(page).toMatch(/CASH RECEIPTS\.DISBURSEMENTS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⭐ reads a title with NO joiner at all', () => {
+    const page = fixture('saunders-fy2025-no-comma-at-all');
+    expect(page).toMatch(/CASH RECEIPTS DISBURSEMENTS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⭐ reads STATEMENTOF with the space inside it gone', () => {
+    const page = fixture('gage-fy2025-statementof-no-space');
+    expect(page).toMatch(/STATEMENTOF CASH RECEIPTS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⚠ the bounded joiner still cannot reach across a word', () => {
+    const titled = (t) => [
+      '          SOME COUNTY, NEBRASKA', `  ${t}`,
+      '  CHANGES IN FUND BALANCES - CASH BASIS', '      GOVERNMENTAL FUNDS',
+    ].join('\n');
+    // Four characters of gap is beyond the run, and a LETTER never joins.
+    expect(findStatementPages([titled(
+      'STATEMENT OF CASH RECEIPTS,,,, DISBURSEMENTS')])).toEqual([]);
+    expect(findStatementPages([titled(
+      'STATEMENT OF CASH RECEIPTS AND OTHER DISBURSEMENTS')])).toEqual([]);
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // ⭐⭐ AND THE WORD RECEIPTS ITSELF IS DAMAGED IN FIVE FILINGS. The rule is
+  // the one already used for DISBURSEMENTS: keep BOTH anchors — `CE` and the
+  // closing `TS` — and bound the damage between them.
+  //
+  //     ILECEIPTS   R~CEIPTS   RECE/~TS   RECEI~PTS   RECEJJ>TS
+  // ────────────────────────────────────────────────────────────────────────
+  it('⭐ reads RECEIPTS with its first letters damaged', () => {
+    const page = fixture('webster-fy2015-ilereceipts-damaged-word');
+    expect(page).toMatch(/STATEMENT OF ILECEIPTS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⭐ reads RECEIPTS with its middle damaged', () => {
+    const page = fixture('howard-fy2014-rece-slash-tilde-ts');
+    expect(page).toMatch(/RECE\/~TS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⚠ and the damaged word keeps BOTH of its anchors', () => {
+    const titled = (t) => [
+      '          SOME COUNTY, NEBRASKA', `  ${t}`,
+      '  CHANGES IN FUND BALANCES - CASH BASIS', '      GOVERNMENTAL FUNDS',
+    ].join('\n');
+    // No `CE`, or no closing `TS`, is not the word — and neither is a word
+    // from a different statement that happens to sit before DISBURSEMENTS.
+    expect(findStatementPages([titled(
+      'STATEMENT OF RIPTS, DISBURSEMENTS')])).toEqual([]);
+    expect(findStatementPages([titled(
+      'STATEMENT OF RECEIPT, DISBURSEMENTS')])).toEqual([]);
+    expect(findStatementPages([titled(
+      'STATEMENT OF ASSETS, DISBURSEMENTS')])).toEqual([]);
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // ⭐⭐ TWO TITLE DIALECTS THIS READER HAD NEVER SEEN.
+  // ────────────────────────────────────────────────────────────────────────
+  it('⭐ reads RECEIPTS, EXPENDITURES — the two vocabularies mixed', () => {
+    // Platte County FY2012 and FY2013. `STATEMENT OF RECEIPTS, EXPENDITURES,
+    // AND CHANGES IN FUND BALANCES - CASH BASIS`.
+    //
+    // ⚠⚠ THE BASIS QUALIFIER IS LOAD-BEARING, exactly as it is for Cass:
+    // `STATEMENT OF REVENUES, EXPENDITURES` unqualified is the standard GAAP
+    // governmental-funds title that Douglas, Lancaster and Sarpy print.
+    const page = fixture('platte-fy2012-receipts-expenditures-cash-basis');
+    expect(page).toMatch(/STATEMENT OF RECEIPTS, EXPENDITURES,\s+AND CHANGES IN FUND BALANCES - CASH BASIS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⚠ and RECEIPTS, EXPENDITURES without a cash basis is refused', () => {
+    const titled = (t) => [
+      '          SOME COUNTY, NEBRASKA', `  ${t}`,
+      '      GOVERNMENTAL FUNDS', '      Year Ended June 30, 2013',
+    ].join('\n');
+    expect(findStatementPages([titled(
+      'STATEMENT OF RECEIPTS, EXPENDITURES, AND CHANGES IN FUND BALANCES')])).toEqual([]);
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // ⭐⭐⭐ TWO TEXT LAYERS THAT ARE NOT ENGLISH, AND BOTH ARE MECHANICAL.
+  //
+  // 1. GREEK CAPITALS SUBSTITUTED FOR LATIN ONES. Hamilton FY2012 page 9 is
+  //    headed `ST Α ΤΕΜΕΝΤ OF CASH BASIS ASSETS…`, where the Α is a Greek
+  //    Alpha and `ΤΕΜΕΝΤ` is Tau-Epsilon-Mu-Epsilon-Nu-Tau. The same font
+  //    writes `NEBRASΚA` with a Greek Kappa and `ΒΟΟΝΕ COUNτY` with four.
+  //    These characters have no business inside an English title, so mapping
+  //    each to the Latin letter it imitates cannot change a title that was
+  //    already readable.
+  //
+  // 2. LETTER-SPACING. Thurston FY2015 prints `STATEM E NT O F CASH BASIS
+  //    ASSETS AND FU N D BALANCES`, with the spaces falling inside words
+  //    rather than between them. Taking every space out of the head and
+  //    matching the title again is the only way to read it.
+  //
+  // ⚠⚠ AND EVERY GUARD HAS TO LEARN THE SAME TRICK. Thurston's own contents
+  // page reads `TABLE OF CO NTENTS` — spaced apart, so the impostor guard
+  // missed it, and the squashed title test then admitted a list of page
+  // numbers as a statement. Measured: that page, and its FY2018 twin, were
+  // the only two this widening would have cost.
+  // ────────────────────────────────────────────────────────────────────────
+  it('⭐ reads a title set in GREEK capitals', () => {
+    const page = fixture('hamilton-fy2012-greek-homoglyph-title');
+    expect(page).toMatch(/Α/);                 // Greek capital Alpha
+    expect(page).toMatch(/NEBRASΚA/);          // Greek capital Kappa
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⭐ reads a title whose spaces fell INSIDE the words', () => {
+    const page = fixture('thurston-fy2015-letter-spaced-title');
+    expect(page).toMatch(/ASSETS AND FU N D BALANCES AN D/);
+    expect(page).toMatch(/CASH R ECEI PTS, DISBU RS EM ENTS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⛔⛔ and a letter-spaced CONTENTS page is still refused', () => {
+    // ⚠ The guard that makes the squashed match safe rather than merely
+    // green. `TABLE OF CO NTENTS` is a contents page however it is spaced,
+    // and it lists every statement title in the document.
+    const page = fixture('thurston-fy2017-letter-spaced-contents');
+    expect(page).toMatch(/TABLE OF CO NTENTS/);
+    expect(findStatementPages([page])).toEqual([]);
+  });
+
+  it('⭐ reads STATEMENT itself damaged — Fillmore FY2018 prints STATENEENT', () => {
+    // ⚠ The same rule as DISBURSEMENTS and RECEIPTS: both ends of the word
+    // kept, the damage bounded between them. `STATE` + `NEE` + `NT`.
+    const page = fixture('fillmore-fy2018-stateneent-typo');
+    expect(page).toMatch(/STATENEENT OF RECEIPTS/);
+    expect(findStatementPages([page])).toHaveLength(1);
+  });
+
+  it('⚠ and the damaged STATEMENT keeps both of ITS anchors', () => {
+    const titled = (t) => [
+      '          SOME COUNTY, NEBRASKA', `  ${t}`,
+      '  CHANGES IN FUND BALANCES - CASH BASIS', '      GOVERNMENTAL FUNDS',
+    ].join('\n');
+    expect(findStatementPages([titled(
+      'SCHEDULENT OF RECEIPTS, DISBURSEMENTS')])).toEqual([]);
+    expect(findStatementPages([titled(
+      'STATE OF RECEIPTS, DISBURSEMENTS')])).toEqual([]);
+  });
+
+  it('⭐ reads the combined form joined by a COMMA rather than AND', () => {
+    // Buffalo FY2022: `STATEMENT OF CASH BASIS ASSETS, FUND BALANCES, CASH
+    // RECEIPTS, DISBURSEMENTS…` where every other filer of this form writes
+    // `ASSETS AND FUND BALANCES AND CASH RECEIPTS`.
+    const page = fixture('buffalo-fy2022-assets-comma-fund-balances');
+    expect(page).toMatch(/ASSETS, FUND BALANCES,\s+CASH RECEIPTS, DISBURSEMENTS/);
+    expect(findStatementPages([page])).toHaveLength(1);
   });
 
   // ⛔⛔ THE FIRST CANDIDATE IS NOT THE STATEMENT. A table of contents LISTS
@@ -1922,6 +2189,136 @@ describe('a thousands group that is not three digits long', () => {
   });
 });
 
+describe('a figure the text layer broke, repaired only where the row proves it', () => {
+  // ⛔⛔⛔ THE DAMAGE IS IN THE DOCUMENT, NOT IN THE EXTRACTOR. Both pdftotext
+  // builds return `9.919,981` for Antelope FY2024 — the second reader, which
+  // exists precisely to disagree about extraction, agrees here. So there is
+  // nobody left to ask, and the choice is between repairing the token and
+  // publishing nothing.
+  //
+  // ⚠⚠ The licence for every repair below is the same, and it is the one the
+  // continuation join already uses: the row must prove itself by prefix sum
+  // AFTER the repair and must NOT have proved before it. A repair that
+  // invents a figure cannot make a row add up.
+
+  it('⭐ a period standing in for a thousands separator', () => {
+    // Antelope FY2024 page 10, real: `9.919,981` and `12.736.992`. A cents
+    // decimal carries ONE or TWO digits; three digits after the point is
+    // never money, which is what makes this unambiguous.
+    expect(repairGroupedFigures('   TOTAL   9.919,981   2,801,754   1.088,284   949.029   14,759,048'))
+      .toBe('   TOTAL   9,919,981   2,801,754   1,088,284   949,029   14,759,048');
+    expect(repairGroupedFigures('x   12.736.992')).toBe('x   12,736,992');
+  });
+
+  it('⚠ and a real decimal, a date and a page number are left alone', () => {
+    expect(repairGroupedFigures('Rate   1,234.56   0.50   7.5')).toBe('Rate   1,234.56   0.50   7.5');
+    // Platte FY2025 prints its period line as `JUNE 30. 2025`.
+    expect(repairGroupedFigures('FOR YEAR ENDED JUNE 30. 2025')).toBe('FOR YEAR ENDED JUNE 30. 2025');
+    expect(repairGroupedFigures('                 - 6-')).toBe('                 - 6-');
+  });
+
+  it('⭐ a single space that fell INSIDE a grouped figure', () => {
+    // Greeley FY2012 `2,5 14,306`; Harlan FY2012 `1,0 11,048`; and the
+    // apostrophe Greeley prints where its comma belongs, `1,051 '106`.
+    expect(repairGroupedFigures('a   2,5 14,306')).toBe('a    2,514,306');
+    expect(repairGroupedFigures('a   1,0 11,048')).toBe('a    1,011,048');
+    expect(repairGroupedFigures('a   1,051 \'106')).toBe('a    1,051,106');
+  });
+
+  it('⛔⛔ THE RIGHT EDGE OF EVERY CELL STAYS WHERE IT WAS', () => {
+    // ⚠⚠ Non-negotiable. These statements right-align their columns and this
+    // module finds the total column, the anchor and the caption stack by that
+    // edge. A repair that shortened a cell in place would move every figure
+    // to its left and silently re-column the row — a far worse defect than
+    // the one being repaired.
+    const line = 'Total   1,924,121   567 ,794   22,391   2,5 14,306';
+    const repaired = repairGroupedFigures(line);
+    expect(repaired).toHaveLength(line.length);
+    for (const n of numbersOnLine(repaired)) {
+      expect(numbersOnLine(line).some((o) => o.end === n.end)).toBe(true);
+    }
+  });
+
+  it('⚠ a cell that is still not a figure after repair is left exactly as it was', () => {
+    // ⛔⛔ The guard that stops this becoming a licence to rewrite the page,
+    // and the most dangerous case in the file. Madison FY2015's `§,302,162`
+    // is $5,302,162 with the leading FIVE read as a section sign. Regrouping
+    // its digits yields a clean, plausible, correctly formatted $302,162 —
+    // wrong by five million and impossible to spot afterwards. `§` is also
+    // how these scans spell a dollar sign, so only its POSITION tells the two
+    // apart: a currency mark comes before the digits, a ruined digit among
+    // them.
+    expect(repairGroupedFigures('Total   §,302,162   1 of 3   N/A')).toBe('Total   §,302,162   1 of 3   N/A');
+    // ⚠ And the same character genuinely used as a dollar sign is untouched,
+    // because it was already a valid figure.
+    expect(repairGroupedFigures('Property taxes   § 3,645,182')).toBe('Property taxes   § 3,645,182');
+  });
+
+  it('⛔⛔ two figures ONE space apart are two columns, and are never fused', () => {
+    // ⚠⚠ The failure this guard exists for. `0 11,048` would repair into a
+    // perfectly valid `011,048` and silently delete a column — and because
+    // the column it deletes is a zero, the row would still add up, so the
+    // proof gate would not catch it either. The defect only ever appears
+    // where one half is NOT a figure, so a cell whose halves are both figures
+    // is left alone.
+    expect(repairGroupedFigures('Total   0 11,048   46')).toBe('Total   0 11,048   46');
+    // And a wide gutter is invisible to the repair in the first place.
+    expect(repairGroupedFigures('Total   0          11,048')).toBe('Total   0          11,048');
+  });
+
+  it('⭐⭐ the repaired row proves itself, and the unrepaired one did not', () => {
+    const page = fixture('antelope-fy2024-period-as-thousands-separator');
+    expect(page).toMatch(/9\.919,981/);
+    const before = readStatementPage(page, { fiscalYear: 2024 });
+    const after = readStatementPage(repairGroupedFigures(page), { fiscalYear: 2024 });
+    // ⭐ The figure nobody fed it: $14,759,048 receipts against $12,736,992
+    // disbursements, both picked by the row's own arithmetic.
+    expect(after.receipts.pickedBy).toBe('sum');
+    expect(after.receipts.cents).toBe(1475904800);
+    expect(after.disbursements.cents).toBe(1273699200);
+    // ⛔⛔ THE RECEIPTS FIGURE WAS ALREADY RIGHT AND THAT IS THE POINT. Before
+    // the repair the row could not name its own total column, so the reader
+    // fell back to the CAPTION — `pickedBy: 'header'` — which happened to
+    // land on the right column here and is a guess either way. Afterwards the
+    // row's own arithmetic names it. The disbursements row had no such luck:
+    // it read $2.00 against a printed $12,736,992.
+    expect(before.receipts?.pickedBy).toBe('header');
+    expect(before.disbursements?.cents).toBe(200);
+  });
+
+  it('⛔⛔⛔ a REPAIRED figure still carries the damaged-text caveat', () => {
+    // ⚠⚠ The defect this nearly shipped with. `FIGURES_READ_FROM_DAMAGED_TEXT`
+    // is scored off the very lines the figures came from — and after a repair
+    // those lines are spotless. The flag would have disappeared at exactly
+    // the moment it was most deserved, and a mended figure would have gone
+    // out looking cleaner than one its county printed correctly.
+    const r = readAuditPdf('does-not-exist.pdf', {
+      fiscalYear: 2012, scanProbe: false, secondReader: false,
+      floorCents: MUNICIPAL_TOTAL_FLOOR_CENTS,
+      text: fixture('wakefield-fy2012-misread-against-its-own-balances'),
+    });
+    expect(r.disbursements).toBe(99_344_200);          // the repair was used
+    const codes = (r.flags ?? []).map((f) => f.code);
+    expect(codes).toContain('FIGURES_READ_FROM_DAMAGED_TEXT');
+  });
+
+  it('⭐⭐ and the repair is what lets a SIDEWAYS statement pair its rows', () => {
+    // Harlan FY2012 prints three funds on page 10 and the remaining three
+    // plus the whole Total column on page 11. `joinContinuationPage` pairs
+    // each row with the one that makes it add up — and `1,0 11,048` read as
+    // three separate numbers, so the disbursements row could never pair.
+    const left = fixture('harlan-fy2012-split-left-spaced-figures');
+    const right = fixture('harlan-fy2012-split-right-figures-only');
+    expect(left).toMatch(/1,0 11,048/);
+    const joined = joinContinuationPage(repairGroupedFigures(left), right);
+    const read = readStatementPage(joined, { fiscalYear: 2012 });
+    expect(read.receipts.pickedBy).toBe('sum');
+    expect(read.disbursements.pickedBy).toBe('sum');
+    expect(read.receipts.cents).toBe(295286600);
+    expect(read.disbursements.cents).toBe(853838100);
+  });
+});
+
 describe('any damaged figure at all raises the flag', () => {
   it('⛔ the cut was 0.20 and its only witness changed its evidence', () => {
     // ⚠⚠ 0.20 came from Antelope FY2011, which scored 20% and was WRONG by
@@ -2659,22 +3056,39 @@ describe('⛔⛔⛔ a plausibility floor measured in DOLLARS cannot judge two fa
   });
 
   it('⛔⛔ a MISREAD is still refused, by the balances rather than by a dollar', () => {
-    // Wakefield FY2012 — the same APA PDF route. Its `Total expenditures` line
-    // is OCR-damaged to `993.442`, so the reader takes $2.00 where the page
-    // says $993,442. The municipal floor alone would ADMIT $2.00, since $2.00
-    // clears $50. Its own beginning balance of $1,067,379 is what refuses it:
-    // $2.00 is 0.0002% of the money this city was holding.
+    // ⚠⚠ THE RULE, TESTED ON THE RULE. This used to be proved through the
+    // Wakefield FY2012 fixture, whose `Total expenditures` line is damaged to
+    // `993.442` so the reader took $2.00 where the page says $993,442. That
+    // document now READS — see the test below — so the figures are passed to
+    // the gate directly rather than staged through a document that no longer
+    // produces them. The property is unchanged and is the point: the
+    // municipal floor alone ADMITS $2.00, because $2.00 clears $50. Only the
+    // city's own $1,067,379 of fund balance refuses it.
+    const misread = totalsPlausibility(
+      { revenueCents: 935_365_00, disbursementsCents: 200, beginning: { cents: 106_737_900 } },
+      { floorCents: MUNICIPAL_TOTAL_FLOOR_CENTS });
+    expect(misread.ok).toBe(false);
+    expect(misread.refusedBy).toBe('balance');
+    // ⚠ A refusal that hides what it refused cannot be audited, so it reports
+    // both the figure and the scale it was weighed against.
+    expect(misread.smallest).toBe(200);
+    expect(misread.balanceScale).toBe(106_737_900);
+  });
+
+  it('⭐⭐ and the misread it was built on is now REPAIRED, not refused', () => {
+    // ⭐ The better outcome, and worth recording as a change of fact rather
+    // than quietly deleting the old test. Wakefield's `993.442` is a PERIOD
+    // doing a comma's work, and the eight fund columns on that row sum to
+    // 993,442 exactly — so the repair is proved by the row itself, and the
+    // city's expenditures are read instead of being thrown away.
     const r = readAuditPdf('does-not-exist.pdf', {
       fiscalYear: 2012, scanProbe: false, secondReader: false,
       floorCents: MUNICIPAL_TOTAL_FLOOR_CENTS,
       text: fixture('wakefield-fy2012-misread-against-its-own-balances'),
     });
-    expect(r.status).toBe('IMPLAUSIBLE_TOTAL');
-    expect(r.refusedBy).toBe('balance');
-    // ⚠ A refusal that hides what it refused cannot be audited, so it reports
-    // both the figure and the scale it was weighed against.
-    expect(r.readDisbursements).toBe(200);
-    expect(r.balanceScale).toBe(106_737_900);
+    expect(r.status).not.toBe('IMPLAUSIBLE_TOTAL');
+    expect(r.disbursements).toBe(99_344_200);
+    expect(r.receipts).toBe(93_536_500);
   });
 
   it('⚠ where NO balance was read, the absolute floor decides, and it is the CALLERS', () => {

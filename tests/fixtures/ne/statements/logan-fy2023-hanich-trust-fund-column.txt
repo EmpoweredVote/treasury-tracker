@@ -1,0 +1,61 @@
+                                                          LOGAN COUNTY, NEBRASKA
+
+                                             STATEMENT OF CASH RECEIPTS, DISBURSEMENTS
+                                              AND CHANGES IN CASH BASIS FUND BALANCES
+                                                       GOVERNMENTAL FUNDS
+
+                                                      FOR THE YEAR ENDED June 30, 2023
+
+                                                                                                                           EXHIBIT D
+
+                                                                      Special Revenue                      NonMajor          Total
+                                                                                Inheritance   Hanich      Governmental    Governmental
+                                               General             Road            Tax         Trust         Funds           Funds
+CASH RECEIPTS
+ Property Taxes                                 1,071,866                                                      39,260        1,111,126
+ Motor Vehicle Tax                                 47,658                                                                       47,658
+ Federal Grants                                       287                                                      72,645           72,932
+ Intergovernmental                                  9,659           288,625                                     7,687          305,971
+ Inheritance Tax                                                                     23,085                                     23,085
+ Charges for Services                              69,643                288                                    3,184           73,115
+ Interest                                          16,315                                                          13           16,328
+ Miscellaneous                                      4,801            16,104                     50,000            200           71,105
+
+Total Cash Receipts                             1,220,229           305,017          23,085     50,000        122,989        1,721,320
+
+CASH DISBURSEMENTS
+ General Government                               668,535                                                         254         668,789
+ Public Safety                                    233,453                                                       1,474         234,927
+ Public Works                                       4,696           772,574                                                   777,270
+ Public Health                                      4,402                                                                       4,402
+ Public Assistance                                 18,474                                                         173          18,647
+ Culture and Recreation                                                                                        14,398          14,398
+ Capital Outlay                                                                                316,493                        316,493
+
+Total Cash Disbursements                          929,560           772,574               0    316,493         16,299        2,034,926
+
+Excess of Cash Receipts Over
+(Under) Cash Disbursements                        290,669          (467,557)         23,085   (266,493)       106,690         (313,606)
+
+OTHER FINANCING SOURCES (USES)
+ Loan Proceeds                                                                                 314,296                         314,296
+ Transfers In                                      50,629           339,734          72,355                                    462,718
+ Transfers (Out)                                 (339,734)                                                   (122,984)        (462,718)
+
+Total Other Financing Sources (Uses)             (289,105)          339,734          72,355    314,296       (122,984)        314,296
+
+Net Change in Fund Balance                          1,564          (127,823)         95,440     47,803         (16,294)           690
+
+Fund Balances, Beginning of Year                  465,695           421,751         462,510     50,000         66,621        1,466,577
+
+Fund Balances, End of Year                        467,259           293,928         557,950     97,803         50,327        1,467,267
+
+
+
+
+The notes to the financial statements are an integral part of this statement
+
+
+
+
+                                                                       Page 7

@@ -1,0 +1,58 @@
+                                            PLATTE COUNTY, NEBRASKA
+
+                       GOVERNMENTAL FUNDS STATEMENT OF RECEIPTS, EXPENDITURES,
+                              AND CHANGES IN FUND BALANCES - CASH BASIS
+
+                                       FOR THE YEAR ENDED JUNE 30, 2012
+
+
+                                                                                                                  Total
+                                                          Major Funds                            Non-Major     Governmental
+                                            General          Roads            Inheritance         Funds           Funds
+RECEIPTS
+ Taxes                                 $      9,010,433 $         1,182 $       1,086,465 $        1,274,597 $ 11,372,677
+ Intergovernmental                               22,875       2,192,023                               72,608    2,287,506
+ Charges for Services                         1,611,542         828,853                            1,320,918    3,761,313
+ Operating Grants                               252,372          15,814                              203,573      471,759
+ Miscellaneous                                  187,718          12,296                               22,063      222,077
+ Interest on Investments                        106,804                                                3-,943     110,747
+   Total Receipts                      $     11,191,744 $     3,050,168   $     1,086,465 $        2,897,702 $ 18,226,079
+
+EXPENDITURES
+ Current:
+  Administration                       $      8,526,082   $               $                  $                 $  8,526,082
+  Roads                                                       9,419,077                                           9,419,077
+  Comprehensive Juvenile Services                                                                   115,755         115,755
+  Visitors' Promotion                                                                               113,316         113,316
+  Library                                                                                           105,000         105,000
+  Victim's Assistance                                                                                43,211          43,211
+  Inheritance Tax                                                                 451,054                           451,054
+  Law Enforcement Equipment                                                                            6,876          6,876
+  District Probation Officer                                                                          69,856         69,856
+  Economic Development                                                                                61,980         61,980
+  Self-Funded Health Insurance                                                                     1,065,590      1,065,590
+  Child Support Enforcement                                                                           86,048         86,048
+  Law Enforcement Sheriff                                                                             27,528         27,528
+ Debt Service                                                                                        675,320        675,320
+  Total Expenditures                   $      8,526,082   $   9,419,077   $       451,054    $     2,370,480   $ 20,766,693
+
+EXCESS (DEFICIENCY) OF RECEIPTS
+ OVER EXPENDITURES              $             2,665,662   $   (6,368,909) $       635,411    $      527,222    $   (2,540,614)
+
+OTHER FINANCING SOURCES (USES)
+ Transfers In                           $                 $   3,223,826   $                  $                 $    3,223,826
+ Transfers Out                               {3,223,826)                                                           {3,223,826)
+   Total Other Financing Sources (Uses) $    {3,223,826) $    3,223,826   $                  $                 $
+
+NET CHANGE IN FUND BALANCES            $       (558,164) $    (3,145,083) $       635,411    $       527,222   $   (2,540,614)
+
+FUND BALANCES - BEGINNING                     1,552,570       4,719,990          5,685,465         1,700,439       13,658,464
+
+FUND BALANCES - ENDING                 ~        994,406   ~   1,574,907   $      6,320,876   ~     2,227,661   ~   11,117,850
+
+
+
+
+                                 THE ACCOMPANYING NOTES ARE AN INTEGRAL
+                                     PART OF THE FINANCIAL STATEMENTS
+                                                    -11-

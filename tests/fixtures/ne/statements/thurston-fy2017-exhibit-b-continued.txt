@@ -1,0 +1,46 @@
+                                                                                                                                              EXHIBIT B
+                                                                                                                                           (CONTINUED)
+                                                                     THURSTON COUNTY, NEBRASKA
+                                                     STATEMENTOF CASH BASIS ASSETS AND FUND BALANCES AND
+                                                  CASH RECEIPTS, DISBURSEMENTS, AND CHANGES IN FUND BALANCES
+                                                                       GOVERNMENTAL FUNDS
+                                                                      YEAR ENDED JUNE 30, 2017
+
+
+                                                                                                                Federal
+                                                                                                     Jail/       Funds
+                                                                                  Inheritance    Correctional   Buy Back      Other          Total
+                                                         General       Road          Tax           Complex      Program    Governmental   Governmental
+                                                          Fund         Fund         Fund           Building      Fund         Funds          Funds
+       EXCESS (DEFICIENCY) OF RECEIPTS AND
+         OTHER Fl NANCI NG SOURCES OVER
+         DISBURSEMENTS AND OTHER
+         FINANCING USES                                  (406,134)     177,214     (374,404)     (4,023,262)    197,125       403,636      (4,025,825)
+
+       CASH BASIS FUND BALANCE, beginning of
+         of year                                         648,461      (106,765)   1,434,694       5,443,323     378,916      716,078       8,514,707
+
+....
+w      CASH BASIS FUND BALANCE, end of year              242,327        70,449    1,060,290       1,420,061     576,041     1,119,714      4,488,882
+
+
+       CASH BASIS ASSETS, end of year
+         Cash                                            242,327        70,449    1,060,290       1,420,061     576,041     1,119,714      4,488,882
+
+
+       CASH BASIS FUND BALANCES, end of year
+         Restricted
+            Preservation and modernization                                                                                     11,992         11,992
+            CDBG Grant                                                                                                          8,026          8,026
+            Child Abuse Grant                                                                                                     199            199
+            ADA Building Grant                                                                                                 13,983         13,983
+            Federal funds buy back program                                                                      576,041                      576,041
+            Jail/Correctional Complex                                                             1,420,061                                1,420,061
+            Jail Bond                                                                                                        225,014         225,014
+         Committed                                                                1,060,290                                  448,129       1,508,419
+         Assigned                                                       70,449                                               412,371         482,820
+         Unassigned                                      242,327                                                                             242,327
+                Total fund balances                      242,327        70,449    1,060,290       1,420,061     576,041     1,119,714      4,488,882
+
+
+       See accompanying notes to financial statements.
