@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09",
+ "generatedAt": "2026-12-12",
  "subtype": "Counties",
  "window": {
   "first": 2012,
@@ -9,10 +9,10 @@
  "reader": "scripts/lib/neAuditStatement.mjs + scripts/lib/neBalanceChain.mjs",
  "documents": 1302,
  "chain": {
-  "agree": 611,
-  "differ": 65,
-  "silent": 229,
-  "total": 905
+  "agree": 628,
+  "differ": 69,
+  "silent": 231,
+  "total": 928
  },
  "series": {
   "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS": 0,
@@ -297,8 +297,40 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Boone_County_FY2012.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 856792300,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 856792300,
+   "disbursements": 839310200,
+   "otherFinancing": null,
+   "otherFinancingDerived": null,
+   "beginning": 384254900,
+   "ending": null,
+   "receiptLeaves": null,
+   "leavesTie": null,
+   "statementPage": 13,
+   "joinedPage": 14,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": null,
+   "flags": [
+    "TRANSFERS_INSIDE_RECEIPTS",
+    "READ_FROM_A_SCAN",
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "SEVERAL_CANDIDATE_PAGES",
+    "SECOND_READER_UNAVAILABLE"
+   ],
+   "arithmetic": {
+    "ranCount": 4,
+    "anyFailed": false,
+    "rollForward": null,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
    "file": "Boone_County_FY2012.pdf"
   },
   {
@@ -317,8 +349,8 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Boyd_County_FY2012.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "NO_TOTALS",
+   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
    "file": "Boyd_County_FY2012.pdf"
   },
   {
@@ -832,8 +864,8 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Clay_County_FY2012.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "NO_TOTALS",
+   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
    "file": "Clay_County_FY2012.pdf"
   },
   {
@@ -842,8 +874,63 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Colfax_County_FY2012.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 807100 cents against this government's own fund balance of 512552400 cents — 0.1575%, under the 0.5% the smallest real APA year reaches",
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 807171600,
+   "revenueBy": "the statement's own net change equals its excess, so it carries no other financing",
+   "corroborated": true,
+   "receipts": 807171600,
+   "disbursements": 628496500,
+   "otherFinancing": null,
+   "otherFinancingDerived": 0,
+   "beginning": 333877300,
+   "ending": 512552400,
+   "receiptLeaves": [
+    {
+     "label": "Property taxes",
+     "cents": 556816800
+    },
+    {
+     "label": "Licenses and permits",
+     "cents": 307500
+    },
+    {
+     "label": "Interest",
+     "cents": 3184300
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 191308200
+    },
+    {
+     "label": "Charges for services",
+     "cents": 36400200
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 19154600
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 10,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": false,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "ranCount": 5,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
    "file": "Colfax_County_FY2012.pdf"
   },
   {
@@ -1363,8 +1450,47 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Fillmore_County_FY2012.pdf",
-   "status": "NO_TOTALS",
-   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 686520500,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 598302100,
+   "disbursements": 679499500,
+   "otherFinancing": 88218400,
+   "otherFinancingDerived": null,
+   "beginning": 289689600,
+   "ending": null,
+   "receiptLeaves": [
+    {
+     "label": "Intergovemmental",
+     "cents": 161213700
+    },
+    {
+     "label": "Local",
+     "cents": 59594000
+    }
+   ],
+   "leavesTie": false,
+   "statementPage": 13,
+   "joinedPage": 14,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": null,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "SECOND_READER_UNAVAILABLE"
+   ],
+   "arithmetic": {
+    "ranCount": 3,
+    "anyFailed": false,
+    "rollForward": null,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
    "file": "Fillmore_County_FY2012.pdf"
   },
   {
@@ -1831,8 +1957,8 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Grant_County_FY2012.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "NO_TOTALS",
+   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
    "file": "Grant_County_FY2012.pdf"
   },
   {
@@ -1841,8 +1967,59 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Greeley_County_FY2012.pdf",
-   "status": "NO_TOTALS",
-   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 251430600,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 251430600,
+   "disbursements": 260007500,
+   "otherFinancing": 0,
+   "otherFinancingDerived": null,
+   "beginning": 75588500,
+   "ending": 67011600,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 145366900
+    },
+    {
+     "label": "Inheritance Tax",
+     "cents": 20099200
+    },
+    {
+     "label": "Licenses and permits",
+     "cents": 106000
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 63382000
+    },
+    {
+     "label": "Local",
+     "cents": 22476500
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 9,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": false,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "ranCount": 6,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": null,
+    "modelTiesToBalances": true
+   },
    "file": "Greeley_County_FY2012.pdf"
   },
   {
@@ -1861,8 +2038,8 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Hamilton_County_FY2012.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "IMPLAUSIBLE_TOTAL",
+   "reason": "read 800 cents, below the 10000000-cent floor for this family of government, and the page printed no fund balance to weigh it against instead",
    "file": "Hamilton_County_FY2012.pdf"
   },
   {
@@ -1871,8 +2048,43 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Harlan_County_FY2012.pdf",
-   "status": "NO_TOTALS",
-   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 295286600,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 295286600,
+   "disbursements": 853838100,
+   "otherFinancing": null,
+   "otherFinancingDerived": null,
+   "beginning": 121262900,
+   "ending": null,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 139582800
+    }
+   ],
+   "leavesTie": false,
+   "statementPage": 10,
+   "joinedPage": 11,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": null,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "SECOND_READER_UNAVAILABLE"
+   ],
+   "arithmetic": {
+    "ranCount": 4,
+    "anyFailed": false,
+    "rollForward": null,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
    "file": "Harlan_County_FY2012.pdf"
   },
   {
@@ -1885,10 +2097,10 @@
    "reason": null,
    "accountingBasis": "cash",
    "declaredBasis": "CASH",
-   "revenue": 73392800,
+   "revenue": 173392800,
    "revenueBy": null,
    "corroborated": false,
-   "receipts": 73392800,
+   "receipts": 173392800,
    "disbursements": 167369200,
    "otherFinancing": null,
    "otherFinancingDerived": null,
@@ -1915,7 +2127,6 @@
    "statementPageScanned": true,
    "secondReaderAgreed": false,
    "flags": [
-    "COLUMNS_DID_NOT_CROSS_FOOT",
     "READ_FROM_A_SCAN",
     "SCOPE_NOT_STATED_ON_PAGE",
     "SEVERAL_CANDIDATE_PAGES",
@@ -1923,8 +2134,8 @@
     "READERS_DISAGREE"
    ],
    "arithmetic": {
-    "ranCount": 3,
-    "anyFailed": true,
+    "ranCount": 4,
+    "anyFailed": false,
     "rollForward": null,
     "netChangeTies": null,
     "modelTiesToBalances": null
@@ -1937,8 +2148,51 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Hitchcock_County_FY2012.pdf",
-   "status": "NO_TOTALS",
-   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 316812200,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 316812200,
+   "disbursements": 294503800,
+   "otherFinancing": null,
+   "otherFinancingDerived": null,
+   "beginning": 198577900,
+   "ending": null,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 158928400
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 86758700
+    },
+    {
+     "label": "Local",
+     "cents": 71125100
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 10,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": false,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "ranCount": 4,
+    "anyFailed": false,
+    "rollForward": null,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
    "file": "Hitchcock_County_FY2012.pdf"
   },
   {
@@ -2002,8 +2256,8 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Hooker_County_FY2012.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "IMPLAUSIBLE_TOTAL",
+   "reason": "read 124 cents against this government's own fund balance of 58300 cents — 0.2127%, under the 0.5% the smallest real APA year reaches",
    "file": "Hooker_County_FY2012.pdf"
   },
   {
@@ -2012,7 +2266,7 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Howard_County_FY2012.pdf",
-   "status": "UNCORROBORATED",
+   "status": "OK",
    "reason": null,
    "accountingBasis": "cash",
    "declaredBasis": "CASH",
@@ -2028,7 +2282,7 @@
    "receiptLeaves": [
     {
      "label": "Taxes",
-     "cents": 19060800
+     "cents": 219060800
     },
     {
      "label": "Inheritance tax",
@@ -2043,20 +2297,19 @@
      "cents": 39270700
     }
    ],
-   "leavesTie": false,
+   "leavesTie": true,
    "statementPage": 10,
    "joinedPage": null,
    "tailPage": null,
    "statementPageScanned": true,
    "secondReaderAgreed": true,
    "flags": [
-    "COLUMNS_DID_NOT_CROSS_FOOT",
     "READ_FROM_A_SCAN",
     "FIGURES_READ_FROM_DAMAGED_TEXT"
    ],
    "arithmetic": {
-    "ranCount": 5,
-    "anyFailed": true,
+    "ranCount": 6,
+    "anyFailed": false,
     "rollForward": true,
     "netChangeTies": null,
     "modelTiesToBalances": true
@@ -3253,13 +3506,12 @@
    "statementPageScanned": true,
    "secondReaderAgreed": true,
    "flags": [
-    "COLUMNS_DID_NOT_CROSS_FOOT",
     "READ_FROM_A_SCAN",
     "FIGURES_READ_FROM_DAMAGED_TEXT"
    ],
    "arithmetic": {
-    "ranCount": 3,
-    "anyFailed": true,
+    "ranCount": 4,
+    "anyFailed": false,
     "rollForward": null,
     "netChangeTies": null,
     "modelTiesToBalances": null
@@ -3323,8 +3575,61 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Platte_County_FY2012.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 2144990500,
+   "revenueBy": "other financing subtotal read, but nothing on the page tests it",
+   "corroborated": false,
+   "receipts": 1822607900,
+   "disbursements": 2076669300,
+   "otherFinancing": 322382600,
+   "otherFinancingDerived": null,
+   "beginning": 1365846400,
+   "ending": 1111785000,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 1137267700
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 228750600
+    },
+    {
+     "label": "Charges for Services",
+     "cents": 376131300
+    },
+    {
+     "label": "Operating Grants",
+     "cents": 47175900
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 22207700
+    },
+    {
+     "label": "Interest on Investments",
+     "cents": 11074700
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 14,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": true,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "ranCount": 7,
+    "anyFailed": true,
+    "rollForward": true,
+    "netChangeTies": false,
+    "modelTiesToBalances": false
+   },
    "file": "Platte_County_FY2012.pdf"
   },
   {
@@ -3645,8 +3950,8 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/Sherman_County_FY2012.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "NO_TOTALS",
+   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
    "file": "Sherman_County_FY2012.pdf"
   },
   {
@@ -4164,7 +4469,7 @@
    "fy": 2012,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2012/York_County_FY2012.pdf",
-   "status": "UNCORROBORATED",
+   "status": "OK",
    "reason": null,
    "accountingBasis": "cash",
    "declaredBasis": "CASH",
@@ -4202,13 +4507,12 @@
    "statementPageScanned": true,
    "secondReaderAgreed": true,
    "flags": [
-    "COLUMNS_DID_NOT_CROSS_FOOT",
     "READ_FROM_A_SCAN",
     "FIGURES_READ_FROM_DAMAGED_TEXT"
    ],
    "arithmetic": {
-    "ranCount": 5,
-    "anyFailed": true,
+    "ranCount": 6,
+    "anyFailed": false,
     "rollForward": true,
     "netChangeTies": null,
     "modelTiesToBalances": true
@@ -4572,8 +4876,8 @@
    "fy": 2013,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2013/Boyd_County_FY2013.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "NO_TOTALS",
+   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
    "file": "Boyd_County_FY2013.pdf"
   },
   {
@@ -5474,8 +5778,46 @@
    "fy": 2013,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2013/Fillmore_County_FY2013.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 785877400,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 700079600,
+   "disbursements": 717215200,
+   "otherFinancing": 85797800,
+   "otherFinancingDerived": null,
+   "beginning": 296710600,
+   "ending": 365372800,
+   "receiptLeaves": [
+    {
+     "label": "Intergovernmental",
+     "cents": 175810200
+    },
+    {
+     "label": "Local",
+     "cents": 74410700
+    }
+   ],
+   "leavesTie": false,
+   "statementPage": 12,
+   "joinedPage": 13,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": null,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "SECOND_READER_UNAVAILABLE"
+   ],
+   "arithmetic": {
+    "ranCount": 6,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": null,
+    "modelTiesToBalances": true
+   },
    "file": "Fillmore_County_FY2013.pdf"
   },
   {
@@ -6480,8 +6822,55 @@
    "fy": 2013,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2013/Knox_County_FY2013.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 186500 cents against this government's own fund balance of 1381317300 cents — 0.0135%, under the 0.5% the smallest real APA year reaches",
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 846186500,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 846186500,
+   "disbursements": 1037402500,
+   "otherFinancing": 0,
+   "otherFinancingDerived": null,
+   "beginning": 1381317300,
+   "ending": 1190101300,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 366145900
+    },
+    {
+     "label": "Federal",
+     "cents": 9132600
+    },
+    {
+     "label": "State",
+     "cents": 186033100
+    },
+    {
+     "label": "Local",
+     "cents": 284874900
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 9,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": false,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "ranCount": 6,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": null,
+    "modelTiesToBalances": true
+   },
    "file": "Knox_County_FY2013.pdf"
   },
   {
@@ -7062,8 +7451,8 @@
    "fy": 2013,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2013/Platte_County_FY2013.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "NO_TOTALS",
+   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
    "file": "Platte_County_FY2013.pdf"
   },
   {
@@ -9725,8 +10114,53 @@
    "fy": 2014,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2014/Howard_County_FY2014.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 478203500,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 478203500,
+   "disbursements": 429672600,
+   "otherFinancing": 0,
+   "otherFinancingDerived": null,
+   "beginning": 356089600,
+   "ending": 404620500,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 247011300
+    },
+    {
+     "label": "Inheritance tax",
+     "cents": 38475200
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 152628600
+    },
+    {
+     "label": "Local",
+     "cents": 40088400
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 11,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": true,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "ranCount": 6,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": null,
+    "modelTiesToBalances": true
+   },
    "file": "Howard_County_FY2014.pdf"
   },
   {
@@ -15243,8 +15677,8 @@
    "fy": 2015,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2015/Thurston_County_FY2015.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "NO_TOTALS",
+   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
    "file": "Thurston_County_FY2015.pdf"
   },
   {
@@ -15342,9 +15776,48 @@
    "fy": 2015,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2015/Webster_County_FY2015.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
-   "file": "Webster_County_FY2015.pdf"
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 525142600,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document, and its opening balance matches the FY2014 filing's closing balance",
+   "corroborated": true,
+   "receipts": 525142600,
+   "disbursements": 610861600,
+   "otherFinancing": null,
+   "otherFinancingDerived": 0,
+   "beginning": 363966600,
+   "ending": 278247600,
+   "receiptLeaves": [
+    {
+     "label": "Intergovernmental",
+     "cents": 135461600
+    },
+    {
+     "label": "Local",
+     "cents": 54214000
+    }
+   ],
+   "leavesTie": false,
+   "statementPage": 11,
+   "joinedPage": 12,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": null,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "SECOND_READER_UNAVAILABLE"
+   ],
+   "arithmetic": {
+    "ranCount": 5,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
+   "file": "Webster_County_FY2015.pdf",
+   "corroboratedByChain": true
   },
   {
    "name": "Wheeler County",
@@ -17336,8 +17809,8 @@
    "fy": 2016,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2016/Howard_County_FY2016.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "NO_TOTALS",
+   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
    "file": "Howard_County_FY2016.pdf"
   },
   {
@@ -22015,8 +22488,55 @@
    "fy": 2017,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2017/Nuckolls_County_FY2017.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 8890800 cents, below the 10000000-cent floor for this family of government",
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 560257800,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 559688800,
+   "disbursements": 538890800,
+   "otherFinancing": 569000,
+   "otherFinancingDerived": null,
+   "beginning": 461198200,
+   "ending": 482565200,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 265754500
+    },
+    {
+     "label": "Inheritance tax",
+     "cents": 89958200
+    },
+    {
+     "label": "Intergovernmental revenue",
+     "cents": 161491100
+    },
+    {
+     "label": "Local",
+     "cents": 42485000
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 11,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": false,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "ranCount": 6,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": null,
+    "modelTiesToBalances": true
+   },
    "file": "Nuckolls_County_FY2017.pdf"
   },
   {
@@ -22709,7 +23229,7 @@
    "fy": 2017,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2017/Sioux_County_FY2017.pdf",
-   "status": "UNCORROBORATED",
+   "status": "OK",
    "reason": null,
    "accountingBasis": "cash",
    "declaredBasis": "CASH",
@@ -22747,13 +23267,12 @@
    "statementPageScanned": true,
    "secondReaderAgreed": true,
    "flags": [
-    "COLUMNS_DID_NOT_CROSS_FOOT",
     "READ_FROM_A_SCAN",
     "FIGURES_READ_FROM_DAMAGED_TEXT"
    ],
    "arithmetic": {
-    "ranCount": 3,
-    "anyFailed": true,
+    "ranCount": 4,
+    "anyFailed": false,
     "rollForward": null,
     "netChangeTies": null,
     "modelTiesToBalances": null
@@ -22893,7 +23412,8 @@
    "statementPageScanned": true,
    "secondReaderAgreed": true,
    "flags": [
-    "READ_FROM_A_SCAN"
+    "READ_FROM_A_SCAN",
+    "SEVERAL_CANDIDATE_PAGES"
    ],
    "arithmetic": {
     "ranCount": 4,
@@ -24405,8 +24925,44 @@
    "fy": 2018,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2018/Fillmore_County_FY2018.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 799253400,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 799253400,
+   "disbursements": 927863700,
+   "otherFinancing": null,
+   "otherFinancingDerived": null,
+   "beginning": null,
+   "ending": 381497800,
+   "receiptLeaves": [
+    {
+     "label": "Intergovernmental",
+     "cents": 236086100
+    }
+   ],
+   "leavesTie": false,
+   "statementPage": 11,
+   "joinedPage": 12,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": null,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "SEVERAL_CANDIDATE_PAGES",
+    "SECOND_READER_UNAVAILABLE"
+   ],
+   "arithmetic": {
+    "ranCount": 4,
+    "anyFailed": true,
+    "rollForward": null,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
    "file": "Fillmore_County_FY2018.pdf"
   },
   {
@@ -26716,7 +27272,7 @@
    "fy": 2018,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2018/Sioux_County_FY2018.pdf",
-   "status": "UNCORROBORATED",
+   "status": "OK",
    "reason": null,
    "accountingBasis": "cash",
    "declaredBasis": "CASH",
@@ -26754,13 +27310,12 @@
    "statementPageScanned": true,
    "secondReaderAgreed": true,
    "flags": [
-    "COLUMNS_DID_NOT_CROSS_FOOT",
     "READ_FROM_A_SCAN",
     "FIGURES_READ_FROM_DAMAGED_TEXT"
    ],
    "arithmetic": {
-    "ranCount": 3,
-    "anyFailed": true,
+    "ranCount": 4,
+    "anyFailed": false,
     "rollForward": null,
     "netChangeTies": null,
     "modelTiesToBalances": null
@@ -29265,9 +29820,62 @@
    "fy": 2019,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2019/Hamilton_County_FY2019.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 700 cents, below the 10000000-cent floor for this family of government, and the page printed no fund balance to weigh it against instead",
-   "file": "Hamilton_County_FY2019.pdf"
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 1085020400,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document, and its opening balance matches the FY2018 filing's closing balance",
+   "corroborated": true,
+   "receipts": 1085020400,
+   "disbursements": 965625700,
+   "otherFinancing": null,
+   "otherFinancingDerived": 0,
+   "beginning": 377723000,
+   "ending": 497117700,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 641904500
+    },
+    {
+     "label": "Federal",
+     "cents": 4220000
+    },
+    {
+     "label": "State",
+     "cents": 234114000
+    },
+    {
+     "label": "Local",
+     "cents": 190646600
+    },
+    {
+     "label": "Interest",
+     "cents": 14135300
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 15,
+   "joinedPage": null,
+   "tailPage": 16,
+   "statementPageScanned": true,
+   "secondReaderAgreed": false,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "SEVERAL_CANDIDATE_PAGES",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "ranCount": 5,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
+   "file": "Hamilton_County_FY2019.pdf",
+   "corroboratedByChain": true
   },
   {
    "name": "Harlan County",
@@ -31248,8 +31856,55 @@
    "fy": 2019,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2019/Sioux_County_FY2019.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 7300 cents against this government's own fund balance of 81651300 cents — 0.0089%, under the 0.5% the smallest real APA year reaches",
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 273903200,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 273903200,
+   "disbursements": 246872900,
+   "otherFinancing": 0,
+   "otherFinancingDerived": null,
+   "beginning": 54621000,
+   "ending": 81651300,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 109233900
+    },
+    {
+     "label": "Inheritance tax",
+     "cents": 37585200
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 112580500
+    },
+    {
+     "label": "Local",
+     "cents": 14503600
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 10,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": false,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "ranCount": 6,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": null,
+    "modelTiesToBalances": true
+   },
    "file": "Sioux_County_FY2019.pdf"
   },
   {
@@ -33872,8 +34527,8 @@
    "fy": 2020,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2020/Hamilton_County_FY2020.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "NO_TOTALS",
+   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
    "file": "Hamilton_County_FY2020.pdf"
   },
   {
@@ -41340,8 +41995,8 @@
    "fy": 2022,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2022/Buffalo_County_FY2022.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "NO_TOTALS",
+   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
    "file": "Buffalo_County_FY2022.pdf"
   },
   {
@@ -45477,8 +46132,53 @@
    "fy": 2022,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2022/Thurston_County_FY2022.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 884348300,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 882027500,
+   "disbursements": 738591600,
+   "otherFinancing": 2320800,
+   "otherFinancingDerived": null,
+   "beginning": 275233800,
+   "ending": 420990500,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 496006300
+    },
+    {
+     "label": "Federal receipts",
+     "cents": 87971300
+    },
+    {
+     "label": "State receipts",
+     "cents": 206863600
+    },
+    {
+     "label": "Local receipts",
+     "cents": 91186300
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 10,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": true,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "ranCount": 7,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": true,
+    "modelTiesToBalances": true
+   },
    "file": "Thurston_County_FY2022.pdf"
   },
   {
@@ -46061,7 +46761,7 @@
    "fy": 2023,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2023/Boone_County_FY2023.pdf",
-   "status": "UNCORROBORATED",
+   "status": "OK",
    "reason": null,
    "accountingBasis": "cash",
    "declaredBasis": "CASH",
@@ -46103,13 +46803,12 @@
    "statementPageScanned": true,
    "secondReaderAgreed": true,
    "flags": [
-    "COLUMNS_DID_NOT_CROSS_FOOT",
     "READ_FROM_A_SCAN",
     "FIGURES_READ_FROM_DAMAGED_TEXT"
    ],
    "arithmetic": {
-    "ranCount": 5,
-    "anyFailed": true,
+    "ranCount": 6,
+    "anyFailed": false,
     "rollForward": true,
     "netChangeTies": true,
     "modelTiesToBalances": true
@@ -48863,8 +49562,67 @@
    "fy": 2023,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2023/Logan_County_FY2023.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 203561600,
+   "revenueBy": "other financing subtotal read from the statement and tied to it",
+   "corroborated": true,
+   "receipts": 172132000,
+   "disbursements": 203492600,
+   "otherFinancing": 31429600,
+   "otherFinancingDerived": null,
+   "beginning": 146657700,
+   "ending": 146726700,
+   "receiptLeaves": [
+    {
+     "label": "Property Taxes",
+     "cents": 111112600
+    },
+    {
+     "label": "Motor Vehicle Tax",
+     "cents": 4765800
+    },
+    {
+     "label": "Federal Grants",
+     "cents": 7293200
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 30597100
+    },
+    {
+     "label": "Inheritance Tax",
+     "cents": 2308500
+    },
+    {
+     "label": "Charges for Services",
+     "cents": 7311500
+    },
+    {
+     "label": "Interest",
+     "cents": 1632800
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 7110500
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 10,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": false,
+   "secondReaderAgreed": true,
+   "flags": [],
+   "arithmetic": {
+    "ranCount": 6,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": true,
+    "modelTiesToBalances": true
+   },
    "file": "Logan_County_FY2023.pdf"
   },
   {
@@ -48883,8 +49641,8 @@
    "fy": 2023,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2023/Madison_County_FY2023.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "NO_TOTALS",
+   "reason": "statement page found but TOTAL RECEIPTS / TOTAL DISBURSEMENTS did not parse",
    "file": "Madison_County_FY2023.pdf"
   },
   {
@@ -49422,7 +50180,7 @@
    "fy": 2023,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2023/Platte_County_FY2023.pdf",
-   "status": "UNCORROBORATED",
+   "status": "OK",
    "reason": null,
    "accountingBasis": "cash",
    "declaredBasis": "CASH",
@@ -49464,13 +50222,12 @@
    "statementPageScanned": true,
    "secondReaderAgreed": true,
    "flags": [
-    "COLUMNS_DID_NOT_CROSS_FOOT",
     "READ_FROM_A_SCAN",
     "FIGURES_READ_FROM_DAMAGED_TEXT"
    ],
    "arithmetic": {
-    "ranCount": 5,
-    "anyFailed": true,
+    "ranCount": 6,
+    "anyFailed": false,
     "rollForward": true,
     "netChangeTies": true,
     "modelTiesToBalances": true
@@ -50545,8 +51302,75 @@
    "fy": 2024,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2024/Antelope_County_FY2024.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 200 cents against this government's own fund balance of 827600 cents — 0.0242%, under the 0.5% the smallest real APA year reaches",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 1475904800,
+   "revenueBy": "the statement's own net change equals its excess, so it carries no other financing",
+   "corroborated": true,
+   "receipts": 1475904800,
+   "disbursements": 1273699200,
+   "otherFinancing": null,
+   "otherFinancingDerived": 0,
+   "beginning": 622000,
+   "ending": 923827600,
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 845296800
+    },
+    {
+     "label": "Motor Vehicle",
+     "cents": 46627500
+    },
+    {
+     "label": "Inheritance",
+     "cents": 108828400
+    },
+    {
+     "label": "Nameplate Capacity",
+     "cents": 49484600
+    },
+    {
+     "label": "Other",
+     "cents": 6033700
+    },
+    {
+     "label": "Investment Income",
+     "cents": 45098700
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 282532300
+    },
+    {
+     "label": "Charges for Services",
+     "cents": 85023700
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 6979100
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 10,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": false,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "ranCount": 5,
+    "anyFailed": true,
+    "rollForward": false,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
    "file": "Antelope_County_FY2024.pdf"
   },
   {
@@ -53654,8 +54478,77 @@
    "fy": 2024,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2024/Madison_County_FY2024.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 3101281700,
+   "revenueBy": null,
+   "corroborated": false,
+   "receipts": 3101281700,
+   "disbursements": 3182999300,
+   "otherFinancing": null,
+   "otherFinancingDerived": null,
+   "beginning": null,
+   "ending": 2222579300,
+   "receiptLeaves": [
+    {
+     "label": "Property Taxes",
+     "cents": 1829250100
+    },
+    {
+     "label": "Intergovernmental - State",
+     "cents": 712215500
+    },
+    {
+     "label": "Intergovernmental - Federal",
+     "cents": 3849100
+    },
+    {
+     "label": "In-Iieu ofTaxes",
+     "cents": 36457300
+    },
+    {
+     "label": "Other Taxes",
+     "cents": 143212400
+    },
+    {
+     "label": "Licenses and Permits",
+     "cents": 1661300
+    },
+    {
+     "label": "Charges for Services",
+     "cents": 104556400
+    },
+    {
+     "label": "Commissions",
+     "cents": 79430200
+    },
+    {
+     "label": "Interest",
+     "cents": 122889100
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 67760300
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 9,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": true,
+   "flags": [
+    "READ_FROM_A_SCAN"
+   ],
+   "arithmetic": {
+    "ranCount": 3,
+    "anyFailed": false,
+    "rollForward": null,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
    "file": "Madison_County_FY2024.pdf"
   },
   {
@@ -55300,8 +56193,75 @@
    "fy": 2025,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2025/Antelope_County_FY2025.pdf",
-   "status": "IMPLAUSIBLE_TOTAL",
-   "reason": "read 1625 cents, below the 10000000-cent floor for this family of government",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 1625977300,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document",
+   "corroborated": false,
+   "receipts": 1716208000,
+   "disbursements": 1625977500,
+   "otherFinancing": null,
+   "otherFinancingDerived": -90230700,
+   "beginning": 400,
+   "ending": 200,
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 865927200
+    },
+    {
+     "label": "Motor Vehicle",
+     "cents": 50143500
+    },
+    {
+     "label": "Inheritance",
+     "cents": 59714100
+    },
+    {
+     "label": "Nameplate Capacity",
+     "cents": 70173000
+    },
+    {
+     "label": "Other",
+     "cents": 6026600
+    },
+    {
+     "label": "Investment Income",
+     "cents": 48346000
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 504472100
+    },
+    {
+     "label": "Charges for Services",
+     "cents": 85137200
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 26268300
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 10,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": false,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "FIGURES_READ_FROM_DAMAGED_TEXT",
+    "READERS_DISAGREE"
+   ],
+   "arithmetic": {
+    "ranCount": 5,
+    "anyFailed": true,
+    "rollForward": false,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
    "file": "Antelope_County_FY2025.pdf"
   },
   {
@@ -56922,8 +57882,59 @@
    "fy": 2025,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2025/Gage_County_FY2025.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 2317330700,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 2317330700,
+   "disbursements": 2351667300,
+   "otherFinancing": 0,
+   "otherFinancingDerived": null,
+   "beginning": 2686801400,
+   "ending": 2652464800,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 1310984200
+    },
+    {
+     "label": "Licenses and Permits",
+     "cents": 15452800
+    },
+    {
+     "label": "Investment Income",
+     "cents": 151338600
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 576449300
+    },
+    {
+     "label": "Charges for Services",
+     "cents": 101173100
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 161932700
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 10,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": false,
+   "secondReaderAgreed": true,
+   "flags": [],
+   "arithmetic": {
+    "ranCount": 7,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": true,
+    "modelTiesToBalances": true
+   },
    "file": "Gage_County_FY2025.pdf"
   },
   {
@@ -58710,9 +59721,65 @@
    "fy": 2025,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2025/Platte_County_FY2025.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
-   "file": "Platte_County_FY2025.pdf"
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 3028438100,
+   "revenueBy": "other financing derived from the fund balances, uncorroborated within this document, and its opening balance matches the FY2024 filing's closing balance",
+   "corroborated": true,
+   "receipts": 3028438100,
+   "disbursements": 3431525900,
+   "otherFinancing": null,
+   "otherFinancingDerived": 0,
+   "beginning": 2180486000,
+   "ending": 1777398200,
+   "receiptLeaves": [
+    {
+     "label": "Taxes",
+     "cents": 1655749700
+    },
+    {
+     "label": "Licenses and Permits",
+     "cents": 17659200
+    },
+    {
+     "label": "Investment Income",
+     "cents": 101602500
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 1063017400
+    },
+    {
+     "label": "Charges for Services",
+     "cents": 157195400
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 33213900
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 9,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": true,
+   "secondReaderAgreed": true,
+   "flags": [
+    "READ_FROM_A_SCAN",
+    "SCOPE_NOT_STATED_ON_PAGE",
+    "FIGURES_READ_FROM_DAMAGED_TEXT"
+   ],
+   "arithmetic": {
+    "ranCount": 4,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
+   "file": "Platte_County_FY2025.pdf",
+   "corroboratedByChain": true
   },
   {
    "name": "Polk County",
@@ -59016,8 +60083,73 @@
    "fy": 2025,
    "filingType": "Audit",
    "url": "https://auditors.nebraska.gov/Audits_Filed/2025/Saunders_County_FY2025.pdf",
-   "status": "NO_STATEMENT",
-   "reason": "no governmental-funds cash statement page matched",
+   "status": "UNCORROBORATED",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 3216111700,
+   "revenueBy": "the statement's own net change equals its excess, so it carries no other financing",
+   "corroborated": true,
+   "receipts": 3216111700,
+   "disbursements": 3524840200,
+   "otherFinancing": null,
+   "otherFinancingDerived": 0,
+   "beginning": 3652898400,
+   "ending": 3344169900,
+   "receiptLeaves": [
+    {
+     "label": "Property",
+     "cents": 1297124500
+    },
+    {
+     "label": "Motor Vehicle",
+     "cents": 174198900
+    },
+    {
+     "label": "Inheritance",
+     "cents": 111041800
+    },
+    {
+     "label": "E911 Payments",
+     "cents": 10345600
+    },
+    {
+     "label": "Other",
+     "cents": 21271600
+    },
+    {
+     "label": "Investment Income",
+     "cents": 126904700
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 766583500
+    },
+    {
+     "label": "Charges for Services",
+     "cents": 422122400
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 286518700
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 10,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": false,
+   "secondReaderAgreed": true,
+   "flags": [
+    "COLUMNS_DID_NOT_CROSS_FOOT"
+   ],
+   "arithmetic": {
+    "ranCount": 4,
+    "anyFailed": true,
+    "rollForward": true,
+    "netChangeTies": null,
+    "modelTiesToBalances": null
+   },
    "file": "Saunders_County_FY2025.pdf"
   },
   {

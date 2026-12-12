@@ -1,0 +1,52 @@
+                                                                        SAUNDERS COUNTY
+                                                            STATEMENT OF CASH RECEIPTS DISBURSEMENTS,
+                                                             AND CHANGES IN CASH BASIS FUND BALANCES
+                                                                      GOVERNMENTAL FUNDS
+                                                                 FOR THE YEAR ENDED JUNE 30, 2025
+
+                                                                        Public Safety                                              Health                           Total
+                                                                        Radio System          Public Works      Inheritance        Services       Nonmajor      Governmental
+                                                      General Fund      Project Fund             Fund              Fund           Bond Fund         Funds          Funds
+          RECEIPTS
+          Taxes:
+           Property                               $      11,769,181     $           -         $           -     $           -     $           -   $ 1,202,064   $ 12,971,245
+           Motor Vehicle                                  1,741,989                 -                     -                 -                 -             -      1,741,989
+           Inheritance                                            -                 -                     -         1,110,418                 -             -      1,110,418
+           E911 Payments                                          -                 -                     -                 -                 -       103,456        103,456
+           Other                                            162,653                 -                   244                 -                 -        49,819        212,716
+          Investment Income                               1,101,395                 -                     -                 -           137,109        30,543      1,269,047
+          Intergovernmental                                 228,601                 -             4,720,593                 -         1,200,000     1,516,641      7,665,835
+          Charges for Services                            3,797,489                 -                 7,227                 -                 -       416,507      4,221,224
+          Miscellaneous                                     131,561         2,593,094               116,922                 -                 -        23,610      2,865,187
+            TOTAL RECEIPTS                               18,932,870         2,593,094             4,844,986         1,110,418         1,337,109     3,342,639     32,161,117
+
+          DISBURSEMENTS
+          General Government                              7,938,553                 -                     -                   -               -      464,989       8,403,542
+          Public Safety                                   6,683,482         7,690,305                     -                   -               -    1,526,792      15,900,579
+          Public Works                                      128,215                 -             7,771,135                   -               -      929,400       8,828,750
+          Public Assistance                                  70,556                 -                     -                   -               -      149,628         220,184
+          Culture and Recreation                                  -                 -                     -                   -               -       22,796          22,796
+          Debt Service:
+           Principal Payments                                     -                 -                     -                   -        690,000       904,971       1,594,971
+           Interest and Fiscal Charges                            -                 -                     -                   -        225,974        51,605         277,579
+            TOTAL DISBURSEMENTS                          14,820,806         7,690,305             7,771,135                   -        915,974     4,050,182      35,248,402
+
+          EXCESS (DEFICIENCY) OF RECEIPTS
+           OVER (UNDER) DISBURSEMENTS                     4,112,063         (5,097,211)           (2,926,148)       1,110,418          421,135      (707,542)     (3,087,285)
+
+          OTHER FINANCING
+           SOURCES (USES)
+          Transfers in                                         2,199        3,624,682             2,806,554                  -                -      629,250       7,062,685
+          Transfers out                                   (4,760,804)               -                     -         (2,175,000)               -     (126,881)     (7,062,685)
+          TOTAL FINANCING
+           SOURCES (USES)                                 (4,758,605)       3,624,682             2,806,554         (2,175,000)               -      502,369               -
+
+          Net Change in Fund Balances                      (646,541)        (1,472,529)            (119,595)        (1,064,582)        421,135      (205,173)     (3,087,285)
+          CASH BASIS FUND
+           BALANCES - BEGINNING                          10,247,459         6,198,608             6,306,509         3,974,423         3,851,823    5,950,162      36,528,984
+
+          CASH BASIS FUND
+           BALANCES - ENDING                      $       9,600,918     $   4,726,079         $   6,186,915     $ 2,909,842       $ 4,272,958     $ 5,744,988   $ 33,441,699
+See accompanying notes to financial statements.
+
+                                                                                          8

@@ -1,0 +1,55 @@
+                                                  ANTELOPE COUNTY
+
+                               STATEMENT OF CASH RECEIPTS, DISBURSEMENTS
+                                     AND CHANGES IN FUND BALANCES
+                                         GOVERNMENTAL FUNDS
+
+                                                 Year Ended June 30, 2024
+
+                                                                                                                Total
+                                                            Road &           Inheritance      Nonmajor       Governmental
+                                         General Fund     Briclac Fund         Fund            Funds            Funds
+RECEIPTS
+Taxes:
+  Property                               $ 7,930,443      $                  $               $     522,525    $ 8,452,968
+ Motor Vehicle                               466,275                                  -               -           466,275
+  Inheritance                                    -                               1,088,284            -         1,088,284
+ Nameplate Capacity                          462,165                                  -             32,681        494,846
+ Other                                        58,396                                                 1,941         60,337
+Investment Income                            449,950                                  -              1,037        450,987
+Intergovernmental                             32,995          2,791,391                                937      2,825,323
+Charges for Services                         458,151              2,178                            389,908        850,237
+Miscellaneous                                 61,606              8.185                                -           69,791
+   TOTAL RECEIPTS                          9.919,981          2,801,754          1.088,284         949.029     14,759,048
+
+DISBURSEMENTS
+General Government                         2,755,658                                               72,032       2,827,690
+Public Safety                              1,312,970               -                  -           304,979       1,617,949
+Public Works                                  97,210          7,312,924                               408       7,410,542
+Public Assistance                             41,624               -                                3,927          45,551
+Culture and Recreation                        19,690                                                3,466          23,156
+Debt Service:
+ Principal Payments                              -                                                 720,400        720,400
+ Interest and Fiscal Charges                                       -                                91,704         91,704
+  TOTAL DISBURSEMENTS                      4,227,152          7,312,924                          1,196,916     12.736.992
+
+EXCESS (DEFICIENCY) OF RECEIPTS
+ OVER (UNDER) DISBURSEMENTS                5,692,829          (4,511,170)        1,088,284       (247.887)     2,022,056
+
+OTHER FINANCING SOURCES (USES)
+Transfers in                                   12,920         4,450,000                                        4,462,920
+Transfers out                             (4,050,000)              -          (400.0001           (12,920)    (4.462,920)
+TOTAL OTHER FINANCING
+ SOURCES (USES)                           (4,037,080)         4,450.000       (400,000)           (12,920)
+
+Net Change in Fund Balances               1,655,749               (61,170)        688,284     (260,807)        2,022,056
+
+FUND BALANCES - BEGINNING                  2,113,735              132,679        2.636,686       2,333,120     7.216220
+
+FUND BALANCES - ENDING                  $ 1769,484        $        71,509    $ 3.324,970     $ 2.072.313     $ 9.238,276
+
+
+
+
+See accompanying notes to financial statements
+                                                              8

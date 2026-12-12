@@ -1,0 +1,45 @@
+                                                                                                                                        EXHIBIT B
+                                                               BUFFALO COUNTY, NEBRASKA
+                                                   STATEMENT OF CASH BASIS ASSETS, FUND BALANCES,
+                                             CASH RECEIPTS, DISBURSEMENTS, AND CHANGES IN FUND BALANCES
+                                                                 GOVERNMENTAL FUNDS
+                                                     AS OF AND FOR THE YEAR ENDED JUNE 30, 2022
+
+                                                                                                            COVID
+                                                                                Inheritance    Health      American       Other
+                                                     General        Road            Tax       Reserve       Rescue     Governmental
+                                                      Fund          Fund           Fund        Fund          Plan         Funds
+
+    RECEIPTS
+      Taxes                                         20,276,362                  1,283,845                               1,477,855     23,038,062
+      Federal                                          163,362                                             4,822,840       11,696      4,997,898
+      State                                          2,221,431    4,431,311                                             2,124,051      8,776,793
+      Local                                          5,322,399      408,090                   3,063,726                   481,037      9,275,252
+      Interest                                          50,068                      8,264                                     101         58,433
+                 Total receipts                     28,033,622    4,839,401     1,292,109     3,063,726    4,822,840    4,094,740     46,146,437
+
+    DISBURSEMENTS
+6
+
+
+
+
+      Current
+        General government                          15,508,767                    606,284                                             16,115,051
+        Public Safety                                9,274,795                                                            261,580      9,536,375
+        Public Works                                              6,920,314                                             1,677,872      8,598,186
+        Public Welfare and Social Services            427,743                                 3,280,114    1,320,782      127,740      5,156,380
+        State taxes                                                                                                         6,380          6,380
+         Debt service
+           Principal                                                                                                    1,685,000      1,685,000
+           Interest                                                                                                       217,035        217,035
+           Admin fee                                                                                                        1,050          1,050
+              Total disbursements                   25,211,305    6,920,314       606,284     3,280,114    1,320,782    3,976,657     41,315,457
+
+    EXCESS (DEFICIENCY) OF RECEIPTS
+      OVER DISBURSEMENTS                             2,822,317    (2,080,913)     685,825      (216,388)   3,502,058      118,083      4,830,981
+
+    OTHER FINANCING SOURCES (USES)
+      Operating transfers in                           500,000    2,500,000                                               677,966      3,677,966
+      Operating transfers out                       (2,980,000)    (197,966)     (500,000)                                            (3,677,966)
+           Total other financing sources (uses)     (2,480,000)   2,302,034      (500,000)                                677,966
