@@ -1,0 +1,52 @@
+                                           CITY OF AINSWORTH, NEBRASKA
+                       STATEMENT OF REVENUES, EXPENDITURES, AND CHANGES
+                  IN FUND BALANCES - MODIFIED CASH BASIS - GOVERNMENTAL FUNDS
+                                           For the year ended September 30, 2023
+                                                                                                             Other          Total
+                                                                                              Debt        Governmental   Governmental
+                                          General          Street            LB840           Service         Funds          Funds
+REVENUES
+  Taxes:
+     Property                         $     418,917    $        -        $        -      $        -       $       -      $     418,917
+     Motor vehicle                           35,728             -                 -               -               -             35,728
+     Sales                                   79,484          62,314           198,711         238,453          79,484          658,446
+     Occupation                               2,041             -                 -               -               -              2,041
+  Franchise fees                            310,630             -                 -               -               -            310,630
+  Intergovernmental                         174,629         187,011               -               -               -            361,640
+  Special assessments                           -               498               -               -               -                498
+  Lease and rent                             18,883             -                 -               -               -             18,883
+  Licenses and permits                        6,659             -                 -               -               -              6,659
+  Charges for services                       40,337             -                 -               -               -             40,337
+  Grants and contributions                      766             -                 -               -               -                766
+  Loan collections                              -               -              72,226             -            20,732           92,958
+  Interest income                             9,523             179               618             856           1,035           12,211
+  Other income                               22,573           1,310               -               -               -             23,883
+        Total revenues                    1,120,170         251,312           271,555         239,309         101,251        1,983,597
+EXPENDITURES
+  General government                        437,844             -                 -                -            2,250          440,094
+  Public safety                             294,469             -                 -                -              -            294,469
+  Public works                               68,554         373,267               -                -              -            441,821
+  Environment and leisure                   338,234             -                 -                -              -            338,234
+  Economic development                          -               -             461,612              -              -            461,612
+  Community improvement                     140,000             -                 -                -           71,405          211,405
+  Capital outlay                             45,114          73,365               -                -              -            118,479
+  Principal payments on debt                    -            22,327               -                -              -             22,327
+  Interest payments on debt                     -             5,842               -                -              -              5,842
+        Total expenditures                1,324,215         474,801           461,612              -           73,655        2,334,283
+       Excess (deficiency) of
+         revenues over expenditures        (204,045)       (223,489)         (190,057)        239,309          27,596        (350,686)
+OTHER FINANCING
+ SOURCES (USES)
+   Transfers in                              90,000          28,169               -                -              -           118,169
+   Transfers out                                -               -                 -           (147,349)       (90,000)       (237,349)
+     Net transfers                           90,000          28,169               -           (147,349)       (90,000)       (119,180)
+       Net change in fund balances         (114,045)       (195,320)         (190,057)         91,960         (62,404)       (469,866)
+Fund balances - September 30, 2022        1,220,615         563,980           354,254         424,002         690,820        3,253,671
+
+Fund balances - September 30, 2023    $ 1,106,570      $    368,660      $    164,197    $    515,962     $   628,416    $ 2,783,805
+
+
+
+
+                                                See notes to financial statements.
+                                                                    17

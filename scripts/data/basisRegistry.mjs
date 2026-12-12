@@ -1074,8 +1074,18 @@ export const BASIS_REGISTRY = [
     },
   },
   {
+    // ⭐ WIDENED 2026-12-11 TO COVER `(GAAP basis)`. This axis asks ONE
+    // question — plan or actual — and a GAAP municipal audit answers it the
+    // same way the cash ones do: it is a filed, audited, closed year. The
+    // recognition basis is a different axis, and it has its own entry there.
+    //
+    // ⚠ The alternation keeps `Waiver Filing` beside `Audit Report` because
+    // the two make the same claim here too. A "Municipal Waiver Filing (GAAP
+    // basis)" is not a string this route can write — `WAIVER_BASIS_BRANCHES`
+    // has no GAAP branch, a waiver form being a state-printed cash schedule
+    // with no opinion paragraph to declare a basis in.
     id: 'ne-apa-municipal-actual',
-    match: /^Nebraska Auditor of Public Accounts — Municipal (?:Audit Report|Waiver Filing) \((?:cash basis|modified cash basis|basis not stated)\)$/,
+    match: /^Nebraska Auditor of Public Accounts — Municipal (?:Audit Report|Waiver Filing) \((?:cash basis|modified cash basis|GAAP basis|basis not stated)\)$/,
     value: BASIS.ACTUAL,
     evidence: {
       document: 'Each government\'s own filing, published by the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit (Actual) Data Query, "Cities and Villages" subtype. FY2012-FY2025.',
@@ -1085,7 +1095,13 @@ export const BASIS_REGISTRY = [
         + 'Disbursements for a year that has ended, with beginning and ending balances on '
         + 'its lines 3 and 24. ⚠ Nebraska\'s sibling ?budget=1 query, which would carry '
         + 'adopted figures, is not a source for this route at all — these rows come from '
-        + 'the per-entity PDF.',
+        + 'the per-entity PDF. '
+        + '⭐ GAAP branch MEASURED 2026-12-11 over scripts/data/neGaapMunicipalReadings.json: '
+        + '287 publishable municipality-years across 69 governments, FY2012-FY2025, every '
+        + 'one read from a statement headed "... AND CHANGES IN FUND BALANCES" whose '
+        + 'beginning balance, net change and ending balance close on each other. A '
+        + 'statement that rolls one year\'s closing balance into the next cannot be a '
+        + 'plan.',
     },
   },
   {

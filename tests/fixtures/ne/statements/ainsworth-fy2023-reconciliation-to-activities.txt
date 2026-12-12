@@ -1,0 +1,30 @@
+                           CITY OF AINSWORTH, NEBRASKA
+   RECONCILIATION OF THE STATEMENT OF REVENUES, EXPENDITURES,
+       AND CHANGES IN FUND BALANCES - MODIFIED CASH BASIS -
+      GOVERNMENTAL FUNDS TO THE STATEMENT OF ACTIVITIES
+                           For the year ended September 30, 2023
+
+
+Total net change in fund balances - governmental funds                         $   (469,866)
+
+Amounts reported for governmental activities in the statement of
+  activities are different because:
+
+Capital outlays are reported in governmental funds as expenditures.
+  However, in the statement of activities, the cost of those assets
+  is allocated over their estimated useful lives as depreciation expense.
+  This is the amount by which capitalized capital outlay ($118,479)
+  is exceeded by depreciation expense ($226,197) during the period.                (107,718)
+
+Repayment financing agreement principal is an expenditure
+  in the governmental funds, but the repayment reduces long-term liabilities
+  in the statement of net position.                                                 22,327
+
+Change in net position of governmental activities                              $   (555,257)
+
+
+
+
+                               See notes to financial statements.
+
+                                               18

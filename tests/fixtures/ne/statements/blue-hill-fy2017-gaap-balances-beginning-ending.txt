@@ -1,0 +1,51 @@
+                                                CITY OF BLUE HILL, NEBRASKA
+                             STATEMENT OF REVENUES, EXPENDITURES, AND CHANGES IN FUND BALANCES
+                                                    GOVERNMENTAL FUNDS
+                                             For the Year Ended September 30, 2017
+
+
+                                                                                                                            Total
+                                                                                                          Golf Course    Governmental
+                                          General Fund   Street Fund      Dump Fund         Keno Fund        Fund           Funds
+REVENUES
+Property taxes                            $   159,400    $     24,765     $        -    $            -    $         -    $   184,165
+Sales and other taxes                         138,700          24,781              -                 -              -        163,481
+Fees, taxes, permits and licenses              12,869           4,507              -                 -          3,200         20,576
+State shared revenue                           21,467          75,968              -                 -              -         97,435
+Highway allocation                                  -         109,918              -                 -              -        109,918
+Charges for services                           16,822               -         83,665                 -              -        100,487
+Operating revenue                                   -               -          8,010           137,372              -        145,382
+Investment income                                 523               -              -                 -              -            523
+Miscellaneous                                   7,253           3,250            126                60            378         11,067
+   Total revenues                         $   357,034    $    243,189     $   91,801    $      137,432    $     3,578    $   833,034
+
+EXPENDITURES
+Current operating:
+ General government                       $    45,905    $          -     $        -    $            -    $         -    $    45,905
+ Public health and safety                      11,222               -         92,637                 -              -        103,859
+ Public works                                       -         781,519              -                 -              -        781,519
+ Cultural and recreational                    148,100               -              -           146,889          7,313        302,302
+Capital outlay                                 20,985           9,755              -                 -              -         30,740
+Debt service:
+ Principal                                          -        1,243,229             -                 -              -      1,243,229
+ Interest                                           -           29,680             -                 -              -         29,680
+   Total expenditures                     $   226,212    $   2,064,183    $   92,637    $      146,889    $     7,313    $ 2,537,234
+
+Excess (deficiency) of revenues over
+ (under) expenditures                     $   130,822    $ (1,820,994)    $     (836)   $       (9,457)   $    (3,735)   $ (1,704,200)
+
+OTHER FINANCING SOURCES (USES)
+Bond proceeds                             $         -    $   1,140,000    $        -    $            -    $         -    $ 1,140,000
+Transfers in                                        -           50,000             -                 -              -         50,000
+Transfers out                                 (50,000)               -             -                 -              -        (50,000)
+   Total other financing sources (uses)   $   (50,000)   $   1,190,000    $        -    $            -    $         -    $ 1,140,000
+     Net change in fund balances          $    80,822    $    (630,994)   $     (836)   $       (9,457)   $    (3,735)   $ (564,200)
+Fund balances - beginning                     380,747          (39,165)        1,581            (6,507)         6,594        343,250
+Fund balances - ending                    $   461,569    $    (670,159)   $      745    $      (15,964)   $     2,859    $ (220,950)
+
+
+
+
+See Notes to Financial Statements.
+
+                                                                 12

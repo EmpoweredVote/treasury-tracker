@@ -101,10 +101,23 @@ describe('the data_source carries the document AND the basis', () => {
     expect(AUDIT_BASIS_BRANCHES[ACCOUNTING_BASIS.UNKNOWN]).toBeUndefined();
   });
 
-  it('⛔ refuses a GAAP basis outright — it is a different quantity', () => {
-    for (const row of [AUDIT, WAIVER]) {
-      expect(() => dataSourceFor({ ...row, accountingBasis: 'gaap' })).toThrow();
-    }
+  it('⭐⭐⭐ an AUDIT on a GAAP basis publishes — into a family of its OWN', () => {
+    // ⛔ THIS TEST USED TO ASSERT THE OPPOSITE, and the refusal it guarded was
+    // never about the document being unreadable. It was about publishing a
+    // GAAP figure under a label that says cash. Reversed 2026-12-11: the
+    // basis is in the string, so the figure can be published and still say
+    // which statement it came from. 287 municipality-years across 69
+    // governments were behind it.
+    expect(dataSourceFor({ ...AUDIT, accountingBasis: 'gaap' }))
+      .toBe('Nebraska Auditor of Public Accounts — Municipal Audit Report (GAAP basis)');
+  });
+
+  it('⛔⛔ a WAIVER on a GAAP basis is still refused — it is a contradiction', () => {
+    // A waiver form is a state-printed cash schedule, filed INSTEAD of an
+    // audit, with no opinion paragraph to declare a basis in. A `gaap` waiver
+    // can only be a bug upstream, and guessing which family it meant would
+    // publish a figure under a document nobody chose.
+    expect(() => dataSourceFor({ ...WAIVER, accountingBasis: 'gaap' })).toThrow();
   });
 
   it('every name this route can write is declared for the never-overwrite guard', () => {
@@ -114,13 +127,14 @@ describe('the data_source carries the document AND the basis', () => {
     const written = new Set([
       dataSourceFor({ ...AUDIT, accountingBasis: 'cash' }),
       dataSourceFor({ ...AUDIT, accountingBasis: 'modified_cash' }),
+      dataSourceFor({ ...AUDIT, accountingBasis: 'gaap' }),
       dataSourceFor({ ...WAIVER, accountingBasis: 'cash' }),
       dataSourceFor({ ...WAIVER, accountingBasis: 'modified_cash' }),
       dataSourceFor({ ...WAIVER, accountingBasis: 'unknown' }),
     ]);
-    expect(written.size).toBe(5);
+    expect(written.size).toBe(6);
     for (const n of written) expect(DATA_SOURCE_NAMES, n).toContain(n);
-    expect(DATA_SOURCE_NAMES).toHaveLength(5);
+    expect(DATA_SOURCE_NAMES).toHaveLength(6);
   });
 });
 

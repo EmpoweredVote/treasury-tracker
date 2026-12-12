@@ -15,9 +15,11 @@
  *              => fund_scope ALL_FUNDS, audit grade SELF_REPORTED_UNAUDITED
  *
  *     AUDIT    the same governmental-funds statement a county publishes, with
- *              an independent auditor's opinion on a cash or modified-cash
- *              basis.
- *              => fund_scope TOTAL_GOVERNMENTAL, audit grade AUDITED_OCBOA
+ *              an independent auditor's opinion — on a cash, modified-cash or
+ *              (since 2026-12-11) GAAP basis.
+ *              => fund_scope TOTAL_GOVERNMENTAL, audit grade AUDITED_OCBOA,
+ *                 or AUDITED_GAAP where the opinion says GAAP. ⛔ The grade
+ *                 forks on the BASIS; see `auditGradeFor`.
  *
  * ⚠⚠ Summing or charting those two as one series would mix an electric
  * utility into a general fund. `fundScope.areComparable` requires EQUAL
@@ -66,6 +68,26 @@ export const WAIVER_SOURCE_BASE =
 export const AUDIT_BASIS_BRANCHES = Object.freeze({
   [ACCOUNTING_BASIS.CASH]: 'cash basis',
   [ACCOUNTING_BASIS.MODIFIED_CASH]: 'modified cash basis',
+  // ⭐⭐⭐ THE THIRD BRANCH — ADDED 2026-12-11, AND IT REVERSES A REFUSAL.
+  //
+  // Until today the docblock below read "GAAP filings are refused upstream
+  // with their own status", and it was true: `sweepNeMunicipalFy2012.mjs`
+  // marks 715 audits `GAAP_BASIS` and never opens them. 115 municipalities
+  // sat behind that — Bellevue, Grand Island, Norfolk, Columbus, La Vista,
+  // Gretna, Papillion, Beatrice, Blair.
+  //
+  // ⚠⚠ THE REFUSAL WAS NEVER ABOUT THE DOCUMENT BEING UNREADABLE. It was
+  // about publishing a GAAP figure under a label that says cash, which is
+  // what a single family carrying both bases would do. A branch of its own
+  // fixes that at the source: `accounting_basis` is stamped FROM
+  // `data_source`, so the string has to say which statement the figure came
+  // from, and now it does.
+  //
+  // ⛔ This is the municipal half of the same reversal the counties got
+  // (#464/#465). The quantity is the SAME governmental-funds measure the
+  // cash municipalities publish; only the recognition basis differs, and that
+  // difference is declared rather than hidden.
+  [ACCOUNTING_BASIS.GAAP]: 'GAAP basis',
 });
 
 /**
@@ -123,9 +145,10 @@ function filingOf(row) {
  * The publisher string for one municipal-year.
  *
  * ⚠⚠ THROWS rather than defaulting, in both directions: an unknown filing
- * type, and a basis the chosen family does not publish. `gaap` reaches here
- * only through a bug — GAAP filings are refused upstream with their own
- * status — and an AUDIT at `unknown` is the failed read described above.
+ * type, and a basis the chosen family does not publish. An AUDIT at `unknown`
+ * is the failed read described above; a WAIVER at `gaap` is a contradiction,
+ * because a waiver form is a state-printed cash schedule with no opinion
+ * paragraph to declare a basis in.
  */
 export function dataSourceFor(row) {
   const { base, branches } = filingOf(row);
@@ -180,11 +203,24 @@ export function fundScopeFor(row) {
  * nobody ever wrote. `SELF_REPORTED_UNAUDITED` is the honest rung: the figures
  * are the government's own, filed with the state.
  *
- * ⚠ The audit half matches the county family — an independent opinion on a
- * basis other than GAAP is AUDITED_OCBOA, not AUDITED_GAAP.
+ * ⛔⛔⛔ AND THE AUDIT HALF FORKS ON THE **BASIS**, NOT ON THE FILING TYPE.
+ *
+ * `audited_ocboa` means, in those words, "audited on a basis OTHER THAN
+ * GAAP". Returning it for a GAAP audit would not be a loose label — it would
+ * assert the one thing the value exists to deny. The three GAAP counties made
+ * this mistake nearly reachable in #465: widening the OCBOA registry entry to
+ * cover them was the cheapest edit available and it was the wrong one.
+ *
+ * ⚠ `fund_scope` and `basis` are a different case and are widened rather than
+ * forked, because a GAAP municipal audit makes the IDENTICAL claim on both
+ * axes: the governmental funds, as actuals.
  */
 export function auditGradeFor(row) {
-  return filingOf(row).grade;
+  const { grade } = filingOf(row);
+  if (grade === AUDIT_GRADE.AUDITED_OCBOA && row?.accountingBasis === ACCOUNTING_BASIS.GAAP) {
+    return AUDIT_GRADE.AUDITED_GAAP;
+  }
+  return grade;
 }
 
 /** The window this route covers. FY2011 and earlier belong to the query route. */

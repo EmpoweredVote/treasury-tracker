@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11",
+ "generatedAt": "2026-12-12",
  "subtype": "Counties",
  "accountingBasis": "gaap",
  "source": "Nebraska Auditor of Public Accounts, per-entity audit PDFs linked from https://www.nebraska.gov/auditor/reports/index.cgi?audit=1",
@@ -35,6 +35,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 29,
+   "joinedPage": null,
    "pages": 188,
    "candidatePages": [
     29
@@ -70,6 +71,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 30,
+   "joinedPage": null,
    "pages": 199,
    "candidatePages": [
     30
@@ -105,6 +107,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 30,
+   "joinedPage": null,
    "pages": 194,
    "candidatePages": [
     30
@@ -140,6 +143,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 30,
+   "joinedPage": null,
    "pages": 189,
    "candidatePages": [
     30
@@ -175,6 +179,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 32,
+   "joinedPage": null,
    "pages": 181,
    "candidatePages": [
     32
@@ -210,6 +215,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 32,
+   "joinedPage": null,
    "pages": 180,
    "candidatePages": [
     32
@@ -245,6 +251,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 31,
+   "joinedPage": null,
    "pages": 177,
    "candidatePages": [
     31
@@ -280,6 +287,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 31,
+   "joinedPage": null,
    "pages": 176,
    "candidatePages": [
     31
@@ -289,7 +297,7 @@
     "ranCount": 2,
     "anyFailed": true,
     "rollForward": false,
-    "netChangeTies": true,
+    "netChangeTies": false,
     "columnsTie": false
    }
   },
@@ -326,6 +334,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 30,
+   "joinedPage": null,
    "pages": 174,
    "candidatePages": [
     30
@@ -361,6 +370,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 31,
+   "joinedPage": null,
    "pages": 176,
    "candidatePages": [
     31
@@ -396,6 +406,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 29,
+   "joinedPage": null,
    "pages": 169,
    "candidatePages": [
     29
@@ -431,6 +442,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 11,
+   "joinedPage": null,
    "pages": 131,
    "candidatePages": [
     11
@@ -466,6 +478,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 11,
+   "joinedPage": null,
    "pages": 78,
    "candidatePages": [
     11
@@ -503,6 +516,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 11,
+   "joinedPage": null,
    "pages": 94,
    "candidatePages": [
     11
@@ -538,6 +552,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 11,
+   "joinedPage": null,
    "pages": 88,
    "candidatePages": [
     11
@@ -573,6 +588,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 11,
+   "joinedPage": null,
    "pages": 93,
    "candidatePages": [
     11
@@ -619,6 +635,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 11,
+   "joinedPage": null,
    "pages": 92,
    "candidatePages": [
     11
@@ -654,6 +671,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 12,
+   "joinedPage": null,
    "pages": 89,
    "candidatePages": [
     12
@@ -689,6 +707,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 12,
+   "joinedPage": null,
    "pages": 98,
    "candidatePages": [
     12
@@ -698,7 +717,7 @@
     "ranCount": 2,
     "anyFailed": true,
     "rollForward": false,
-    "netChangeTies": true,
+    "netChangeTies": false,
     "columnsTie": true
    }
   },
@@ -724,6 +743,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 11,
+   "joinedPage": null,
    "pages": 96,
    "candidatePages": [
     11
@@ -733,7 +753,7 @@
     "ranCount": 2,
     "anyFailed": true,
     "rollForward": false,
-    "netChangeTies": true,
+    "netChangeTies": false,
     "columnsTie": true
    }
   },
@@ -759,6 +779,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 12,
+   "joinedPage": null,
    "pages": 92,
    "candidatePages": [
     12
@@ -768,7 +789,7 @@
     "ranCount": 2,
     "anyFailed": true,
     "rollForward": false,
-    "netChangeTies": true,
+    "netChangeTies": false,
     "columnsTie": true
    }
   },
@@ -805,6 +826,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 20,
+   "joinedPage": null,
    "pages": 99,
    "candidatePages": [
     20
@@ -840,6 +862,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 21,
+   "joinedPage": null,
    "pages": 105,
    "candidatePages": [
     21
@@ -875,6 +898,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 21,
+   "joinedPage": null,
    "pages": 109,
    "candidatePages": [
     21
@@ -910,6 +934,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 20,
+   "joinedPage": null,
    "pages": 95,
    "candidatePages": [
     20
@@ -945,6 +970,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 20,
+   "joinedPage": null,
    "pages": 81,
    "candidatePages": [
     20
@@ -980,6 +1006,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 20,
+   "joinedPage": null,
    "pages": 82,
    "candidatePages": [
     20
@@ -1015,6 +1042,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 27,
+   "joinedPage": null,
    "pages": 89,
    "candidatePages": [
     27
@@ -1050,6 +1078,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 26,
+   "joinedPage": null,
    "pages": 88,
    "candidatePages": [
     26
@@ -1085,6 +1114,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 21,
+   "joinedPage": null,
    "pages": 74,
    "candidatePages": [
     21
@@ -1120,6 +1150,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 21,
+   "joinedPage": null,
    "pages": 70,
    "candidatePages": [
     21
@@ -1155,6 +1186,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 21,
+   "joinedPage": null,
    "pages": 73,
    "candidatePages": [
     21
@@ -1190,6 +1222,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 21,
+   "joinedPage": null,
    "pages": 75,
    "candidatePages": [
     21
@@ -1225,6 +1258,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 21,
+   "joinedPage": null,
    "pages": 75,
    "candidatePages": [
     21
@@ -1260,6 +1294,7 @@
    "receiptLeaves": [],
    "leavesTie": null,
    "statementPage": 21,
+   "joinedPage": null,
    "pages": 75,
    "candidatePages": [
     21

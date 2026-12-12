@@ -1,0 +1,53 @@
+                              CITY OF BLUE HILL, NEBRASKA
+          STATEMENTS OF REVENUES, EXPENDITURES, AND CHANGES IN FUND BALANCES
+                                  GOVERNMENTAL FUNDS
+                           For the Year Ended September 30, 2012
+
+
+                                                                              Other          Total
+                                                                           Governmental   Governmental
+                                          General Fund    Street Fund         Funds          Funds
+REVENUES
+Property taxes                            $   117,800     $         71     $              $    117,871
+Sales and other taxes                         119,091           15,023                         134,114
+Fees, taxes, permits and licenses              11,357                             4,500         15,857
+State shared revenue                           20,181           43,824                          64,005
+Highway allocation                                              95,841                          95,841
+Charges for services                             7,959                          63,522          71,481
+Bond proceeds                                                  491,740                         491,740
+Grants                                          2,000                                            2,000
+Investment income                                 393                                              393
+Miscellaneous                                  10,345             1,138           7,177         18,660
+ Total revenues                           $   289,126     $    647,637     $     75,199   $   1,011,962
+
+EXPENDITURES
+Current operating:
+ General government                       $     27,169    $                $              $     27,169
+ Public health and safety                       25,503                           63,393         88,896
+ Public works                                                  425,225                         425,225
+ Cultural and recreational                     123,789                            4,711        128,500
+Capital outlay
+Debt service:
+ Principal                                                     553,313                         553,313
+ Interest                                                       31,650                          31,650
+   Total expenditures                     $    176,461    $   1,010,188    $     68,104   $   1,254,753
+
+
+Excess (deficiency) of revenues over
+ (under) expenditures                     $    112,665    $   (362,551)    $      7,095   $   (242,791)
+
+OTHER FINANCING SOURCES (USES)
+Transfers in                              $               $    529,649     $              $    529,649
+Transfers out                                 {207,089)                                       (207,089)
+   Total other financing sources (uses)   $   (207,089)   $    529,649     $              $    322,560
+     Net change in fund balances          $   (94,424)    $    167,098     $      7,095   $     79,769
+Fund balances (deficit)- beginning            328,410         (181,084)          18,059        165,385
+Fund balances (deficit)- ending           $   233,986     $     ~13,986)   $    25,154    $    245,154
+
+
+
+
+See Notes to Financial Statements
+
+
+                                               12

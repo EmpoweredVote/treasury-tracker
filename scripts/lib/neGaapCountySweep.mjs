@@ -38,7 +38,8 @@
  */
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { readGaapGovernmentalFunds } from './neGaapCountyStatement.mjs';
+import { readGaapGovernmentalFunds, wordDatedBalances } from './neGaapCountyStatement.mjs';
+import { joinContinuationPage } from './neAuditStatement.mjs';
 import { READINGS_FILE as CASH_READINGS } from './neAuditFy2012Export.mjs';
 
 /** The committed reading set this sweep writes and `loadNeAuditFy2012.mjs --file` reads. */
@@ -113,6 +114,57 @@ export function readOneGaap(pdfPath, pointer, bin) {
  * below are exactly the part worth a test. `readOneGaap` is now only
  * "shell out to pdftotext, then this".
  */
+export function chooseGaapPage(pages, { fiscalYear = null } = {}) {
+  const hits = [];
+  pages.forEach((p, i) => {
+    let read = readGaapGovernmentalFunds(p, { fiscalYear });
+    let joinedPage = null;
+
+    // ⭐⭐⭐ A STATEMENT PRINTED SIDEWAYS ACROSS TWO PAGES IS ONE STATEMENT.
+    //
+    // Alliance FY2012 puts General, Street and Sales Tax on one PDF page and
+    // Capital Projects, Redevelopment, Airport, Other AND THE TOTAL COLUMN on
+    // the next, which has no title of its own. Read alone the first page
+    // carries no total column at all — `totalColumnOf` finds nothing its
+    // neighbours sum to, because the neighbours are overleaf. Measured on the
+    // 715: this shape is the single largest reason a municipal GAAP filing
+    // was read and could not be proved.
+    //
+    // ⛔⛔ THE JOIN IS KEPT ONLY WHEN IT TURNS AN UNPROVED READING INTO A
+    // PROVED ONE. `joinContinuationPage` pairs each row with the one row
+    // overleaf that makes the combined figures add up, and refuses a row that
+    // has no unique partner — but the page AFTER a statement is not always
+    // its continuation, and a join that leaves the arithmetic failing is
+    // evidence of nothing. The unjoined reading stands in that case, with its
+    // failure intact, exactly as `readAuditPdf` does it on the cash route.
+    if (read?.arithmetic.anyFailed && i + 1 < pages.length) {
+      // ⚠ Dated balance labels are turned into words FIRST — see
+      // `wordDatedBalances`: the join pairs each row with the one overleaf
+      // that makes the combined figures add up, and a date in a label is
+      // counted as two figures that never will.
+      const joinedText = joinContinuationPage(wordDatedBalances(p), pages[i + 1]);
+      const joined = joinedText ? readGaapGovernmentalFunds(joinedText, { fiscalYear }) : null;
+      if (joined && !joined.arithmetic.anyFailed) {
+        // ⚠ The period comes off the ORIGINAL page. Wording the dates is what
+        // makes the join possible and it is also what throws the dates away.
+        read = { ...joined, periodEndYear: joined.periodEndYear ?? read.periodEndYear };
+        joinedPage = i + 2;
+      }
+    }
+
+    if (read) hits.push({ page: i + 1, joinedPage, read });
+  });
+  const clean = hits.filter((h) => !h.read.arithmetic.anyFailed);
+  // ⭐⭐ A CLEAN PAGE FOR **THIS** YEAR BEATS A CLEAN PAGE FOR ANOTHER ONE. A
+  // filing that reprints the prior year's statement — as a comparative, or
+  // because the whole document is last year's audit — offers two pages whose
+  // identities both hold. Preferring the one whose printed period matches the
+  // year being loaded is the only thing that tells them apart.
+  const onPeriod = fiscalYear == null
+    ? [] : clean.filter((h) => h.read.periodEndYear === fiscalYear);
+  return { hits, clean, pick: onPeriod[0] ?? clean[0] ?? hits[0] ?? null };
+}
+
 export function readGaapPages(pages, pointer) {
   const base = {
     name: pointer.name,
@@ -123,13 +175,7 @@ export function readGaapPages(pages, pointer) {
     file: pointer.file,
   };
 
-  const hits = [];
-  pages.forEach((p, i) => {
-    const read = readGaapGovernmentalFunds(p, { fiscalYear: pointer.fy });
-    if (read) hits.push({ page: i + 1, read });
-  });
-  const clean = hits.filter((h) => !h.read.arithmetic.anyFailed);
-  const pick = clean[0] ?? hits[0] ?? null;
+  const { hits, clean, pick } = chooseGaapPage(pages, { fiscalYear: pointer.fy });
 
   if (!pick) {
     return {
@@ -189,6 +235,8 @@ export function readGaapPages(pages, pointer) {
     receiptLeaves: [],
     leavesTie: null,
     statementPage: pick.page,
+    /** The page the sideways continuation was joined from, when there was one. */
+    joinedPage: pick.joinedPage ?? null,
     pages: pages.length,
     candidatePages: hits.map((h) => h.page),
     flags,

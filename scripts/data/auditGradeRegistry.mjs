@@ -1856,7 +1856,43 @@ export const AUDIT_GRADE_REGISTRY = [
         + 'AUDITED_GAAP for exactly that reason: the value may not assert a basis the '
         + 'document denies. ⚠ Distinct from the FY2001-11 query entry above, which is '
         + 'COMPILED_FROM_AUDITED because there the APA republished the figure; here the '
-        + 'figure is read from the audit report itself.',
+        + 'figure is read from the audit report itself. ⛔ The GAAP municipal audits are '
+        + 'NOT in this entry and the pattern was deliberately not widened to take them — '
+        + 'see the entry immediately below.',
+    },
+  },
+  {
+    // ⛔⛔⛔ A SEPARATE ENTRY, AND THE CHEAPEST EDIT WOULD HAVE BEEN THE WRONG
+    // ONE. Adding `GAAP` to the alternation in the entry above is a
+    // three-character change that makes every test pass, and it would grade
+    // 287 GAAP audits `audited_ocboa` — a value that means, in those words,
+    // "audited on a basis OTHER THAN GAAP". It would not be a loose label; it
+    // would assert the one thing the value exists to deny.
+    //
+    // ⚠ `fund_scope` and `basis` WERE widened for this same family, in
+    // fundScopeRegistry and basisRegistry, and that is right: a GAAP
+    // municipal audit makes the identical claim on both — the governmental
+    // funds, as filed actuals. The axes are not interchangeable, and which
+    // ones may be widened has to be asked one at a time.
+    //
+    // ⭐ Same shape as `ne-apa-county-audit-gaap` below, for the same reason
+    // and on the same day.
+    id: 'ne-apa-municipal-audit-gaap',
+    match: /^Nebraska Auditor of Public Accounts — Municipal Audit Report \(GAAP basis\)$/,
+    value: AUDIT_GRADE.AUDITED_GAAP,
+    evidence: {
+      document: 'Each government\'s own filing, published by the Nebraska Auditor of Public Accounts at auditors.nebraska.gov and linked from the APA\'s Audit (Actual) Data Query, "Cities and Villages" subtype. FY2012-FY2025.',
+      figures: 'These filings carry an independent auditor\'s report expressing an opinion '
+        + 'on statements prepared in accordance with accounting principles generally '
+        + 'accepted in the United States — the basis is read out of that opinion per '
+        + 'filing by `ACCOUNTING_BASIS_FOR`, never assumed from the publisher or carried '
+        + 'from another year. Both halves of the grade are therefore evidenced: the '
+        + 'ASSURANCE is an independent opinion, and the MEASUREMENT is GAAP. MEASURED '
+        + '2026-12-11: 287 published municipality-years across 69 governments. ⚠ The '
+        + 'figure published is the GOVERNMENTAL FUNDS column, not the government-wide '
+        + 'total — the same quantity the cash-basis municipalities publish, which is what '
+        + 'keeps the two comparable; see scripts/lib/neGaapCountyStatement.mjs for the '
+        + 'choice and what it costs.',
     },
   },
   {
