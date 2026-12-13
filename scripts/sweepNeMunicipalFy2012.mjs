@@ -53,8 +53,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { readAuditPdf, receiptLeaves, leavesTie, MUNICIPAL_TOTAL_FLOOR_CENTS }
-  from './lib/neAuditStatement.mjs';
+import { readAuditPdf, receiptLeaves, leavesTie, MUNICIPAL_TOTAL_FLOOR_CENTS,
+  preferOcrCopy } from './lib/neAuditStatement.mjs';
 import { readWaiverForm, WAIVER_FORM_SCOPE } from './lib/neWaiverForm.mjs';
 import { balanceChain, applyChainCorroboration, chainSummary } from './lib/neBalanceChain.mjs';
 import { applySeriesFlags, seriesSummary } from './lib/neSeriesCoherence.mjs';
@@ -157,6 +157,10 @@ export function municipalRow(reading, pointer) {
     // `formPage`; this is the same claim about the same thing.
     statementPage: reading.statementPage ?? reading.formPage ?? null,
     statementPageScanned: reading.statementPageScanned ?? reading.formPageScanned ?? null,
+    // ⚠ `?? null`, never `|| null`: `false` is a real answer here — "the
+    // publisher produced this text layer" — and `||` would flatten it to
+    // `null`, which claims nobody looked.
+    textLayerMadeHere: reading.textLayerMadeHere ?? null,
     joinedPage: reading.joinedPage ?? null,
     tailPage: reading.tailPage ?? null,
     flags: (reading.flags ?? []).map((f) => (typeof f === 'string' ? f : f.code)),
@@ -200,6 +204,10 @@ async function main() {
   const { values: opts } = parseArgs({
     options: {
       'pdf-dir': { type: 'string', default: 'ne-apa-muni-pdf' },
+      // ⭐⭐ Our own OCR output, and deliberately WITHOUT a default — see the
+      // county sweep. The previous command line keeps producing the previous
+      // census.
+      'ocr-dir': { type: 'string' },
       out: { type: 'string', default: DEFAULT_OUT },
       fy: { type: 'string', multiple: true },
       limit: { type: 'string' },
@@ -212,6 +220,19 @@ async function main() {
 
   const index = new Map();
   for (const f of fs.readdirSync(dir)) index.set(f.toLowerCase(), f);
+
+  // ⚠ A MISSING --ocr-dir IS FINE; A WRONG ONE IS NOT. A path that does not
+  // exist would silently read every scan from the original and report a
+  // census that looks like the OCR did nothing.
+  const ocrDir = opts['ocr-dir'] ?? null;
+  if (ocrDir && !fs.existsSync(ocrDir)) {
+    console.error(`OCR directory "${ocrDir}" not found.`);
+    process.exit(2);
+  }
+  if (ocrDir) {
+    const n = fs.readdirSync(ocrDir).filter((f) => f.toLowerCase().endsWith('.pdf')).length;
+    console.log(`  ⭐ preferring OUR OCR copies where they exist — ${n} file(s) in ${ocrDir}`);
+  }
 
   const types = {};
   for (const p of pointers) types[p.filingType] = (types[p.filingType] ?? 0) + 1;
@@ -234,7 +255,7 @@ async function main() {
       continue;
     }
     try {
-      rows.push({ ...readOne(path.join(dir, file), p), file });
+      rows.push({ ...readOne(preferOcrCopy(file, { pdfDir: dir, ocrDir }), p), file });
     } catch (err) {
       failed += 1;
       rows.push({

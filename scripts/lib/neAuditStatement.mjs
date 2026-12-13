@@ -198,6 +198,28 @@ export function textLayerProvenance(pdfPath, { bin = resolvePdfInfo() } = {}) {
 }
 
 /**
+ * ⭐⭐ WHICH COPY OF A FILING TO READ — the original the APA served, or the
+ * one we gave a text layer to.
+ *
+ * `scripts/ocrNeScans.py` writes its output to a directory of its own, keyed
+ * by the same filename. That directory holds ONLY filings that arrived as
+ * scans, so "a copy exists here" already means "this is one we OCR'd" — no
+ * status check is needed and none is done.
+ *
+ * ⛔ WITHOUT `ocrDir` THIS MUST NOT LOOK AT ALL. A sweep run with the old
+ * command line has to behave exactly as it did before this option existed,
+ * or a census regenerated from an unchanged invocation would quietly change
+ * underneath whoever ran it.
+ */
+export function preferOcrCopy(file, { pdfDir, ocrDir = null, exists = fs.existsSync } = {}) {
+  if (ocrDir) {
+    const ocrPath = path.join(ocrDir, file);
+    if (exists(ocrPath)) return ocrPath;
+  }
+  return path.join(pdfDir, file);
+}
+
+/**
  * How many pages of this PDF — or of one page range of it — are a FULL-PAGE
  * RASTER, i.e. a scan.
  *
