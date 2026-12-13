@@ -107,6 +107,24 @@ ACCEPT_CONFIDENCE = 70.0
 # these sideways statements needs.
 ROTATIONS = [0, -90, 90, 180]
 
+# ⭐⭐ THE PROVENANCE MARKER, STAMPED INTO EVERY PDF THIS SCRIPT WRITES.
+#
+# The reader's existing `READ_FROM_A_SCAN` flag says the page was a raster
+# image. It does NOT say who turned that image into text. The APA publishes
+# plenty of scans it OCR'd itself; these are scans WE OCR'd, and a reader
+# weighing the figure deserves to know which chain it came down — ours is the
+# weaker one.
+#
+# ⚠ IT TRAVELS WITH THE FILE, not with the directory. Detecting "our OCR" by
+# looking at the path would be wrong the moment a file is copied, and these
+# files are on a removable drive.
+#
+# ⚠ ASCII ONLY, and one distinctive token. `pdfinfo` output is what the reader
+# greps, and a token that cannot collide with a real publisher's name is worth
+# more than a readable sentence.
+OCR_MARKER = ('TreasuryTrackerOCR/1 (local Tesseract; '
+              'text layer not from the publisher)')
+
 
 def deskew(pil_image):
     """Straighten a scan that was fed through the scanner a degree or two off.
@@ -238,6 +256,12 @@ def ocr_document(args_tuple):
                     out.insert_pdf(page_pdf)
             except Exception:  # noqa: BLE001
                 continue
+        # ⚠ Stamp BEFORE saving. This is the only record that the text in this
+        # file is ours rather than the publisher's, and a figure read from an
+        # unstamped file would be published as though the APA had produced the
+        # characters.
+        out.set_metadata({'producer': OCR_MARKER, 'creator': OCR_MARKER,
+                          'keywords': OCR_MARKER})
         tmp_dst = dst + '.partial'
         out.save(tmp_dst)
         out.close()

@@ -111,6 +111,10 @@ export function readOne(pdfPath, pointer) {
     joinedPage: r.joinedPage ?? null,
     tailPage: r.tailPage ?? null,
     statementPageScanned: r.statementPageScanned ?? null,
+    // ⚠ `?? null` and NOT `|| null`: `false` here is a real answer — "the
+    // publisher produced this text layer" — and `||` would flatten it to
+    // `null`, which claims nobody looked.
+    textLayerMadeHere: r.textLayerMadeHere ?? null,
     secondReaderAgreed: r.secondReaderAgreed ?? null,
     flags: (r.flags ?? []).map((f) => f.code),
     arithmetic: r.arithmetic
