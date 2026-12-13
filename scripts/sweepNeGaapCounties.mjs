@@ -19,7 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { resolvePdfToText } from './lib/neAuditStatement.mjs';
+import { resolvePdfToText, preferOcrCopy } from './lib/neAuditStatement.mjs';
 import { applySeriesFlags, seriesSummary } from './lib/neSeriesCoherence.mjs';
 import { READINGS_FILE as CASH_READINGS } from './lib/neAuditFy2012Export.mjs';
 import {
@@ -30,6 +30,10 @@ async function main() {
   const { values: opts } = parseArgs({
     options: {
       'pdf-dir': { type: 'string', default: 'ne-apa-pdf' },
+      // See the municipal GAAP sweep: a scanned filing only declares GAAP once
+      // OUR text layer has been read, so it enters this census already
+      // depending on that copy. Pass this whenever the cash sweep had one.
+      'ocr-dir': { type: 'string' },
       entity: { type: 'string' },
       fy: { type: 'string' },
       from: { type: 'string', default: CASH_READINGS },
@@ -42,6 +46,15 @@ async function main() {
   if (!fs.existsSync(dir)) {
     console.error(`PDF directory "${dir}" not found.`);
     process.exit(2);
+  }
+  const ocrDir = opts['ocr-dir'] ?? null;
+  if (ocrDir && !fs.existsSync(ocrDir)) {
+    console.error(`OCR directory "${ocrDir}" not found.`);
+    process.exit(2);
+  }
+  if (ocrDir) {
+    const n = fs.readdirSync(ocrDir).filter((f) => f.toLowerCase().endsWith('.pdf')).length;
+    console.log(`  ⭐ preferring OUR OCR copies where they exist — ${n} file(s) in ${ocrDir}`);
   }
   const bin = resolvePdfToText();
 
@@ -61,7 +74,7 @@ async function main() {
 
   const rows = [];
   for (const d of docs) {
-    const pdfPath = path.join(dir, d.file ?? '');
+    const pdfPath = d.file ? preferOcrCopy(d.file, { pdfDir: dir, ocrDir }) : '';
     if (!d.file || !fs.existsSync(pdfPath)) {
       rows.push({ name: d.name, county: d.county, fy: d.fy, filingType: d.filingType,
         url: d.url, file: d.file ?? null, status: 'NOT_FETCHED',
