@@ -23,8 +23,8 @@ export async function getSupabase() {
 
 /**
  * Every budgets row with the fields the detectors need, plus the municipality's
- * name/state joined for readable output. Paged — the table is ~80k rows and
- * Supabase caps a single response.
+ * name/state joined for readable output. Paged by key — the table is ~801k
+ * rows (2026-12-14) and Supabase caps a single response.
  */
 export async function fetchScopeRows(supabase) {
   const munis = new Map();
@@ -44,9 +44,19 @@ export async function fetchScopeRows(supabase) {
     if (data.length < 1000) break;
   }
 
+  // ⚠ PAGED BY KEY (id > the last id seen), NEVER BY OFFSET. This read used
+  // LIMIT/OFFSET over (municipality_id, fiscal_year, id). The table was ~80k
+  // rows then and is ~801k now (2026-12-14), so each of ~800 pages re-walked
+  // every row before it: pg_stat_statements showed 2,858 calls and 7.6 TB of
+  // buffer hits, and `npm run register:rows` took over twenty minutes to print
+  // its first line. Keyset paging on the primary key reads each row once.
+  //
+  // The id order is also a TOTAL order, which the 2026-08-18 note below needs:
+  // paging over a non-total order can return a row twice and skip another.
   const rows = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase
+  let lastId = null;
+  for (;;) {
+    let q = supabase
       .schema('treasury').from('budgets')
       // total_budget is cast to text in-query: it is `numeric` in Postgres, and some
       // rows carry more significant digits (e.g. 43283121.249999955, a float sum
@@ -56,37 +66,46 @@ export async function fetchScopeRows(supabase) {
       // invariant. Every consumer already does Number(r.total_budget) before doing
       // math with it, so returning a string here changes nothing downstream.
       .select('id, municipality_id, fiscal_year, dataset_type, period_label, fund_scope, basis, reporting_entity, total_budget::text, data_source')
-      // ⚠ `.order('id')` IS LOAD-BEARING, NOT COSMETIC.
-      //
-      // This read `.order('municipality_id').order('fiscal_year')`, which is NOT
-      // A TOTAL ORDER: 79,840 of 79,939 rows tie on that key (every city-year has
-      // at least an operating and a revenue row). LIMIT/OFFSET paging over a
-      // non-total order is undefined — Postgres may break ties differently
-      // between the query for page N and the query for page N+1, so a row can be
-      // returned TWICE and another skipped entirely.
-      //
-      // The failure is silent and self-concealing: a duplicate and a miss cancel,
-      // so `rows.length` stays exactly right while the row SET is wrong. It cost
-      // an investigation on 2026-08-18, when verify-fund-scope.mjs reported
-      // "FIGURE DIGEST MOVED" on an unchanged database — the tally was off by
-      // exactly one in two buckets, the frozen row count was unchanged at 79,927,
-      // and six re-runs plus a registry-vs-stored drift check (0 mismatches) all
-      // came back clean. A moved figure digest is the loudest alarm this project
-      // has, and it fired on a paging artefact.
-      //
-      // Sorting by the primary key last makes the order total, so paging is
-      // deterministic by construction. Every paged read in this file does it.
-      .order('municipality_id').order('fiscal_year').order('id')
-      .range(from, from + 999);
+      // ⚠ `.order('id')` IS LOAD-BEARING, NOT COSMETIC. On 2026-08-18 this read
+      // paged over `.order('municipality_id').order('fiscal_year')`, which is
+      // not a total order (79,840 of 79,939 rows tied). A duplicate and a miss
+      // cancelled, rows.length stayed right while the row SET was wrong, and
+      // verify-fund-scope.mjs reported "FIGURE DIGEST MOVED" on an unchanged
+      // database. Paging on the primary key makes that impossible.
+      .order('id')
+      .limit(1000);
+    if (lastId !== null) q = q.gt('id', lastId);
+    const { data, error } = await q;
     if (error) throw new Error(`fetch budgets: ${error.message}`);
     if (!data?.length) break;
     for (const r of data) {
       const m = munis.get(r.municipality_id);
       rows.push({ ...r, name: m?.name ?? '(unknown)', state: m?.state ?? '', entity_type: m?.entity_type ?? '' });
     }
+    lastId = data[data.length - 1].id;
     if (data.length < 1000) break;
   }
+
+  // Callers have always received rows in (municipality_id, fiscal_year, id)
+  // order, and seam/series reports print in it. Restore it in memory, the way
+  // Postgres sorts: uuid as lowercase-hex text compares the same as its bytes,
+  // and NULLs sort last.
+  rows.sort(compareScopeRows);
   return rows;
+}
+
+const nullsLast = (a, b) => {
+  if (a === b) return 0;
+  if (a === null || a === undefined) return 1;
+  if (b === null || b === undefined) return -1;
+  return a < b ? -1 : 1;
+};
+
+/** (municipality_id, fiscal_year, id), ascending, NULLs last: the order fetchScopeRows returns. */
+export function compareScopeRows(a, b) {
+  return nullsLast(a.municipality_id, b.municipality_id)
+    || nullsLast(a.fiscal_year, b.fiscal_year)
+    || nullsLast(a.id, b.id);
 }
 
 /** Bucket tally straight from the table, so a harness never reports a predicted number. */
