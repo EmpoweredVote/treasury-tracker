@@ -363,6 +363,8 @@ export function compareTallies(predicted = {}, measured = {}) {
 export function checkPartition({ byEntry, unknownRows, overlaps }, totalRows, opts = {}) {
   const EXPECTED_ROWS = opts.expected ?? {};
   const only = opts.only ?? null;
+  const unreachable = new Set((opts.registry ?? [])
+    .filter((e) => e?.scope === SCOPE.UNKNOWN).map((e) => e.id));
   const problems = [];
   let claimed = 0;
 
@@ -386,6 +388,15 @@ export function checkPartition({ byEntry, unknownRows, overlaps }, totalRows, op
     // matched nothing is still a problem, which is the case this must not
     // weaken.
     if (EXPECTED_ROWS[id] === 0) continue;
+    // ⚠ An entry whose scope is UNKNOWN can never appear in byEntry: classify()
+    // returns a null entryId for it, so its rows land in `unknownRows`. Its
+    // expectation is recorded anyway (every entry must carry one, and the
+    // number is true), and fundScopeExpectations.mjs documents such entries as
+    // STRUCTURALLY UNREACHABLE. Reporting them as unmatched held the gate red
+    // on every run (until 2026-12-14). Skipped only when the caller passes the
+    // registry, so the skip is decided by the entry's own scope, never by a
+    // list someone has to keep in step.
+    if (unreachable.has(id)) continue;
     if (!byEntry.has(id)) problems.push(`EXPECTED_ROWS has "${id}" but no source matched it`);
   }
   if (claimed + unknownRows !== totalRows) {

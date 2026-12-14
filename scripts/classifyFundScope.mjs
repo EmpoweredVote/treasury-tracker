@@ -188,7 +188,7 @@ async function main() {
 
   const p = plan(sourceCounts, FUND_SCOPE_REGISTRY);
   const only = values.only ?? null;
-  const check = checkPartition(p, totalRows, { only, expected: EXPECTED_ROWS });
+  const check = checkPartition(p, totalRows, { only, expected: EXPECTED_ROWS, registry: FUND_SCOPE_REGISTRY });
 
   console.log('\n── per-entry claim vs Task 1 ──');
   for (const [id, g] of [...p.byEntry].sort((a, b) => b[1].rows - a[1].rows)) {
