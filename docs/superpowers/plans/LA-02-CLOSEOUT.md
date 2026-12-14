@@ -136,7 +136,13 @@ an honest source label and a scope/basis that does not collide with the SCO seri
 
 ## 7. Still open
 
-1. **FY2025+ returns only when SCO publishes it** (currently max FY2024). At that point
+1. **Superseded 2026-12-14 (#313):** the watch is now fleet-wide.
+   `.github/workflows/sco-fiscal-year-watch.yml` runs `scripts/checkScoFleetFiscalYear.mjs`,
+   which compares every CA city and county on the live API with the Controller's newest
+   year and has no baseline to bump. The text below describes the earlier LA-only probe
+   (`checkScoNewFiscalYear.mjs`, kept for manual LA runs).
+
+   **FY2025+ returns only when SCO publishes it** (currently max FY2024). At that point
    the fix is one loader run per year — no new decision. **Watched automatically in the
    cloud:** `.github/workflows/sco-fiscal-year-watch.yml` runs
    `scripts/checkScoNewFiscalYear.mjs` monthly (1st, 16:07 UTC) on a GitHub runner, plus
