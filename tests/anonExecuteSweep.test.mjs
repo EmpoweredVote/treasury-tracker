@@ -160,6 +160,87 @@ describe('classifyVerdict — the accepted anon grant is carried forward', () =>
   });
 });
 
+/**
+ * ⚠⚠ THE GATE'S OWN COVERAGE. anon_executable_functions() scans a fixed list of
+ * schemas, and that list is — character for character — what PostgREST serves
+ * (`pgrst.db_schemas` on the authenticator role). Nothing tied the two
+ * together: that setting is role configuration, changed from the dashboard, not
+ * by a migration and not in this repo. Widen it and every function in the new
+ * schema is reachable over the API while staying invisible to this sweep, which
+ * would go on reporting `unchanged`.
+ *
+ * Measured 2026-12-14: the lists agree, so this guards against drift rather
+ * than repairing any. Omitting either list skips the comparison, so fixtures
+ * written before this existed are unaffected.
+ */
+describe('classifyVerdict — the sweep must cover everything PostgREST serves', () => {
+  const lists = (exposedSchemas, scannedSchemas) => ({
+    live: [row('treasury.something()')],
+    baseline: [{ signature: 'treasury.something()', reason: 'public on purpose', accepted_anon_exec: true }],
+    exposedSchemas,
+    scannedSchemas,
+  });
+
+  it('FAILS when PostgREST serves a schema the sweep does not scan', () => {
+    const v = classifyVerdict(lists(['public', 'treasury', 'essentials'], ['public', 'treasury']));
+
+    expect(v.ok).toBe(false);
+    expect(v.detail).toContain('UNSCANNED EXPOSED SCHEMA');
+    expect(v.detail).toContain('essentials');
+    expect(v.unscannedSchemas).toEqual(['essentials']);
+  });
+
+  it('treats a scanned schema that is no longer served as good news, not a failure', () => {
+    const v = classifyVerdict(lists(['public'], ['public', 'retired_schema']));
+
+    expect(v.ok).toBe(true);
+    expect(v.detail).toContain('SCANNED BUT NOT EXPOSED');
+    expect(v.detail).toContain('retired_schema');
+    expect(v.notExposedSchemas).toEqual(['retired_schema']);
+  });
+
+  it('passes quietly when the two lists agree', () => {
+    const v = classifyVerdict(lists(['public', 'treasury'], ['treasury', 'public']));
+
+    expect(v.ok).toBe(true);
+    expect(v.detail).toBe('unchanged');
+    expect(v.unscannedSchemas).toEqual([]);
+  });
+
+  // ⚠ An unreadable setting must not read as "PostgREST exposes nothing", which
+  // would turn every scanned schema into a benign note and report ok = true.
+  it('is INCONCLUSIVE, not a pass, when the exposed list cannot be read', () => {
+    const v = classifyVerdict(lists(null, ['public', 'treasury']));
+
+    expect(v.ok).toBe(false);
+    expect(v.detail).toContain('SCHEMA LIST UNREADABLE');
+  });
+
+  it('skips the comparison entirely when neither list is supplied', () => {
+    const v = classifyVerdict({
+      live: [row('treasury.something()')],
+      baseline: [{ signature: 'treasury.something()', reason: 'public on purpose', accepted_anon_exec: true }],
+    });
+
+    expect(v.ok).toBe(true);
+    expect(v.detail).toBe('unchanged');
+    expect(v.unscannedSchemas).toEqual([]);
+  });
+
+  it('reports an unscanned schema alongside a function-level failure', () => {
+    const v = classifyVerdict({
+      live: [row('public.brand_new(text)')],
+      baseline: [],
+      exposedSchemas: ['public', 'essentials'],
+      scannedSchemas: ['public'],
+    });
+
+    expect(v.ok).toBe(false);
+    expect(v.detail).toContain('UNSCANNED EXPOSED SCHEMA');
+    expect(v.detail).toContain('NEW EXPOSURE');
+  });
+});
+
 describe('surfaceVerdict — what the orchestrator acts on', () => {
   const now = new Date('2026-09-21T12:00:00Z');
   const freshOk = { ok: true, detail: 'unchanged', ran_at: '2026-09-21T06:00:00Z' };
