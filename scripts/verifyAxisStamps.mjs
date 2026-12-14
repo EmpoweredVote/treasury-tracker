@@ -21,19 +21,27 @@ import { AXES, unstampedRows, branchingEntryIds } from './lib/axisStamps.mjs';
 
 const PAGE = 1000;
 
-async function allRows(client, like) {
-  // ⚠ PAGED READS NEED A TOTAL ORDER. Ordering by `id` alone is not enough on
-  // a table this size if ids ever repeat across pages; the DISTINCT assertion
-  // below is the guard, because this repo has broken paged reads four times.
+export async function allRows(client, like) {
+  // ⚠ PAGED BY KEY (id > the last id seen), NEVER BY OFFSET. This read used
+  // .range(), which is LIMIT/OFFSET: at ~801k rows (2026-12-14) every page
+  // re-walked every row before it — the defect stampAccountingBasis.mjs was
+  // fixed for on 2026-12-08 and the one CLAUDE.md names. `id` is the primary
+  // key, so the order is total and no row can repeat or be skipped across
+  // pages; the DISTINCT assertion below stays as the guard, because this repo
+  // has broken paged reads four times.
   const rows = [];
-  for (let from = 0; ; from += PAGE) {
+  let lastId = null;
+  for (;;) {
     let q = client.schema('treasury').from('budgets')
       .select('id,data_source,basis,reporting_entity,audit_grade,accounting_basis,fund_scope')
-      .order('id').range(from, from + PAGE - 1);
+      .order('id').limit(PAGE);
+    if (lastId !== null) q = q.gt('id', lastId);
     if (like) q = q.like('data_source', like);
     const { data, error } = await q;
     if (error) throw new Error(`budgets query failed: ${error.message}`);
+    if (!data?.length) break;
     rows.push(...data);
+    lastId = data[data.length - 1].id;
     if (data.length < PAGE) break;
   }
   const distinct = new Set(rows.map((r) => r.id)).size;
