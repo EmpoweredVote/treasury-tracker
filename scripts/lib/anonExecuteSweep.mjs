@@ -66,13 +66,34 @@ const isExposed = (r) => Boolean(r.anon_exec || r.authed_exec);
  * A row with no recorded value (pre-2026-12-14 JS fixtures) is not compared;
  * the database column is NOT NULL, so the live sweep always compares.
  *
- * @param {{live?: Array, baseline?: Array}} input
- *   live     — rows from treasury.anon_executable_functions()
- *   baseline — rows from treasury.anon_execute_baseline
+ * ⚠⚠ THE GATE'S OWN COVERAGE, since 2026-12-14. anon_executable_functions()
+ * scans a fixed set of schemas, and that set is — character for character —
+ * what PostgREST serves (`pgrst.db_schemas` on the authenticator role).
+ * Nothing tied the two together: that setting is role configuration, changed
+ * from the dashboard, not by a migration and not in this repo. Widen it and
+ * every function in the new schema becomes reachable over the API while
+ * staying invisible to this sweep, which would go on reporting `unchanged`.
+ * So when both lists are supplied they are compared:
+ *   UNSCANNED EXPOSED SCHEMA — served but not scanned. A failure.
+ *   SCANNED BUT NOT EXPOSED  — scanned but no longer served. Good news.
+ * `exposedSchemas: null` means the setting could not be read, which is
+ * INCONCLUSIVE — NOT an empty list, which would read as "PostgREST exposes
+ * nothing" and turn every scanned schema into a benign note.
+ *
+ * @param {{live?: Array, baseline?: Array,
+ *          exposedSchemas?: string[]|null, scannedSchemas?: string[]}} input
+ *   live           — rows from treasury.anon_executable_functions()
+ *   baseline       — rows from treasury.anon_execute_baseline
+ *   exposedSchemas — treasury.pgrst_exposed_schemas(); null if unreadable,
+ *                    undefined to skip the comparison
+ *   scannedSchemas — treasury.anon_execute_scanned_schemas
  * @returns {{ok: boolean, detail: string, newExposures: string[], goneEntries: string[],
- *            escalated: string[], narrowed: string[]}}
+ *            escalated: string[], narrowed: string[],
+ *            unscannedSchemas: string[], notExposedSchemas: string[]}}
  */
-export function classifyVerdict({ live = [], baseline = [] } = {}) {
+export function classifyVerdict({
+  live = [], baseline = [], exposedSchemas, scannedSchemas,
+} = {}) {
   const exposedRows = live.filter(isExposed);
   const exposed = exposedRows.map(signatureOf);
   const acceptedBySig = new Map(baseline.map((b) => [b.signature, b]));
@@ -93,7 +114,22 @@ export function classifyVerdict({ live = [], baseline = [] } = {}) {
   escalated.sort();
   narrowed.sort();
 
-  const result = (ok, detail) => ({ ok, detail, newExposures, goneEntries, escalated, narrowed });
+  // The comparison only happens when BOTH lists are in hand. `undefined` on
+  // either skips it, so a caller written before this existed is unaffected;
+  // `null` on exposedSchemas is the distinct "could not read it" case below.
+  const comparable = exposedSchemas !== undefined && scannedSchemas !== undefined;
+  const schemaListUnreadable = comparable && exposedSchemas === null;
+  const exposedSchemaSet = new Set(comparable && !schemaListUnreadable ? exposedSchemas : []);
+  const scannedSchemaSet = new Set(scannedSchemas ?? []);
+  const unscannedSchemas = comparable && !schemaListUnreadable
+    ? [...exposedSchemaSet].filter((s) => !scannedSchemaSet.has(s)).sort() : [];
+  const notExposedSchemas = comparable && !schemaListUnreadable
+    ? [...scannedSchemaSet].filter((s) => !exposedSchemaSet.has(s)).sort() : [];
+
+  const result = (ok, detail) => ({
+    ok, detail, newExposures, goneEntries, escalated, narrowed,
+    unscannedSchemas, notExposedSchemas,
+  });
 
   if (baseline.length === 0 && exposed.length === 0) {
     return result(
@@ -104,6 +140,21 @@ export function classifyVerdict({ live = [], baseline = [] } = {}) {
   }
 
   const failures = [];
+  if (schemaListUnreadable) {
+    failures.push(
+      'SCHEMA LIST UNREADABLE: pgrst.db_schemas could not be read from the authenticator role, ' +
+        'so this run could not check that the sweep covers everything PostgREST serves. ' +
+        'That comparison did not happen; this is INCONCLUSIVE, not a pass.',
+    );
+  }
+  if (unscannedSchemas.length > 0) {
+    failures.push(
+      `UNSCANNED EXPOSED SCHEMA: PostgREST serves ${unscannedSchemas.length} schema(s) this sweep ` +
+        `does not look at: ${unscannedSchemas.join(', ')}. Every function in them is reachable over ` +
+        'the API and invisible to this gate. Add each to treasury.anon_execute_scanned_schemas ' +
+        'WITH A REASON and triage what it exposes, or narrow pgrst.db_schemas.',
+    );
+  }
   if (newExposures.length > 0) {
     failures.push(
       `NEW EXPOSURE: ${newExposures.length} function(s) are EXECUTE-able by anon or authenticated ` +
@@ -133,6 +184,13 @@ export function classifyVerdict({ live = [], baseline = [] } = {}) {
     notes.push(
       `ANON GRANT NARROWED: ${narrowed.join(', ')} - accepted as anon-callable, now authenticated-only. ` +
         'Good news, not a failure. Set accepted_anon_exec = false on the row so a re-widening is caught.',
+    );
+  }
+  if (notExposedSchemas.length > 0) {
+    notes.push(
+      `SCANNED BUT NOT EXPOSED: ${notExposedSchemas.join(', ')} - scanned by this sweep, no longer ` +
+        'served by PostgREST. Harmless; prune the row from treasury.anon_execute_scanned_schemas ' +
+        'so the list keeps meaning something.',
     );
   }
   if (notes.length > 0) return result(true, notes.join(' ‖ '));
