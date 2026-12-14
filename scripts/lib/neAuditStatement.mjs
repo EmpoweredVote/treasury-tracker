@@ -1611,6 +1611,13 @@ const RECEIPTS_SECTION_RE = /^\s*(?:CASH\s+)?RECEIPTS\s*:?\s*$/i;
  *
  * ⚠ Takes NO expected value. See the header — this is the blindness rule.
  */
+/**
+ * How far a leaf's right edge may sit from the total's and still be the same
+ * column. These statements are right-aligned, so a line item's edge lands
+ * within a character or two of its total's.
+ */
+export const LEAF_COLUMN_SLACK = 3;
+
 export function receiptLeaves(page, reading) {
   const lines = String(page ?? '').split(/\r?\n/);
   if (reading?.receipts?.end == null) return null;
@@ -1623,9 +1630,19 @@ export function receiptLeaves(page, reading) {
   for (let i = endIdx - 1; i >= 0; i--) {
     if (RECEIPTS_SECTION_RE.test(lines[i])) { startIdx = i + 1; break; }
   }
+  // ⛔⛔ THE BLOCK'S TOP IS FOUND BY THE RECEIPTS COLUMN, NOT BY `moneyish`.
+  // A row whose only figure needs no thousands separator — Stanton County
+  // FY2025 prints `Other Taxes  4` — has no money-looking token at all, so a
+  // `moneyish` walk STOPS THERE and silently truncates every row above it.
+  // Pawnee FY2018 lost `Taxes` ($2,218,108) that way, to a $325 line beneath
+  // it. Asking instead whether the line puts a figure in the TOTAL column is
+  // the same question the leaf reader below asks, and the title line's own
+  // numbers ("JUNE 30, 2025") sit nowhere near that column.
+  const inReceiptsColumn = (line) => numbersOnLine(line)
+    .some((n) => Math.abs(n.end - reading.receipts.end) <= LEAF_COLUMN_SLACK);
   if (startIdx < 0) {
     let i = endIdx - 1;
-    while (i >= 0 && (numbersOnLine(lines[i]).some((n) => n.moneyish) || !lines[i].trim())) i--;
+    while (i >= 0 && (inReceiptsColumn(lines[i]) || !lines[i].trim())) i--;
     startIdx = i + 1;
   }
 
@@ -1654,7 +1671,12 @@ export function receiptLeaves(page, reading) {
       .trim()
       .replace(/\s{2,}.*$/, '')                // anything past the label gutter
       .trim();
-    const nums = numbersOnLine(lines[i]).filter((n) => n.moneyish);
+    // ⛔⛔ NOT `.filter(moneyish)` — see `rowSelfTotals`, which carries this
+    // same warning. A sub-$1,000 figure carries no comma, so filtering here
+    // left the line with NO numbers, which read as a figure-less GROUP HEADER
+    // rather than a leaf. The column match below is what rejects a stray
+    // number, and it does it better than `moneyish` ever could.
+    const nums = numbersOnLine(lines[i]);
     if (!nums.length) {
       if (label.length >= 3) group = { label, indent };
       continue;
@@ -1671,9 +1693,15 @@ export function receiptLeaves(page, reading) {
     let best = null;
     for (const n of nums) {
       const dist = Math.abs(n.end - reading.receipts.end);
-      if (dist <= 3 && (best == null || dist < best.dist)) best = { dist, n };
+      if (dist <= LEAF_COLUMN_SLACK && (best == null || dist < best.dist)) best = { dist, n };
     }
-    if (best) leaves.push({ label, cents: best.n.cents, group: group?.label ?? null });
+    // ⚠ A line with numbers but NONE in the total column is still a header —
+    // it carries figures for other funds only, and has none of its own here.
+    if (!best) {
+      if (label.length >= 3) group = { label, indent };
+      continue;
+    }
+    leaves.push({ label, cents: best.n.cents, group: group?.label ?? null });
   }
   return leaves.length ? qualifyDuplicateLabels(leaves) : null;
 }

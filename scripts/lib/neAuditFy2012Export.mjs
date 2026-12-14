@@ -200,11 +200,51 @@ export function sourceEntityKeyFor(row) {
  */
 export const PUBLISHABLE_STATUS = 'OK';
 
+/**
+ * ⭐⭐ DID THE PAGE'S OWN ARITHMETIC CORROBORATE THIS FIGURE?
+ *
+ * Two independent witnesses, and EITHER will do:
+ *
+ *   ACROSS the fund columns — the cross-foot. Recorded by its ABSENCE: the
+ *     reader emits `COLUMNS_NOT_CROSS_FOOTED` when it could not look and
+ *     `COLUMNS_DID_NOT_CROSS_FOOT` when it looked and disagreed, so neither
+ *     flag means it ran and tied. The three states are exhaustive.
+ *   DOWN the rows — the receipt leaves summing to the printed total.
+ *
+ * ⚠ EITHER, never both. A statement printing its Total column FIRST cannot
+ * cross-foot BY CONSTRUCTION — its nonmajor funds sit inside the total with
+ * no column of their own, so the displayed columns are short on purpose and
+ * footing them would report a defect that is not there. Four county-years
+ * read that way and are provably correct; the leaves are what speaks for them.
+ */
+export function pageArithmeticCorroborates(row) {
+  const flags = row?.flags ?? [];
+  const crossFooted = !flags.includes('COLUMNS_NOT_CROSS_FOOTED')
+    && !flags.includes('COLUMNS_DID_NOT_CROSS_FOOT');
+  return crossFooted || row?.leavesTie === true;
+}
+
 export function isPublishable(row) {
-  return row?.status === PUBLISHABLE_STATUS
-    && row?.revenue != null
-    && row?.disbursements != null
-    && Object.prototype.hasOwnProperty.call(BASIS_BRANCHES, row?.accountingBasis ?? '');
+  if (row?.status !== PUBLISHABLE_STATUS) return false;
+  if (row?.revenue == null || row?.disbursements == null) return false;
+  if (!Object.prototype.hasOwnProperty.call(BASIS_BRANCHES, row?.accountingBasis ?? '')) {
+    return false;
+  }
+  // ⛔⛔ ONLY FOR FIGURES WE MADE THE TEXT FOR. OCR fails quietly — Phelps
+  // County FY2013 printed 10,268,751 and read as 40,268,751, one digit, and
+  // plausible enough that nothing downstream blinked. The balance chain
+  // caught that one, but the chain needs a NEIGHBOURING YEAR and a
+  // government's first or only filing has none.
+  //
+  // ⚠⚠ THE REST OF THE CORPUS IS DELIBERATELY UNTOUCHED. Publisher-sourced
+  // rows were read under a different standard and are live today; 78 county
+  // rows carry `COLUMNS_NOT_CROSS_FOOTED` with no tying leaves, and
+  // withholding them here would unpublish figures on a rule they were never
+  // read under. That is a separate decision, not a side effect of this one.
+  if ((row?.flags ?? []).includes('TEXT_LAYER_MADE_BY_US')) {
+    return pageArithmeticCorroborates(row);
+  }
+  return true;
 }
 
 const centsToDollars = (c) => (c == null ? null : c / 100);
