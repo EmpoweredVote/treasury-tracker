@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { allRows } from '../scripts/verifyAxisStamps.mjs';
+import { allRows } from '../scripts/lib/axisStamps.mjs';
 
 /**
  * verifyAxisStamps.mjs pages treasury.budgets BY KEY since 2026-12-14 (it used

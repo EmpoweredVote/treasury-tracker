@@ -17,40 +17,8 @@
  *   node scripts/verifyAxisStamps.mjs --like "WA State Auditor — Duvall%"
  */
 import { pathToFileURL } from 'node:url';
-import { AXES, unstampedRows, branchingEntryIds } from './lib/axisStamps.mjs';
+import { AXES, unstampedRows, branchingEntryIds, allRows } from './lib/axisStamps.mjs';
 
-const PAGE = 1000;
-
-export async function allRows(client, like) {
-  // ⚠ PAGED BY KEY (id > the last id seen), NEVER BY OFFSET. This read used
-  // .range(), which is LIMIT/OFFSET: at ~801k rows (2026-12-14) every page
-  // re-walked every row before it — the defect stampAccountingBasis.mjs was
-  // fixed for on 2026-12-08 and the one CLAUDE.md names. `id` is the primary
-  // key, so the order is total and no row can repeat or be skipped across
-  // pages; the DISTINCT assertion below stays as the guard, because this repo
-  // has broken paged reads four times.
-  const rows = [];
-  let lastId = null;
-  for (;;) {
-    let q = client.schema('treasury').from('budgets')
-      .select('id,data_source,basis,reporting_entity,audit_grade,accounting_basis,fund_scope')
-      .order('id').limit(PAGE);
-    if (lastId !== null) q = q.gt('id', lastId);
-    if (like) q = q.like('data_source', like);
-    const { data, error } = await q;
-    if (error) throw new Error(`budgets query failed: ${error.message}`);
-    if (!data?.length) break;
-    rows.push(...data);
-    lastId = data[data.length - 1].id;
-    if (data.length < PAGE) break;
-  }
-  const distinct = new Set(rows.map((r) => r.id)).size;
-  if (distinct !== rows.length) {
-    throw new Error(`paged read returned ${rows.length} rows but only ${distinct} distinct ids — ` +
-      'the page window drifted; refusing to report on a set that is not what it says it is');
-  }
-  return rows;
-}
 
 async function main() {
   const likeIdx = process.argv.indexOf('--like');
