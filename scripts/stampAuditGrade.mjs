@@ -22,11 +22,24 @@
  * Usage:
  *   node scripts/stampAuditGrade.mjs --dry-run
  *   node scripts/stampAuditGrade.mjs
+ *   node scripts/stampAuditGrade.mjs \
+ *     --source='Nebraska Auditor of Public Accounts — County Audit Report (cash basis)' \
+ *     --source='Nebraska Auditor of Public Accounts — County Audit Report (modified cash basis)' \
+ *     --source='Nebraska Auditor of Public Accounts — County Audit Report (GAAP basis)'
+ *   node scripts/stampAuditGrade.mjs --like='Nebraska%'   # slower, see below
+ *
+ * ⚠⚠ PREFER `--source=` (exact, repeatable) OVER `--like=`. A prefix LIKE
+ * cannot use the `data_source` index under this database's ICU collation, so it
+ * sequentially scans the whole table on EVERY page: 60,755 against 698 per page,
+ * measured. scripts/lib/budgetRead.mjs holds the plans and the reasoning.
  *
  * Spec: .planning/KNIGHT-COMMUNITIES-SEEDING.md §3
  */
 
 import { gradeFor } from './data/auditGradeRegistry.mjs';
+import {
+  parseReadFilter, describeReadFilter, unmatchedSources, readBudgetRowsByKey,
+} from './lib/budgetRead.mjs';
 
 const PAGE_SIZE = 1000;
 
@@ -85,41 +98,19 @@ async function getSupabase() {
  * ⚠ A stamper that cannot finish does not announce itself. It leaves an axis
  * silently unset, which looks exactly like an axis nobody registered.
  *
- * ⚠⚠ `like` NARROWS THE READ ONLY, never the decision — classification stays in
- * `planStamps`. A whole-table read spends the daily Disk IO budget this
- * database is rationed by (ev-cto decision 0038).
+ * ⚠⚠ The narrowing filter NARROWS THE READ ONLY, never the decision —
+ * classification stays in `planStamps`. A whole-table read spends the daily
+ * Disk IO budget this database is rationed by (ev-cto decision 0038).
+ *
+ * The cursor, the filter and the DISTINCT guard now live once, in
+ * scripts/lib/budgetRead.mjs, rather than in a copy per script.
  */
-async function readAllRows(client, like = null) {
-  const rows = [];
-  let after = null;
-  for (;;) {
-    let q = client
-      .schema('treasury')
-      .from('budgets')
-      .select('id, data_source, source_url, audit_grade, municipality_id, fiscal_year')
-      .order('id')
-      .limit(PAGE_SIZE);
-    if (like !== null) q = q.like('data_source', like);
-    if (after !== null) q = q.gt('id', after);
-    const { data, error } = await q;
-    if (error) throw new Error(`readAllRows: ${error.message}`);
-    const page = data ?? [];
-    rows.push(...page);
-    if (page.length < PAGE_SIZE) break;
-    after = page[page.length - 1].id;
-    if (rows.length >= 1000000) {
-      throw new Error('readAllRows: refusing to continue past 1,000,000 rows — '
-        + 'the key cursor is not advancing.');
-    }
-  }
-  // ⚠ The same DISTINCT assertion the municipalities read has carried all
-  // along. A key cursor that fails to advance re-reads a page, which this
-  // catches; this read never had the guard at all.
-  const ids = new Set(rows.map((r) => r.id));
-  if (ids.size !== rows.length) {
-    throw new Error(`PAGING DEFECT: ${rows.length} rows, ${ids.size} distinct ids`);
-  }
-  return rows;
+async function readAllRows(client, filter) {
+  return readBudgetRowsByKey(client, {
+    select: 'id, data_source, source_url, audit_grade, municipality_id, fiscal_year',
+    filter,
+    pageSize: PAGE_SIZE,
+  });
 }
 
 /** ⚠ Paged with a total order and DISTINCT ids asserted — the defect that has
@@ -155,16 +146,28 @@ async function readAllMunicipalities(client) {
 
 async function main() {
   const dryRun = process.argv.includes('--dry-run');
-  const likeArg = process.argv.find((x) => x.startsWith('--like='));
-  const like = likeArg ? likeArg.slice('--like='.length) : null;
+  const filter = parseReadFilter(process.argv.slice(2));
   const client = await getSupabase();
 
-  const rawRows = await readAllRows(client, like);
-  if (like !== null) {
-    console.log(`⚠ READ NARROWED to data_source LIKE ${JSON.stringify(like)} — `
-      + 'every other family is UNREAD, so this run cannot speak for them.');
-  }
+  const rawRows = await readAllRows(client, filter);
+  console.log(describeReadFilter(filter));
   console.log(`read ${rawRows.length.toLocaleString()} budget rows`);
+
+  // ⚠⚠ AN EXACT VALUE FAILS CLOSED. A typo'd --source reads zero rows, grades
+  // nothing, and prints a perfectly clean "(nothing to do)". Refuse instead —
+  // including under --dry-run, because a dry run that silently measured
+  // nothing is what gets trusted before the real one.
+  const missing = unmatchedSources(filter, rawRows);
+  if (missing.length > 0) {
+    console.error(`\n✗ ${missing.length} requested --source value(s) matched NO row:`);
+    for (const m of missing) console.error(`    ${JSON.stringify(m)}`);
+    console.error('\n  Nothing was graded. An exact value that matches nothing is almost always a');
+    console.error('  typo or a renamed family — and it would otherwise look like a clean pass.');
+    // ⚠ process.exitCode, NOT process.exit() — process.exit() aborts with a
+    // libuv assertion on Windows after the message prints, so the shell sees
+    // 127 instead of 1. See scripts/captureFrozenSnapshot.mjs.
+    process.exitCode = 1; return;
+  }
 
   // ⚠ Entity context for the branching entries. Read ONCE and joined in memory —
   // a per-row lookup would be 200k+ round trips.
