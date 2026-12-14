@@ -56,56 +56,88 @@ const isExposed = (r) => Boolean(r.anon_exec || r.authed_exec);
  * condition — reporting one condition for another is how the frozen invariant
  * stopped being read.
  *
+ * ⚠ The baseline is keyed on signature, but a signature alone cannot say WHY a
+ * row was accepted. Since 2026-12-14 each row also carries `accepted_anon_exec`:
+ * the anon_exec value that was measured and accepted. A live row that is now
+ * anon-callable where the baseline accepted authenticated-only is an
+ * ANON ESCALATION and fails the sweep — otherwise a later GRANT ... TO PUBLIC
+ * on an unchanged signature would read as "unchanged". The reverse (anon ->
+ * authenticated-only) is good news, reported like BASELINE ENTRY GONE.
+ * A row with no recorded value (pre-2026-12-14 JS fixtures) is not compared;
+ * the database column is NOT NULL, so the live sweep always compares.
+ *
  * @param {{live?: Array, baseline?: Array}} input
  *   live     — rows from treasury.anon_executable_functions()
  *   baseline — rows from treasury.anon_execute_baseline
- * @returns {{ok: boolean, detail: string, newExposures: string[], goneEntries: string[]}}
+ * @returns {{ok: boolean, detail: string, newExposures: string[], goneEntries: string[],
+ *            escalated: string[], narrowed: string[]}}
  */
 export function classifyVerdict({ live = [], baseline = [] } = {}) {
-  const exposed = live.filter(isExposed).map(signatureOf);
-  const acceptedSet = new Set(baseline.map(signatureOf));
+  const exposedRows = live.filter(isExposed);
+  const exposed = exposedRows.map(signatureOf);
+  const acceptedBySig = new Map(baseline.map((b) => [b.signature, b]));
   const exposedSet = new Set(exposed);
 
-  const newExposures = exposed.filter((s) => !acceptedSet.has(s)).sort();
+  const newExposures = exposed.filter((s) => !acceptedBySig.has(s)).sort();
   const goneEntries = baseline.map(signatureOf).filter((s) => !exposedSet.has(s)).sort();
 
+  const escalated = [];
+  const narrowed = [];
+  for (const r of exposedRows) {
+    const b = acceptedBySig.get(r.signature);
+    if (!b || typeof b.accepted_anon_exec !== 'boolean') continue;
+    const liveAnon = Boolean(r.anon_exec);
+    if (liveAnon && !b.accepted_anon_exec) escalated.push(r.signature);
+    if (!liveAnon && b.accepted_anon_exec) narrowed.push(r.signature);
+  }
+  escalated.sort();
+  narrowed.sort();
+
+  const result = (ok, detail) => ({ ok, detail, newExposures, goneEntries, escalated, narrowed });
+
   if (baseline.length === 0 && exposed.length === 0) {
-    return {
-      ok: false,
-      detail:
-        'No baseline recorded - nothing to compare against. This is INCONCLUSIVE, not a pass. ' +
+    return result(
+      false,
+      'No baseline recorded - nothing to compare against. This is INCONCLUSIVE, not a pass. ' +
         'Seed treasury.anon_execute_baseline from the current live state.',
-      newExposures,
-      goneEntries,
-    };
+    );
   }
 
+  const failures = [];
   if (newExposures.length > 0) {
-    return {
-      ok: false,
-      detail:
-        `NEW EXPOSURE: ${newExposures.length} function(s) are EXECUTE-able by anon or authenticated ` +
+    failures.push(
+      `NEW EXPOSURE: ${newExposures.length} function(s) are EXECUTE-able by anon or authenticated ` +
         `and are not in the accepted baseline: ${newExposures.join(', ')}. ` +
         'Close each with REVOKE EXECUTE ON FUNCTION <fn> FROM PUBLIC, anon, authenticated; ' +
         '(the grant comes from the PUBLIC default, so revoking anon alone is a no-op). ' +
         'If an entry is genuinely meant to be public, add it to the baseline WITH A REASON.',
-      newExposures,
-      goneEntries,
-    };
+    );
   }
+  if (escalated.length > 0) {
+    failures.push(
+      `ANON ESCALATION: ${escalated.length} function(s) were accepted as authenticated-only and are ` +
+        `now EXECUTE-able by anon: ${escalated.join(', ')}. Their baseline reason no longer holds. ` +
+        'Revoke from PUBLIC and anon, or re-accept with a reason that covers anon.',
+    );
+  }
+  if (failures.length > 0) return result(false, failures.join(' ‖ '));
 
+  const notes = [];
   if (goneEntries.length > 0) {
-    return {
-      ok: true,
-      detail:
-        `BASELINE ENTRY GONE: ${goneEntries.join(', ')} - no longer exposed. ` +
+    notes.push(
+      `BASELINE ENTRY GONE: ${goneEntries.join(', ')} - no longer exposed. ` +
         'This is good news, not a failure. Prune the row so the baseline keeps meaning something.',
-      newExposures,
-      goneEntries,
-    };
+    );
   }
+  if (narrowed.length > 0) {
+    notes.push(
+      `ANON GRANT NARROWED: ${narrowed.join(', ')} - accepted as anon-callable, now authenticated-only. ` +
+        'Good news, not a failure. Set accepted_anon_exec = false on the row so a re-widening is caught.',
+    );
+  }
+  if (notes.length > 0) return result(true, notes.join(' ‖ '));
 
-  return { ok: true, detail: 'unchanged', newExposures, goneEntries };
+  return result(true, 'unchanged');
 }
 
 /**

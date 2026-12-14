@@ -100,6 +100,66 @@ describe('classifyVerdict — names the actual condition', () => {
   });
 });
 
+// ⚠ 2026-12-14 (PR #471 review): the baseline used to key on signature alone,
+// so a function accepted as authenticated-only could later be granted to
+// PUBLIC and the sweep would still say "unchanged". The baseline now records
+// the anon_exec value it accepted, and the sweep compares it.
+describe('classifyVerdict — the accepted anon grant is carried forward', () => {
+  const acceptedAs = (signature, accepted_anon_exec) => ({
+    signature,
+    reason: 'authenticated-only, verified live',
+    accepted_anon_exec,
+  });
+
+  it('fails when a function accepted as authenticated-only becomes anon-callable', () => {
+    const v = classifyVerdict({
+      live: [row('connect.caller_may_write()', { anon_exec: true, authed_exec: true })],
+      baseline: [acceptedAs('connect.caller_may_write()', false)],
+    });
+
+    expect(v.ok).toBe(false);
+    expect(v.detail).toContain('ANON ESCALATION');
+    expect(v.detail).toContain('connect.caller_may_write()');
+    expect(v.escalated).toEqual(['connect.caller_may_write()']);
+  });
+
+  it('passes when an authenticated-only entry is still authenticated-only', () => {
+    const v = classifyVerdict({
+      live: [row('connect.caller_may_write()', { anon_exec: false, authed_exec: true })],
+      baseline: [acceptedAs('connect.caller_may_write()', false)],
+    });
+
+    expect(v.ok).toBe(true);
+    expect(v.detail).toBe('unchanged');
+    expect(v.escalated).toEqual([]);
+  });
+
+  it('reports an anon entry that narrowed to authenticated-only as good news, not a failure', () => {
+    const v = classifyVerdict({
+      live: [row('public.was_public(text)', { anon_exec: false, authed_exec: true })],
+      baseline: [acceptedAs('public.was_public(text)', true)],
+    });
+
+    expect(v.ok).toBe(true);
+    expect(v.detail).toContain('ANON GRANT NARROWED');
+    expect(v.narrowed).toEqual(['public.was_public(text)']);
+  });
+
+  it('names a new exposure and an escalation together when both happen', () => {
+    const v = classifyVerdict({
+      live: [
+        row('public.brand_new(text)'),
+        row('connect.caller_may_write()', { anon_exec: true, authed_exec: true }),
+      ],
+      baseline: [acceptedAs('connect.caller_may_write()', false)],
+    });
+
+    expect(v.ok).toBe(false);
+    expect(v.detail).toContain('NEW EXPOSURE');
+    expect(v.detail).toContain('ANON ESCALATION');
+  });
+});
+
 describe('surfaceVerdict — what the orchestrator acts on', () => {
   const now = new Date('2026-09-21T12:00:00Z');
   const freshOk = { ok: true, detail: 'unchanged', ran_at: '2026-09-21T06:00:00Z' };
