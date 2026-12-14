@@ -32,6 +32,7 @@ import {
 import { BASIS_REGISTRY } from './data/basisRegistry.mjs';
 import { REPORTING_ENTITY_REGISTRY } from './data/reportingEntityRegistry.mjs';
 import { chunkForIn } from './lib/inChunks.mjs';
+import { readBudgetRowsByKey } from './lib/budgetRead.mjs';
 
 /** Measured 2026-08-17. See plan Task 3 Step 1 for the query that produced them. */
 export const EXPECTED_BASIS_ROWS = Object.freeze({
@@ -692,7 +693,14 @@ export const EXPECTED_BASIS_ROWS = Object.freeze({
   // ⚠ 608 is TT's holding, not the APA's coverage — the report carries 174
   // localities and TT holds 161 of them. A later onboarding wave moves this
   // number legitimately; re-measure, do not assume.
-  'va-apa-comparative-report': 608,
+  // ⭐ RE-MEASURED 2026-12-14: 608 -> 2,930. The TABLE GREW case, and the
+  // "later wave" the note above said would move this number legitimately:
+  //   2,930 rows / 2,930 DISTINCT ids / 1 string / 171 entities / FY2017-FY2025
+  //   1,465 operating + 1,465 revenue, every entity-year paired.
+  // The +2,322 are the 2026-12-03 loads: FY2017-FY2022 (ec0c030e), FY2025
+  // (20f55838) and the FY2023 amended release (5ab5ea0d). Nothing else moved.
+  // All nine years are closed (June 30 year-end), so the unclosed-year rule holds.
+  'va-apa-comparative-report': 2930,
 
   // Nevada's first local entities — 11 filings x 2 faces. Reno FY2021-FY2025
   // and Washoe County FY2019, FY2020, FY2022-FY2025. Two fiscal-year sets are
@@ -701,6 +709,21 @@ export const EXPECTED_BASIS_ROWS = Object.freeze({
   // filename has not been found (403 on the directory, not 404). Both are
   // declared in scripts/data/nvAcfrSources.mjs.
   'nv-local-acfr-gf': 22,
+  // ⭐ ADDED 2026-12-14 — three Nebraska APA basis entries that were registered
+  // (2026-12-03, -07, -09) without an expectation here, so this gate has failed
+  // on every run since and the stamper never ran. The loaders write `basis` on
+  // the row; the 2026-12-14 dry run found 0 rows that would change, i.e. every
+  // claimed row already carries its entry's value. Measured that day:
+  //   ne-apa-audit-data-query      23,050 rows  (FY2001-FY2011 query family;
+  //                                              the 23,050 registered 2026-12-07)
+  //   ne-apa-municipal-actual       3,774 rows  (Municipal Audit Report, all bases,
+  //                                              plus the waiver family)
+  //   ne-apa-county-audit-actual    1,976 rows  (County Audit Report, all bases:
+  //                                              1,678 by 12-11, +38 on 12-12 (#468),
+  //                                              +260 on 12-14 (#470))
+  'ne-apa-audit-data-query': 23050,
+  'ne-apa-municipal-actual': 3774,
+  'ne-apa-county-audit-actual': 1976,
 });
 
 export const EXPECTED_REPORTING_ENTITY_ROWS = Object.freeze({
@@ -872,7 +895,16 @@ export const EXPECTED_REPORTING_ENTITY_ROWS = Object.freeze({
   // same reason; only the figure-changing B-1 backfill was revenue-only.
   // ⚠ 161 is TT's holding, not the APA's 174 localities. A later onboarding
   // wave moves this legitimately — re-measure, do not assume.
-  'va-apa-comparative-report': 608,
+  // ⭐ RE-MEASURED 2026-12-14: 608 -> 2,930. The TABLE GREW case, and the
+  // "later wave" the note above said would move this number legitimately:
+  //   2,930 rows / 2,930 DISTINCT ids / 1 string / 171 entities / FY2017-FY2025
+  //   1,465 operating + 1,465 revenue, every entity-year paired.
+  // The +2,322 are the 2026-12-03 loads: FY2017-FY2022 (ec0c030e), FY2025
+  // (20f55838) and the FY2023 amended release (5ab5ea0d). Nothing else moved.
+  // ⚠ The 2,322 new rows were loaded WITHOUT this stamp (they read `unknown`;
+  // verifyAxisStamps.mjs caught it 2026-12-14). The value covers all nine years:
+  // reportingEntityRegistry.mjs records the re-run over all 1,465 operating rows.
+  'va-apa-comparative-report': 2930,
   // ⚠ NEW ENTRIES 2026-11-03, measured in the table the same day. These retire
   // two of the reportingEntityRegistry header's three "no document" families.
   //   oh-aos             6,616 rows /  6,616 ids / 1 string / 341 entities / FY2016-FY2025
@@ -928,41 +960,36 @@ async function getSupabase() {
   return _supabase;
 }
 
-/** Every distinct (data_source, fiscal_year) with its row count. Paged. */
+/**
+ * Every distinct (data_source, fiscal_year) with its row count, plus how many
+ * rows of each source currently carry each `basis` / `reporting_entity` value
+ * (so the write can skip rows that already carry their entry's value).
+ *
+ * ⛔ PAGED BY KEY through scripts/lib/budgetRead.mjs since 2026-12-14. This
+ * read used an OFFSET window over (data_source, fiscal_year, id); at ~801k rows
+ * every page re-walked every row before it. The shared reader holds the key
+ * cursor and the DISTINCT-ids guard. The earlier total-order lesson still
+ * applies and is satisfied by construction: the cursor is the primary key.
+ * (Measured 2026-08: with NO order this read counted ~2/3 of a 217,722-row
+ * table, a different 2/3 every run, while the total came out right.)
+ */
 async function fetchSourceYearCounts(supabase) {
-  const counts = new Map(); // data_source -> { rows, years: Map<fy, n> }
-  const PAGE = 1000;
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
-      .schema('treasury').from('budgets')
-      .select('data_source, fiscal_year')
-      // ⚠⚠ TOTAL ORDER, PRIMARY KEY LAST. Without it PostgreSQL gives no stable
-      // row order and `.range()` page boundaries drift: rows repeat in one page
-      // and vanish from another.
-      //
-      // This read had NO `order()` at all, and the failure was invisible because
-      // the TOTAL came out right. Measured over 217,722 rows, three consecutive
-      // runs read 217,722 rows each but only 143,537 / 137,267 / 138,261 DISTINCT
-      // ids — roughly 80,000 rows read twice and 80,000 never read — and counted
-      // the Florida family at 13,255 / 13,744 / 13,905 against a true 12,764. So
-      // this stamper was classifying about two thirds of the table, a different
-      // two thirds every run, and its per-family counts were noise.
-      //
-      // Every sibling read already carried this comment (stampAuditGrade.mjs,
-      // listAllSources.mjs). This one was the missed sibling.
-      .order('data_source', { nullsFirst: true })
-      .order('fiscal_year')
-      .order('id')
-      .range(from, from + PAGE - 1);
-    if (error) throw new Error(`fetch data_source: ${error.message}`);
-    if (!data?.length) break;
-    for (const r of data) {
-      if (!counts.has(r.data_source)) counts.set(r.data_source, { rows: 0, years: new Map() });
-      const g = counts.get(r.data_source);
-      g.rows += 1;
-      g.years.set(r.fiscal_year, (g.years.get(r.fiscal_year) ?? 0) + 1);
+  const rows = await readBudgetRowsByKey(supabase, {
+    select: 'id, data_source, fiscal_year, basis, reporting_entity',
+  });
+  const counts = new Map(); // data_source -> { rows, years, current: { basis, reporting_entity } }
+  for (const r of rows) {
+    if (!counts.has(r.data_source)) {
+      counts.set(r.data_source, {
+        rows: 0, years: new Map(), current: { basis: new Map(), reporting_entity: new Map() },
+      });
     }
-    if (data.length < PAGE) break;
+    const g = counts.get(r.data_source);
+    g.rows += 1;
+    g.years.set(r.fiscal_year, (g.years.get(r.fiscal_year) ?? 0) + 1);
+    for (const col of ['basis', 'reporting_entity']) {
+      g.current[col].set(r[col], (g.current[col].get(r[col]) ?? 0) + 1);
+    }
   }
   return counts;
 }
@@ -980,10 +1007,12 @@ function planAxis(counts, registry, legalValues, unknownValue, expected, axisNam
       unknownStrings.add(source);
       continue;
     }
-    if (!byEntry.has(entryId)) byEntry.set(entryId, { value, rows: 0, strings: [] });
+    if (!byEntry.has(entryId)) byEntry.set(entryId, { value, rows: 0, strings: [], stale: 0 });
     const e = byEntry.get(entryId);
     e.rows += g.rows;
     e.strings.push(source);
+    // Rows of this source that do NOT already carry the entry's value.
+    e.stale += g.rows - (g.current?.[axisName]?.get(value) ?? 0);
 
     // The unclosed-year rule.
     if (axisName === 'basis' && value === BASIS.ACTUAL) {
@@ -1009,24 +1038,43 @@ function report(axisName, plan, totalRows) {
   console.log(`\n── ${axisName} ──`);
   const claimed = [...plan.byEntry.values()].reduce((a, e) => a + e.rows, 0);
   for (const [id, e] of [...plan.byEntry].sort((a, b) => b[1].rows - a[1].rows)) {
-    console.log(`  ${id.padEnd(26)} ${e.value.padEnd(22)} ${String(e.rows).padStart(6)} rows  ${e.strings.length} strings`);
+    const stale = e.stale ? `  ⟵ ${e.stale} row(s) would change` : '';
+    console.log(`  ${id.padEnd(26)} ${e.value.padEnd(22)} ${String(e.rows).padStart(6)} rows  ${e.strings.length} strings${stale}`);
   }
   console.log(`  ${'unknown'.padEnd(26)} ${''.padEnd(22)} ${String(plan.unknownRows).padStart(6)} rows  ${plan.unknownStrings.size} strings`);
   console.log(`  claimed ${claimed.toLocaleString()} + unknown ${plan.unknownRows.toLocaleString()} = ${(claimed + plan.unknownRows).toLocaleString()} / ${totalRows.toLocaleString()}`);
   return claimed;
 }
 
+/**
+ * Write ONLY the rows that do not already carry their entry's value.
+ *
+ * ⚠ Until 2026-12-14 this rewrote every claimed row (~730k) on every run, even
+ * when nothing changed — a large write against a rationed Disk IO budget
+ * (CLAUDE.md, ev-cto decision 0038). `.neq(column, value)` narrows the UPDATE to
+ * stale rows (both columns are NOT NULL, so neq cannot skip a NULL), and an
+ * entry with no stale rows is not touched at all. The `data_source IN (...)`
+ * filter uses idx_budgets_data_source_gate.
+ */
 async function writeAxis(supabase, column, plan) {
+  let total = 0;
   for (const [id, e] of plan.byEntry) {
+    if (!e.stale) continue;
+    let n = 0;
     for (const chunk of chunkForIn(e.strings)) {
-      const { error } = await supabase
+      const { error, count } = await supabase
         .schema('treasury').from('budgets')
-        .update({ [column]: e.value })
-        .in('data_source', chunk);
+        .update({ [column]: e.value }, { count: 'exact' })
+        .in('data_source', chunk)
+        .neq(column, e.value);
       if (error) throw new Error(`write ${column} for ${id}: ${error.message}`);
+      n += count ?? 0;
     }
-    console.log(`  wrote ${column}=${e.value} for ${id} (${e.rows} rows)`);
+    total += n;
+    console.log(`  wrote ${column}=${e.value} for ${id}: ${n} row(s) changed (planned ${e.stale})`);
   }
+  if (!total) console.log(`  ${column}: nothing to change — every claimed row already carries its value`);
+  return total;
 }
 
 async function main() {
