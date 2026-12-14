@@ -716,6 +716,60 @@ describe('checkPartition --only scoping', () => {
   });
 });
 
+// ── Expectations the gate can never match ─────────────────────────────────
+//
+// classify() returns a null entryId for any entry whose scope is UNKNOWN, so
+// those rows land in `unknownRows` and can never be attributed to the entry.
+// fundScopeExpectations.mjs records two such entries on purpose
+// (ne-apa-audit-data-query, ne-apa-county-query-gaap-unknown) and documents
+// them as STRUCTURALLY UNREACHABLE — and until 2026-12-14 the gate reported
+// both as "no source matched" on every run, so it could never pass.
+
+describe('checkPartition skips expectations for unknown-scope entries', () => {
+  const partition = (rowsById) => ({
+    byEntry: new Map(Object.entries(rowsById).map(([id, rows]) => [id, { scope: 'general_fund', sources: [`src-${id}`], rows }])),
+    unknownRows: 0,
+    overlaps: [],
+  });
+  const registry = [
+    { id: 'wa-sao', scope: 'general_fund' },
+    { id: 'held-unknown', scope: 'unknown' },
+    { id: 'real-but-missing', scope: 'general_fund' },
+  ];
+
+  it('does not report an unknown-scope entry as unmatched when given the registry', () => {
+    const r = checkPartition(partition({ 'wa-sao': 308 }), 308, {
+      expected: { 'wa-sao': 308, 'held-unknown': 66 }, registry,
+    });
+    expect(r.ok).toBe(true);
+  });
+
+  it('still reports a NON-unknown entry that matched nothing', () => {
+    const r = checkPartition(partition({ 'wa-sao': 308 }), 308, {
+      expected: { 'wa-sao': 308, 'held-unknown': 66, 'real-but-missing': 12 }, registry,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.problems.join(' ')).toMatch(/real-but-missing/);
+    expect(r.problems.join(' ')).not.toMatch(/held-unknown/);
+  });
+
+  it('without the registry, behaves exactly as before', () => {
+    const r = checkPartition(partition({ 'wa-sao': 308 }), 308, {
+      expected: { 'wa-sao': 308, 'held-unknown': 66 },
+    });
+    expect(r.ok).toBe(false);
+    expect(r.problems.join(' ')).toMatch(/held-unknown/);
+  });
+
+  it('the two documented Nebraska entries are unknown-scope in the real registry', () => {
+    for (const id of ['ne-apa-audit-data-query', 'ne-apa-county-query-gaap-unknown']) {
+      const e = FUND_SCOPE_REGISTRY.find((x) => x.id === id);
+      expect(e, id).toBeDefined();
+      expect(e.scope, id).toBe('unknown');
+    }
+  });
+});
+
 // ── The EXPECTED_ROWS table must describe the table as it is TODAY ───────────
 //
 // classifyFundScope was INERT from #132 (2026-09) to 2026-10-06: five entries
