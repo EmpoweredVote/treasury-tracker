@@ -1272,6 +1272,27 @@ describe('the flag a figure carries when its columns cannot be cross-footed', ()
       .toEqual({ ran: true, reason: null });
   });
 
+  it('⭐⭐ a receipts leaf UNDER $1,000 is kept, not dropped for want of a comma', () => {
+    // ⛔⛔ THE SAME TRAP `rowSelfTotals` ALREADY CARRIES A WARNING ABOUT, in
+    // this very file: a figure small enough to need no thousands separator
+    // carries no comma and no dollar sign, so `moneyish` is false for it.
+    // `receiptLeaves` still filtered on `moneyish`, and a line whose only
+    // number failed that test was read as a GROUP HEADER rather than a leaf.
+    //
+    // Stanton County FY2025 prints `Other Taxes  4`. Dropping it left the tree
+    // short by exactly $4 against a printed $10,056,025 — and 78 published
+    // county rows and 372 municipal ones lost their drill-down the same way.
+    const page = fixture('stanton-fy2025-leaf-under-one-thousand');
+    const { reading } = read('stanton-fy2025-leaf-under-one-thousand');
+    const leaves = receiptLeaves(page, reading);
+    const labels = leaves.map((l) => l.label);
+    expect(labels).toContain('Other Taxes');
+    expect(leaves.find((l) => l.label === 'Other Taxes').cents).toBe(400);
+    // ⭐ The point of keeping it: the breakdown now ties to the printed total,
+    // so the row publishes a tree instead of a bare total.
+    expect(leavesTie(leaves, reading.receipts)).toBe(true);
+  });
+
   it('every reason has reader-facing copy, so a new one cannot ship bare', () => {
     for (const reason of ['total-column-first', 'single-column', 'one-part-only', 'no-row',
       'did-not-cross-foot']) {

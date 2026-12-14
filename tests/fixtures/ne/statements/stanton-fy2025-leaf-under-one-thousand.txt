@@ -1,0 +1,56 @@
+                                                      STANTON COUNTY, NEBRASKA
+                                            STATEMENT OF CASH RECEIPTS, DISBURSEMENTS
+                                            AND CHANGES IN FUND BALANCE - CASH BASIS
+                                                              GOVERNMENTAL FUNDS
+                                                   FOR THE YEAR ENDED JUNE 30, 2025
+
+                                                                                                                       Other
+                                                                                   Inheritance        Courthouse    Governmental
+                                                General               Road            Tax         Improvement          Funds               Total
+CASH RECEIPTS:
+
+   Property Taxes                             $4,851,614        $                                         47,570        204,000      $    5,103,184
+   Intergovernmental - Federal and State          736,227           2,370,843                                513         67,527           3,175,110
+   Intergovernmental - Other                       18,385                    57                               62               849           19,353
+   Other Taxes                                            4                                                                                        4
+   Licenses and Permits                             3,060                 150                                                                 3,210
+   Charges for Services                           229,051             113,419                                             14,783           357,253
+   Commissions                                    185,982                                                                                   185,982
+   Interest                                       377,353                                                                 2,217            379,570
+   Miscellaneous                                   47,323              84,202        700,834                                               832,359
+     Total Cash Receipts                        6,448,999           2,568,671        700,834              48,145        289,376          10,056,025
+
+
+CASH DISBURSEMENTS:
+  Current:
+   General Government                           2,329,249                              72,422             57,054-           647           2,459,372
+   Public Safety                                1,219,482                                                               334,447           1,553,929
+   Public Works                                    13,536           3,212,185                                                             3,225,721
+   Public Welfare and Social Services              61,521                                                                                    61,521
+   Capital Outlay                                 400,720           2,478,866           3,105                743        144,605          3,028,039
+     Total Cash Disbursements                   4,024,508           5,691,051          75,527             57,797        479,699          10,328,582
+
+
+Excess of Cash Receipts
+   Over (Under) Cash Disbursements             2,424,491         (3,122,380)         625,307              (9,652)      (190,323)          (272,557)
+
+
+Other Financing Sources (Uses):
+   Transfers In                                   500,000           2,788,568                                           116,300          3,404,868
+   Transfers Out                               (2,904,868)                          (500,000)                                            (3,404,868)
+     Total Other Financing Sources (Uses)      (2,404,868)          2,788,568       (500,000)                           116,300
+
+
+Net Change In Fund Balance                         19,623            (333,812)       125,307              (9,652)       (74,023)          (272,557)
+
+Fund Balance - Beginning                       3,614,702            3,538,487      1,379,191           1,054,147        374,877          9,961,404
+
+
+Fund Balance - Ending                         $3,634,325        $3,204,675        $ 1,504,498     $    1,044,495        300,854      $   9,688,847
+
+
+
+
+                                            The notes are an integral part of the financial statements.
+                                                                             7
+
