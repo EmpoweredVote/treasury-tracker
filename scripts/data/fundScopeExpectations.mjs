@@ -808,7 +808,13 @@ export const EXPECTED_ROWS = Object.freeze({
   // ⚠ 161 is TT's holding, not the report's coverage: the APA publishes 174
   // localities. The gap is entities TT has not onboarded, not rows dropped by
   // the loader, so a later onboarding wave moves this number legitimately.
-  'va-apa-comparative-report': 608,
+  // ⭐ RE-MEASURED 2026-12-14: 608 -> 2,930. The TABLE GREW case, and the
+  // "later wave" the note above said would move this number legitimately:
+  //   2,930 rows / 2,930 DISTINCT ids / 1 string / 171 entities / FY2017-FY2025
+  //   1,465 operating + 1,465 revenue, every entity-year paired.
+  // The +2,322 are the 2026-12-03 loads: FY2017-FY2022 (ec0c030e), FY2025
+  // (20f55838) and the FY2023 amended release (5ab5ea0d). Nothing else moved.
+  'va-apa-comparative-report': 2930,
 
   // Nevada's FIRST local entities. 11 filings x 2 faces = 22:
   //     Reno           FY2021-FY2025            5 x 2 = 10
@@ -1022,7 +1028,15 @@ export const EXPECTED_ROWS = Object.freeze({
   // 4 read but did not prove out, 3 carry no readable statement — and FOUR
   // more are scans, outside the born-digital scope. None is published with a
   // caveat; nothing in this family rests on a check that did not pass.
-  'ne-apa-county-audit-tg': 1678,
+  //
+  // ⭐ RE-MEASURED 2026-12-14: 1,678 -> 1,976, the TABLE GREW case. By load
+  // date (exact data_source, so no prefix LIKE):
+  //   cash 12-08 1,534 + 12-09 26 + modified cash 12-08 56 + GAAP 12-11 62
+  //                                                       = 1,678 (the above)
+  //   cash 12-12 +38 (#468) · cash 12-14 +256, modified cash 12-14 +4 (#470)
+  //                                                       = +298 -> 1,976
+  // All 1,058 rows of #465-#470 are registered (neApaDecemberLoadsCreatedIds).
+  'ne-apa-county-audit-tg': 1976,
 
   // ⭐⭐ NEBRASKA MUNICIPALITIES FY2012+ — LOADED 2026-12-09, and these are the
   // re-measurement the ZEROES that stood here were put in place to force.
@@ -1100,6 +1114,10 @@ export const EXPECTED_ROWS = Object.freeze({
   // reader can prove, 201 were read and failed one of the statement's own
   // identities, and ONE — Giltner FY2022 — is a filing whose statement covers
   // the year before. None is published with a caveat.
-  'ne-apa-municipal-audit-tg': 2166,
+  //
+  // ⭐ RE-MEASURED 2026-12-14: 2,166 -> 2,290, the TABLE GREW case. By load
+  // date: cash 12-09 434 + modified cash 12-09 1,158 + GAAP 12-12 574 = 2,166
+  // (the above); cash 12-12 +18 and modified cash 12-12 +106 = +124 -> 2,290.
+  'ne-apa-municipal-audit-tg': 2290,
   'ne-apa-municipal-waiver-all-funds': 1484,
 });
