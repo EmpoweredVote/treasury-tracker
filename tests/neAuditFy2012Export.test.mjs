@@ -381,6 +381,61 @@ describe('⚠⚠ only the document\'s own arithmetic lets a row out', () => {
   });
 });
 
+describe('⭐⭐ a figure read off OUR OWN text layer needs arithmetic beside it', () => {
+  // ⛔⛔ OCR FAILS QUIETLY. Born-digital extraction mangles a line visibly;
+  // OCR returns a plausible number. Phelps County FY2013 printed total
+  // disbursements of 10,268,751 and OCR read 40,268,751 — one digit, and a
+  // figure nothing downstream would blink at. The balance chain caught it,
+  // but the chain needs a NEIGHBOURING YEAR, and a government's first or only
+  // filing has none. So a figure WE manufactured the text for must also carry
+  // arithmetic from its own page.
+  //
+  // ⚠ EITHER witness suffices, and that is deliberate. The two are
+  // independent — one sums ACROSS the fund columns, the other DOWN the rows —
+  // and a statement that prints its Total column FIRST cannot do the former
+  // by construction, because its nonmajor funds sit inside the total with no
+  // column of their own. Demanding the cross-foot alone would withhold four
+  // county-years whose figures are provably correct.
+  const OURS = { ...ADAMS_2012, flags: ['TEXT_LAYER_MADE_BY_US', 'READ_FROM_A_SCAN'] };
+
+  it('publishes when the fund columns cross-foot', () => {
+    expect(isPublishable({ ...OURS, flags: OURS.flags, leavesTie: false })).toBe(true);
+  });
+
+  it('publishes when the row leaves tie, though the columns could not be footed', () => {
+    expect(isPublishable({
+      ...OURS,
+      flags: [...OURS.flags, 'COLUMNS_NOT_CROSS_FOOTED'],
+      leavesTie: true,
+    })).toBe(true);
+  });
+
+  it('⛔ withholds when NEITHER witness is available', () => {
+    expect(isPublishable({
+      ...OURS,
+      flags: [...OURS.flags, 'COLUMNS_NOT_CROSS_FOOTED'],
+      leavesTie: false,
+    })).toBe(false);
+    expect(isPublishable({
+      ...OURS,
+      flags: [...OURS.flags, 'COLUMNS_DID_NOT_CROSS_FOOT'],
+      leavesTie: null,
+    })).toBe(false);
+  });
+
+  it('⛔⛔ leaves a PUBLISHER-sourced row exactly as it was', () => {
+    // ⚠⚠ THE GATE MUST NOT REACH THE REST OF THE CORPUS. Born-digital rows
+    // were read under a different standard and are live today; applying this
+    // to them would withhold published figures on a rule they never met.
+    // 78 county rows carry COLUMNS_NOT_CROSS_FOOTED with no tying leaves.
+    expect(isPublishable({
+      ...ADAMS_2012,
+      flags: ['COLUMNS_NOT_CROSS_FOOTED'],
+      leavesTie: false,
+    })).toBe(true);
+  });
+});
+
 describe('⚠⚠ THE MILLEDGEVILLE RULE — the caveat travels with the figure', () => {
   it('a scanned page is published WITH its note, never dropped', () => {
     const row = { ...ADAMS_2012, flags: ['READ_FROM_A_SCAN'] };

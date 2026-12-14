@@ -253,6 +253,20 @@ export function sourceEntityKeyFor(row) {
  */
 export const PUBLISHABLE_STATUS = 'OK';
 
+/**
+ * ⭐⭐ DID THE PAGE'S OWN ARITHMETIC CORROBORATE THIS FIGURE? See the county
+ * export, which carries the full reasoning. Two independent witnesses and
+ * EITHER will do: the cross-foot ACROSS the fund columns (recorded by the
+ * ABSENCE of both column flags, which are exhaustive) or the receipt leaves
+ * summing DOWN to the printed total.
+ */
+export function pageArithmeticCorroborates(row) {
+  const flags = row?.flags ?? [];
+  const crossFooted = !flags.includes('COLUMNS_NOT_CROSS_FOOTED')
+    && !flags.includes('COLUMNS_DID_NOT_CROSS_FOOT');
+  return crossFooted || row?.leavesTie === true;
+}
+
 export function isPublishable(row) {
   if (row?.status !== PUBLISHABLE_STATUS) return false;
   if (row?.revenue == null || row?.disbursements == null) return false;
@@ -261,6 +275,19 @@ export function isPublishable(row) {
     fundScopeFor(row);
   } catch {
     return false;
+  }
+  // ⛔⛔ ONLY FOR FIGURES WE MADE THE TEXT FOR, and the municipal corpus is
+  // where this earns its place: 3,598 filings arrived as scans against the
+  // county's 283, and the small-village statements are far messier. OCR fails
+  // QUIETLY — a misread digit is a plausible number, not a visible defect —
+  // and the balance chain cannot speak for a government's first or only year.
+  //
+  // ⚠⚠ Publisher-sourced rows are deliberately untouched. They were read
+  // under a different standard and are live today; 372 municipal rows have
+  // leaves that do not tie, and withholding them here would unpublish figures
+  // on a rule they were never read under.
+  if ((row?.flags ?? []).includes('TEXT_LAYER_MADE_BY_US')) {
+    return pageArithmeticCorroborates(row);
   }
   return true;
 }
