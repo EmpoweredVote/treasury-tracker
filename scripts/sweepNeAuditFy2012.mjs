@@ -29,7 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import {
-  readAuditPdf, receiptLeaves, leavesTie,
+  readAuditPdf, receiptLeaves, leavesTie, preferOcrCopy,
 } from './lib/neAuditStatement.mjs';
 import { balanceChain, applyChainCorroboration, chainSummary } from './lib/neBalanceChain.mjs';
 import { applySeriesFlags, seriesSummary } from './lib/neSeriesCoherence.mjs';
@@ -111,6 +111,10 @@ export function readOne(pdfPath, pointer) {
     joinedPage: r.joinedPage ?? null,
     tailPage: r.tailPage ?? null,
     statementPageScanned: r.statementPageScanned ?? null,
+    // ⚠ `?? null` and NOT `|| null`: `false` here is a real answer — "the
+    // publisher produced this text layer" — and `||` would flatten it to
+    // `null`, which claims nobody looked.
+    textLayerMadeHere: r.textLayerMadeHere ?? null,
     secondReaderAgreed: r.secondReaderAgreed ?? null,
     flags: (r.flags ?? []).map((f) => f.code),
     arithmetic: r.arithmetic
@@ -129,6 +133,11 @@ async function main() {
   const { values: opts } = parseArgs({
     options: {
       'pdf-dir': { type: 'string', default: 'ne-apa-pdf' },
+      // ⭐⭐ WHERE OUR OWN OCR OUTPUT LIVES, and deliberately WITHOUT a
+      // default. A filing that arrived as a scan is only read through the
+      // text layer we made for it when this is passed, so the previous
+      // command line keeps producing the previous census.
+      'ocr-dir': { type: 'string' },
       subtype: { type: 'string', default: 'Counties' },
       fy: { type: 'string' },
       out: { type: 'string', default: DEFAULT_OUT },
@@ -144,6 +153,19 @@ async function main() {
   }
   const index = new Map();
   for (const f of fs.readdirSync(dir)) index.set(f.toLowerCase(), f);
+
+  // ⚠ A MISSING --ocr-dir IS FINE; A WRONG ONE IS NOT. Passing a path that
+  // does not exist would silently read every scan from the original again and
+  // report a census that looks like the OCR did nothing.
+  const ocrDir = opts['ocr-dir'] ?? null;
+  if (ocrDir && !fs.existsSync(ocrDir)) {
+    console.error(`OCR directory "${ocrDir}" not found.`);
+    process.exit(2);
+  }
+  if (ocrDir) {
+    const n = fs.readdirSync(ocrDir).filter((f) => f.toLowerCase().endsWith('.pdf')).length;
+    console.log(`  ⭐ preferring OUR OCR copies where they exist — ${n} file(s) in ${ocrDir}`);
+  }
 
   const years = opts.fy ? [Number(opts.fy)] : null;
   let pointers = pointerRows({ subtype: opts.subtype, years });
@@ -165,7 +187,7 @@ async function main() {
       continue;
     }
     try {
-      rows.push({ ...readOne(path.join(dir, file), p), file });
+      rows.push({ ...readOne(preferOcrCopy(file, { pdfDir: dir, ocrDir }), p), file });
     } catch (err) {
       failed += 1;
       rows.push({ name: p.name, county: p.county, fy: p.fiscalYear, filingType: p.filingType,

@@ -30,6 +30,7 @@ import {
   otherFinancingFromItems, transfersInflateReceipts, tableReadingFor,
   TRANSFERS_INSIDE_RECEIPTS_NOTE, PAGE_READ_BY_SECOND_READER_NOTE,
   declaredBasis, despace, ACCOUNTING_BASIS_FOR, GAAP_REFUSAL_NOTE,
+  textLayerMarker, textLayerProvenance, preferOcrCopy,
   totalsPlausibility, BALANCE_RELATIVE_FLOOR, MUNICIPAL_TOTAL_FLOOR_CENTS,
 } from '../scripts/lib/neAuditStatement.mjs';
 
@@ -763,6 +764,27 @@ describe('transfers that INFLATE the receipts total', () => {
     expect(flags.map((f) => f.code)).toContain('PAGE_READ_BY_SECOND_READER');
     expect(flags[0].note).toBe(PAGE_READ_BY_SECOND_READER_NOTE);
     expect(readingFlags(a, { readBy: null })).toEqual([]);
+  });
+
+  it('⭐⭐ an OCR text layer WE made is told apart from the publisher\'s', () => {
+    // ⚠⚠ READ_FROM_A_SCAN says the page was a raster image. It does NOT say
+    // who turned it into text. A scan the APA itself OCR'd and a scan WE put
+    // through Tesseract are both "read from a scan", and a reader deserves to
+    // know which — the provenance of the figure differs even when the figure
+    // is identical.
+    const a = { ranCount: 3, anyFailed: false, columnCheck: {} };
+    const flags = readingFlags(a, { textLayerMadeHere: true, pageNumber: 11 });
+    expect(flags.map((f) => f.code)).toContain('TEXT_LAYER_MADE_BY_US');
+    const made = flags.find((f) => f.code === 'TEXT_LAYER_MADE_BY_US');
+    expect(made.statementPage).toBe(11);
+    expect(made.note).toMatch(/optical character recognition/i);
+    // ⚠ THREE STATES, NOT TWO. `false` is "we looked and the publisher made
+    // it"; `null` is "nobody looked". Neither raises the flag, and they are
+    // not the same claim — which is the distinction this module keeps being
+    // rewritten to preserve.
+    expect(readingFlags(a, { textLayerMadeHere: false })).toEqual([]);
+    expect(readingFlags(a, { textLayerMadeHere: null })).toEqual([]);
+    expect(readingFlags(a, {})).toEqual([]);
   });
 
   it('⚠ tableReadingFor reports a missing reader rather than throwing', () => {
@@ -1777,7 +1799,22 @@ describe('the scope sentence says what is published', () => {
   });
 
   it('⚠ says no OCR has been paid for, which is a spend claim', () => {
-    expect(PUBLISHED_SCOPE).toMatch(/no OCR has been\s+paid for/);
+    // ⚠ CASE-INSENSITIVE on purpose. The guard exists to keep the SPEND CLAIM
+    // in the sentence, not to pin its position: on 2026-12-12 the claim moved
+    // to the start of a sentence and capitalised, and a guard that broke on
+    // that would train people to delete it rather than keep it true.
+    expect(PUBLISHED_SCOPE).toMatch(/no OCR has been\s+paid for/i);
+  });
+
+  it('⭐⭐ says OUR OCR is told apart from the publisher\'s', () => {
+    // The scope may no longer claim scans are unread — they are read — so it
+    // must instead say whose characters they are. Both halves matter: that we
+    // ran it, and that the flag travels with the figure.
+    expect(PUBLISHED_SCOPE).toContain('TEXT_LAYER_MADE_BY_US');
+    expect(PUBLISHED_SCOPE).toMatch(/optical character recognition/i);
+    // ⛔ The sentence this replaced said "None has been put through OCR".
+    // It must never come back, in any casing.
+    expect(PUBLISHED_SCOPE).not.toMatch(/none has been put through OCR/i);
   });
 
   it('⚠ THE MILLEDGEVILLE RULE — the scope blames no county either', () => {
@@ -3138,5 +3175,63 @@ describe('⛔⛔⛔ a plausibility floor measured in DOLLARS cannot judge two fa
     }, { floorCents: MUNICIPAL_TOTAL_FLOOR_CENTS });
     expect(v.ok).toBe(true);
     expect(v.balanceScale).toBeNull();
+  });
+});
+
+describe('who made the text layer', () => {
+  it('⭐⭐ recognises OUR marker in pdfinfo output, and nobody else as ours', () => {
+    // ⚠ Real `pdfinfo` output. The publisher sample is the actual metadata on
+    // Box Butte County FY2013 as the APA shipped it — a scanner's own tools,
+    // which must never read as ours.
+    const ours = [
+      'Title:',
+      'Producer:        TreasuryTrackerOCR/1 (local Tesseract; '
+        + 'text layer not from the publisher)',
+      'Pages:           25',
+    ].join('\n');
+    const publisher = [
+      'Creator:         PFU ScanSnap Manager 3.1.20',
+      'Producer:        Adobe PDF Scan Library 2.2',
+      'Pages:           72',
+    ].join('\n');
+    expect(textLayerMarker(ours)).toBe(true);
+    expect(textLayerMarker(publisher)).toBe(false);
+    expect(textLayerMarker('')).toBe(false);
+  });
+
+  it('⚠ a missing pdfinfo is reported, never guessed at', () => {
+    // ⛔ The dangerous answer here is `false` — "the publisher made it" — when
+    // the truth is that nobody could look. Same shape as the column check that
+    // had to learn to say "we did not run".
+    const v = textLayerProvenance('nope.pdf', { bin: null });
+    expect(v.ran).toBe(false);
+    expect(v.reason).toBe('pdfinfo-not-found');
+    expect(v.madeHere).toBeNull();
+  });
+});
+
+describe('which copy of a filing to read', () => {
+  const norm = (p) => p.split('\\').join('/');
+
+  it('⭐⭐ prefers the OCR copy when one exists, the original otherwise', () => {
+    // ⚠ The OCR directory holds ONLY filings that arrived as scans, so "a copy
+    // exists here" is exactly "we gave this one a text layer". No status check
+    // is needed and none is done.
+    const exists = (p) => norm(p) === 'ocr/Scanned_County_FY2012.pdf';
+    expect(norm(preferOcrCopy('Scanned_County_FY2012.pdf',
+      { pdfDir: 'pdf', ocrDir: 'ocr', exists }))).toBe('ocr/Scanned_County_FY2012.pdf');
+    expect(norm(preferOcrCopy('Typeset_County_FY2020.pdf',
+      { pdfDir: 'pdf', ocrDir: 'ocr', exists }))).toBe('pdf/Typeset_County_FY2020.pdf');
+  });
+
+  it('⚠ with no ocr-dir it never looks, and always reads the original', () => {
+    // ⛔ A sweep run WITHOUT --ocr-dir must behave exactly as it did before
+    // this option existed. If it quietly started finding OCR'd copies, a
+    // census regenerated by an old command line would silently change.
+    let looked = false;
+    const exists = () => { looked = true; return true; };
+    expect(norm(preferOcrCopy('x.pdf', { pdfDir: 'pdf', ocrDir: null, exists })))
+      .toBe('pdf/x.pdf');
+    expect(looked).toBe(false);
   });
 });

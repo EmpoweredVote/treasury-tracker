@@ -139,6 +139,87 @@ export function resolvePdfImages({ env = process.env, exists = fs.existsSync } =
 }
 
 /**
+ * Locate poppler's `pdfinfo`, beside the `pdftotext` we already resolve.
+ *
+ * ⚠ NULL rather than throwing, for the same reason as `resolvePdfImages`:
+ * without it the reading still happens, but its provenance cannot be
+ * established, and that must be said rather than assumed either way.
+ */
+export function resolvePdfInfo({ env = process.env, exists = fs.existsSync } = {}) {
+  if (env.NE_PDFINFO) return exists(env.NE_PDFINFO) ? env.NE_PDFINFO : null;
+  for (const hint of POPPLER_HINTS) {
+    const guess = hint.replace(/pdftotext(\.exe)?$/i, (m) => m.replace('pdftotext', 'pdfinfo'));
+    if (guess !== hint && exists(guess)) return guess;
+  }
+  return null;
+}
+
+/**
+ * ⭐⭐ THE TOKEN `scripts/ocrNeScans.py` STAMPS INTO EVERY PDF IT WRITES.
+ *
+ * Kept deliberately unlovely and unmistakable. A readable sentence could
+ * collide with a real publisher's metadata; this cannot.
+ */
+export const OCR_MARKER_TOKEN = 'TreasuryTrackerOCR';
+
+/**
+ * Does this `pdfinfo` output carry OUR marker?
+ *
+ * ⚠ Split from the subprocess on purpose, so it can be tested against real
+ * publisher metadata without depending on a PDF being present — the OCR'd
+ * corpus lives on a removable drive and must never be a test dependency.
+ */
+export function textLayerMarker(infoText) {
+  return typeof infoText === 'string' && infoText.includes(OCR_MARKER_TOKEN);
+}
+
+/**
+ * WHO produced the text layer in this PDF — us, or the publisher.
+ *
+ * ⛔ THE DANGEROUS ANSWER IS `false` WHEN NOBODY COULD LOOK. "The publisher
+ * made it" and "we could not establish who made it" are different claims, and
+ * collapsing them would publish our own OCR as though the APA had issued it.
+ * Hence a verdict object, like `scannedPageCount` above.
+ */
+export function textLayerProvenance(pdfPath, { bin = resolvePdfInfo() } = {}) {
+  if (!bin) return { ran: false, reason: 'pdfinfo-not-found', madeHere: null };
+  let txt;
+  try {
+    txt = execFileSync(bin, [pdfPath],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 4 * 1024 * 1024 });
+  } catch (err) {
+    return {
+      ran: false,
+      reason: `pdfinfo failed: ${String(err.message).slice(0, 60)}`,
+      madeHere: null,
+    };
+  }
+  return { ran: true, reason: null, madeHere: textLayerMarker(txt) };
+}
+
+/**
+ * ⭐⭐ WHICH COPY OF A FILING TO READ — the original the APA served, or the
+ * one we gave a text layer to.
+ *
+ * `scripts/ocrNeScans.py` writes its output to a directory of its own, keyed
+ * by the same filename. That directory holds ONLY filings that arrived as
+ * scans, so "a copy exists here" already means "this is one we OCR'd" — no
+ * status check is needed and none is done.
+ *
+ * ⛔ WITHOUT `ocrDir` THIS MUST NOT LOOK AT ALL. A sweep run with the old
+ * command line has to behave exactly as it did before this option existed,
+ * or a census regenerated from an unchanged invocation would quietly change
+ * underneath whoever ran it.
+ */
+export function preferOcrCopy(file, { pdfDir, ocrDir = null, exists = fs.existsSync } = {}) {
+  if (ocrDir) {
+    const ocrPath = path.join(ocrDir, file);
+    if (exists(ocrPath)) return ocrPath;
+  }
+  return path.join(pdfDir, file);
+}
+
+/**
  * How many pages of this PDF — or of one page range of it — are a FULL-PAGE
  * RASTER, i.e. a scan.
  *
@@ -2759,6 +2840,24 @@ export const UNFILTERED_NOTES = {
     'corroborated it; the others did not, or did not agree with themselves.',
 };
 
+/**
+ * ⭐⭐ WHO MADE THE TEXT LAYER — not the same question as whether the page was
+ * a scan.
+ *
+ * `READ_FROM_A_SCAN` says the statement page was a raster image. It is silent
+ * on who turned that image into characters. The APA publishes plenty of scans
+ * it OCR'd itself, and from 2026-12-12 we also publish scans WE put through
+ * Tesseract. The figure may be identical; its provenance is not, and a reader
+ * weighing it is entitled to know which chain it came down.
+ *
+ * ⚠ Ours is the weaker chain, and saying so is the point of the flag.
+ */
+export const TEXT_LAYER_MADE_BY_US_NOTE =
+  'The page this figure was read from is a scanned image that carried no ' +
+  'text. The optical character recognition that turned it into text was run ' +
+  'by us, not by the publisher, so the words and digits behind this figure ' +
+  'are our reading of the image rather than anything the publisher issued.';
+
 export const DAMAGED_TEXT_NOTE =
   'The line this figure was read from contains characters that optical ' +
   'character recognition did not resolve cleanly — letters standing where ' +
@@ -2777,6 +2876,12 @@ export const DAMAGED_TEXT_NOTE =
  * of defect as a `null` check reading as a pass. Revised 2026-12-04 to say
  * what the gate actually does.
  *
+ * ⚠ REVISED AGAIN 2026-12-12, and for the opposite reason: the sentence had
+ * become false in the other direction. It said SCAN filings were out of scope
+ * and that "none has been put through OCR" — true when written, and untrue
+ * the moment `scripts/ocrNeScans.py` ran. A scope sentence that lags the code
+ * is the same defect whichever way it points.
+ *
  * ⚠ IT IS RESTATED NOWHERE ELSE. Both corpus reports print this string rather
  * than paraphrasing it, so a future change to what we publish cannot leave a
  * stale claim behind in some header comment.
@@ -2792,6 +2897,12 @@ export const PUBLISHED_SCOPE = [
   'rasterised statement page IS published and carries READ_FROM_A_SCAN',
   '(Chris, 2026-12-04 — flag them, do not exclude them), as does a reading',
   'whose fund columns cannot be cross-footed (COLUMNS_NOT_CROSS_FOOTED).',
+  '',
+  'Where that OCR was run by US rather than by the publisher, the reading',
+  'also carries TEXT_LAYER_MADE_BY_US. The figure may be identical either',
+  'way; the chain it came down is not, and ours is the weaker one. A filing',
+  'whose provenance could not be established carries neither answer rather',
+  'than the flattering one.',
   '',
   'Every statement page is also read a SECOND time with a different PDF text',
   'extractor, and a reading the two do not agree on carries READERS_DISAGREE.',
@@ -2815,9 +2926,22 @@ export const PUBLISHED_SCOPE = [
   'Each flag describes HOW the figure was read; none is a finding against a',
   'county.',
   '',
-  'OUT of scope: a filing with no usable text layer at all (under 400 chars',
-  'per page, status SCAN). None has been put through OCR, and no OCR has been',
-  'paid for.',
+  'A filing that arrived with no usable text layer at all (under 400 chars',
+  'per page, status SCAN) is no longer out of scope. From 2026-12-12 these',
+  'are put through optical character recognition HERE, with local software,',
+  'and read exactly as any other filing is — the same reader, the same',
+  'arithmetic, the same second extractor, the same refusals. No OCR has been',
+  'paid for; the tool is free and runs on this machine.',
+  '',
+  'Such a reading is published only if it survives all of that, and it says',
+  'where it came from: READ_FROM_A_SCAN because the page was an image, and',
+  'TEXT_LAYER_MADE_BY_US because the characters are our reading of that',
+  'image rather than anything the publisher issued.',
+  '',
+  'OUT of scope: a filing whose statement page could not be found or read',
+  'even after that (status NO_STATEMENT or NO_TOTALS). OCR recovers many of',
+  'these and not all of them, and the ones it does not recover are absent,',
+  'not estimated.',
   '',
   'Also OUT, and refused rather than flagged: a reading whose total could not',
   'have been what the government reported (status IMPLAUSIBLE_TOTAL). A total',
@@ -3569,8 +3693,21 @@ export const TRANSFERS_INSIDE_RECEIPTS_NOTE =
 
 export function readingFlags(arithmetic, { scan = null, pageNumber = null,
   secondReader = null, damage = null, repaired = null, scopeNamed = null,
-  candidates = null, readBy = null, transfersInReceipts = null } = {}) {
+  candidates = null, readBy = null, transfersInReceipts = null,
+  textLayerMadeHere = null } = {}) {
   const flags = [];
+  // ⚠ `=== true` — `false` means the publisher made the text layer and `null`
+  // means nobody established either way. Only an affirmative "we made it"
+  // raises this.
+  if (textLayerMadeHere === true) {
+    flags.push({
+      code: 'TEXT_LAYER_MADE_BY_US',
+      reason: 'ocr-run-by-us',
+      note: TEXT_LAYER_MADE_BY_US_NOTE,
+      statementPage: pageNumber,
+      checksThatRan: arithmetic?.ranCount ?? null,
+    });
+  }
   // ⚠ `=== true` — `null` means nobody looked, which must not read the same
   // as looking and not finding it.
   if (transfersInReceipts === true) {
@@ -3986,6 +4123,11 @@ export function readAuditPdf(pdfPath, {
   // settles it, about THE ONE PAGE the figure comes off, and only for a
   // document that is about to yield a figure.
   const scan = scanProbe ? scannedPageCount(pdfPath, { page: chosen.page }) : null;
+  // ⭐⭐ WHO MADE THE TEXT, which `scan` above cannot answer. `scan` says the
+  // page was a raster image; this says whether the characters laid over it are
+  // the publisher's work or ours. Probed on the same terms and in the same
+  // place — only once we are about to hand back a figure.
+  const provenance = scanProbe ? textLayerProvenance(pdfPath) : null;
 
   // ⚠ The second reading is taken BEFORE the totals check, because it can
   // SUPPLY a row the primary could not identify and so decide whether this
@@ -4208,6 +4350,10 @@ export function readAuditPdf(pdfPath, {
       candidates: readings.length,
       readBy: chosen.readBy ?? null,
       transfersInReceipts: transfersInflateReceipts(chosen.text),
+      // ⚠ `madeHere` only when the probe RAN. A failed probe must stay `null`
+      // — "we could not establish who made this text" is not "the publisher
+      // made it", and the second of those is a claim we would be inventing.
+      textLayerMadeHere: provenance?.ran ? provenance.madeHere : null,
     }),
     // ⚠ STORED AS WELL AS FLAGGED, like `statementPageScanned` below: `true`
     // means a second extractor read this page and agreed, `false` means it
@@ -4223,6 +4369,11 @@ export function readAuditPdf(pdfPath, {
     // page is typeset" (false) from "never looked" (null). An empty `flags`
     // array cannot say that.
     statementPageScanned: scan?.ran ? scan.pages > 0 : null,
+    // ⚠ STORED AS WELL AS FLAGGED, on the same reasoning as the line above:
+    // `true` = we OCR'd this, `false` = the publisher's own text layer,
+    // `null` = nobody could tell. A census row that only carried the flag
+    // could not distinguish the second from the third.
+    textLayerMadeHere: provenance?.ran ? provenance.madeHere : null,
     pages: pages.length,
     candidates: readings.length,
     corroborated: corroborated.length,
