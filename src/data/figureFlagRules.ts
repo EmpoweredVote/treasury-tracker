@@ -54,6 +54,7 @@ import { formatMoneyExact, formatMoneyProse } from '../utils/formatMoney';
 import register from './bondFinancedRevenueYears.json';
 import distortionRegister from './fiscalPeriodDistortionYears.json';
 import absentRegister from './absentMonthYears.json';
+import scannedRegister from './neScannedSourceYears.json';
 
 /** One measured year, exactly as `generateBondFinancedRevenue.mjs` wrote it. */
 export interface BondFinancedYear {
@@ -579,6 +580,159 @@ export function fiscalPeriodFlags(): Record<string, FigureFlag> {
   }
   for (const row of ABSENT_MONTH_YEARS) {
     out[`${row.entity}|${row.state}|${row.fiscalYear}|${row.datasetType}`] = absentMonthFlag(row);
+  }
+  return out;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * NEBRASKA — THE PAGE WAS A PICTURE, AND SOMEBODY HAD TO TURN IT INTO DIGITS
+ * ══════════════════════════════════════════════════════════════════════════
+ *
+ * ⛔⛔⛔ THIS FLAG WAS CLAIMED IN TWO PLACES AND IMPLEMENTED IN NEITHER.
+ * `loadNeMunicipalFy2012.mjs` printed "carry that note with the figure" and
+ * `auditGradeRegistry.mjs` said the rows "carry READ_FROM_A_SCAN ... to the
+ * reader beside the figure". Measured 2026-12-15: the RPC has no notes
+ * parameter, `derivation` reads 'published' on every loaded row, and
+ * READ_FROM_A_SCAN appeared nowhere under src/. 650 rows of OCR-derived
+ * figures had just gone live with nothing on the page saying so.
+ *
+ * ⭐ A sentence in a comment is not an implementation, and both sentences were
+ * written by someone who believed it.
+ *
+ * ── ⚠⚠ TWO DIFFERENT CLAIMS, AND COLLAPSING THEM WOULD BE A LIE EITHER WAY ─
+ *
+ * `transcriber: 'treasury-tracker'` — WE ran OCR over an image and produced the
+ * characters. The digits on the page are our machine's reading of a picture.
+ * That is the strong claim and it must never be silent.
+ *
+ * `transcriber: 'publisher'` — the page is a scan, but its text layer arrived
+ * inside the file. We read characters somebody else made.
+ *
+ * Saying "we OCR'd this" about the second would be a false claim about our own
+ * provenance AND would dilute the rows where it is true. Saying only "this is a
+ * scan" about the first would hide the thing a reader most needs to know.
+ *
+ * ── ⚠ WHAT THIS FLAG MUST NEVER SAY ───────────────────────────────────────
+ *
+ * That the figure is wrong. A scan is a defect of the COPY, not of the audit —
+ * the auditor's opinion still stands behind the number, which is why these are
+ * flagged rather than downgraded or withheld. Every row here already cleared
+ * the balance chain, and every `treasury-tracker` row additionally cleared a
+ * page-level arithmetic check (`pageArithmeticCorroborates`), so the copy may
+ * say the arithmetic was re-checked — for OUR rows only.
+ */
+export interface NeScannedSourceYear {
+  id: string;
+  entity: string;
+  state: string;
+  fiscalYear: number;
+  datasetType: string;
+  corpus: 'county' | 'municipal';
+  filingType: string;
+  transcriber: 'treasury-tracker' | 'publisher';
+  documentUrl: string;
+  sourceName: string;
+  sourceDate: string;
+  statementPage: number | null;
+  /** Text recognition did not recover the caption naming which funds this covers. */
+  scopeNotStated: boolean;
+  loaded: boolean;
+  readerFacing: boolean;
+}
+
+export const NE_SCANNED_SOURCE_YEARS =
+  scannedRegister.rows as NeScannedSourceYear[];
+export const NE_SCANNED_MEASURED_ON = scannedRegister.measuredOn as string;
+/** How many published Nebraska readings the rule was evaluated over. */
+export const NE_SCANNED_EVALUATED = scannedRegister.evaluated as number;
+
+/** "audit" / "waiver filing", in the words a reader would use. */
+function filingWords(row: NeScannedSourceYear): string {
+  return row.filingType === 'Waiver' ? 'waiver filing' : 'audit';
+}
+
+/**
+ * ⚠ The headline carries a MAGNITUDE because styling no longer does, and here
+ * the honest magnitude is ALL OF IT: the whole statement page was an image, so
+ * every figure on it came through the same reading — not one suspect line.
+ */
+export function neScannedSourceFlag(row: NeScannedSourceYear): FigureFlag {
+  const mine = row.transcriber === 'treasury-tracker';
+  const filing = filingWords(row);
+  const where = row.statementPage ? ` on page ${row.statementPage}` : '';
+
+  // ⚠⚠ ONE EXTRA SENTENCE, AND ONLY WHERE IT IS TRUE. On these pages the
+  // caption naming WHICH FUNDS the statement covers did not survive text
+  // recognition, so the reader cannot take the scope on trust the way they can
+  // elsewhere. Saying it on every row would make it noise and make it false.
+  //
+  // ⚠ Declared BEFORE `summary`, which interpolates it — a const referenced
+  // above its declaration is a temporal dead zone, not an empty string.
+  const scopeNote = row.scopeNotStated
+    ? ' ⚠ On this page the caption saying which funds the statement covers did not survive '
+      + 'text recognition, so the scope shown beside this figure comes from the filing type '
+      + 'rather than from the page itself.'
+    : '';
+
+  const headline = mine
+    ? `All of this FY${row.fiscalYear} page’s figures were read by OCR from a scanned image`
+    : `All of this FY${row.fiscalYear} page’s figures come from a scanned copy, not a digital file`;
+
+  const summary = mine
+    ? `${row.sourceName} filed ${row.entity}’s FY${row.fiscalYear} ${filing} as a scanned `
+      + `picture of a printed page${where}, with no readable text inside the file. Treasury `
+      + 'Tracker produced the text itself by OCR, so every digit shown here is a machine’s '
+      + 'reading of an image rather than something the publisher typed. The figure is shown '
+      + 'as filed and nothing was adjusted; it was published only after both its own page '
+      + `arithmetic and its balance against the neighbouring years agreed.${scopeNote}`
+    : `${row.sourceName} published ${row.entity}’s FY${row.fiscalYear} ${filing} as a scan of `
+      + `a printed page${where}. The text layer came inside the file, so these figures were `
+      + 'read from characters the publisher’s own copy already carried — Treasury Tracker did '
+      + `not generate them. The figure is shown as filed and nothing was adjusted.${scopeNote}`;
+
+  const whatThisMeans = mine
+    ? 'Machine reading of a scan can misread a single digit and still look plausible, so if '
+      + 'this number matters to you, open the filing linked below and read the figure off the '
+      + 'page yourself.'
+    : 'Use it as you would any filed figure. The scanned filing is linked below if you want to '
+      + 'check the number against the page it came from.';
+
+  return {
+    id: row.id,
+    severity: 'transcribed',
+    headline,
+    summary,
+    whatThisMeans,
+    entries: [
+      {
+        title: mine
+          ? 'The document, and what we did to read it'
+          : 'The document this figure was read from',
+        text: mine
+          ? `The filing is a scanned image. Treasury Tracker ran local text recognition over `
+            + `it to recover the statement${where}, then published the figure exactly as filed. `
+            + 'Opening the document below shows the same page the figure was taken from, so '
+            + 'the reading can be checked against the original.'
+          : `The filing is a scan of a printed page, carrying the publisher’s own text layer. `
+            + 'The figure is displayed exactly as it appears in the document below.',
+        source_name: row.sourceName,
+        source_url: row.documentUrl,
+        source_date: row.sourceDate,
+      },
+    ],
+  };
+}
+
+/**
+ * ⚠⚠ BOTH DATASETS ON A FLAGGED PAGE. The register already carries one row per
+ * dataset, because revenue and operating were read off the SAME image — a
+ * reader on the operating tab is owed the same note as one on revenue.
+ */
+export function neScannedSourceFlags(): Record<string, FigureFlag> {
+  const out: Record<string, FigureFlag> = {};
+  for (const row of NE_SCANNED_SOURCE_YEARS) {
+    out[`${row.entity}|${row.state}|${row.fiscalYear}|${row.datasetType}`] =
+      neScannedSourceFlag(row);
   }
   return out;
 }

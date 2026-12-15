@@ -16,6 +16,7 @@ import {
   nearestCompleteYear,
   fiscalPeriodFlags,
   perMonth,
+  NE_SCANNED_SOURCE_YEARS,
 } from '../src/data/figureFlagRules';
 import { formatMoneyExact, formatMoneyProse } from '../src/utils/formatMoney';
 
@@ -61,6 +62,17 @@ const AUTHOR_FACING_REGISTERS = [
   // optional bookkeeping.
   ...FISCAL_PERIOD_DISTORTION_YEARS,
   ...ABSENT_MONTH_YEARS,
+  // ⛔⛔⛔ THE REGISTER FOR A FLAG THAT WAS ASSERTED IN PROSE AND NEVER BUILT.
+  // `loadNeMunicipalFy2012.mjs` printed that scanned-page rows "carry that note
+  // with the figure" and `auditGradeRegistry.mjs` said they carry it "to the
+  // reader beside the figure". Measured 2026-12-15: the RPC has no notes
+  // parameter, every loaded row's `derivation` reads 'published', and
+  // READ_FROM_A_SCAN appeared nowhere under src/. The note did not exist.
+  //
+  // ⚠ It is in THIS list so the guard below covers it: a Nebraska figure read
+  // off an image — by the publisher's scanner or by our own OCR — now fails CI
+  // if it stops reaching the page.
+  ...NE_SCANNED_SOURCE_YEARS,
 ];
 
 /**

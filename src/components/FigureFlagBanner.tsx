@@ -50,9 +50,17 @@ const FigureFlagBanner: React.FC<FigureFlagBannerProps> = ({ flag, label }) => {
   // ⚠ Severity steers only the ASSURANCE WORDING now, never the styling. On a
   // `not-comparable` flag both figures are correct and only the comparison
   // breaks, so the assurance has to say so rather than hinting at a fault.
-  const assurance = flag.severity === 'not-comparable'
-    ? 'Both years are shown exactly as filed — the figures are right, the comparison is not'
-    : 'Shown exactly as filed — TT does not adjust published figures';
+  // ⚠ `transcribed` needs its own line for the same reason `not-comparable`
+  // does: the default assurance answers "did TT change the number?", and the
+  // question a reader actually has here is "who turned the picture into
+  // digits?". Reusing the default would answer the wrong question calmly.
+  const assurance = {
+    'not-comparable':
+      'Both years are shown exactly as filed — the figures are right, the comparison is not',
+    transcribed:
+      'Shown exactly as filed — the page was an image, and this says who read it',
+  }[flag.severity as string]
+    ?? 'Shown exactly as filed — TT does not adjust published figures';
 
   return (
     <div
