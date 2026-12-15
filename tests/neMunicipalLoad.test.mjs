@@ -283,6 +283,23 @@ describe('⛔⛔ the post-load advice must name EVERY axis the RPC leaves unset'
     expect(POST_LOAD_ADVICE).toMatch(/stampAccountingBasis\.mjs/);
   });
 
+  it('⭐⭐ names the TRANSCRIPTION stamper — the axis the RPC also cannot set', () => {
+    // Added 2026-12-15 with the axis itself. The same omission as above would
+    // leave every newly loaded row saying `unknown` about how its page was
+    // read, while the figures it describes are live.
+    expect(POST_LOAD_ADVICE).toMatch(/stampTranscription\.mjs/);
+  });
+
+  it('⛔⛔⛔ tells the operator to REGISTER the rows — the step this load MISSED', () => {
+    // ⚠⚠ Measured 2026-12-15: the municipal OCR load wrote 650 rows and none
+    // of them were registered, so the frozen-figure harness read "650 row(s)
+    // unaccounted for" — a load that looks finished and is not. The advice
+    // named the stampers and said nothing about this, which is exactly the
+    // omission the block above was written about, repeated one step later.
+    expect(POST_LOAD_ADVICE).toMatch(/register:rows|registerCreatedRows\.mjs/);
+    expect(POST_LOAD_ADVICE).toMatch(/--pending/);
+  });
+
   it('⚠ and says which axes the RPC does set, so the list reads as complete', () => {
     // ⭐ The operator needs to know the enumeration is exhaustive, or they are
     // left wondering what else is unset.
