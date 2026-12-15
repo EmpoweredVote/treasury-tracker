@@ -69,9 +69,9 @@
  */
 
 import type { ComparabilitySource } from '../types/budget';
-import { bondFinancedRevenueFlags, fiscalPeriodFlags } from './figureFlagRules';
+import { bondFinancedRevenueFlags, fiscalPeriodFlags, neScannedSourceFlags } from './figureFlagRules';
 
-export type FigureFlagSeverity = 'understated' | 'outlier' | 'not-comparable';
+export type FigureFlagSeverity = 'understated' | 'outlier' | 'not-comparable' | 'transcribed';
 
 export interface FigureFlag {
   /** Matches the id in the author-facing register, so the two can be tied. */
@@ -90,6 +90,12 @@ export interface FigureFlag {
    *   not-comparable  — ⚠⚠ THE FIGURE IS CORRECT. Nothing is wrong with the
    *                     number; what breaks is comparing it to its neighbour,
    *                     because a real event moved money between two years.
+   *   transcribed     — ⚠⚠ ALSO NOT A FAULT IN THE FIGURE. It says where the
+   *                     DIGITS came from: the publisher filed a picture of a
+   *                     page, and somebody — sometimes TT's own OCR — had to
+   *                     turn that picture into characters. A scan is a defect
+   *                     of the COPY, never of the audit behind it, so this
+   *                     must not read as doubt about the government.
    *
    * ⚠⚠ `not-comparable` IS NOT A SOFTER `understated`, AND MUST NOT READ AS
    * ONE. Telling a reader a correct figure "looks wrong" is its own kind of
@@ -2338,6 +2344,11 @@ const handWrittenFigureFlags: Record<string, FigureFlag> = {
 export const figureFlags: Record<string, FigureFlag> = {
   ...bondFinancedRevenueFlags(),
   ...fiscalPeriodFlags(),
+  // ⛔⛔⛔ THE FLAG THAT WAS CLAIMED FOR WEEKS AND NEVER SHIPPED. Two files
+  // asserted this note already reached readers; neither had implemented it,
+  // and 650 rows of OCR-derived Nebraska figures went live on 2026-12-15 with
+  // nothing on the page saying a machine had read them off a picture.
+  ...neScannedSourceFlags(),
   ...handWrittenFigureFlags,
 };
 
