@@ -153,6 +153,44 @@ export function describeReadFilter(filter) {
 }
 
 /**
+ * Why the row cap was hit — which depends entirely on whether the read was
+ * narrowed, and which this check cannot otherwise know.
+ *
+ * ⚠⚠ THE MESSAGE THIS REPLACES NAMED A CAUSE IT COULD NOT SEE. Until
+ * 2026-12-14 every caller got "the key cursor is not advancing, which means the
+ * page is being returned unfiltered". That is a fair read of a NARROWED sweep
+ * blowing past a million rows — no single data_source family is remotely that
+ * big, so the filter cannot be reaching the query.
+ *
+ * It is false for an UNNARROWED read. stampBudgetAxes.mjs reads the whole of
+ * treasury.budgets through here (#480), and that table was at ~772k rows on
+ * 2026-12-14 — about 200k short of the cap. The day it crosses, the honest
+ * cause is "the table grew", and the old text would have sent whoever read it
+ * hunting a paging bug that was not there.
+ *
+ * ⚠ The stuck-cursor claim was never this check's to make either way: a cursor
+ * that fails to advance RE-READS a page, so it surfaces as repeated ids and the
+ * DISTINCT-ids assertion below catches it by measurement. All this cap ever
+ * knows is that a great many rows came back.
+ */
+function capCause(filter) {
+  if (filter?.sources) {
+    return `This read was NARROWED to ${filter.sources.length} exact data_source value(s), and `
+      + 'no single data_source family is anywhere near that size — so the filter is probably not '
+      + 'reaching the query and pages are coming back unnarrowed. Check applyReadFilter.';
+  }
+  if (filter?.like !== null && filter?.like !== undefined) {
+    return `This read was NARROWED to data_source LIKE ${JSON.stringify(filter.like)}, and no `
+      + 'single data_source family is anywhere near that size — so the filter is probably not '
+      + 'reaching the query and pages are coming back unnarrowed. Check applyReadFilter.';
+  }
+  return 'This read was NOT narrowed, so the likeliest cause is simply that the table has grown '
+    + 'past the cap. Re-measure it (pg_class.reltuples) and raise limitRows for this caller. '
+    + 'This is NOT by itself evidence of a paging defect — a cursor that fails to advance repeats '
+    + 'ids, which the DISTINCT-ids assertion catches separately.';
+}
+
+/**
  * Page `treasury.budgets` by key and return every matching row.
  *
  * ⚠ The DISTINCT-ids assertion is the guard against the paging defect that has
@@ -180,8 +218,8 @@ export async function readBudgetRowsByKey(client, {
     if (page.length < pageSize) break;
     after = page[page.length - 1].id;
     if (rows.length >= limitRows) {
-      throw new Error(`readBudgetRowsByKey: refusing to continue past ${limitRows.toLocaleString()} rows — `
-        + 'the key cursor is not advancing, which means the page is being returned unfiltered.');
+      throw new Error(`readBudgetRowsByKey: refusing to continue past ${limitRows.toLocaleString()} `
+        + `rows. ${capCause(filter)}`);
     }
   }
   const ids = new Set(rows.map((r) => r.id));
