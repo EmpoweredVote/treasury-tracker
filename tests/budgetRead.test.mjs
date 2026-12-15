@@ -207,3 +207,78 @@ describe('readBudgetRowsByKey', () => {
       .rejects.toThrow(/statement timeout/);
   });
 });
+
+/**
+ * ⚠⚠ THE CAP MUST NOT NAME A CAUSE IT CANNOT KNOW.
+ *
+ * Until 2026-12-14 the cap threw one message for every caller: "the key cursor
+ * is not advancing, which means the page is being returned unfiltered". That
+ * diagnosis was written for a NARROWED read, where no single data_source family
+ * comes anywhere near a million rows, so hitting the cap really does mean the
+ * filter never reached the query.
+ *
+ * It is simply FALSE for an unnarrowed read. stampBudgetAxes.mjs reads the WHOLE
+ * of treasury.budgets through here (#480), and that table was at ~772k rows on
+ * 2026-12-14 — roughly 200k from the cap. When it crosses, the stamper will die
+ * pointing at a paging bug that does not exist, and send whoever reads it hunting
+ * the wrong thing. The honest cause there is "the table grew; raise the cap".
+ *
+ * And the stuck-cursor claim was never this check's to make in the first place:
+ * a cursor that fails to advance RE-READS a page, so it shows up as repeated ids
+ * and the DISTINCT-ids assertion catches it by measurement. This cap only ever
+ * knew that a lot of rows came back.
+ */
+describe('readBudgetRowsByKey — the row cap explains itself honestly', () => {
+  // Pages that never run short, so the loop would go forever without the cap.
+  const endlessPages = () => Array.from({ length: 6 }, (_, p) => [
+    { id: `r${p}a`, data_source: COUNTY }, { id: `r${p}b`, data_source: COUNTY },
+  ]);
+
+  it('still FAILS CLOSED — a runaway read throws rather than returning what it got', async () => {
+    const { client } = fakeBudgets(endlessPages());
+    await expect(readBudgetRowsByKey(client, {
+      select: 'id, data_source', filter: { sources: null, like: null }, pageSize: 2, limitRows: 2,
+    })).rejects.toThrow(/refusing to continue past/);
+  });
+
+  it('blames the TABLE GROWING when the read was never narrowed', async () => {
+    const { client } = fakeBudgets(endlessPages());
+    const err = await readBudgetRowsByKey(client, {
+      select: 'id, data_source', filter: { sources: null, like: null }, pageSize: 2, limitRows: 2,
+    }).catch((e) => e);
+    expect(err.message).toMatch(/grown|grew/i);
+    expect(err.message).toMatch(/limitRows/);
+    // ⚠ The point of the fix: it must NOT assert a paging defect it cannot see.
+    expect(err.message).not.toMatch(/cursor is not advancing/);
+  });
+
+  // ⚠ These two must assert on a phrase the OLD message did not contain. A
+  // first draft matched /filter/i and passed against the old text, because
+  // "unfiltered" contains "filter" — a test that cannot fail proves nothing.
+  it('blames the FILTER when the read was narrowed — no one family is that big', async () => {
+    const { client } = fakeBudgets(endlessPages());
+    const err = await readBudgetRowsByKey(client, {
+      select: 'id, data_source', filter: { sources: [COUNTY], like: null }, pageSize: 2, limitRows: 2,
+    }).catch((e) => e);
+    expect(err.message).toMatch(/no single .*family/i);
+    expect(err.message).not.toMatch(/grown|grew/i);
+  });
+
+  it('says the same for a LIKE-narrowed read', async () => {
+    const { client } = fakeBudgets(endlessPages());
+    const err = await readBudgetRowsByKey(client, {
+      select: 'id, data_source', filter: { sources: null, like: 'Nebraska%' }, pageSize: 2, limitRows: 2,
+    }).catch((e) => e);
+    expect(err.message).toMatch(/no single .*family/i);
+    expect(err.message).not.toMatch(/grown|grew/i);
+  });
+
+  // Regression guards: these two held before the change and must keep holding.
+  it('names the cap it hit, so the number is in the message', async () => {
+    const { client } = fakeBudgets(endlessPages());
+    const err = await readBudgetRowsByKey(client, {
+      select: 'id, data_source', filter: { sources: null, like: null }, pageSize: 2, limitRows: 4,
+    }).catch((e) => e);
+    expect(err.message).toContain('4');
+  });
+});
