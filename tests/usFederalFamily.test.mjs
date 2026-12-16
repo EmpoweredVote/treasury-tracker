@@ -21,6 +21,7 @@ import { FUND_SCOPE_REGISTRY } from '../scripts/data/fundScopeRegistry.mjs';
 import { BASIS_REGISTRY } from '../scripts/data/basisRegistry.mjs';
 import { AUDIT_GRADE_REGISTRY } from '../scripts/data/auditGradeRegistry.mjs';
 import { EXPECTED_ROWS } from '../scripts/data/fundScopeExpectations.mjs';
+import { EXPECTED_BASIS_ROWS } from '../scripts/data/budgetAxisExpectations.mjs';
 
 const ID = 'us-federal-unified-budget';
 const entryIn = (reg) => reg.filter((e) => e.id === ID);
@@ -134,13 +135,25 @@ describe('each value is the one the evidence supports', () => {
 });
 
 describe('the partition gate', () => {
-  it('⚠ expects 153 rows — the count BEFORE FY2026, which moves it to 156', () => {
+  it('expects 156 rows — 153 plus the FY2026 year', () => {
     // The gate is WHOLE-TABLE. A stale number here does not fail this family,
     // it makes every unscoped classifyFundScope run refuse for the entire
-    // fleet — which is what #491 had to repair. Whoever loads FY2026
-    // re-measures this in the same change.
-    expect(EXPECTED_ROWS[ID]).toBe(153);
-    // 51 per lens × 3 lenses: 50 annual years FY1976–FY2025 plus the TQ.
-    expect(51 * 3).toBe(EXPECTED_ROWS[ID]);
+    // fleet — which is what #491 had to repair.
+    expect(EXPECTED_ROWS[ID]).toBe(156);
+    // 52 per lens × 3 lenses: 51 annual years FY1976–FY2026 plus the TQ. The
+    // lenses stay level, which is what a whole-year load looks like; a load
+    // that landed on two of the three would show up here as an odd number.
+    expect(52 * 3).toBe(EXPECTED_ROWS[ID]);
+  });
+
+  it('⛔⛔ the SECOND expectation table agrees — this is the one that keeps breaking', () => {
+    // budgetAxisExpectations.mjs keeps its own EXPECTED_BASIS_ROWS under the
+    // SAME entry id, and #490 and #491 each updated fundScopeExpectations and
+    // left it stale, so the basis partition gate was red and the basis stamper
+    // had not run for two days. A grep for one id will never find the other,
+    // because the scope ids end '-tg' and the basis ids end '-actual' — but
+    // THIS family uses one id for both, so the two numbers can be compared
+    // directly, and from now on they are.
+    expect(EXPECTED_BASIS_ROWS[ID]).toBe(EXPECTED_ROWS[ID]);
   });
 });

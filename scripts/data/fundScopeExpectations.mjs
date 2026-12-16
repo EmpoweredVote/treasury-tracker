@@ -1202,10 +1202,15 @@ export const EXPECTED_ROWS = Object.freeze({
   // two entries because a village can change filing type between years;
   // nothing here can change.
   //
-  // Measured in the live table BEFORE any FY2026 row existed, house style:
+  // ⭐ RE-MEASURED 2026-12-16 AFTER THE FY2026 LOAD — 153 -> 156, house style:
   //
-  //   entry                       rows  DISTINCT ids  strings  entities
-  //   us-federal-unified-budget   153   153           153      1
+  //   entry                       rows  DISTINCT ids  strings  entities  cited
+  //   us-federal-unified-budget   156   156           156      1         156
+  //
+  // +3 is exactly the FY2026 year: one revenue, one operating, one
+  // federal_agency, so the lenses stay level at 52 / 52 / 52 (51 annual years
+  // FY1976-FY2026 plus the Transition Quarter on each). The span is now
+  // FY1976-FY2026 and every row carries a source_url.
   //
   // ⭐ strings == rows is not a defect here, it is the naming convention: every
   // year is its own `data_source` ("…FY1994 (OMB Public Budget Database)"), so
@@ -1213,18 +1218,12 @@ export const EXPECTED_ROWS = Object.freeze({
   // sourceUrlProbe.mjs strips the fiscal year out of the MIDDLE of federal
   // names — see the comment there.
   //
-  // 51 operating + 51 revenue + 51 federal_agency = 153, perfectly balanced:
-  // 50 annual years (FY1976–FY2025) plus the 1976 Transition Quarter on each
-  // lens. 0 of the 153 carried a scope before this change, and 0 carry a
-  // `source_url` (the citation reaches them through `data_source_id` instead —
-  // that debt is tracked separately in sourceUrlCoverage.mjs and is NOT what
-  // this entry is about).
-  //
-  // ⚠⚠ THIS NUMBER MOVES TO 156 WHEN FY2026 LOADS, and whoever runs that load
-  // re-measures it in the same change. The partition gate is WHOLE-TABLE: a
-  // stale entry here does not fail this family, it makes every unscoped
-  // classifyFundScope run refuse, for every family in the fleet. That is not a
-  // hypothetical — it is what #491 had to repair, after the check had been off
-  // for the whole fleet for two days.
-  'us-federal-unified-budget': 153,
+  // ⚠⚠ AND THE SAME NUMBER LIVES IN A SECOND TABLE —
+  // `EXPECTED_BASIS_ROWS` in scripts/stampBudgetAxes.mjs, under the id
+  // `us-federal-unified-budget` as well. BOTH were moved to 156 in the same
+  // change. Updating one and not the other is what left the basis partition
+  // gate red for two days after #490 and #491, and the gate is WHOLE-TABLE: a
+  // stale entry does not fail its own family, it makes every unscoped run
+  // refuse, for every family in the fleet.
+  'us-federal-unified-budget': 156,
 });
