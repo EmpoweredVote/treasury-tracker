@@ -18,7 +18,7 @@
  * tests never touch Wikipedia.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Municipality } from '../types/budget';
 import { getHeroImage, getHeroBgPosition, STATE_NAMES } from './wikiImage';
 import { STATE_BANNERS, COUNTY_BANNERS, CITY_BANNERS, FEDERAL_BANNER } from './banners.generated';
@@ -27,6 +27,53 @@ const BUCKET = 'https://kxsdzaojfaibhuzmclfq.storage.supabase.co/storage/v1/obje
 
 const entity = (name: string, state: string, entity_type = 'city', geoid?: string): Municipality =>
   ({ name, state, entity_type, ...(geoid ? { geoid } : {}) }) as Municipality;
+
+/**
+ * ── ⛔⛔⛔ NO TEST IN THIS FILE MAY TOUCH THE NETWORK ───────────────────────
+ *
+ * The header above has claimed that since this file was written, and it was
+ * FALSE. Two tests — Pawnee County and the no-geoid fall-through — deliberately
+ * ask for a place that is NOT in the bucket, which is exactly the path that
+ * ends in `fetch('https://en.wikipedia.org/api/rest_v1/...')`.
+ *
+ * ⛔ WHAT THAT COST, measured 2026-12-16 on PR #486: `build` is a REQUIRED
+ * check, and it went RED twice on a branch that touched only `scripts/` and
+ * `tests/`, then GREEN on the third run of the IDENTICAL SHA. Whoever is
+ * pushing gets a failure in a file they never opened, and the error reads
+ *
+ *     AssertionError: the given combination of arguments (undefined and
+ *     string) is invalid for this assertion
+ *
+ * which is vitest rejecting an ARGUMENT TYPE, not a comparison that came out
+ * wrong — `getHeroImage` returned null, so `hero?.url` was `undefined`. That
+ * reads like a real regression and is not one.
+ *
+ * ⚠⚠ THE GUARD IS NOT `?? ''`. Writing `expect(hero?.url ?? '')` — which the
+ * no-geoid test two cases below already does — turns the failure green by
+ * making the assertion VACUOUS: `''` contains nothing, so the test passes
+ * while proving nothing at all. Stubbing is what lets these two cases keep
+ * asserting something while never leaving the machine.
+ *
+ * `fetchWikiImage` reads exactly two things off the response, `.ok` and
+ * `.json()`, so the stub is duck-typed rather than a real `Response` — no
+ * dependency on what the test environment happens to provide.
+ */
+const WIKI_STUB_URL = 'https://upload.wikimedia.org/stubbed-fall-through.jpg';
+
+const realFetch = globalThis.fetch;
+let wikiFetch: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  wikiFetch = vi.fn(async () => ({
+    ok: true,
+    json: async () => ({ originalimage: { source: WIKI_STUB_URL } }),
+  }));
+  globalThis.fetch = wikiFetch as unknown as typeof fetch;
+});
+
+// ⚠ Restore the real one. A leaked stub would silently disarm any other suite
+// that shares this worker.
+afterEach(() => { globalThis.fetch = realFetch; });
 
 describe('the generated catalog — every banner is attributed', () => {
   const everyEntry = () => [
@@ -230,14 +277,37 @@ describe('getHeroImage — counties resolve by geoid', () => {
     expect(COUNTY_BANNERS['31133']).toBeUndefined();
     const hero = await getHeroImage(entity('Pawnee County', 'NE', 'county', '31133'));
     // Falls through to the city name join and then to Wikipedia — never to a guess.
+    // ⚠ Asserting the fall-through REACHED Wikipedia is what stops this passing
+    // vacuously: without it, a bucket hit returning null would look identical.
+    expect(wikiFetch).toHaveBeenCalled();
+    expect(String(wikiFetch.mock.calls[0]?.[0])).toContain('en.wikipedia.org');
+    expect(hero?.url).toBe(WIKI_STUB_URL);
     expect(hero?.url).not.toContain('/counties/');
+  });
+
+  it('⛔ returns NULL rather than a guess when Wikipedia cannot be reached', async () => {
+    // The offline case, which is what went red in CI. A county with no bucket
+    // entry and no reachable Wikipedia must answer null — never another
+    // county's photograph, and never a thrown assertion.
+    // ⚠ Arthur County, 31005. Checked against the generated table rather than
+    // assumed: the first geoid tried here (Garden, 31069) DOES have a banner,
+    // and this assertion is what caught it.
+    expect(COUNTY_BANNERS['31005']).toBeUndefined();
+    wikiFetch.mockImplementation(async () => { throw new Error('getaddrinfo ENOTFOUND'); });
+    const hero = await getHeroImage(entity('Arthur County', 'NE', 'county', '31005'));
+    expect(hero).toBeNull();
   });
 
   it('falls through rather than guessing when an entity carries no geoid', async () => {
     // ⚠ An older API response has no geoid. The county must then take the city name
     // path, and if that misses, the Wikipedia path — never another county's photograph.
     const hero = await getHeroImage(entity('Monroe County', 'IN', 'county'));
-    expect(hero?.url ?? '').not.toContain('/counties/');
+    // ⚠ Was `hero?.url ?? ''`, which passed whenever the lookup returned
+    // nothing — including when the network was simply down. With the fetch
+    // stubbed this can assert the real answer.
+    expect(wikiFetch).toHaveBeenCalled();
+    expect(hero?.url).toBe(WIKI_STUB_URL);
+    expect(hero?.url).not.toContain('/counties/');
   });
 
   it('does not let one state’s county geoid serve another state', async () => {
