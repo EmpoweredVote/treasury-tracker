@@ -39,10 +39,7 @@ import { GAAP_READINGS_FILE as GAAP_MUNICIPAL_FILE } from './neGaapMunicipalSwee
 // ⚠ The FY2001-11 query route. Imported for its NAMES, not its loader: the
 // strings are built here from the same constants `dataSourceFor` writes, so a
 // renamed branch moves this rule with it instead of orphaning it silently.
-import {
-  DATA_SOURCE_BASE as QUERY_BASE,
-  COUNTY_AUDIT_BRANCH, COUNTY_GAAP_BRANCH,
-} from './neApaExport.mjs';
+import { DATA_SOURCE_NAMES as QUERY_ROUTE_FAMILIES } from './neApaExport.mjs';
 
 /** ⚠ MUST equal the database CHECK constraint, value for value. */
 export const TRANSCRIPTION = Object.freeze({
@@ -112,21 +109,28 @@ export const NE_APA_DOCUMENT_FAMILIES = Object.freeze([
  * works, which is why it keys on `data_source` — as the other four axes do —
  * and not on a document.
  *
- * ⚠ WHAT A READER OF THESE 2,046 ROWS SHOULD KNOW. 562 of them cite a PDF
- * (488 under /Audits_Filed/, 74 under /APA_Reports/) that NOBODY READ; the
- * remaining 1,484 cite the query page, which is not a document at all. So
- * `born_digital` here describes the path OUR figure took, and makes no claim
- * about whether the cited PDF is itself an image. Measured 2026-12-16.
+ * ⚠ WHAT A READER OF THESE 23,050 ROWS SHOULD KNOW. 2,702 of them cite a PDF
+ * that NOBODY READ (2,020 /Audits_Filed/, 606 /Budgets_Filed/, 74
+ * /APA_Reports/, 2 at the site root); the other 20,348 cite the query page,
+ * which is not a document at all. So `born_digital` here describes the path OUR
+ * figure took, and makes NO claim about whether the cited PDF is itself an
+ * image. Measured 2026-12-16.
  *
- * ⛔ COUNTIES ONLY (Chris, 2026-12-16). The municipal `(audit filing)` and
- * `(waiver filing)` families — 1,076 governments, 21,004 rows — have the same
- * shape and the same argument available, and are deliberately absent. An
- * undecided family must keep reading `unknown`.
+ * ── ⭐ THE WHOLE ROUTE, NOT A HAND-KEPT LIST ───────────────────────────────
+ *
+ * Counties were decided first (2,046 rows), the municipal pair second (21,004),
+ * both on this same argument (Chris, 2026-12-16). Rather than keep enumerating
+ * them, this now derives from `DATA_SOURCE_NAMES` — "every data_source string
+ * this loader can write" — because the claim is about the LOADER: every family
+ * it writes was parsed from `fetchExport`'s CSV. That is true by construction,
+ * not by anyone remembering to add a line.
+ *
+ * ⚠⚠ AND THAT IS WHY THE TEST ENUMERATES ALL FOUR BY NAME. If the loader ever
+ * grows a fifth branch it would be swept in here silently; the test fails
+ * instead, and a person decides whether the route argument really covers it.
  */
-export const QUERY_ROUTE_TRANSCRIPTION = Object.freeze({
-  [`${QUERY_BASE} (${COUNTY_AUDIT_BRANCH})`]: TRANSCRIPTION.BORN_DIGITAL,
-  [`${QUERY_BASE} (${COUNTY_GAAP_BRANCH})`]: TRANSCRIPTION.BORN_DIGITAL,
-});
+export const QUERY_ROUTE_TRANSCRIPTION = Object.freeze(
+  Object.fromEntries(QUERY_ROUTE_FAMILIES.map((f) => [f, TRANSCRIPTION.BORN_DIGITAL])));
 
 /**
  * One `data_source` → what the ROUTE entitles us to say about every row on it.
@@ -218,9 +222,10 @@ export function buildUrlMap(censuses) {
  * throws: one row cannot carry two accounts of where its digits came from, and
  * resolving it by argument order would make the axis depend on call order.
  *
- * Measured 2026-12-16: 0 of the 2,046 county query-route rows appear in the
- * 4,370-document census map, so today nothing has both. This guard is for the
- * day that stops being true.
+ * Measured 2026-12-16, both halves separately before either was written:
+ * 0 of the 2,046 county and 0 of the 21,004 municipal query-route rows appear
+ * in the 4,370-document census map, so today nothing has both. This guard is
+ * for the day that stops being true.
  *
  * @param {{id: string, data_source?: string|null, source_url?: string|null,
  *          transcription?: string|null}[]} rows
