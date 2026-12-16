@@ -1190,4 +1190,41 @@ export const EXPECTED_ROWS = Object.freeze({
   // ran its stampers; only this expectation went un-re-measured.
   'ne-apa-municipal-audit-tg': 2940,
   'ne-apa-municipal-waiver-all-funds': 1484,
+
+  // ⭐⭐ THE US FEDERAL UNIFIED BUDGET — classified 2026-12-16, having been
+  // `unknown` on all three axes since the day it was loaded.
+  //
+  // ⛔⛔ THE FAMILY HAS NO SECOND ENTITY AND NO SECOND SCOPE, which makes this
+  // the simplest expectation in the file and worth saying why rather than
+  // leaving a bare number. There is one federal government, it publishes one
+  // unified budget, and all three lenses (what it's for / who spends it /
+  // where it came from) are three readings of that same budget. Nebraska needs
+  // two entries because a village can change filing type between years;
+  // nothing here can change.
+  //
+  // Measured in the live table BEFORE any FY2026 row existed, house style:
+  //
+  //   entry                       rows  DISTINCT ids  strings  entities
+  //   us-federal-unified-budget   153   153           153      1
+  //
+  // ⭐ strings == rows is not a defect here, it is the naming convention: every
+  // year is its own `data_source` ("…FY1994 (OMB Public Budget Database)"), so
+  // 153 rows carry 153 distinct strings. That is why `familyOf()` in
+  // sourceUrlProbe.mjs strips the fiscal year out of the MIDDLE of federal
+  // names — see the comment there.
+  //
+  // 51 operating + 51 revenue + 51 federal_agency = 153, perfectly balanced:
+  // 50 annual years (FY1976–FY2025) plus the 1976 Transition Quarter on each
+  // lens. 0 of the 153 carried a scope before this change, and 0 carry a
+  // `source_url` (the citation reaches them through `data_source_id` instead —
+  // that debt is tracked separately in sourceUrlCoverage.mjs and is NOT what
+  // this entry is about).
+  //
+  // ⚠⚠ THIS NUMBER MOVES TO 156 WHEN FY2026 LOADS, and whoever runs that load
+  // re-measures it in the same change. The partition gate is WHOLE-TABLE: a
+  // stale entry here does not fail this family, it makes every unscoped
+  // classifyFundScope run refuse, for every family in the fleet. That is not a
+  // hypothetical — it is what #491 had to repair, after the check had been off
+  // for the whole fleet for two days.
+  'us-federal-unified-budget': 153,
 });

@@ -15,6 +15,7 @@
 
 import { BASIS } from '../lib/budgetAxes.mjs';
 import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
+import { US_FEDERAL_FAMILY, US_FEDERAL_EVIDENCE } from './usFederalFamilies.mjs';
 import { IA_DOM_COUNTY_FAMILIES } from './iaDomCountyFamilies.mjs';
 
 /** @type {import('../lib/budgetAxes.mjs').AxisEntry[]} */
@@ -1143,6 +1144,26 @@ export const BASIS_REGISTRY = [
         + 'adjustment = ending) was checkable and PASSED on 31 of 31, and all 31 carry a '
         + 'beginning and an ending fund balance that DIFFER — the same evidence of a year '
         + 'that happened rather than one that was planned.',
+    },
+  },
+
+  // ⭐⭐ THE US FEDERAL UNIFIED BUDGET. `actual`, CHECKED rather than assumed:
+  // both OMB sources carry estimate years in the same sheet as the actuals
+  // (the Public Budget Database runs 1962→2031; Historical Table 2.1 is titled
+  // "Receipts by Source: 1934–2031"), so "it is a historical table" is not an
+  // argument. ⚠ The loader cannot reach them — loadFederalFunctions.js enforces
+  // `--fy must be an integer 1962–2025` in code and refuses FY2026 outright,
+  // verified by running it. The MTS reports a closed period and has no estimate
+  // column at all. See SCOPE-01-RECON.md §15.4.
+  // ⚠⚠ Pattern shared BYTE-FOR-BYTE with the fund-scope and audit-grade
+  // registries via scripts/data/usFederalFamilies.mjs.
+  {
+    id: US_FEDERAL_FAMILY.id,
+    match: US_FEDERAL_FAMILY.match,
+    value: US_FEDERAL_FAMILY.basis,
+    evidence: {
+      document: US_FEDERAL_FAMILY.document,
+      figures: US_FEDERAL_EVIDENCE.basis,
     },
   },
 ];

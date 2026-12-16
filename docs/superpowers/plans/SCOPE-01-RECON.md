@@ -2062,3 +2062,115 @@ missing files:
 * **Fairbanks FY2019** (both modes) — label and numeric columns occupy separate
   text blocks, so no single page yields a parseable statement, despite a dense
   1,250 chars/page text layer.
+
+## Task 15 — the US federal family, unclassified since it was loaded (2026-12-16)
+
+### 15.1 What was unclassified, and how it was found
+
+Every federal budget this repo publishes — **153 rows, FY1976–FY2025 plus the
+1976 Transition Quarter** — carries `unknown` on `fund_scope`, `basis` and
+`audit_grade`. Not a gap anybody chose: the family was loaded across phases 44
+and 49, before the axis registries covered it, and `provenanceDebtBaseline.json`
+has carried it as accepted debt ever since.
+
+It surfaced because the gate did its job. Loading FY2026 (Treasury publishes a
+closed federal year months before OMB does — see the comparability note in
+`data/federal-comparability.json`) was refused at the RPC:
+
+```
+unregistered source family: US Federal Receipts by Source FY2026 (MTS Table 9)
+(unmatched: audit_grade, basis, fund_scope). Nothing was written.
+```
+
+The debt may not GROW. So the family gets classified, or the newest federal year
+cannot be published at all.
+
+### 15.2 The family is eight name shapes and one pattern
+
+Measured against the live table, grouped by `data_source`:
+
+| name shape | years | rows |
+|---|---|---|
+| `US Federal Outlays by Function FY#### (OMB Public Budget Database)` | 1976–2025 | 50 |
+| `US Federal Outlays by Agency FY#### (OMB Public Budget Database)` | 1976–2024 | 49 |
+| `US Federal Receipts by Source FY#### (OMB Historical Table 2.1)` | 1976–2024 | 49 |
+| `US Federal Outlays by Agency FY2025 (MTS Table 5)` | 2025 | 1 |
+| `US Federal Receipts by Source FY2025 (MTS Table 9)` | 2025 | 1 |
+| the three `… Transition Quarter (Jul–Sep 1976) …` variants | TQ | 3 |
+
+**153 in all**, which is the figure `sourceUrlCoverage.mjs` independently
+records for the same family (50 + 49 + 49 + 1 + 1 + 1 + 1 + 1).
+
+### 15.3 `all_funds` — measured, not assumed
+
+The deciding question is whether the published federal total is a
+*governmental-funds* view or everything. The statement answers it itself.
+**MTS Table 4 prints On-Budget and Off-Budget as subtotals of Total Receipts**,
+FY2026 fiscal-year-to-date, net of refunds:
+
+```
+Total -- Receipts     5,403,326,758,960.81
+Total -- On-Budget    4,061,842,938,507.58
+Total -- Off-Budget   1,341,483,820,453.23
+on + off              5,403,326,758,960.81
+difference                            -0.00
+```
+
+Off-budget is the **Social Security trust funds and the Postal Service**, and it
+is **24.8% of the figure this repo publishes**. A `total_governmental` label
+would be telling a reader that a quarter of the money is not there.
+
+`governmental_operating` and `general_fund` are further off still: the federal
+unified budget has no general-fund-only presentation in either source, and the
+figure consolidates trust funds with annually appropriated accounts.
+
+⚠ `all_funds` is the best honest fit, NOT a literal claim that nothing is
+excluded. The unified budget leaves out the government-sponsored enterprises
+(Fannie Mae, Freddie Mac) and the Federal Reserve System. The vocabulary has
+five values and none of them says "unified budget"; of the five, `all_funds` is
+the only one that does not actively mislead about the trust funds, which are a
+quarter of the total. Recorded here so a future reader knows the limit of the
+claim rather than discovering it.
+
+### 15.4 `actual` — all 153 rows, with the estimate years structurally excluded
+
+Both publishers carry estimate years in the same files as actuals, so this
+needed checking rather than assuming:
+
+* **OMB Public Budget Database** — `outlays_fy2027.xlsx` has one column per
+  year from 1962 through 2031. `loadFederalFunctions.js` enforces
+  `--fy must be an integer 1962–2025` **in code**, and refuses FY2026 outright
+  (verified by running it). The estimate columns are unreachable by the loader.
+* **OMB Historical Table 2.1** — titled on the landing page
+  `Receipts by Source: 1934–2031`, same shape, same bound.
+* **MTS** — a statement of what was actually received and paid in a closed
+  period. It has no estimate column at all.
+
+### 15.5 `self_reported_unaudited` — the audited federal document is a different one
+
+Neither source carries an independent auditor's opinion. The MTS is Treasury's
+own operating statement; the OMB files are the Executive Office of the
+President's own budget records.
+
+⚠ The federal government **does** publish audited consolidated financial
+statements — the *Financial Report of the U.S. Government*, audited by GAO —
+and this repo does not load it. The two are not interchangeable: the Financial
+Report is accrual-based and reports a different bottom line from the unified
+budget's cash-based deficit. Grading these rows on the existence of that
+document would attach an audit opinion to figures the opinion was never about.
+
+`compiled_from_audited` is likewise wrong: nothing here is derived from an
+audited statement. `self_reported_unaudited` describes exactly what these are —
+the government's own report of its own receipts and outlays, unaudited.
+
+### 15.6 What this changes
+
+153 published rows move off `unknown` on three axes. No figure changes: this is
+a provenance classification, not a re-load, and `total_budget` is untouched
+throughout. The rows become comparable (`isComparableScope` excludes only
+`unknown`), which is the point — a federal row could not previously be placed
+beside a state or city row at all.
+
+⚠ And it unblocks FY2026, which is the reason it was done now rather than
+whenever the debt came up in its own right. That ordering is recorded honestly:
+the classification is correct on its own evidence, but it was not volunteered.

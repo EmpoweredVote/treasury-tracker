@@ -4,7 +4,12 @@
  * ⚠⚠⚠ THIS IS THE DEGENERATE CASE OF THE DEAD-CITATION DEFECT. A budget with a
  * broken `source_url` asks the reader to believe a figure and hands them a link
  * that fails; a budget with no `source_url` asks them to believe it and hands
- * them nothing. 298 budgets are in the second state, which is 0.05% of the
+ * them nothing. This table records 145 budgets in the second state — while the
+ * LIVE count on 2026-12-16 is 117, because Sacramento's 28 were cited at some
+ * point without either baseline being updated (verifyProvenanceGate reports
+ * them as "better, linkless 14→0" twice). A ratchet whose baseline sits ABOVE
+ * the live figure still holds; it just has 28 rows of credit nobody claimed.
+ * Either way it is around 0.02% of the
  * fleet (~585,300 rows: `pg_class.reltuples` for `treasury.budgets`, read
  * 2026-11-13) — so `verify:source-urls` failing on their EXISTENCE would be
  * red from the first run, and a gate that is red by design is a gate nobody
@@ -130,7 +135,7 @@
  * families carry one `data_source` per town, 351 of them, three times over) and
  * the fiscal year is stripped wherever it sits, including the middle of the
  * federal names. That collapses every distinct `data_source` string still
- * carrying an uncited budget to these 50 families — small enough that every
+ * carrying an uncited budget to these 42 families — small enough that every
  * one is named here rather than hidden in a tail bucket, so a new uncited year
  * moves a COUNT a reviewer can see.
  *
@@ -146,11 +151,23 @@
  * (1,755) — 24,497 of those 24,508 budgets now carry a citation, and the
  * remaining 11 are figure defects named above rather than citation debt.
  *
- * ⚠ What is left is 298 budgets across 50 families, none of them over 50, so
- * the next pay-down is one-by-one rather than wholesale: the three federal
- * OMB/MTS families (150), Bloomington's blocked checkbook (24 + 11), and what
- * remains of the laptop-path backlog — Sacramento 28, San Francisco 8,
- * San José 8, Bakersfield 4, Fremont 4, Richardson 3.
+ * ── ⭐⭐ AND THE FEDERAL 153, ON 2026-12-16 ─────────────────────────────────
+ *
+ * All eight US federal families, every member cited at once, so they are gone
+ * from the table rather than lowered. 298 → 145 budgets, 50 → 42 families.
+ *
+ * ⚠⚠ IT WAS NOT PAID FOR ITS OWN SAKE. The federal family was being classified
+ * on fund_scope / basis / audit_grade (SCOPE-01-RECON.md Task 15) when the
+ * audit-grade stamper refused every row: `budgets_graded_rows_need_a_source_url`
+ * is a CHECK CONSTRAINT, so a grade is not writable without a retrievable
+ * document. ⭐ The citation debt and the provenance debt were the same debt,
+ * which is a thing to look for in the families still listed below.
+ *
+ * ⚠ What is left is 145 budgets across 42 families, none of them over 24, so
+ * the next pay-down is one-by-one rather than wholesale: Bloomington's blocked
+ * checkbook (24 + 11), and what remains of the laptop-path backlog —
+ * Sacramento 28, San Francisco 8, San José 8, Bakersfield 4, Fremont 4,
+ * Richardson 3.
  *
  * ⚠ A targeted UPDATE on `source_url` only, NEVER a re-load: re-running a
  * loader re-mints `budgets.id` and stales the id-keyed frozen registry.
@@ -160,9 +177,24 @@
  */
 export const UNCITED_BASELINE = {
   families: {
-    "US Federal Outlays by Function (OMB Public Budget Database)": 50,
-    "US Federal Outlays by Agency (OMB Public Budget Database)": 49,
-    "US Federal Receipts by Source (OMB Historical Table 2.1)": 49,
+    // ⭐⭐ THE EIGHT US FEDERAL FAMILIES — 153 budgets — ARE PAID, 2026-12-16,
+    // and are removed from this table rather than lowered, because every
+    // member of each was cited at once.
+    //
+    // ⚠⚠ IT WAS NOT PAID FOR ITS OWN SAKE, AND THAT IS WORTH RECORDING. The
+    // federal family was being classified on fund_scope / basis / audit_grade
+    // (SCOPE-01-RECON.md Task 15) when the audit-grade stamper refused every
+    // row: `budgets_graded_rows_need_a_source_url` is a CHECK CONSTRAINT, so a
+    // grade is not writable without a retrievable document. The citation debt
+    // and the provenance debt turned out to be the same debt.
+    //
+    // ⭐ A targeted UPDATE on `source_url` only — never a re-load, which
+    // re-mints budgets.id and stales the id-keyed frozen registry. Each family
+    // took the DURABLE publisher page, not the version-stamped file Phase 51
+    // repointed the metric chips away from:
+    //   101 → whitehouse.gov/omb/…/supplemental-materials/   (PBD, both lenses)
+    //    50 → whitehouse.gov/omb/…/historical-tables/        (Hist 2.1)
+    //     2 → fiscaldata.treasury.gov/datasets/monthly-treasury-statement/…
     "bloomington-open-data": 24,
     "Sacramento Operating Budget": 14,
     "Sacramento Revenue Budget": 14,
@@ -204,11 +236,6 @@ export const UNCITED_BASELINE = {
     "Sachse Operating Budget": 1,
     "San Diego Operating Budget": 1,
     "San Diego Revenue Budget": 1,
-    "US Federal Outlays by Agency (MTS Table 5)": 1,
-    "US Federal Outlays by Agency Transition Quarter (Jul–Sep 1976) (OMB Public Budget Database)": 1,
-    "US Federal Outlays by Function Transition Quarter (Jul–Sep 1976) (OMB Public Budget Database)": 1,
-    "US Federal Receipts by Source (MTS Table 9)": 1,
-    "US Federal Receipts by Source Transition Quarter (Jul–Sep 1976) (OMB Historical Table 2.1)": 1,
     "Wylie Operating Budget": 1,
   }
 };

@@ -43,6 +43,7 @@ import { readFileSync } from 'node:fs';
 
 import { AUDIT_GRADE, AUDIT_GRADE_VALUES, classifyAxis } from '../lib/budgetAxes.mjs';
 import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
+import { US_FEDERAL_FAMILY, US_FEDERAL_EVIDENCE } from './usFederalFamilies.mjs';
 import { IA_DOM_COUNTY_FAMILIES } from './iaDomCountyFamilies.mjs';
 
 /**
@@ -2036,6 +2037,34 @@ export const AUDIT_GRADE_REGISTRY = [
         + 'an identity and 3 carry no readable governmental-funds statement, and all 7 are '
         + 'WITHHELD rather than published with a caveat — nothing in this family rests on a '
         + 'check that did not pass.',
+    },
+  },
+
+  // ⭐⭐ THE US FEDERAL UNIFIED BUDGET. Neither source carries an independent
+  // opinion: the MTS is Treasury's own operating statement and the OMB files
+  // are the Executive Office of the President's own budget records.
+  //
+  // ⛔⛔ AND THE AUDITED FEDERAL DOCUMENT IS A DIFFERENT ONE. The Financial
+  // Report of the U.S. Government IS audited — by GAO — and this repo does not
+  // load it. It is accrual-based and reports a different bottom line from the
+  // unified budget's cash deficit, so grading these rows on its existence
+  // would attach an opinion to figures the opinion was never about. That also
+  // rules out `compiled_from_audited`: nothing here is derived from an audited
+  // statement. See SCOPE-01-RECON.md §15.5.
+  //
+  // ⚠ `self_reported_unaudited` rather than `unknown`, which is the Iowa DOM
+  // answer above: there the grade is genuinely unknown because an audit exists
+  // and is filed with a different agency under a threshold the dataset does not
+  // publish. Here there is nothing to be unsure about — the publisher IS the
+  // government reporting its own receipts and outlays, unaudited.
+  // ⚠⚠ Pattern shared BYTE-FOR-BYTE via scripts/data/usFederalFamilies.mjs.
+  {
+    id: US_FEDERAL_FAMILY.id,
+    match: US_FEDERAL_FAMILY.match,
+    value: US_FEDERAL_FAMILY.auditGrade,
+    evidence: {
+      document: US_FEDERAL_FAMILY.document,
+      figures: US_FEDERAL_EVIDENCE.auditGrade,
     },
   },
 ];
