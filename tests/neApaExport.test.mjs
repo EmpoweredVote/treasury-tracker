@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 import {
   parseCsv, parseMoney, parseReportLink, parseExport, readColumn,
   pickCanonicalDuplicate, sourceUrlFor, assertNonEmptyExport,
-  assertTransposedLayout, fetchExport,
+  assertTransposedLayout, fetchExport, parsePointerExport,
+  REPORT_LINK_CORRECTIONS, correctReportLink,
   FIELD_LABELS, REVENUE_COMPONENTS, EMPTY_EXPORT_BODY, FIGURE_YEARS,
   SCOPED_SUBTYPES, NE_APA_LANDING, centsToDollars,
   DATA_SOURCE_BASE, DATA_SOURCE_NAMES, dataSourceFor, isEmptyFiling,
@@ -32,6 +33,10 @@ const SUPPRESSED_2023 = fx('cities-fy2023-suppressed.csv');
 const DUP_2004 = fx('cities-fy2004-duplicate.csv');
 const DUP_2010 = fx('cities-fy2010-duplicate.csv');
 const EMPTY = fx('empty-export.csv');
+// Four columns cut verbatim from the cached FY2016 Counties export: the labels
+// and Dakota / Dawes / Dawson, so the correction has a real neighbour on each
+// side of it.
+const COUNTIES_2016_DAWES = fx('counties-fy2016-dawes.csv');
 
 describe('TRAP 2 — an empty export is a failure, not an empty result', () => {
   it('the fixture is byte-exactly what the publisher sends: 15 newlines', () => {
@@ -488,5 +493,72 @@ describe('the CSV reader itself', () => {
     const rows = parseCsv(CITIES_2011);
     const widths = new Set(rows.map((r) => r.length));
     expect(widths.size).toBe(1);
+  });
+});
+
+describe('⛔⛔ the one publisher link that is dead AT THE PUBLISHER', () => {
+  // The APA's query prints a Dawes County FY2016 link that 404s (`…Letter.pdf`).
+  // Its OWN entity file search prints a different string for the same document
+  // — `…Letter..pdf`, two dots — and that one serves 1,358,794 bytes of
+  // `application/pdf`. Both pages are the publisher's; only one link works.
+  const DEAD = 'https://auditors.nebraska.gov/APA_Reports/2016/'
+    + 'CO23-09062016-July_1_2015_through_June_30_2016_Audit_Report_and_Management_Letter.pdf';
+  const LIVE = 'https://auditors.nebraska.gov/APA_Reports/2016/'
+    + 'CO23-09062016-July_1_2015_through_June_30_2016_Audit_Report_and_Management_Letter..pdf';
+
+  it('⭐ names EVERY correction, so a second one cannot be added quietly', () => {
+    // ⛔⛔ THIS IS THE TRIPWIRE, NOT A RESTATEMENT. A correction is a URL no
+    // publisher page prints, so each one must be fetched and argued for by
+    // hand. If this test is failing because an entry was added, the question
+    // to answer is "was that URL fetched?", not "how do I make it pass?".
+    expect(Object.keys(REPORT_LINK_CORRECTIONS)).toEqual([DEAD]);
+    expect(REPORT_LINK_CORRECTIONS[DEAD]).toBe(LIVE);
+  });
+
+  it('every correction is an https auditors.nebraska.gov URL that CHANGES something', () => {
+    for (const [from, to] of Object.entries(REPORT_LINK_CORRECTIONS)) {
+      expect(from).toMatch(/^https:\/\/auditors\.nebraska\.gov\//);
+      expect(to).toMatch(/^https:\/\/auditors\.nebraska\.gov\//);
+      expect(to).not.toBe(from);
+    }
+  });
+
+  it('swaps the dead link for the live one', () => {
+    expect(correctReportLink(DEAD)).toBe(LIVE);
+  });
+
+  it('⚠ leaves EVERY other value exactly as it found it', () => {
+    expect(correctReportLink(LIVE)).toBe(LIVE);
+    expect(correctReportLink('https://auditors.nebraska.gov/Audits_Filed/2016/Dakota_County_FY2016.pdf'))
+      .toBe('https://auditors.nebraska.gov/Audits_Filed/2016/Dakota_County_FY2016.pdf');
+    expect(correctReportLink(null)).toBeNull();
+    expect(correctReportLink('')).toBe('');
+  });
+
+  it('⚠⚠ a key the table does not OWN cannot reach it — no prefix, no suffix match', () => {
+    // The table is keyed on the WHOLE string on purpose. A looser match would
+    // rewrite Dawes FY2017's link too, and nobody fetched that one.
+    expect(correctReportLink(`${DEAD}?x=1`)).toBe(`${DEAD}?x=1`);
+    expect(correctReportLink(DEAD.replace('CO23', 'CO24'))).toBe(DEAD.replace('CO23', 'CO24'));
+  });
+
+  it('⭐⭐ the reader hands the LIVE url to everything downstream', () => {
+    const { entities } = parsePointerExport(COUNTIES_2016_DAWES,
+      { subtype: 'Counties', fiscalYear: 2016 });
+    const dawes = entities.find((e) => e.name === 'Dawes County');
+    expect(dawes.reportUrl).toBe(LIVE);
+    // `sourceUrlFor` is what writes `source_url` onto the row. A fix that
+    // stopped short of here would cite the 404 on every published figure.
+    expect(sourceUrlFor(dawes)).toEqual({ url: LIVE, cited: 'report', sourceNote: null });
+  });
+
+  it('⚠ the counties either side of it in the same real export are untouched', () => {
+    const { entities } = parsePointerExport(COUNTIES_2016_DAWES,
+      { subtype: 'Counties', fiscalYear: 2016 });
+    expect(entities.find((e) => e.name === 'Dakota County').reportUrl)
+      .toBe('https://auditors.nebraska.gov/Audits_Filed/2016/Dakota_County_FY2016.pdf');
+    expect(entities.find((e) => e.name === 'Dawson County').reportUrl)
+      .toBe('https://auditors.nebraska.gov/APA_Reports/2017/'
+        + 'CO24-01062017-July_1_2015_through_June_30_2016_Audit_Report_and_Management_Letter.pdf');
   });
 });
