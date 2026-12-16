@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   TRANSCRIPTION, TRANSCRIPTION_VALUES, CENSUS_SOURCES,
-  transcriptionFor, buildUrlMap, planStamps,
+  QUERY_ROUTE_TRANSCRIPTION, NE_APA_DOCUMENT_FAMILIES,
+  transcriptionFor, transcriptionForFamily, buildUrlMap, planStamps,
 } from '../scripts/lib/neTranscription.mjs';
 
 /**
@@ -175,5 +176,151 @@ describe('planStamps — what gets written', () => {
       { id: '1', source_url: 'https://x/scan.pdf', transcription: 'born_digital' },
     ], map);
     expect(planned).toEqual([{ id: '1', transcription: TRANSCRIPTION.SCAN_OUR_OCR, from: 'test' }]);
+  });
+});
+
+/**
+ * ── ⭐⭐ THE SECOND KIND OF EVIDENCE: THE ROUTE, NOT THE PAGE ───────────────
+ *
+ * Everything above answers "what did the reader see on the page?". The FY2001-
+ * FY2011 APA rows have no page to see. `loadNeApa.mjs` parses a CSV the APA
+ * serves from its own query (`type=audit&csv=1&year=…`); `sourceUrlFor` then
+ * cites either the report the query links or the query page itself. Either
+ * way the FIGURE came out of a CSV, and no character was ever recognised.
+ *
+ * So these rows are classified by their `data_source`, exactly as the other
+ * four axes are, and NOT by a document join. The claim is about the route.
+ *
+ * ⚠⚠ THIS IS NOT THE "no flag means born_digital" MISTAKE the module forbids.
+ * That mistake reads born_digital out of MISSING evidence about a page nobody
+ * opened. This reads it out of a POSITIVE fact about how the loader works. The
+ * two must never be allowed to blur, which is what these tests are for.
+ */
+describe('the query route — rows whose figures never touched a page', () => {
+  it('classifies both NE county query families as born_digital', () => {
+    for (const family of Object.keys(QUERY_ROUTE_TRANSCRIPTION)) {
+      expect(transcriptionForFamily(family)).toBe(TRANSCRIPTION.BORN_DIGITAL);
+    }
+    expect(Object.keys(QUERY_ROUTE_TRANSCRIPTION)).toHaveLength(2);
+  });
+
+  it('⛔⛔ claims NOTHING about a family nobody decided — including the municipal ones', () => {
+    // The municipal and waiver query families (341 + 735 governments, 21,004
+    // rows) have the same shape and the same argument available, and are
+    // deliberately NOT here: the decision taken was counties (Chris,
+    // 2026-12-16). An undecided family must read as undecided.
+    expect(transcriptionForFamily(
+      'Nebraska Auditor of Public Accounts — Audit (Actual) Data Query (audit filing)')).toBeNull();
+    expect(transcriptionForFamily(
+      'Nebraska Auditor of Public Accounts — Audit (Actual) Data Query (waiver filing)')).toBeNull();
+    expect(transcriptionForFamily('Some Other Publisher — Whatever')).toBeNull();
+    expect(transcriptionForFamily(null)).toBeNull();
+    expect(transcriptionForFamily(undefined)).toBeNull();
+  });
+
+  it('⛔⛔ never answers for a family the CENSUSES classify document by document', () => {
+    // The FY2012+ routes read real pages, and a page there can be a scan. If a
+    // family rule ever covered one of them it would flatten 2,166 individual
+    // readings into one sentence about a route.
+    for (const family of NE_APA_DOCUMENT_FAMILIES) {
+      expect(transcriptionForFamily(family)).toBeNull();
+    }
+    expect(NE_APA_DOCUMENT_FAMILIES.length).toBeGreaterThan(0);
+  });
+
+  it('⚠ never emits a value the database would refuse', () => {
+    for (const value of Object.values(QUERY_ROUTE_TRANSCRIPTION)) {
+      expect(TRANSCRIPTION_VALUES).toContain(value);
+    }
+  });
+
+  it('⚠ never emits `unknown` — that is the absence of a decision, not one', () => {
+    expect(Object.values(QUERY_ROUTE_TRANSCRIPTION)).not.toContain(TRANSCRIPTION.UNKNOWN);
+  });
+});
+
+describe('planStamps with both kinds of evidence', () => {
+  const COUNTY_QUERY =
+    'Nebraska Auditor of Public Accounts — Audit (Actual) Data Query (county audit filing)';
+  const map = new Map([
+    ['https://x/scan.pdf', { value: TRANSCRIPTION.SCAN_OUR_OCR, from: 'test census' }],
+  ]);
+
+  it('stamps a query-route row from its FAMILY when no census read its document', () => {
+    // Measured 2026-12-16: 1,484 of the 2,046 county rows cite the query page
+    // itself, which is not a document any census could ever have read.
+    const planned = planStamps([{
+      id: '1',
+      data_source: COUNTY_QUERY,
+      source_url: 'https://www.nebraska.gov/auditor/reports/index.cgi?audit=1',
+      transcription: 'unknown',
+    }], map, QUERY_ROUTE_TRANSCRIPTION);
+    expect(planned).toEqual([{
+      id: '1',
+      transcription: TRANSCRIPTION.BORN_DIGITAL,
+      from: `route: ${COUNTY_QUERY}`,
+    }]);
+  });
+
+  it('⛔⛔ leaves a row alone when NEITHER its document nor its family is known', () => {
+    expect(planStamps([{
+      id: '1',
+      data_source: 'Some Other Publisher — Whatever',
+      source_url: 'https://x/never-seen.pdf',
+      transcription: 'unknown',
+    }], map, QUERY_ROUTE_TRANSCRIPTION)).toEqual([]);
+  });
+
+  it('⛔⛔⛔ REFUSES when the document and the route disagree about one row', () => {
+    // Today no row has both (measured 2026-12-16: 0 of 2,046 county query rows
+    // appear in the 4,370-document census map). If that ever changes, one row
+    // carries two contradictory claims — a finding, never a tie to break, and
+    // never something the write order silently decides.
+    expect(() => planStamps([{
+      id: '1',
+      data_source: COUNTY_QUERY,
+      source_url: 'https://x/scan.pdf',
+      transcription: 'unknown',
+    }], map, QUERY_ROUTE_TRANSCRIPTION)).toThrow(/disagree/i);
+  });
+
+  it('⚠ a document and a route that AGREE are not a conflict', () => {
+    const agreeing = new Map([
+      ['https://x/text.pdf', { value: TRANSCRIPTION.BORN_DIGITAL, from: 'test census' }],
+    ]);
+    const planned = planStamps([{
+      id: '1',
+      data_source: COUNTY_QUERY,
+      source_url: 'https://x/text.pdf',
+      transcription: 'unknown',
+    }], agreeing, QUERY_ROUTE_TRANSCRIPTION);
+    expect(planned).toHaveLength(1);
+    expect(planned[0].transcription).toBe(TRANSCRIPTION.BORN_DIGITAL);
+  });
+
+  it('⚠ a query-route row that already carries the value is not re-written', () => {
+    expect(planStamps([{
+      id: '1',
+      data_source: COUNTY_QUERY,
+      source_url: 'https://www.nebraska.gov/auditor/reports/index.cgi?audit=1',
+      transcription: 'born_digital',
+    }], map, QUERY_ROUTE_TRANSCRIPTION)).toEqual([]);
+  });
+
+  it('⛔ a row with NO data_source cannot be routed, so it is left alone', () => {
+    expect(planStamps([{
+      id: '1', source_url: 'https://x/never-seen.pdf', transcription: 'unknown',
+    }], map, QUERY_ROUTE_TRANSCRIPTION)).toEqual([]);
+  });
+
+  it('⚠⚠ omitting the route map changes nothing for the document path', () => {
+    // The third argument is optional so every existing caller keeps its exact
+    // behaviour; a route rule can only ADD rows, never alter a page reading.
+    const row = {
+      id: '1', data_source: COUNTY_QUERY, source_url: 'https://x/scan.pdf', transcription: 'unknown',
+    };
+    expect(planStamps([row], map)).toEqual([
+      { id: '1', transcription: TRANSCRIPTION.SCAN_OUR_OCR, from: 'test census' },
+    ]);
   });
 });

@@ -36,6 +36,13 @@ import * as County from './neAuditFy2012Export.mjs';
 import * as Municipal from './neMunicipalFy2012Export.mjs';
 import { GAAP_READINGS_FILE as GAAP_COUNTY_FILE } from './neGaapCountySweep.mjs';
 import { GAAP_READINGS_FILE as GAAP_MUNICIPAL_FILE } from './neGaapMunicipalSweep.mjs';
+// ⚠ The FY2001-11 query route. Imported for its NAMES, not its loader: the
+// strings are built here from the same constants `dataSourceFor` writes, so a
+// renamed branch moves this rule with it instead of orphaning it silently.
+import {
+  DATA_SOURCE_BASE as QUERY_BASE,
+  COUNTY_AUDIT_BRANCH, COUNTY_GAAP_BRANCH,
+} from './neApaExport.mjs';
 
 /** ⚠ MUST equal the database CHECK constraint, value for value. */
 export const TRANSCRIPTION = Object.freeze({
@@ -72,6 +79,71 @@ export const CENSUS_SOURCES = Object.freeze([
   Object.freeze({ file: GAAP_MUNICIPAL_FILE, label: 'municipal GAAP' }),
   Object.freeze({ file: GAAP_COUNTY_FILE, label: 'county GAAP' }),
 ]);
+
+/**
+ * The families whose rows are classified ONE DOCUMENT AT A TIME, by a census.
+ *
+ * ⚠ Declared here so the route rule below can be tested against it: no family
+ * may ever appear in both. A page that was actually read must never have its
+ * reading replaced by a sentence about the route it arrived on.
+ */
+export const NE_APA_DOCUMENT_FAMILIES = Object.freeze([
+  ...Municipal.DATA_SOURCE_NAMES,
+  ...County.DATA_SOURCE_NAMES,
+]);
+
+/**
+ * ── ⭐⭐ THE SECOND KIND OF EVIDENCE: THE ROUTE, NOT THE PAGE ───────────────
+ *
+ * Everything above answers "what did the reader see on the page?". The APA's
+ * FY2001-FY2011 figures have no page to see.
+ *
+ * `loadNeApa.mjs` parses a CSV the APA serves from its own Audit (Actual) Data
+ * Query (`POST type=audit&csv=1&year=…`). `sourceUrlFor` then cites either the
+ * report the query links for that entity-year or, when it links none, the query
+ * page itself. ⚠⚠ THE CITATION DOES NOT CHANGE WHERE THE DIGITS CAME FROM:
+ * in both cases the figure was parsed out of a CSV and no character was ever
+ * recognised. That is precisely `born_digital` — "the publisher's file carried
+ * real text; nothing was recognised".
+ *
+ * ⚠⚠ AND IT IS NOT THE "no flag means born_digital" MISTAKE THIS MODULE
+ * FORBIDS. That mistake reads born_digital out of MISSING evidence about a page
+ * nobody opened. This reads it out of a POSITIVE fact about how the loader
+ * works, which is why it keys on `data_source` — as the other four axes do —
+ * and not on a document.
+ *
+ * ⚠ WHAT A READER OF THESE 2,046 ROWS SHOULD KNOW. 562 of them cite a PDF
+ * (488 under /Audits_Filed/, 74 under /APA_Reports/) that NOBODY READ; the
+ * remaining 1,484 cite the query page, which is not a document at all. So
+ * `born_digital` here describes the path OUR figure took, and makes no claim
+ * about whether the cited PDF is itself an image. Measured 2026-12-16.
+ *
+ * ⛔ COUNTIES ONLY (Chris, 2026-12-16). The municipal `(audit filing)` and
+ * `(waiver filing)` families — 1,076 governments, 21,004 rows — have the same
+ * shape and the same argument available, and are deliberately absent. An
+ * undecided family must keep reading `unknown`.
+ */
+export const QUERY_ROUTE_TRANSCRIPTION = Object.freeze({
+  [`${QUERY_BASE} (${COUNTY_AUDIT_BRANCH})`]: TRANSCRIPTION.BORN_DIGITAL,
+  [`${QUERY_BASE} (${COUNTY_GAAP_BRANCH})`]: TRANSCRIPTION.BORN_DIGITAL,
+});
+
+/**
+ * One `data_source` → what the ROUTE entitles us to say about every row on it.
+ *
+ * Returns `null` for a family nobody has decided, which is every family not
+ * listed above. `null` is not `unknown`: it licenses no claim at all, so the
+ * stamper leaves those rows exactly as it found them.
+ *
+ * @param {string|null|undefined} dataSource
+ * @returns {string|null}
+ */
+export function transcriptionForFamily(dataSource) {
+  if (typeof dataSource !== 'string') return null;
+  return Object.prototype.hasOwnProperty.call(QUERY_ROUTE_TRANSCRIPTION, dataSource)
+    ? QUERY_ROUTE_TRANSCRIPTION[dataSource]
+    : null;
+}
 
 /**
  * One census row → what we are entitled to say about its document.
@@ -140,19 +212,47 @@ export function buildUrlMap(censuses) {
  * ⚠ A row whose document is absent from the map is LEFT ALONE, never defaulted.
  * Silence about provenance is the honest output for a document nobody read.
  *
- * @param {{id: string, source_url?: string|null, transcription?: string|null}[]} rows
+ * ⭐ TWO KINDS OF EVIDENCE, AND THE DOCUMENT IS THE STRONGER ONE. A row may be
+ * classified by the census that read its page, or by the route its figures
+ * arrived on (`routes`), or by neither. When BOTH speak and they DISAGREE this
+ * throws: one row cannot carry two accounts of where its digits came from, and
+ * resolving it by argument order would make the axis depend on call order.
+ *
+ * Measured 2026-12-16: 0 of the 2,046 county query-route rows appear in the
+ * 4,370-document census map, so today nothing has both. This guard is for the
+ * day that stops being true.
+ *
+ * @param {{id: string, data_source?: string|null, source_url?: string|null,
+ *          transcription?: string|null}[]} rows
  * @param {Map<string, {value: string, from: string}>} map
+ * @param {Record<string, string>} [routes] data_source → value. Optional, so
+ *   every existing caller keeps its exact behaviour.
  * @returns {{id: string, transcription: string, from: string}[]}
  */
-export function planStamps(rows, map) {
+export function planStamps(rows, map, routes = {}) {
   const out = [];
   for (const row of rows ?? []) {
     const url = row?.source_url;
-    if (typeof url !== 'string' || url === '') continue;
-    const hit = map.get(url);
-    if (!hit) continue;
-    if (row.transcription === hit.value) continue;
-    out.push({ id: row.id, transcription: hit.value, from: hit.from });
+    const hit = (typeof url === 'string' && url !== '') ? map.get(url) : undefined;
+
+    const routeValue = Object.prototype.hasOwnProperty.call(routes, row?.data_source ?? '')
+      ? routes[row.data_source]
+      : null;
+
+    if (hit && routeValue !== null && hit.value !== routeValue) {
+      throw new Error(
+        `row ${row.id} has two accounts that disagree: the document ${url} was read as `
+        + `${hit.value} (${hit.from}), while its route ${JSON.stringify(row.data_source)} says `
+        + `${routeValue}. Resolve which one describes this figure before stamping anything.`);
+    }
+
+    const decided = hit
+      ? { value: hit.value, from: hit.from }
+      : (routeValue !== null ? { value: routeValue, from: `route: ${row.data_source}` } : null);
+
+    if (!decided) continue;
+    if (row.transcription === decided.value) continue;
+    out.push({ id: row.id, transcription: decided.value, from: decided.from });
   }
   return out;
 }
