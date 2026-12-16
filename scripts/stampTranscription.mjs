@@ -18,12 +18,20 @@
  * quietly. Measured 2026-12-15: 2,166 of 2,166 register documents matched
  * exactly one live row apiece, 0 ambiguous, 0 unmatched.
  *
- * ── ⚠⚠ WHY THE DEFAULT FILTER IS THE NINE FAMILIES ─────────────────────────
+ * ⭐ AND SINCE 2026-12-16, A SECOND RULE THAT DOES NOT. The FY2001-11 county
+ * query families have no document to join: their figures were parsed from the
+ * APA's own CSV, so they are decided by `data_source`, exactly as the other
+ * four axes are. See QUERY_ROUTE_TRANSCRIPTION in lib/neTranscription.mjs for
+ * why that is not the false-born_digital mistake this module exists to prevent.
+ * A row that somehow had BOTH kinds of evidence, disagreeing, makes planStamps
+ * throw rather than let the argument order decide.
  *
- * Every document this script can classify is a Nebraska APA filing, so a run
- * with no filter would read a rationed table end to end to stamp at most 6,400
- * rows. The default narrows the READ only; the decision stays in `planStamps`,
- * so a narrowed run can stamp no row a full run would not — only fewer.
+ * ── ⚠⚠ WHY THE DEFAULT FILTER IS THE ELEVEN FAMILIES ───────────────────────
+ *
+ * Every row this script can classify is a Nebraska APA filing, so a run with no
+ * filter would read a rationed table end to end to stamp at most 8,500 rows.
+ * The default narrows the READ only; the decision stays in `planStamps`, so a
+ * narrowed run can stamp no row a full run would not — only fewer.
  *
  * Usage:
  *   node --env-file=.env scripts/stampTranscription.mjs --dry-run
@@ -39,10 +47,9 @@
 import { readFileSync } from 'node:fs';
 
 import {
-  TRANSCRIPTION_VALUES, CENSUS_SOURCES, buildUrlMap, planStamps,
+  TRANSCRIPTION_VALUES, CENSUS_SOURCES, NE_APA_DOCUMENT_FAMILIES,
+  QUERY_ROUTE_TRANSCRIPTION, buildUrlMap, planStamps, transcriptionForFamily,
 } from './lib/neTranscription.mjs';
-import * as County from './lib/neAuditFy2012Export.mjs';
-import * as Municipal from './lib/neMunicipalFy2012Export.mjs';
 import {
   parseReadFilter, describeReadFilter, unmatchedSources, readBudgetRowsByKey,
 } from './lib/budgetRead.mjs';
@@ -50,10 +57,17 @@ import {
 const PAGE_SIZE = 1000;
 const CHUNK = 500;
 
-/** The nine families every classifiable document belongs to. */
+/**
+ * Every family this script can classify: nine read document by document, plus
+ * the two FY2001-11 county query families decided by their ROUTE.
+ *
+ * ⚠ The route families must be in the DEFAULT filter, not just reachable by
+ * `--source=`. A classified family outside the default read is one `--verify`
+ * never checks, which is how an axis quietly comes undone after a reload.
+ */
 export const NE_APA_FAMILIES = Object.freeze([
-  ...Municipal.DATA_SOURCE_NAMES,
-  ...County.DATA_SOURCE_NAMES,
+  ...NE_APA_DOCUMENT_FAMILIES,
+  ...Object.keys(QUERY_ROUTE_TRANSCRIPTION),
 ]);
 
 export function loadCensuses() {
@@ -121,13 +135,14 @@ async function main() {
     return;
   }
 
-  const changes = planStamps(rows, map);
+  const changes = planStamps(rows, map, QUERY_ROUTE_TRANSCRIPTION);
 
   // What the table would say afterwards, for the row counts that prove the run.
   const after = {};
   for (const r of rows) {
     const hit = map.get(r.source_url);
-    const v = hit ? hit.value : (r.transcription ?? 'unknown');
+    const route = transcriptionForFamily(r.data_source);
+    const v = hit ? hit.value : (route ?? r.transcription ?? 'unknown');
     after[v] = (after[v] ?? 0) + 1;
   }
   console.log('\nthese rows would then carry:');

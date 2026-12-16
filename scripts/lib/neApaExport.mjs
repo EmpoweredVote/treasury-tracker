@@ -172,7 +172,7 @@ export const FILING_BRANCHES = Object.freeze({
  * had.
  */
 export const COUNTY_SUBTYPE = 'Counties';
-const COUNTY_AUDIT_BRANCH = 'county audit filing';
+export const COUNTY_AUDIT_BRANCH = 'county audit filing';
 
 /**
  * ⛔⛔⛔ THE THREE COUNTIES WHOSE QUERY FIGURE IS A DIFFERENT QUANTITY.
@@ -213,7 +213,7 @@ export const GAAP_FILER_COUNTIES = Object.freeze([
   'Lancaster County',  // Lincoln
   'Sarpy County',      // Papillion
 ]);
-const COUNTY_GAAP_BRANCH = 'county audit filing, GAAP filer';
+export const COUNTY_GAAP_BRANCH = 'county audit filing, GAAP filer';
 
 /**
  * The publisher string for one entity-year.
