@@ -398,6 +398,19 @@ export interface AgencyReorganization {
 export interface ComparabilityContent {
   transition_quarter: ComparabilitySource;
   function_classification: ComparabilitySource;
+  /**
+   * Shown on a year whose function tree is FLAT — read from the Monthly
+   * Treasury Statement because OMB has not published its account-level file for
+   * that year yet. See scripts/loadFederalFunctionsMTS.js.
+   *
+   * ⚠ `title` is REQUIRED here, unlike the other entries. This note is rendered
+   * under its own heading rather than inside one the caller supplies, and
+   * `ComparabilityNote` takes a `string`. Stating that in the type is what
+   * keeps the heading in the data file: the alternative — a `?? 'some literal'`
+   * at the call site — compiles just as well while making the JSON's title dead
+   * text that someone could edit with no effect.
+   */
+  shallow_function_year: ComparabilitySource & { title: string };
   agency_reorganizations: AgencyReorganization[];
 }
 

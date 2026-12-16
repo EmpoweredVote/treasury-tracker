@@ -32,6 +32,8 @@ import { parseArgs } from 'node:util';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resolvePython } from './lib/pythonBin.mjs';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 function loadEnv() {
@@ -114,7 +116,7 @@ async function main() {
 
   let json;
   try {
-    json = execFileSync('python', [path.join(__dirname, 'extractOMBReceipts.py'), f21, PERIOD],
+    json = execFileSync(resolvePython(), [path.join(__dirname, 'extractOMBReceipts.py'), f21, PERIOD],
       { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   } catch (e) {
     const stderr = e.stderr ? String(e.stderr) : e.message;

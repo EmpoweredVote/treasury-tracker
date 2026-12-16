@@ -91,8 +91,14 @@ async function checkUrl(url) {
 /** Flatten the content file into [{ key, source_name, source_url, source_date }] entries. */
 function collectEntries(data) {
   const entries = [];
-  for (const key of ['transition_quarter', 'function_classification']) {
-    if (data[key]) entries.push({ key, ...data[key] });
+  // ⛔ ENUMERATED FROM THE DATA, NOT FROM A LIST. This used to name
+  // ['transition_quarter', 'function_classification'] literally, which meant a
+  // note added later was shown to readers WITHOUT ever being source-checked —
+  // the gate would stay green while the new entry's URL rotted or its citation
+  // was never filled in. Anything with a source_url is an entry.
+  for (const [key, value] of Object.entries(data)) {
+    if (key === '_meta' || Array.isArray(value)) continue;
+    if (value && typeof value === 'object' && 'source_url' in value) entries.push({ key, ...value });
   }
   (data.agency_reorganizations ?? []).forEach((r, i) => {
     entries.push({ key: `agency_reorganizations[${i}] ${r.agency ?? '?'}`, ...r });

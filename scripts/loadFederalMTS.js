@@ -3,24 +3,39 @@
  * Federal MTS Loader (Phase 44, Plan 03)
  *
  * Loads from the Treasury Fiscal Data API (free, no key):
- *   A. --dataset revenue : FY2025 receipts-by-source tree (MTS Table 9 at
- *      record_date 2025-09-30 — September FYTD = full-year actuals).
+ *   A. --dataset revenue : receipts-by-source tree for --fy (MTS Table 9 at
+ *      record_date <fy>-09-30 — September FYTD = full-year actuals).
  *      2-level: 'Social Insurance and Retirement Receipts' carries L3 children.
  *      ⚠️ FIRST treasury.budgets WRITE for the US entity = public visibility.
  *         Gated by the 44-03 human checkpoint. Use --dry-run until GO recorded.
+ *
+ *      ⛔⛔ THE ANCHOR IS NOT THE SAME STRENGTH FOR EVERY YEAR, AND THE RUN SAYS
+ *      SO OUT LOUD. A year OMB has published is checked against OMB's own
+ *      receipts figure in treasury.federal_annual_summary — a different
+ *      publisher, reading different records. A year OMB has NOT published yet
+ *      (FY2026 until the FY2028 Budget lands) has no such check available, so
+ *      it is checked against the total the statement itself prints. That
+ *      catches a parse or shape error, which is the real risk here, but it
+ *      CANNOT catch Treasury being wrong, and calling it an anchor without
+ *      saying which kind would overstate what was verified.
  *   B. --dataset metrics : federal_context_metrics upserts (NO app visibility):
- *      - fytd_receipts / fytd_outlays   (latest MTS T9 month, FY2026)
+ *      - fytd_receipts / fytd_outlays   (whatever the LATEST MTS T9 month is —
+ *        the fiscal year in progress, which is not the newest CLOSED year)
  *      - total_public_debt              (Debt to the Penny, latest)
  *      - fytd_interest_expense          (gross; sum of all security-type rows,
  *                                        latest month — NOT the same concept as
  *                                        the MTS 'Net Interest' function)
  *   C. --dataset all : both.
  *
- * Validation: revenue tree total within 0.5% of OMB FY2025 receipts
- * ($5,236,421M; MTS shows $5,234.6B — 0.03% cross-source delta, verified).
+ * Validation: revenue tree total within 0.5% of the anchor described above.
+ * FY2025 against OMB ($5,236,421M vs MTS $5,234.6B — a 0.03% cross-source
+ * delta, verified); FY2026 against the statement's own printed Total.
  * Negative/zero lines: excluded from tree, logged, stored as context metrics.
  *
- * Usage: node scripts/loadFederalMTS.js --dataset revenue --dry-run
+ * Usage:
+ *   node scripts/loadFederalMTS.js --dataset revenue --dry-run          # FY2025
+ *   node scripts/loadFederalMTS.js --dataset revenue --fy 2026 --dry-run
+ *   node scripts/loadFederalMTS.js --dataset metrics                    # no --fy
  */
 
 import { createClient } from '@supabase/supabase-js';
@@ -28,6 +43,8 @@ import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { fyEndDate, buildReceiptsTree } from './lib/federalMtsTree.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -50,8 +67,6 @@ const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const API = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service';
-const FY2025_DATE = '2025-09-30';
-const OMB_FY2025_RECEIPTS = 5_236_421e6; // anchor (federal_annual_summary / OMB 1.1)
 const SOURCE_NAME = 'treasury-fiscal-data'; // source_registry key
 
 // Human-readable dataset pages for the SourceChip link. The API endpoints below
@@ -65,9 +80,14 @@ const { values: opts } = parseArgs({
   options: {
     'dry-run': { type: 'boolean', default: false },
     dataset: { type: 'string', default: 'all' }, // revenue | metrics | all
+    fy: { type: 'string', default: '2025' },
   },
 });
 const dryRun = opts['dry-run'];
+// fyEndDate throws on anything that is not a four-digit year, which is what
+// stops a typo becoming an empty 200 that reads as "the publisher has no data".
+const FY = Number.parseInt(opts.fy, 10);
+const FY_DATE = fyEndDate(FY);
 const dataset = opts.dataset;
 
 const t9Url = (filter) =>
@@ -82,45 +102,45 @@ async function fetchJson(url) {
 const amt = (r, f = 'current_fytd_rcpt_outly_amt') =>
   r[f] === 'null' || r[f] == null ? null : Number(r[f]);
 
-// ── Receipts tree from T9 (between L1 'Receipts' and L1 'Net Outlays') ───────
-function buildReceiptsTree(rows) {
+// ⚠ buildReceiptsTree now lives in scripts/lib/federalMtsTree.mjs, beside the
+// outlay-function builder and under test against both September statements.
+
+/**
+ * The strongest receipts anchor available FOR THIS YEAR, and an honest name for
+ * which one it is.
+ *
+ * ⛔⛔ A CROSS-PUBLISHER CHECK AND A SELF-CONSISTENCY CHECK ARE NOT THE SAME
+ * THING, so this never returns one pretending to be the other. OMB's figure
+ * comes from a different office reading different records: if Treasury had
+ * mis-stated the year, OMB would disagree. The statement's own printed Total
+ * cannot disagree with itself — it only proves the parts were read and summed
+ * correctly, which is the error this loader can actually make.
+ */
+async function receiptsAnchor(supabase, rows, fy) {
+  if (supabase) {
+    const { data } = await supabase.schema('treasury').from('federal_annual_summary')
+      .select('receipts, source_name').eq('fiscal_year', fy).maybeSingle();
+    // ⛔⛔ THE SUMMARY ROW IS ONLY A CROSS-SOURCE ANCHOR IF OMB WROTE IT.
+    // Caught 2026-12-16, in this function, on its first real run: the FY2026
+    // summary row had just been loaded FROM THIS SAME MTS TABLE, so the check
+    // compared the statement against itself and printed "cross-source: OMB
+    // Hist 1.1" over a tie that was guaranteed by construction. A circular
+    // check that announces itself as independent is worse than no check —
+    // it is the 0.0000% that makes nobody look.
+    if (data?.receipts != null && data.source_name === 'omb-historical-tables') {
+      return { value: Number(data.receipts), kind: 'cross-source', label: `OMB Hist 1.1 FY${fy} receipts` };
+    }
+  }
   const sorted = [...rows].sort((a, b) => Number(a.src_line_nbr) - Number(b.src_line_nbr));
   const start = sorted.findIndex(r => r.sequence_level_nbr === '1' && r.classification_desc === 'Receipts');
   const end = sorted.findIndex(r => r.sequence_level_nbr === '1' && r.classification_desc === 'Net Outlays');
-  if (start === -1 || end === -1) throw new Error('T9 section markers not found');
-  const section = sorted.slice(start + 1, end).filter(r => r.classification_desc !== 'Total');
-
-  const tree = [];
-  const excluded = [];
-  let parent = null;
-  let mtsTotal = 0;
-
-  for (const r of section) {
-    const name = r.classification_desc.replace(/:$/, '').trim();
-    const value = amt(r);
-    const level = r.sequence_level_nbr;
-
-    if (level === '2' && value === null) {
-      // Parent header (e.g. 'Social Insurance and Retirement Receipts:')
-      parent = { n: name, a: 0, c: [] };
-      tree.push(parent);
-      continue;
-    }
-    if (value === null) continue;
-    mtsTotal += value;
-
-    if (value <= 0) {
-      excluded.push({ name, value });
-      continue;
-    }
-    const node = { n: name, a: value, i: [{ d: name, a: value, aa: null, f: null, e: null }] };
-    if (level === '3' && parent) { parent.c.push(node); parent.a += value; }
-    else { parent = null; tree.push(node); }
-  }
-
-  const cleanTree = tree.filter(n => n.a > 0);
-  const total = cleanTree.reduce((s, n) => s + n.a, 0);
-  return { tree: cleanTree, total, mtsTotal, excluded };
+  const printed = sorted.slice(start, end).find(r => r.classification_desc === 'Total');
+  if (!printed) throw new Error(`No printed receipts Total in T9 for FY${fy}`);
+  return {
+    value: Number(printed.current_fytd_rcpt_outly_amt),
+    kind: 'self-consistency',
+    label: `the statement's own printed Total (OMB has not published FY${fy} yet)`,
+  };
 }
 
 // ── data_sources upsert (loadMACountyBudget.js pattern) ──────────────────────
@@ -176,10 +196,10 @@ async function upsertMetric(supabase, key, value, asOf, label, sourceUrl) {
 
 // ── Revenue dataset ───────────────────────────────────────────────────────────
 async function loadRevenue(supabase, muniId) {
-  const url = t9Url(`record_date:eq:${FY2025_DATE}`);
-  console.log(`Fetching FY2025 T9: ${url}`);
+  const url = t9Url(`record_date:eq:${FY_DATE}`);
+  console.log(`Fetching FY${FY} T9: ${url}`);
   const d = await fetchJson(url);
-  if (!d.data?.length) throw new Error(`No T9 rows for ${FY2025_DATE} — check available record_dates`);
+  if (!d.data?.length) throw new Error(`No T9 rows for ${FY_DATE} — check available record_dates`);
 
   const { tree, total, mtsTotal, excluded } = buildReceiptsTree(d.data);
 
@@ -189,27 +209,33 @@ async function loadRevenue(supabase, muniId) {
   }
   for (const e of excluded) console.log(`    ⚠ EXCLUDED (≤0): ${e.name} $${(e.value / 1e9).toFixed(1)}B`);
 
-  const delta = Math.abs(total - OMB_FY2025_RECEIPTS) / OMB_FY2025_RECEIPTS;
-  console.log(`  Delta vs OMB FY2025 receipts: ${(delta * 100).toFixed(3)}%`);
-  if (delta > 0.005) throw new Error(`Receipts total outside 0.5% of OMB anchor — halting`);
+  const anchor = await receiptsAnchor(supabase, d.data, FY);
+  const delta = Math.abs(total - anchor.value) / anchor.value;
+  console.log(`  Anchor (${anchor.kind}): ${anchor.label} = $${(anchor.value / 1e9).toFixed(1)}B`);
+  console.log(`  Delta vs anchor: ${(delta * 100).toFixed(4)}%`);
+  if (anchor.kind === 'self-consistency') {
+    console.log('  ⚠ NO CROSS-PUBLISHER CHECK IS POSSIBLE FOR THIS YEAR. This proves the');
+    console.log('    parts were read and summed correctly, not that Treasury is right.');
+  }
+  if (delta > 0.005) throw new Error(`Receipts total outside 0.5% of the ${anchor.kind} anchor — halting`);
 
   if (dryRun) { console.log('[dry-run] No DB writes.'); return; }
 
   const ds = await upsertDataSource(
-    supabase, muniId, 'revenue', 'fy2025',
-    'US Federal Receipts by Source FY2025 (MTS Table 9)',
-    url, ['source', 'subcategory'], [2025],
+    supabase, muniId, 'revenue', `fy${FY}`,
+    `US Federal Receipts by Source FY${FY} (MTS Table 9)`,
+    url, ['source', 'subcategory'], [FY],
   );
   console.log(`  data_source: ${ds.id}`);
 
   const { error: delErr } = await supabase.schema('treasury').from('budgets')
-    .delete().eq('data_source_id', ds.id).eq('fiscal_year', 2025);
+    .delete().eq('data_source_id', ds.id).eq('fiscal_year', FY);
   if (delErr) throw new Error(`pre-delete: ${delErr.message}`);
 
   const rowCount = tree.reduce((s, n) => s + 1 + (n.c?.length ?? 0), 0);
   const { data: rpc, error: rpcErr } = await supabase.rpc('treasury_sync_budget_tree', {
     p_data_source_id: ds.id,
-    p_fiscal_year: 2025,
+    p_fiscal_year: FY,
     p_dataset_type: 'revenue',
     p_total: total,
     p_tree: tree,
@@ -223,8 +249,8 @@ async function loadRevenue(supabase, muniId) {
   // Excluded negatives → disclosure metrics
   for (const e of excluded) {
     const slug = e.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-    await upsertMetric(supabase, `excluded_receipt_${slug}_fy2025`, e.value, FY2025_DATE,
-      `Excluded from FY2025 receipts visual (negative line): ${e.name}`, url);
+    await upsertMetric(supabase, `excluded_receipt_${slug}_fy${FY}`, e.value, FY_DATE,
+      `Excluded from FY${FY} receipts visual (negative line): ${e.name}`, url);
   }
 }
 
