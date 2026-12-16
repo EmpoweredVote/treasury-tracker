@@ -4,7 +4,12 @@
  * ⚠⚠⚠ THIS IS THE DEGENERATE CASE OF THE DEAD-CITATION DEFECT. A budget with a
  * broken `source_url` asks the reader to believe a figure and hands them a link
  * that fails; a budget with no `source_url` asks them to believe it and hands
- * them nothing. 145 budgets are in the second state, which is 0.02% of the
+ * them nothing. This table records 145 budgets in the second state — while the
+ * LIVE count on 2026-12-16 is 117, because Sacramento's 28 were cited at some
+ * point without either baseline being updated (verifyProvenanceGate reports
+ * them as "better, linkless 14→0" twice). A ratchet whose baseline sits ABOVE
+ * the live figure still holds; it just has 28 rows of credit nobody claimed.
+ * Either way it is around 0.02% of the
  * fleet (~585,300 rows: `pg_class.reltuples` for `treasury.budgets`, read
  * 2026-11-13) — so `verify:source-urls` failing on their EXISTENCE would be
  * red from the first run, and a gate that is red by design is a gate nobody
