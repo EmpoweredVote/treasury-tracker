@@ -128,6 +128,14 @@ export const NE_APA_DOCUMENT_FAMILIES = Object.freeze([
  * ⚠⚠ AND THAT IS WHY THE TEST ENUMERATES ALL FOUR BY NAME. If the loader ever
  * grows a fifth branch it would be swept in here silently; the test fails
  * instead, and a person decides whether the route argument really covers it.
+ *
+ * ⛔⛔ DO NOT "FIX" THIS BACK INTO AN EXPLICIT LIST. The derivation looks like
+ * an oversight — it is the opposite. Both forms were put to Chris with that
+ * exact risk spelled out, and the derived one was kept (2026-12-16): the
+ * alternative is a list that goes stale silently, which is the failure this
+ * module has already had twice on OTHER axes (accounting_basis in October,
+ * transcription in December, each shipped to a column nothing served).
+ * Recorded here because the next person to read this will reach for the list.
  */
 export const QUERY_ROUTE_TRANSCRIPTION = Object.freeze(
   Object.fromEntries(QUERY_ROUTE_FAMILIES.map((f) => [f, TRANSCRIPTION.BORN_DIGITAL])));
