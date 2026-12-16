@@ -1226,4 +1226,27 @@ export const EXPECTED_ROWS = Object.freeze({
   // stale entry does not fail its own family, it makes every unscoped run
   // refuse, for every family in the fleet.
   'us-federal-unified-budget': 156,
+
+  // ⭐⭐ WISCONSIN DOR CMREB — the whole state, and the largest single-string
+  // family in the table. Measured read-only in the live table 2026-12-16,
+  // BEFORE anything was written, house style:
+  //
+  //   entry          rows    DISTINCT ids  strings  entities
+  //   wi-dor-cmreb   19,212  19,212        1        1,928
+  //
+  // CY2020-CY2024 x 1,928 governments x {revenue, operating}, and the years are
+  // level at 3,842 / 3,842 / 3,846 / 3,840 / 3,842. ⚠ They are NOT identical,
+  // and that is correct rather than a load defect: village and town counts move
+  // between years as towns incorporate (412 villages CY2020 -> 417 CY2024), so
+  // the roster is a UNION across years. See reference_wisconsin_dor_cmreb.
+  //
+  // ⭐ strings == 1 here, against the federal family's strings == rows. Both are
+  // naming conventions, not defects: WI puts the year in `fiscal_year` and keeps
+  // one `data_source`, so a single anchored pattern claims all 19,212.
+  //
+  // ⚠⚠ AND THE SAME NUMBER LIVES IN A SECOND TABLE — `EXPECTED_BASIS_ROWS` in
+  // scripts/data/budgetAxisExpectations.mjs, under this same id. Both were set
+  // to 19,212 in the same change, and tests/wiDorFamily.test.mjs asserts the two
+  // are equal so they cannot drift the way #490 and #491 did.
+  'wi-dor-cmreb': 19212,
 });

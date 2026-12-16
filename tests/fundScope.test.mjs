@@ -572,7 +572,23 @@ describe('the shipped registry', () => {
     // figure covers. ⛔ Nebraska's FY2001-FY2011 MUNICIPAL rows keep `unknown` —
     // same state, same query, two scopes — because the municipal evidence is a
     // separately-filed utility and a county files none.
-    expect(totGov.map((e) => e.id).sort()).toEqual(['ca-sco-derived-tg', 'fl-dfs-afr', 'ia-dom-by-fund-actual-total-governmental', 'ia-dom-by-fund-adopted-total-governmental', 'ia-dom-county-exp-actual', 'ia-dom-county-exp-adopted', 'ia-dom-county-rev-actual', 'ia-dom-county-rev-adopted', 'in-county-acfr-tg', 'mi-treasury-f65-tg', 'mn-osa', 'ne-apa-county-audit-tg', 'ne-apa-county-query-tg', 'ne-apa-municipal-audit-tg', 'ny-osc-city-total-governmental', 'ny-osc-county-total-governmental', 'ny-osc-school-total-governmental', 'ny-osc-town-total-governmental', 'ny-osc-village-total-governmental', 'oh-aos', 'pa-dced-clgs30-county']);
+    // ⚠ `wi-dor-cmreb` joins on 2026-12-16 by a SIXTH route: the publisher
+    // SAYS THE SCOPE IN ONE SENTENCE. Bulletin No. 124 §II opens "Line data for
+    // each county and municipality are the amounts in the governmental fund
+    // types", and fixes both edges under it — "Contains the activities of the
+    // capital project and special assessment funds", "Does not include county
+    // enterprises". No summing, no excluding, no overlap argument.
+    // ⭐ The workbook then PROVES the exclusion arithmetically, which is what a
+    // sentence cannot do: the trailing "Propriety Funds" columns sit outside
+    // both totals, and adding them breaks the subtotal tie on 1,921 of 1,921
+    // governments in CY2020 and again in CY2024. They are 24-41% of the
+    // governmental total outside the towns, so it is not a rounding question.
+    // ⛔ This is also the clearest case of `governmental_operating` being the
+    // WRONG neighbour: Virginia excludes capital projects and debt service, and
+    // Wisconsin names capital projects as included and puts debt service inside
+    // its own `Sub-total Expenditure`. One entry, because one string covers all
+    // 1,928 governments and all five years. RECON §16.3.
+    expect(totGov.map((e) => e.id).sort()).toEqual(['ca-sco-derived-tg', 'fl-dfs-afr', 'ia-dom-by-fund-actual-total-governmental', 'ia-dom-by-fund-adopted-total-governmental', 'ia-dom-county-exp-actual', 'ia-dom-county-exp-adopted', 'ia-dom-county-rev-actual', 'ia-dom-county-rev-adopted', 'in-county-acfr-tg', 'mi-treasury-f65-tg', 'mn-osa', 'ne-apa-county-audit-tg', 'ne-apa-county-query-tg', 'ne-apa-municipal-audit-tg', 'ny-osc-city-total-governmental', 'ny-osc-county-total-governmental', 'ny-osc-school-total-governmental', 'ny-osc-town-total-governmental', 'ny-osc-village-total-governmental', 'oh-aos', 'pa-dced-clgs30-county', 'wi-dor-cmreb']);
     for (const e of totGov) {
       expect(e.evidence.figures, e.id).toMatch(/REPORTING ENTITY|reporting-entity/);
     }

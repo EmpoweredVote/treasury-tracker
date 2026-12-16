@@ -92,17 +92,6 @@ const EXEMPT = {
     why: '539 rows, unknown/unknown. Re-measured 2026-11-02 — 539 rows / 539 distinct ids / '
       + '0 stamped. ⚠ See the Utah BigQuery cost incident before re-running this loader.',
   },
-  'loadWICMREB.js': {
-    family: 'Wisconsin DOR County and Municipal Revenues and Expenditures (unaudited MFR)',
-    why: '19,212 rows, unknown/unknown. Re-measured 2026-12-03 after the TOWNS sweep — '
-      + '19,212 rows / 19,212 distinct ids / 0 stamped, across all 1,928 Wisconsin '
-      + 'governments (190 cities, 417 villages, 1,249 towns, 72 counties) x CY2020-CY2024 '
-      + 'x revenue+operating. '
-      + '⚠⚠ This measurement moved TWICE on one day: 20 -> 6,768 (cities/villages/counties) '
-      + '-> 19,212 (towns). It grew 960x and stayed wholly unstamped, so the exemption still '
-      + 'holds — but it is now the LARGEST exempt family here, and stamping it would have to '
-      + 'migrate 19,212 rows in one go.',
-  },
 };
 
 /**
@@ -110,6 +99,25 @@ const EXEMPT = {
  * would be duplicated by a re-run if they stopped.
  */
 const REQUIRED = {
+  // ⭐⭐ WISCONSIN DOR CMREB — MOVED HERE FROM `EXEMPT` ON 2026-12-16, and it is
+  // the exact transition this file's header warns about. It sat in EXEMPT
+  // reading "19,212 rows, unknown/unknown", which was true every day it was
+  // written, and the classification in scripts/data/wiDorFamilies.mjs makes it
+  // false: once the stampers run, a loader passing nothing asks for the
+  // unknown/unknown row, finds none, and INSERTS a second copy of all 19,212.
+  //
+  // ⚠⚠ THE VA APA PRECEDENT IS WHY THIS MOVES IN THE SAME CHANGE AS THE
+  // REGISTRY ENTRY, not in a follow-up. loadVAComparativeReport.js sat in EXEMPT
+  // while #320 stamped its family; from that merge it was a duplicate-generator
+  // and nothing went red, because the merge touched neither this list nor the
+  // loader. Splitting that work is precisely how the gap opened.
+  //
+  // ⚠ The loader reads the pair from WI_DOR_CMREB_FAMILY rather than typing the
+  // two strings, so "pass exactly what the family's rows carry" cannot drift
+  // from what the registries claim.
+  'loadWICMREB.js': 'Wisconsin DOR CMREB — total_governmental / actual, 19,212 rows across '
+    + '1,928 governments x CY2020-CY2024 x {revenue, operating}. The largest family in this '
+    + 'file either way: omitting the pair after stamping would duplicate all 19,212.',
   // ⭐ IOWA DOM family A — flat all-funds ACTUAL filings for 947 cities,
   // FY2007-2012 and FY2017-2018. Passes all_funds / actual.
   // ⚠⚠ THE PAIR IS LOAD-BEARING HERE FOR A SECOND REASON beyond re-run safety:

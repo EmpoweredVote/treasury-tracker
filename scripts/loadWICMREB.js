@@ -22,6 +22,15 @@
  *     not comparable to the same-named function in a city ACFR. See
  *     .planning/phases/135-recon-loader/135-RECON.md.
  *
+ * ⭐ CLASSIFIED 2026-12-16 — every claim above is now corroborated from the
+ *   publisher's own Bulletin No. 124 and the Form A / C / CT instructions, and
+ *   recorded as a registry entry rather than a comment:
+ *   total_governmental / actual / self_reported_unaudited, defined once in
+ *   scripts/data/wiDorFamilies.mjs and shared by all three axis registries.
+ *   ⛔ accounting_basis stays `unknown` ON PURPOSE: counties are flatly modified
+ *   accrual, but cities/villages/towns each choose cash or modified accrual and
+ *   the bulletin does not record which. See SCOPE-01-RECON.md Task 16.
+ *
  * Modelled on scripts/loadOhioAOS.js (same shape of source: statewide XLSX, flat
  * category columns, one row per entity), including its D-04b decision to EXCLUDE
  * Other Financing Sources/Uses — for WI those are "proceeds of long-term debt,
@@ -40,6 +49,7 @@ import ExcelJS from 'exceljs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 import { preflightFamilies } from './lib/registeredFamilies.mjs';
 import { WI_STATEWIDE_ENTITIES } from './data/wiStatewideEntities.mjs';
+import { WI_DOR_CMREB_FAMILY } from './data/wiDorFamilies.mjs';
 
 export const DATA_SOURCE_NAME =
   'Wisconsin DOR County and Municipal Revenues and Expenditures (unaudited MFR)';
@@ -439,6 +449,20 @@ export async function importDataset(supabase, municipalityId, fiscalYear, datase
     p_data_source_name: DATA_SOURCE_NAME,
     p_source_url:       sourceUrl,
     p_source_date:      sourceDate,
+    // ⛔⛔ THE AXIS PAIR IS IN THE RPC'S LOOKUP KEY, AND OMITTING IT BECAME A
+    // DUPLICATE-GENERATOR THE MOMENT THIS FAMILY WAS CLASSIFIED. The lookup is
+    // (municipality_id, fiscal_year, dataset_type, fund_scope, basis), and both
+    // axis params DEFAULT to 'unknown'. This loader passed neither from the
+    // #317 load until 2026-12-16, which was correct while all 19,212 rows sat
+    // at unknown/unknown — and would have silently INSERTED a second copy of
+    // every one of them on the next run once the stampers moved them.
+    //
+    // ⚠ The rule is "pass exactly what the family's rows carry", so these two
+    // must stay equal to WI_DOR_CMREB_FAMILY's own scope and basis. They are
+    // read from it rather than typed, and tests/syncCityBudgetAxisKey.test.mjs
+    // now lists this loader under REQUIRED instead of EXEMPT.
+    p_fund_scope:       WI_DOR_CMREB_FAMILY.scope,
+    p_basis:            WI_DOR_CMREB_FAMILY.basis,
     // Wisconsin municipalities run the calendar year (MAD-06). This loader used
     // to post-stamp the column to work around the RPC's hardcoded 7; the RPC is
     // now told directly, and that stamp becomes a no-op assertion rather than a

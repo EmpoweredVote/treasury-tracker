@@ -44,6 +44,7 @@ import { readFileSync } from 'node:fs';
 import { AUDIT_GRADE, AUDIT_GRADE_VALUES, classifyAxis } from '../lib/budgetAxes.mjs';
 import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
 import { US_FEDERAL_FAMILY, US_FEDERAL_EVIDENCE } from './usFederalFamilies.mjs';
+import { WI_DOR_CMREB_FAMILY, WI_DOR_CMREB_EVIDENCE } from './wiDorFamilies.mjs';
 import { IA_DOM_COUNTY_FAMILIES } from './iaDomCountyFamilies.mjs';
 
 /**
@@ -2065,6 +2066,35 @@ export const AUDIT_GRADE_REGISTRY = [
     evidence: {
       document: US_FEDERAL_FAMILY.document,
       figures: US_FEDERAL_EVIDENCE.auditGrade,
+    },
+  },
+
+  // ⭐⭐ WISCONSIN DOR CMREB. The bulletin disclaims audit in those words —
+  // Bulletin No. 124 §II: "CMRE data is unaudited - DOR prepared and released
+  // the data per state law (sec.73.10(2) Wis. Stats.)." That is this value's
+  // definition met twice over: DOR compiles entity self-reports AND disclaims
+  // audit. §I adds that where a filing never arrives, "we requested an
+  // independent accounting firm to compile the report using the municipality's
+  // records" — compiled, still not audited.
+  //
+  // ⚠ A MINORITY OWE AN OPINION AND THE BULLETIN DOES NOT MARK THEM. Filers
+  // over 25,000 population must supply an auditor's opinion "in relation to the
+  // municipality's audited financial statements" — measured on CMREB2024's own
+  // Population column, 81 of 1,921 governments (46 counties, 32 cities, 3
+  // villages, 4.2%). ⛔ That does NOT make those rows `compiled_from_audited`:
+  // this repo does not load the opinions, the bulletin does not say which rows
+  // carry one, and a filer who cannot obtain one by May 15 files unaudited and
+  // amends by July 31 — so the threshold names who OWES an opinion, not whose
+  // published figures carry one. This value is the floor that is true of all
+  // 19,212 rows. See SCOPE-01-RECON.md §16.6.
+  // ⚠⚠ Pattern shared BYTE-FOR-BYTE via scripts/data/wiDorFamilies.mjs.
+  {
+    id: WI_DOR_CMREB_FAMILY.id,
+    match: WI_DOR_CMREB_FAMILY.match,
+    value: WI_DOR_CMREB_FAMILY.auditGrade,
+    evidence: {
+      document: WI_DOR_CMREB_FAMILY.document,
+      figures: WI_DOR_CMREB_EVIDENCE.auditGrade,
     },
   },
 ];

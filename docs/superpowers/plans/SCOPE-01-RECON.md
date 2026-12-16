@@ -2174,3 +2174,282 @@ beside a state or city row at all.
 ⚠ And it unblocks FY2026, which is the reason it was done now rather than
 whenever the debt came up in its own right. That ordering is recorded honestly:
 the classification is correct on its own evidence, but it was not volunteered.
+
+## Task 16 — Wisconsin DOR CMREB, the last red entry on the ratchet (2026-12-16)
+
+### 16.1 What was unclassified, and how it was found
+
+**19,212 rows — the whole state of Wisconsin — carried `unknown` on all five
+axes** (`fund_scope`, `basis`, `audit_grade`, `accounting_basis`,
+`transcription`) from the day they were loaded. 1,928 governments: 190 cities,
+417 villages, 1,249 towns and 72 counties, each across CY2020–CY2024 on both
+the revenue and operating lenses.
+
+Unlike Task 15 this was not surfaced by a refused write. It was simply the last
+red entry left on `npm run verify:provenance` after #493 paid the federal debt:
+
+```
+❌ WORSE  Wisconsin DOR County and Municipal Revenues and Expenditures
+          (unaudited MFR): unregistered 20 → 19,212
+```
+
+The `20 → 19,212` is the #440/#441 statewide load landing in a family whose
+baseline predates it. #493 deliberately left it rather than absorb it with
+`--set-baseline`, which "RECORDS WHATEVER IS THERE" by its own warning.
+
+⭐ **It was cleaner than the federal job in one respect and worse in another.**
+Cleaner: no citation debt. All 19,212 rows already carried a `source_url` (five
+distinct URLs, one per calendar year, three of them `web.archive.org` captures
+of DOR's own file), so `budgets_graded_rows_need_a_source_url` — the CHECK
+constraint that forced a citation pay-down into #493 — was already satisfied.
+Worse: it is the largest single-string family in the table, and its loader was
+on the `EXEMPT` list in `tests/syncCityBudgetAxisKey.test.mjs`, so classifying
+it could not be done without also fixing the loader (§16.7).
+
+### 16.2 The family is one string, measured not assumed
+
+Measured read-only in the live table 2026-12-16, **before anything was
+written**, in house style:
+
+| entry | rows | DISTINCT ids | strings | entities |
+|---|---|---|---|---|
+| `wi-dor-cmreb` | 19,212 | 19,212 | 1 | 1,928 |
+
+* `data_source LIKE 'Wisconsin%'` returns that one string and nothing else.
+* Per year: CY2020 3,842 · CY2021 3,842 · CY2022 3,846 · CY2023 3,840 ·
+  CY2024 3,842. ⚠ **Not identical, and that is correct** — village and town
+  counts move between years as towns incorporate (412 villages CY2020 → 417
+  CY2024), which is why the roster is built as a UNION across years.
+* `dataset_type`: 9,606 revenue + 9,606 operating. Every year is even, because
+  a government publishes both lenses or neither.
+* `fiscal_year_start_month` = 1 on all 19,212, consistent with a calendar year.
+* 19,212 of 19,212 cited.
+
+So the pattern is **anchored and exact**, not a prefix:
+
+```js
+/^Wisconsin DOR County and Municipal Revenues and Expenditures \(unaudited MFR\)$/
+```
+
+⚠ `tests/wiDorFamily.test.mjs` imports `DATA_SOURCE_NAME` from the loader and
+asserts the pattern matches it. An edit to either side would otherwise silently
+unregister 19,212 rows; now it breaks a test first.
+
+### 16.3 `total_governmental` — the publisher says it in one sentence
+
+The deciding question was whether the published figure is a governmental-funds
+view or everything. **Bulletin No. 124 §II "Data Details" answers it outright**,
+and the two clauses under it fix both edges of the claim:
+
+> "Line data for each county and municipality are the amounts in the
+> governmental fund types"
+> » "Contains the activities of the capital project and special assessment funds"
+> » "Does not include county enterprises"
+
+The form instructions name the member funds, so this is not read off the
+bulletin's shorthand. Form C/CT §IV.A and Form A §IV.A list the governmental
+fund types as **General, Special Revenue, Debt Service, Capital Projects** (plus
+Expendable Trust), against §IV.B's proprietary types — **Enterprise, Internal
+Service, Non-expendable Trust**. And the form's own total line, identical in
+both documents, says which group it sums:
+
+> "117-40000 – Total Revenues and Other Financing Sources **This is the sum of
+> all governmental fund types and expendable trust funds** revenues and other
+> financing sources"
+
+⛔ **That rules out `governmental_operating`.** That value was added to this
+vocabulary for the Virginia APA shape, where capital projects (Exhibit D) and
+debt service (Exhibit E) are reported separately and *excluded*. Wisconsin is
+the opposite on both counts: capital projects are named as included, and the
+workbook's subtotal chain puts debt service inside the published total
+(`Sub-total Operation and Capital Expenditure` + `Total Debt Service` =
+`Sub-total Expenditure`).
+
+**And the workbook proves the exclusion arithmetically**, which is the part a
+sentence cannot settle. Measured across CMREB2020 and CMREB2024, all four
+sheets, 1,921 and 1,921 governments:
+
+| check | result |
+|---|---|
+| `Subtotal-General Revenues` + `Other Financing Sources` = `Total Revenue and OFS` | 0 failures |
+| `Sub-total Operation and Capital Expenditure` + `Total Debt Service` = `Sub-total Expenditure` | 0 failures |
+| would the total ALSO tie if `Propriety Funds` were included? | **0 of 1,921** |
+
+The trailing `Propriety Funds - Revenues` / `- Expenses` columns sit outside
+both totals, and they are not a rounding detail. CY2024, proprietary as a share
+of the governmental total: **cities 40.9% · villages 35.7% · counties 24.4% ·
+towns 3.0%**. (Towns are low because Form CT exists for "towns with no
+proprietary funds".) That spread is the whole difference between
+`total_governmental` and `all_funds` here.
+
+⭐ **This is the mirror image of Task 15.** The federal family is `all_funds`
+because MTS Table 4's on-budget and off-budget subtotals *tie* to the published
+total. Wisconsin is `total_governmental` because adding the proprietary columns
+*breaks* the tie, on every row of every sheet in both bookend years.
+
+### 16.4 ⚠ The three limits of the `total_governmental` claim
+
+None of these is reachable from the data, and none of them changes the value —
+but recording them is the difference between a classification and a guess.
+
+1. **Expendable trust funds ride along.** The form's total is "the sum of all
+   governmental fund types *and expendable trust funds*", and expendable trusts
+   are fiduciary under GASB 34, not governmental. A strict governmental-funds
+   total would differ by whatever sits in them; the bulletin does not break them
+   out, so the size of that is not measurable from this source.
+2. **Two proprietary items are folded in by the publisher.** Bulletin §II:
+   "General property taxes collected for proprietary fund types and the
+   activities of the county highway department internal service fund — are part
+   of the governmental fund type data in this bulletin." So the scope is
+   over-inclusive in two named, bounded ways.
+3. **The boundary is each government's own.** Filers "must report activities in
+   the same fund types that they are reported on the general purpose financial
+   statements", and the bulletin warns the treatment varies: "some municipal and
+   county officials treat these activities as proprietary fund types. Others may
+   treat these activities as part of their governmental fund types." The
+   bulletin publishes the proprietary columns *precisely* to flag this — "to
+   alert you" are its words.
+
+`total_governmental` is the best honest fit of the five values available, and
+the only one that does not actively mislead. It is not a claim of a clean GASB
+boundary.
+
+### 16.5 `basis = actual` — checked, not assumed
+
+Neither 2025 instruction PDF has a budget, estimate or adopted column anywhere.
+"budget" occurs in the Form C/CT instructions exactly once, inside the General
+Government activity definition ("Accounting – all costs of financial
+recordkeeping, timekeeping, payroll preparation, **budget preparation**"), and
+never as a column heading.
+
+What the MFR reports is a **closed calendar year**:
+
+* fund balances run from "the governmental fund types (general, special revenue,
+  debt service, capital projects), and the expendable trust funds **as of
+  January 1**" to the same figures "**as of December 31**";
+* the opening line "auto-fills from prior year Line 151-34000";
+* filing is due the **following** year — March 31 at 2,500 population or less,
+  May 1 otherwise, extended to May 15.
+
+A document filed after the year it reports, whose opening balance is last year's
+closing balance, is an actual. All 19,212 live rows already carry
+`fiscal_year_start_month = 1`, which is consistent and was not changed here.
+
+### 16.6 `audit_grade = self_reported_unaudited` — the publisher disclaims it verbatim
+
+Bulletin No. 124 §II:
+
+> "CMRE data is unaudited - DOR prepared and released the data per state law
+> (sec.73.10(2) Wis. Stats.)."
+
+That meets this value's definition twice over — "a state agency compiled entity
+self-reports, **or** disclaims audit". DOR does both; §I adds that where a
+filing never arrives, "we requested an independent accounting firm to compile
+the report using the municipality's records" — compiled, still not audited.
+
+⚠ **A minority of filers do owe an opinion, and the bulletin does not mark
+them.** The 2025 instructions require that "Municipalities of over 25,000 in
+population are also required to provide an auditor's opinion on whether the
+information submitted on the report is fairly stated in all material respects in
+relation to the municipality's audited financial statements." Measured on
+CMREB2024's own Population column: **81 of 1,921 governments** are over that
+threshold — 46 counties, 32 cities, 3 villages, **4.2%** of the fleet.
+
+⛔ **That does not make those rows `compiled_from_audited`**, for the Task 15
+reason: this repo does not load those opinions, the bulletin does not say which
+published rows carry one, and a filer who cannot obtain one by May 15 "must file
+an unaudited report by May 15, and then submit an amended MFR and auditor's
+opinion by July 31" — so the threshold names who *owes* an opinion, not whose
+published figures carry one. The family takes the floor that is true of all
+19,212 rows.
+
+### 16.7 ⛔⛔ The loader had to change in the same commit, or stamping would duplicate 19,212 rows
+
+`treasury_sync_city_budget` keys on
+`(municipality_id, fiscal_year, dataset_type, fund_scope, basis)`, and both axis
+params **default to `'unknown'`**. `loadWICMREB.js` passed neither — correct
+while the family sat wholly at `unknown`/`unknown`, which is exactly why it was
+on the `EXEMPT` list in `tests/syncCityBudgetAxisKey.test.mjs`.
+
+The moment the stampers move these rows to `total_governmental`/`actual`, a
+loader passing nothing asks for the unknown/unknown row, finds none, takes the
+INSERT branch and returns `status: success` — **a second copy of all 19,212
+rows**, with nothing going red.
+
+⚠ **This is not hypothetical and it is the reason the loader moves in the same
+change as the registry entry.** `loadVAComparativeReport.js` sat in `EXEMPT`
+while #320 stamped its family; from that merge it was a duplicate-generator, and
+nothing failed, because the merge touched neither the list nor the loader. That
+gap was found by a human re-reading a comment, which is not a control.
+
+So: the loader now passes `p_fund_scope` and `p_basis`, **read from
+`WI_DOR_CMREB_FAMILY` rather than typed**, so "pass exactly what the family's
+rows carry" cannot drift from what the registries claim; and the entry moves
+from `EXEMPT` to `REQUIRED`.
+
+⚠ **The ordering this leaves, stated plainly.** Between this PR merging and the
+stampers running, `main` has a loader that passes the pair while production
+still holds `unknown`/`unknown` — which would duplicate in the *other*
+direction. `loadWICMREB.js` is a hand-run script on no cron, and the window
+closes as soon as step 4 below runs. It is called out here rather than papered
+over.
+
+### 16.8 ⚠ `accounting_basis` stays `unknown`, and that is a finding
+
+Not an oversight, and not the "neither was named by the gate" shrug of Task 15.
+**One `data_source` string covers two different answers**, and the registries
+classify by that string.
+
+* **Counties** (Form A §IV) are flat: "Revenues and expenditures of governmental
+  funds are recognized using the **modified accrual basis of accounting**", and
+  §VIII is headed "All Governmental Fund Types And Expendable Trust Funds
+  **Modified Accrual Basis**".
+* **Cities, villages and towns** (Form C/CT §III) choose: "the preparer must
+  first determine if the local financial records are kept on **cash basis or on
+  modified accrual basis**". The form is built for both — §IX "Financial Report
+  Reconciliation **Cash Basis** of Accounting" sits beside §X "Statement of
+  Change in Fund Balance – **Modified Accrual Basis**", and §VII's tax roll
+  reconciliation is required of "any municipality that maintains its records on
+  a cash basis of accounting".
+
+So the basis is uniform for **72** governments and per-filer for the other
+**1,856**, and neither the bulletin nor the workbook records which municipality
+chose which. ⛔ Registering any single value here would dress "nobody could
+tell" as a classification somebody made — the same reason Nebraska's 1,116
+waiver rows stay `unknown`. Fixing it properly means splitting the family or
+classifying per entity, not picking a value. `transcription` is likewise not
+classified here.
+
+### 16.10 ⚠ Reporting entity: UNKNOWN, and probed rather than skipped
+
+`total_governmental` entries must say something about the reporting-entity
+boundary — `tests/fundScope.test.mjs` asserts every one of them does. For
+Wisconsin the honest answer is that nothing establishes it:
+
+* Neither 2025 instruction PDF uses the words "component unit", "blended",
+  "discretely presented" or "reporting entity" anywhere.
+* The only boundary rule given is that filers "must report activities in the
+  same fund types that they are reported on the general purpose financial
+  statements" — which defers to each filer's own GPFS and settles nothing about
+  which *units* are inside it.
+* The one related line points outward: payments in lieu of taxes received
+  **from** "a public housing authority" are a revenue line, so that authority is
+  outside the filer at least for that purpose.
+
+### 16.9 Verification order
+
+Per the 2026-12-16 decision that **production writes wait for the merge**, this
+reconciliation and the code land first and nothing has been written:
+
+1. ✅ Reconcile and record (this section, the registries, both expectation
+   tables, the tests).
+2. ✅ Open the PR. **Production is untouched; all 19,212 rows are still
+   `unknown` on all five axes.**
+3. ⬜ Merge.
+4. ⬜ Then: sync the registry mirror, run `stampBudgetAxes.mjs` and
+   `stampAuditGrade.mjs` with `--source` **exact** (never `--like '%Municipal%'`,
+   which also sweeps ~70,000 PA DCED rows), re-run `classifyFundScope`, and
+   verify by **reading the five columns back**, not from a script's success line.
+5. ⬜ Then re-run `npm run verify:provenance` and remove the paid entry from
+   `provenanceDebtBaseline.json` — removed, never lowered, and never
+   `--set-baseline`.
