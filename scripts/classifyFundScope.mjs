@@ -38,6 +38,7 @@ import { classify, validateRegistry, checkPartition, compareTallies, SCOPE, SCOP
 import { FUND_SCOPE_REGISTRY } from './data/fundScopeRegistry.mjs';
 import { EXPECTED_ROWS } from './data/fundScopeExpectations.mjs';
 import { chunkForIn } from './lib/inChunks.mjs';
+import { sourceCountsFromRpc } from './lib/budgetSourceCounts.mjs';
 
 
 // ⚠⚠ `data_source IN (...)` updates are chunked by ENCODED LENGTH, not by
@@ -60,28 +61,16 @@ async function getSupabase() {
 }
 
 /**
- * Every distinct data_source with its row count. Paged BY KEY (id > the last id seen), never by OFFSET: the table
- * was ~80k rows when this was written and is ~772k now (2026-12-11), and OFFSET paging re-walks every earlier row
- * on each page. ev-accounts job-health rule (l) measured the OFFSET form at 1.1 GB read from disk in 4,002 calls.
+ * Every distinct data_source with its row count, counted in the database by treasury.budget_source_counts()
+ * (migration 20261216120000): one call, an index-only scan of idx_budgets_data_source_gate. It replaced a walk of
+ * every row of treasury.budgets in 1,000-row pages (~773 calls a run), which job-health rule (l) flagged on
+ * 2026-12-16 at 1.8 GB read from disk. It returns one jsonb object, not rows: PostgREST's db-max-rows = 1000 would
+ * cut a set of ~1,700 sources short.
  */
 async function fetchSourceCounts(supabase) {
-  const counts = new Map();
-  const PAGE = 1000;
-  let lastId = null;
-  for (;;) {
-    let q = supabase
-      .schema('treasury').from('budgets')
-      .select('id, data_source')
-      .order('id').limit(PAGE);
-    if (lastId !== null) q = q.gt('id', lastId);
-    const { data, error } = await q;
-    if (error) throw new Error(`fetch data_source: ${error.message}`);
-    if (!data?.length) break;
-    for (const r of data) counts.set(r.data_source, (counts.get(r.data_source) ?? 0) + 1);
-    lastId = data[data.length - 1].id;
-    if (data.length < PAGE) break;
-  }
-  return counts;
+  const { data, error } = await supabase.schema('treasury').rpc('budget_source_counts');
+  if (error) throw new Error(`budget_source_counts: ${error.message}`);
+  return sourceCountsFromRpc(data);
 }
 
 /** Which entries match this string at all (not just the winning one). */
