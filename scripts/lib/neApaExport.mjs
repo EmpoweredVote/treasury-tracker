@@ -472,6 +472,51 @@ export function parseReportLink(raw) {
   return m ? m[1] : null;
 }
 
+/**
+ * ⛔⛔⛔ THE PUBLISHER'S OWN TWO PAGES DISAGREE ABOUT ONE FILENAME, AND ONLY ONE
+ * OF THEM WORKS. This table is that disagreement, written down.
+ *
+ * The audit query (`reports/index.cgi`, the export this module reads) links
+ * Dawes County FY2016 as `…Audit_Report_and_Management_Letter.pdf`. That URL
+ * returns HTTP 404 `text/html` — measured 2026-12-15, and again against a
+ * freshly fetched export, so it is not a stale cache. The APA's entity file
+ * search (`FileSearch/entityresults.cgi?id=Dawes County`) links the same
+ * document as `…Audit_Report_and_Management_Letter..pdf`, with TWO dots, and
+ * that URL returns HTTP 200, `application/pdf`, 1,358,794 bytes. The file was
+ * stored with a doubled extension separator and only one index knows it.
+ *
+ * ── ⚠⚠ WHY THIS IS NOT THE FORBIDDEN CONSTRUCTION ───────────────────────────
+ *
+ * `sourceUrlFor` below records that a missing link must never be DERIVED: the
+ * obvious `Audits_Filed/<Name>_FY<Y>.pdf` guess was probed and manufactures
+ * citations to documents that were never filed. Nothing here is derived. Each
+ * value is a URL a DIFFERENT PAGE OF THE PUBLISHER'S prints, which was then
+ * fetched and seen to be a PDF. A pattern would be a guess; a fetched string
+ * is a measurement.
+ *
+ * ⛔ So the table is keyed on the WHOLE dead URL, never a prefix or a pattern.
+ * A loose match would silently rewrite Dawes FY2017 and every other CO23 link,
+ * and nobody fetched those. One entry, one document, one verification each.
+ */
+export const REPORT_LINK_CORRECTIONS = Object.freeze({
+  // Dawes County FY2016 — the only NOT_FETCHED row in a 1,302-document census.
+  ['https://auditors.nebraska.gov/APA_Reports/2016/'
+    + 'CO23-09062016-July_1_2015_through_June_30_2016_Audit_Report_and_Management_Letter.pdf']:
+    'https://auditors.nebraska.gov/APA_Reports/2016/'
+    + 'CO23-09062016-July_1_2015_through_June_30_2016_Audit_Report_and_Management_Letter..pdf',
+});
+
+/**
+ * One report link, corrected if it is one of the handful the publisher prints
+ * wrongly. Everything else — including `null` — comes back untouched.
+ */
+export function correctReportLink(url) {
+  if (typeof url !== 'string') return url;
+  return Object.prototype.hasOwnProperty.call(REPORT_LINK_CORRECTIONS, url)
+    ? REPORT_LINK_CORRECTIONS[url]
+    : url;
+}
+
 // ── Gates ───────────────────────────────────────────────────────────────────
 
 /**
@@ -583,7 +628,10 @@ export function readColumn(rows, col) {
     county: cell(0),
     typeOfSubdivision: cell(1),
     fiscalYear: Number(cell(3)) || null,
-    reportUrl: parseReportLink(rows[4]?.[col]),
+    // ⚠ Corrected HERE and nowhere else, because this is the one place an
+    // entity record is built — so the figure reader, the pointer reader, the
+    // document fetcher and `sourceUrlFor` all see the same string.
+    reportUrl: correctReportLink(parseReportLink(rows[4]?.[col])),
     filingType: cell(5) || null,
     components,
     componentSum,

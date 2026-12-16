@@ -1036,7 +1036,29 @@ export const EXPECTED_ROWS = Object.freeze({
   //   cash 12-12 +38 (#468) · cash 12-14 +256, modified cash 12-14 +4 (#470)
   //                                                       = +298 -> 1,976
   // All 1,058 rows of #465-#470 are registered (neApaDecemberLoadsCreatedIds).
-  'ne-apa-county-audit-tg': 1976,
+  //
+  // ⭐ RE-MEASURED 2026-12-16: 1,976 -> 1,978, the TABLE GREW case again, and
+  // it is ONE county-year. House style, measured in the live table after the
+  // write:
+  //
+  //   entry                   rows   DISTINCT ids  strings  entities
+  //   ne-apa-county-audit-tg  1,978  1,978         3        90
+  //
+  // rows == DISTINCT ids, so no paged read duplicated anything. 0 rows carry a
+  // fund_scope other than total_governmental and 0 are uncited. By exact
+  // data_source: cash 1,856 + modified cash 60 + GAAP 62 = 1,978.
+  //
+  // The +2 is Dawes County FY2016 (revenue + operating), the one document in
+  // the 1,302-document county census that had never been fetched: the APA's
+  // audit query links it under a filename that 404s, while the APA's own
+  // entity file search links the same report under a different one that
+  // serves. See REPORT_LINK_CORRECTIONS in scripts/lib/neApaExport.mjs. The
+  // reading needed no benefit of the doubt — its roll-forward is exact, its
+  // receipt lines sum to its receipts, and both balance seams tie to the
+  // cent against FY2015 and FY2017, which were read and published before this
+  // document existed in the corpus. Both rows are registered
+  // (neDawesFy2016CreatedIds).
+  'ne-apa-county-audit-tg': 1978,
 
   // ⭐⭐ NEBRASKA MUNICIPALITIES FY2012+ — LOADED 2026-12-09, and these are the
   // re-measurement the ZEROES that stood here were put in place to force.

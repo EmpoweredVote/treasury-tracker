@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-14",
+ "generatedAt": "2026-12-16",
  "subtype": "Counties",
  "window": {
   "first": 2012,
@@ -9,10 +9,10 @@
  "reader": "scripts/lib/neAuditStatement.mjs + scripts/lib/neBalanceChain.mjs",
  "documents": 1302,
  "chain": {
-  "agree": 739,
+  "agree": 741,
   "differ": 94,
-  "silent": 311,
-  "total": 1144
+  "silent": 310,
+  "total": 1145
  },
  "series": {
   "YEAR_FAR_BELOW_THIS_GOVERNMENTS_OTHER_YEARS": 0,
@@ -21007,9 +21007,62 @@
    "county": "Dawes County",
    "fy": 2016,
    "filingType": "Audit",
-   "url": "https://auditors.nebraska.gov/APA_Reports/2016/CO23-09062016-July_1_2015_through_June_30_2016_Audit_Report_and_Management_Letter.pdf",
-   "status": "NOT_FETCHED",
-   "reason": "no local copy of this document"
+   "url": "https://auditors.nebraska.gov/APA_Reports/2016/CO23-09062016-July_1_2015_through_June_30_2016_Audit_Report_and_Management_Letter..pdf",
+   "status": "OK",
+   "reason": null,
+   "accountingBasis": "cash",
+   "declaredBasis": "CASH",
+   "revenue": 532470200,
+   "revenueBy": "the statement's own other-financing subtotal is nought",
+   "corroborated": true,
+   "receipts": 532470200,
+   "disbursements": 641138100,
+   "otherFinancing": 0,
+   "otherFinancingDerived": null,
+   "beginning": 469490300,
+   "ending": 360822400,
+   "receiptLeaves": [
+    {
+     "label": "Property Taxes",
+     "cents": 327827300
+    },
+    {
+     "label": "Licenses and Permits",
+     "cents": 2697100
+    },
+    {
+     "label": "Investment Income",
+     "cents": 2565300
+    },
+    {
+     "label": "Intergovernmental",
+     "cents": 152833700
+    },
+    {
+     "label": "Charges for Services",
+     "cents": 43422600
+    },
+    {
+     "label": "Miscellaneous",
+     "cents": 3124200
+    }
+   ],
+   "leavesTie": true,
+   "statementPage": 10,
+   "joinedPage": null,
+   "tailPage": null,
+   "statementPageScanned": false,
+   "textLayerMadeHere": false,
+   "secondReaderAgreed": true,
+   "flags": [],
+   "arithmetic": {
+    "ranCount": 7,
+    "anyFailed": false,
+    "rollForward": true,
+    "netChangeTies": true,
+    "modelTiesToBalances": true
+   },
+   "file": "CO23-09062016-July_1_2015_through_June_30_2016_Audit_Report_and_Management_Letter..pdf"
   },
   {
    "name": "Dawson County",
