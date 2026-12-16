@@ -31,6 +31,9 @@ import { parseArgs } from 'node:util';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resolvePython } from './lib/pythonBin.mjs';
+import { fyEndDate } from './lib/federalMtsTree.mjs';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 function loadEnv() {
@@ -60,8 +63,103 @@ const ANCHORS = {
   2024: { outlays: 6_735_261e6 },
 };
 
-const { values: opts } = parseArgs({ options: { 'dry-run': { type: 'boolean', default: false } } });
+const { values: opts } = parseArgs({
+  options: {
+    'dry-run': { type: 'boolean', default: false },
+    source: { type: 'string', default: 'omb' }, // omb | mts
+    fy: { type: 'string' },
+  },
+});
 const dryRun = opts['dry-run'];
+const SOURCE = opts.source;
+
+const FISCAL_API = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service';
+const HUMAN_SRC_MTS = 'https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government';
+
+/**
+ * ⛔⛔ THE FRONT YEAR, READ FROM TREASURY, WITH THE BEA SPLIT LEFT NULL.
+ *
+ * OMB publishes Historical Table 1.1 (receipts / outlays / deficit) and 8.1
+ * (the mandatory / discretionary / net-interest split) together, once a year,
+ * with the President's Budget. The Monthly Treasury Statement gives the first
+ * three for a closed year within weeks, and gives NOTHING for the second: which
+ * BEA category a dollar falls in is a budget-concept judgement OMB makes, not a
+ * line Treasury reports.
+ *
+ * ⚠⚠⚠ SO ALL FOUR BEA COLUMNS STAY NULL — INCLUDING net_interest, WHICH THE MTS
+ * DOES PUBLISH. Filling in the one that happens to be available would be worse
+ * than filling in none. FirstSplitBands draws its proportional bar from
+ * mandatory + discretionary + net_interest and renders whenever that sum is
+ * positive, so a row carrying net interest alone would paint a bar reading
+ * "Net Interest — 100% of spending". A missing bar is a gap a reader can see.
+ * A complete-looking bar that is wrong is not.
+ */
+async function loadFromMTS() {
+  const fy = Number.parseInt(opts.fy ?? '', 10);
+  const date = fyEndDate(fy); // throws on a malformed year rather than fetching an empty 200
+  const url = `${FISCAL_API}/v1/accounting/mts/mts_table_9?filter=record_date:eq:${date}&page%5Bsize%5D=300`;
+  console.log(`\n=== Annual summary from the MTS: FY${fy} (record_date ${date}) ===`);
+  console.log(`Fetching T9: ${url}`);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  const body = await res.json();
+  const rows = body.data ?? [];
+  if (!rows.length) throw new Error(`No T9 rows for ${date} — the statement may not be filed yet`);
+
+  const sorted = [...rows].sort((a, b) => Number(a.src_line_nbr) - Number(b.src_line_nbr));
+  const mark = (name) => sorted.findIndex(r => r.sequence_level_nbr === '1' && r.classification_desc === name);
+  const rIdx = mark('Receipts');
+  const oIdx = mark('Net Outlays');
+  if (rIdx === -1 || oIdx === -1) throw new Error('T9 section markers not found');
+  const totalIn = (slice) => {
+    const row = slice.find(r => r.classification_desc === 'Total');
+    if (!row) throw new Error('No printed Total row in T9 section');
+    return Number(row.current_fytd_rcpt_outly_amt);
+  };
+  const receipts = totalIn(sorted.slice(rIdx, oIdx));
+  const outlays = totalIn(sorted.slice(oIdx));
+  const deficit = receipts - outlays; // OMB's sign: negative IS a deficit
+
+  console.log(`  receipts  $${(receipts / 1e9).toFixed(1)}B`);
+  console.log(`  outlays   $${(outlays / 1e9).toFixed(1)}B`);
+  console.log(`  deficit   $${(deficit / 1e9).toFixed(1)}B`);
+
+  // Cross-table check: Table 3 prints both totals independently of Table 9.
+  const t3Res = await fetch(`${FISCAL_API}/v1/accounting/mts/mts_table_3?filter=record_date:eq:${date}&page%5Bsize%5D=400`);
+  const t3 = await t3Res.json();
+  for (const [desc, mine] of [['Total Receipts', receipts], ['Total Outlays', outlays]]) {
+    const row = (t3.data ?? []).find(r => r.classification_desc.trim() === desc);
+    if (!row) { console.log(`  ⚠ Table 3 has no '${desc}' row — cross-check skipped`); continue; }
+    const theirs = Number(row.current_fytd_rcpt_outly_amt);
+    const delta = Math.abs(theirs - mine) / theirs;
+    console.log(`  Cross-check vs Table 3 '${desc}': ${(delta * 100).toFixed(4)}%`);
+    if (delta > 0.0005) throw new Error(`Table 3 disagrees on ${desc} — halting`);
+  }
+
+  const row = {
+    fiscal_year: fy,
+    receipts,
+    outlays,
+    surplus_or_deficit: deficit,
+    mandatory: null,
+    discretionary_defense: null,
+    discretionary_nondefense: null,
+    net_interest: null,
+    source_name: 'treasury-fiscal-data',
+    source_url: HUMAN_SRC_MTS,
+    source_date: new Date().toISOString().slice(0, 10),
+  };
+  console.log(`  ⚠ BEA split left NULL — OMB has not published FY${fy}, and Treasury does`);
+  console.log('    not report that split at all. The first-split bands will not draw.');
+
+  if (dryRun) { console.log('[dry-run] Would upsert:', JSON.stringify(row)); return; }
+  if (!SUPABASE_KEY) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+  const { error } = await supabase.schema('treasury').from('federal_annual_summary')
+    .upsert([row], { onConflict: 'fiscal_year' });
+  if (error) { console.error('Upsert failed:', error.message); process.exit(1); }
+  console.log(`Loaded FY${fy}.`);
+}
 
 async function fetchText(url) {
   const res = await fetch(url, { headers: { 'User-Agent': UA } });
@@ -83,6 +181,8 @@ function findXlsxUrl(html, stem) {
 }
 
 async function main() {
+  if (SOURCE === 'mts') { await loadFromMTS(); return; }
+
   console.log(`Scraping: ${LANDING}`);
   const html = await fetchText(LANDING);
   const url11 = findXlsxUrl(html, 'hist01z1');
@@ -98,7 +198,7 @@ async function main() {
   await download(url81, f81);
   console.log('  Downloaded both files.');
 
-  const json = execFileSync('python', [path.join(__dirname, 'extractOMBHistorical.py'), f11, f81], {
+  const json = execFileSync(resolvePython(), [path.join(__dirname, 'extractOMBHistorical.py'), f11, f81], {
     encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
   });
   const rows = JSON.parse(json);
@@ -141,10 +241,26 @@ async function main() {
     .upsert(payload, { onConflict: 'fiscal_year' });
   if (error) { console.error('Upsert failed:', error.message); process.exit(1); }
 
+  // ⚠⚠ THE CHECK IS "ALL 64 OMB YEARS ARE THERE", NOT "THE TABLE HOLDS 64".
+  // It used to be the second, and that would have started failing the moment a
+  // front year arrived from Treasury ahead of OMB — see loadFromMTS above. A
+  // run that loaded all 64 years correctly would have exited 1 and read as a
+  // broken load. The invariant this loader actually owns is its own 64 rows;
+  // a year it did not write is not evidence against it.
   const { count } = await supabase.schema('treasury')
     .from('federal_annual_summary').select('id', { count: 'exact', head: true });
-  console.log(`Loaded. federal_annual_summary now holds ${count} rows.`);
-  if (count !== 64) { console.error(`Expected 64 rows, found ${count}`); process.exit(1); }
+  const years = rows.map(r => r.fiscal_year);
+  const { data: present, error: pErr } = await supabase.schema('treasury')
+    .from('federal_annual_summary').select('fiscal_year')
+    .gte('fiscal_year', Math.min(...years)).lte('fiscal_year', Math.max(...years));
+  if (pErr) { console.error('Verify failed:', pErr.message); process.exit(1); }
+  const found = new Set((present ?? []).map(r => r.fiscal_year));
+  const missing = years.filter(y => !found.has(y));
+  console.log(`Loaded. federal_annual_summary now holds ${count} rows; ${years.length} OMB years verified.`);
+  if (missing.length) { console.error(`Missing after upsert: ${missing.join(', ')}`); process.exit(1); }
+  if (count > years.length) {
+    console.log(`  ⭐ ${count - years.length} year(s) beyond OMB's span — read from Treasury until OMB publishes them.`);
+  }
 }
 
 // ⛔ ENTRY-POINT GUARD. A bare call here runs on `import`, not only on

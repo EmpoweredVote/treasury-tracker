@@ -4,8 +4,11 @@
  *
  * Who spends it: Department → Bureau → Account.
  *
- *   --source mts (default, FY2025): MTS Table 5 at record_date 2025-09-30. The
- *     Fiscal Data API only carries T5 back to FY2015, so this path CANNOT backfill.
+ *   --source mts (default, FY2025; --fy picks another): MTS Table 5 at
+ *     record_date <fy>-09-30. The Fiscal Data API only carries T5 back to
+ *     FY2015, so this path CANNOT backfill — it is for the years at the FRONT
+ *     that OMB has not published yet, which is how FY2026 is read until the
+ *     FY2028 Budget lands.
  *
  *   --source omb (Phase 49, FY1976–FY2024 + TQ): rebuilds the agency tree from the
  *     OMB Public Budget Database — the SAME account rows the function lens uses,
@@ -21,6 +24,7 @@
  *
  * Usage:
  *   node scripts/loadFederalAgencies.js [--dry-run]                 # FY2025 MTS (back-compat)
+ *   node scripts/loadFederalAgencies.js --fy 2026 --dry-run         # FY2026 MTS
  *   node scripts/loadFederalAgencies.js --source omb --fy 2024 --dry-run
  *   node scripts/loadFederalAgencies.js --source omb --tq --dry-run # Transition Quarter
  *
@@ -35,6 +39,10 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { resolvePython } from './lib/pythonBin.mjs';
+
+import { fyEndDate } from './lib/federalMtsTree.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -58,9 +66,6 @@ const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SE
 
 const API = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service';
 const MTS_DATASET_PAGE = 'https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/'; // human page for MTS-sourced metric chips
-const FY2025 = 2025;
-const FY2025_DATE = '2025-09-30';
-const T9_NET_OUTLAYS = 7_010_038e6; // FY2025 T9 'Total' net outlays (verified 2026-06-12)
 const RECON_TOLERANCE = 0.005;
 
 // OMB historical path
@@ -78,6 +83,11 @@ const { values: opts } = parseArgs({
 });
 const dryRun = opts['dry-run'];
 const SOURCE = opts.source;
+
+// ⚠ The MTS path's year. Defaults to 2025 so every existing invocation means
+// exactly what it meant before --fy existed.
+const MTS_FY = opts.fy ? Number.parseInt(opts.fy, 10) : 2025;
+const MTS_DATE = fyEndDate(MTS_FY);
 
 async function fetchJson(url) {
   const res = await fetch(url);
@@ -195,9 +205,21 @@ function depthStats(nodes, d = 0, acc = {}) {
   return acc;
 }
 
+/** The net-outlay total Table 9 prints for a fiscal year — the agency tree's cross-check. */
+async function fetchT9NetOutlays(fy) {
+  const url = `${API}/v1/accounting/mts/mts_table_9?filter=record_date:eq:${fyEndDate(fy)}&page%5Bsize%5D=200`;
+  const d = await fetchJson(url);
+  const sorted = (d.data ?? []).sort((a, b) => Number(a.src_line_nbr) - Number(b.src_line_nbr));
+  const from = sorted.findIndex(r => r.sequence_level_nbr === '1' && r.classification_desc === 'Net Outlays');
+  if (from === -1) throw new Error(`No T9 'Net Outlays' section for FY${fy}`);
+  const totalRow = sorted.slice(from).find(r => r.classification_desc === 'Total');
+  if (!totalRow) throw new Error(`No T9 printed net-outlay Total for FY${fy}`);
+  return Number(totalRow.current_fytd_rcpt_outly_amt);
+}
+
 async function loadFromMTS() {
-  const baseUrl = `${API}/v1/accounting/mts/mts_table_5?filter=record_date:eq:${FY2025_DATE}&page%5Bsize%5D=900`;
-  console.log(`Fetching FY${FY2025} T5: ${baseUrl}`);
+  const baseUrl = `${API}/v1/accounting/mts/mts_table_5?filter=record_date:eq:${MTS_DATE}&page%5Bsize%5D=900`;
+  console.log(`Fetching FY${MTS_FY} T5: ${baseUrl}`);
   const first = await fetchJson(baseUrl);
   let rows = first.data ?? [];
   const totalCount = first.meta['total-count'];
@@ -206,7 +228,7 @@ async function loadFromMTS() {
     if (!d.data?.length) break;
     rows = rows.concat(d.data);
   }
-  if (!rows.length) throw new Error(`No T5 rows for ${FY2025_DATE}`);
+  if (!rows.length) throw new Error(`No T5 rows for ${MTS_DATE}`);
   console.log(`  ${rows.length}/${totalCount} rows fetched`);
 
   const { roots, droppedByDept, discrepancies, excludedNames } = buildForest(rows);
@@ -223,13 +245,21 @@ async function loadFromMTS() {
     for (const d of discrepancies.slice(0, 5)) console.log(`    ${d.name}: own ${d.own} vs sum ${d.sum}`);
   }
 
+  // ⭐ THE T9 CROSS-CHECK IS NOW FETCHED, NOT HARD-CODED. It used to be the
+  // constant 7_010_038e6 — FY2025's figure, verified once in June — which is
+  // correct for FY2025 and silently wrong for every other year. Reading it per
+  // year makes the check mean the same thing whichever year is loaded: two
+  // DIFFERENT classifications of the same money, outlays grouped by agency
+  // (T5) against outlays grouped by budget function (T9), must land on the
+  // same total.
+  const t9NetOutlays = await fetchT9NetOutlays(MTS_FY);
   const t5TotalRow = rows.find(r => r.classification_desc.trim() === 'Total Outlays');
   const t5Total = t5TotalRow ? amt(t5TotalRow) : null;
-  const reconTarget = t5Total ?? T9_NET_OUTLAYS;
+  const reconTarget = t5Total ?? t9NetOutlays;
   const recon = Math.abs(total + droppedTotal - reconTarget) / reconTarget;
   console.log(`  Displayed $${(total / 1e9).toFixed(1)}B + dropped $${(droppedTotal / 1e9).toFixed(1)}B vs T5 'Total Outlays' $${(reconTarget / 1e9).toFixed(1)}B: ${(recon * 100).toFixed(3)}%`);
-  const t9delta = Math.abs(total + droppedTotal - T9_NET_OUTLAYS) / T9_NET_OUTLAYS;
-  console.log(`  Cross-check vs T9 net outlays $${(T9_NET_OUTLAYS / 1e9).toFixed(1)}B: ${(t9delta * 100).toFixed(3)}%`);
+  const t9delta = Math.abs(total + droppedTotal - t9NetOutlays) / t9NetOutlays;
+  console.log(`  Cross-check vs T9 net outlays $${(t9NetOutlays / 1e9).toFixed(1)}B: ${(t9delta * 100).toFixed(3)}%`);
   if (recon > RECON_TOLERANCE) throw new Error(`Reconciliation ${(recon * 100).toFixed(3)}% outside ${RECON_TOLERANCE * 100}% — halting`);
   if (t9delta > RECON_TOLERANCE) throw new Error(`T9 cross-check ${(t9delta * 100).toFixed(3)}% outside ${RECON_TOLERANCE * 100}% — halting`);
 
@@ -240,19 +270,19 @@ async function loadFromMTS() {
   const muniId = await getUSMunicipality(supabase);
 
   const src = {
-    name: `US Federal Outlays by Agency FY${FY2025} (MTS Table 5)`,
+    name: `US Federal Outlays by Agency FY${MTS_FY} (MTS Table 5)`,
     api_type: 'fiscal-data-api',
     dataset_type: 'federal_agency',
-    dataset_id: `fy${FY2025}`,
+    dataset_id: `fy${MTS_FY}`,
     base_url: baseUrl,
-    fiscal_years: [FY2025],
+    fiscal_years: [MTS_FY],
     fiscal_year_start_month: 10,
     municipality_id: muniId,
     column_mapping: { hierarchy_columns: ['department', 'bureau', 'account'] },
   };
   const { data: existing } = await supabase.schema('treasury').from('data_sources')
     .select('id').eq('municipality_id', muniId).eq('api_type', 'fiscal-data-api')
-    .eq('dataset_id', `fy${FY2025}`).eq('dataset_type', 'federal_agency').maybeSingle();
+    .eq('dataset_id', `fy${MTS_FY}`).eq('dataset_type', 'federal_agency').maybeSingle();
   let ds;
   if (existing?.id) {
     ({ data: ds } = await supabase.schema('treasury').from('data_sources')
@@ -265,12 +295,12 @@ async function loadFromMTS() {
   console.log(`  data_source: ${ds.id}`);
 
   const { error: delErr } = await supabase.schema('treasury').from('budgets')
-    .delete().eq('data_source_id', ds.id).eq('fiscal_year', FY2025);
+    .delete().eq('data_source_id', ds.id).eq('fiscal_year', MTS_FY);
   if (delErr) throw new Error(`pre-delete: ${delErr.message}`);
 
   const { data: rpc, error: rpcErr } = await supabase.rpc('treasury_sync_budget_tree', {
     p_data_source_id: ds.id,
-    p_fiscal_year: FY2025,
+    p_fiscal_year: MTS_FY,
     p_dataset_type: 'federal_agency',
     p_total: total,
     p_tree: roots,
@@ -284,9 +314,9 @@ async function loadFromMTS() {
   const today = new Date().toISOString().slice(0, 10);
   for (const [dept, v] of droppedByDept) {
     const row = {
-      metric_key: `agency_offsets_${slug(dept)}_fy${FY2025}`,
-      value: v, as_of_date: FY2025_DATE,
-      label: `Offsetting receipts/intrabudgetary transactions inside ${dept} (FY${FY2025}, agency lens) — line items, not tree bars`,
+      metric_key: `agency_offsets_${slug(dept)}_fy${MTS_FY}`,
+      value: v, as_of_date: MTS_DATE,
+      label: `Offsetting receipts/intrabudgetary transactions inside ${dept} (FY${MTS_FY}, agency lens) — line items, not tree bars`,
       source_name: 'treasury-fiscal-data', source_url: MTS_DATASET_PAGE, source_date: today,
       updated_at: new Date().toISOString(),
     };
@@ -382,7 +412,7 @@ async function loadFromOMB() {
 
   let json;
   try {
-    json = execFileSync('python',
+    json = execFileSync(resolvePython(),
       [path.join(__dirname, 'extractOMBPublicBudgetDB.py'), fOut, f32, COLUMN],
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   } catch (e) {

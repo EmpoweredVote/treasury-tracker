@@ -30,6 +30,8 @@ import { parseArgs } from 'node:util';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resolvePython } from './lib/pythonBin.mjs';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 function loadEnv() {
@@ -99,7 +101,7 @@ async function loadReturns() {
   mkdirSync(dir, { recursive: true });
   const f = path.join(dir, 'histab21b.xlsx');
   await download(IRS_HISTAB21B, f);
-  const json = execFileSync('python', [path.join(__dirname, 'extractIRSReturns.py'), f],
+  const json = execFileSync(resolvePython(), [path.join(__dirname, 'extractIRSReturns.py'), f],
     { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
   return JSON.parse(json).returns_by_fy; // { "2005": 132854063, ... }
 }

@@ -7,6 +7,14 @@
     "source_registry_keys": ["omb-historical-tables", "govinfo"]
   },
 
+  "shallow_function_year": {
+    "title": "Why this year's categories don't open",
+    "text": "This year's spending breakdown comes from Treasury's Monthly Treasury Statement, which reports outlays by budget function — the same categories as every earlier year, and the same official totals. It stops there. The subfunction and account detail you can open under each heading in earlier years comes from a second publisher, OMB's Public Budget Database, which publishes a closed fiscal year months later, with the President's Budget. Until that file carries this year, these categories can be compared with any other year, but they do not open. When OMB publishes, this year is re-read from it at full depth.",
+    "quote": "The Monthly Treasury Statement (MTS) dataset provides information on receipts and outlays of the Federal Government.",
+    "source_name": "treasury-fiscal-data",
+    "source_url": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
+    "source_date": "2026-12-16"
+  },
   "transition_quarter": {
     "title": "The 1976 Transition Quarter (TQ)",
     "text": "Through fiscal year 1976 the federal fiscal year ran July 1 to June 30. Beginning with fiscal year 1977 it runs October 1 to September 30. To bridge that shift, the July–September 1976 period was treated as a separate accounting period — the “transition quarter” (TQ). It is shown on its own because it is a single quarter, not a full year, so its totals are not comparable to an annual fiscal year.",

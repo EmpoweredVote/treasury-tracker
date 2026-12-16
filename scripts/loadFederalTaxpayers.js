@@ -23,6 +23,8 @@ import { parseArgs } from 'node:util';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resolvePython } from './lib/pythonBin.mjs';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 function loadEnv() {
@@ -90,7 +92,7 @@ async function main() {
   if (!res.ok) throw new Error(`xlsx HTTP ${res.status}`);
   writeFileSync(dest, Buffer.from(await res.arrayBuffer()));
 
-  const out = execFileSync('python', ['-c', PY, dest], { encoding: 'utf8' }).trim();
+  const out = execFileSync(resolvePython(), ['-c', PY, dest], { encoding: 'utf8' }).trim();
   const [yearStr, countStr] = out.split(',');
   const year = Number(yearStr);
   const count = Number(countStr);

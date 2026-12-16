@@ -1978,6 +1978,32 @@ function App() {
                     </div>
                   );
                 })()}
+              {/* ⛔⛔ A FLAT FEDERAL FUNCTION TREE MUST SAY WHY IT IS FLAT.
+                  The newest federal year can only be read from the Monthly Treasury
+                  Statement until OMB publishes its account-level file months later,
+                  and the MTS stops at the budget function — so that year's categories
+                  are real, official and comparable, and they do not open.
+
+                  ⚠ THE CONDITION IS MEASURED FROM THE TREE ON SCREEN, never from a
+                  hard-coded year. A year list would be wrong the moment OMB catches
+                  up, and wrong again the next time Treasury gets there first; reading
+                  the depth means the note appears exactly when the thing it describes
+                  is true and removes itself when the year is re-loaded at full depth.
+                  The note below it is suppressed on the newest year, which is why this
+                  is a sibling rather than another entry in it. */}
+              {selectedEntity?.entity_type === 'federal'
+                && activeDataset === 'operating'
+                && federalLens === 'function'
+                && (budgetData?.categories?.length ?? 0) > 0
+                && budgetData.categories.every((c) => !c.subcategories?.length) && (
+                  <div className="mb-6">
+                    <ComparabilityNote
+                      title={comparability.shallow_function_year.title}
+                      entries={[comparability.shallow_function_year]}
+                    />
+                  </div>
+                )}
+
               {/* Comparability / definition-drift note (CTX-02): on historical annual
                   years only — suppressed on the current/default year (clean headline)
                   and on the TQ (which gets its own note in FederalLanding). How OMB

@@ -398,6 +398,12 @@ export interface AgencyReorganization {
 export interface ComparabilityContent {
   transition_quarter: ComparabilitySource;
   function_classification: ComparabilitySource;
+  /**
+   * Shown on a year whose function tree is FLAT — read from the Monthly
+   * Treasury Statement because OMB has not published its account-level file for
+   * that year yet. See scripts/loadFederalFunctionsMTS.js.
+   */
+  shallow_function_year: ComparabilitySource;
   agency_reorganizations: AgencyReorganization[];
 }
 

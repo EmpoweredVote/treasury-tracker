@@ -38,6 +38,10 @@ import { parseArgs } from 'node:util';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resolvePython } from './lib/pythonBin.mjs';
+
+import { claimDataSource } from './lib/federalDataSource.mjs';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 function loadEnv() {
@@ -206,7 +210,7 @@ async function main() {
 
   let json;
   try {
-    json = execFileSync('python',
+    json = execFileSync(resolvePython(),
       [path.join(__dirname, 'extractOMBPublicBudgetDB.py'), fOut, f32, COLUMN],
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   } catch (e) {
@@ -272,18 +276,15 @@ async function main() {
     municipality_id: muni.id,
     column_mapping: { hierarchy_columns: ['function', 'subfunction', 'account'] },
   };
-  const { data: existing } = await supabase.schema('treasury').from('data_sources')
-    .select('id').eq('municipality_id', muni.id).eq('api_type', 'xlsx_download')
-    .eq('dataset_id', DATASET_ID).eq('dataset_type', 'operating').maybeSingle();
-  let ds;
-  if (existing?.id) {
-    ({ data: ds } = await supabase.schema('treasury').from('data_sources')
-      .update(src).eq('id', existing.id).select().single());
-  } else {
-    ({ data: ds } = await supabase.schema('treasury').from('data_sources')
-      .insert(src).select().single());
-  }
-  if (!ds?.id) throw new Error('data_source upsert failed');
+  // ⛔⛔ THE LOOKUP MUST NOT INCLUDE api_type. It used to, and that was a
+  // duplicate-year bug waiting for the calendar: a year first read from the
+  // Monthly Treasury Statement (scripts/loadFederalFunctionsMTS.js, api_type
+  // 'fiscal-data-api') carries a data_source this loader would not have seen,
+  // so it would insert a SECOND one and leave the US entity with two
+  // `operating` budgets for the same fiscal year. The pre-delete below cannot
+  // save it — that clears budgets by data_source_id, i.e. only this loader's
+  // own rows. See scripts/lib/federalDataSource.mjs.
+  const ds = await claimDataSource(supabase, src);
   console.log(`data_source: ${ds.id}`);
 
   const { error: delErr } = await supabase.schema('treasury').from('budgets')
