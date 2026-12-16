@@ -32,7 +32,7 @@ import {
 import { BASIS_REGISTRY } from './data/basisRegistry.mjs';
 import { REPORTING_ENTITY_REGISTRY } from './data/reportingEntityRegistry.mjs';
 import { chunkForIn } from './lib/inChunks.mjs';
-import { readBudgetRowsByKey } from './lib/budgetRead.mjs';
+import { axisCountsFromRpc } from './lib/budgetSourceCounts.mjs';
 import { EXPECTED_BASIS_ROWS, EXPECTED_REPORTING_ENTITY_ROWS } from './data/budgetAxisExpectations.mjs';
 import { hasFiscalYearClosed, fiscalYearEndDate } from './lib/fiscalYearClosed.mjs';
 
@@ -72,36 +72,16 @@ async function getSupabase() {
  * rows of each source currently carry each `basis` / `reporting_entity` value
  * (so the write can skip rows that already carry their entry's value).
  *
- * ⛔ PAGED BY KEY through scripts/lib/budgetRead.mjs since 2026-12-14. This
- * read used an OFFSET window over (data_source, fiscal_year, id); at ~801k rows
- * every page re-walked every row before it. The shared reader holds the key
- * cursor and the DISTINCT-ids guard. The earlier total-order lesson still
- * applies and is satisfied by construction: the cursor is the primary key.
- * (Measured 2026-08: with NO order this read counted ~2/3 of a 217,722-row
- * table, a different 2/3 every run, while the total came out right.)
+ * Counted in the database by treasury.budget_axis_source_counts() (migration
+ * 20261216150000): one call, an index-only scan of idx_budgets_source_axes. It
+ * replaced a walk of every row of treasury.budgets in 1,000-row key pages (~800
+ * calls a run, ~130 MB read from disk). The function returns one jsonb array,
+ * not rows: PostgREST's db-max-rows = 1000 would cut the groups short.
  */
 async function fetchSourceYearCounts(supabase) {
-  const rows = await readBudgetRowsByKey(supabase, {
-    select: 'id, data_source, fiscal_year, fiscal_year_start_month, basis, reporting_entity',
-  });
-  const counts = new Map(); // data_source -> { rows, years, current: { basis, reporting_entity } }
-  for (const r of rows) {
-    if (!counts.has(r.data_source)) {
-      counts.set(r.data_source, {
-        rows: 0, years: new Map(), current: { basis: new Map(), reporting_entity: new Map() },
-      });
-    }
-    const g = counts.get(r.data_source);
-    g.rows += 1;
-    // ⚠ Keyed by (fiscal_year, start month): the unclosed-year rule cannot be
-    // answered by the year alone. See scripts/lib/fiscalYearClosed.mjs.
-    const fyKey = `${r.fiscal_year}|${r.fiscal_year_start_month ?? ''}`;
-    g.years.set(fyKey, (g.years.get(fyKey) ?? 0) + 1);
-    for (const col of ['basis', 'reporting_entity']) {
-      g.current[col].set(r[col], (g.current[col].get(r[col]) ?? 0) + 1);
-    }
-  }
-  return counts;
+  const { data, error } = await supabase.schema('treasury').rpc('budget_axis_source_counts');
+  if (error) throw new Error(`budget_axis_source_counts: ${error.message}`);
+  return axisCountsFromRpc(data);
 }
 
 function planAxis(counts, registry, legalValues, unknownValue, expected, axisName) {
