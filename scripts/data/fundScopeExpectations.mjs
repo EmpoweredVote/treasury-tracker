@@ -1140,6 +1140,54 @@ export const EXPECTED_ROWS = Object.freeze({
   // ⭐ RE-MEASURED 2026-12-14: 2,166 -> 2,290, the TABLE GREW case. By load
   // date: cash 12-09 434 + modified cash 12-09 1,158 + GAAP 12-12 574 = 2,166
   // (the above); cash 12-12 +18 and modified cash 12-12 +106 = +124 -> 2,290.
-  'ne-apa-municipal-audit-tg': 2290,
+  //
+  // ── ⭐⭐ RE-MEASURED 2026-12-16: 2,290 -> 2,940, THE OCR'D SCANS ───────────
+  //
+  // ⚠⚠ THIS NUMBER WAS STALE FOR TWO DAYS AND THAT COST MORE THAN IT LOOKS.
+  // The partition gate is whole-table, so a single wrong expectation makes
+  // EVERY unscoped `classifyFundScope` run refuse — the check was effectively
+  // off for the whole fleet until this was measured. A load that re-measures
+  // its own entry is not optional bookkeeping; it is what keeps the gate alive
+  // for everybody else.
+  //
+  // THE GROWTH IS ATTRIBUTED, NOT INFERRED. All 650 new rows are the ids in
+  // `neMunicipalOcrFy20132025CreatedIds.json` — read back from the live table
+  // id by id, not matched by substring:
+  //
+  //   650 ids in the file, 650 distinct, 650 found live
+  //     170  Municipal Audit Report (cash basis)
+  //     480  Municipal Audit Report (modified cash basis)
+  //   132 governments · FY2012-FY2025 · 0 off total_governmental · 0 uncited
+  //
+  // 2,290 + 650 = 2,940, and 650 / 2 datasets = 325 municipality-years, which
+  // is the OCR sweep's own yield. ⭐ The GAAP branch did not move at all, and
+  // neither did the waiver entry (1,484, re-measured the same day) — which is
+  // the corroboration, not a coincidence: OCR recovered AUDITS only, because
+  // the 2,071 waiver scans all came back NO_FORM.
+  //
+  // Measured in the live table, house style:
+  //
+  //   entry                      rows   DISTINCT ids  strings  entities
+  //   ne-apa-municipal-audit-tg  2,940  2,940         3        254
+  //
+  // rows == DISTINCT ids == 2,940 DISTINCT write keys, so no paged read
+  // duplicated anything and the per-row fund scope held. 1,470 revenue +
+  // 1,470 operating, none unpaired. 0 rows carry a fund_scope other than
+  // total_governmental and 0 are uncited.
+  //
+  // ⭐ AND IT RECONCILES AGAINST THE LOAD'S OWN RECORD IN BOTH DIRECTIONS.
+  // Running the census files through `isPublishable` itself — not a
+  // hand-written filter — gives 1,183 cash/modified-cash audit-years + 287
+  // GAAP = 1,470 publishable audit-years = 2,940 rows. Governments: 220 file
+  // cash or modified cash, 69 file GAAP, 35 file BOTH across the window, so
+  // 220 + 69 - 35 = 254. Every number lands on the measured one.
+  //
+  // ⚠ 742 publishable WAIVER-years sit in the same census and are NOT here —
+  // they are the other entry, by design. See the two-entries note above.
+  //
+  // ⭐ The rows themselves were already complete: 0 of 2,940 carry `unknown`
+  // on basis, accounting_basis, audit_grade or transcription. The #483 load
+  // ran its stampers; only this expectation went un-re-measured.
+  'ne-apa-municipal-audit-tg': 2940,
   'ne-apa-municipal-waiver-all-funds': 1484,
 });
