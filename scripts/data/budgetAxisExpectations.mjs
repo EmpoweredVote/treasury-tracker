@@ -768,6 +768,25 @@ export const EXPECTED_BASIS_ROWS = Object.freeze({
   // and not the other is the mistake recorded above, and it is why that note
   // and this one each name the other file.
   'us-federal-unified-budget': 156,
+
+  // ⭐⭐ WISCONSIN DOR CMREB — 19,212 rows, CY2020-CY2024, 1,928 governments.
+  // Measured read-only in the live table 2026-12-16 before anything was
+  // written: 19,212 rows / 19,212 DISTINCT ids / 1 string / 1,928 entities.
+  //
+  // ⚠⚠ THE SAME NUMBER IS IN `EXPECTED_ROWS` in fundScopeExpectations.mjs,
+  // under the SAME id `wi-dor-cmreb` — this family uses one id across both
+  // axes, as the federal family does, so for once a grep DOES find both. Set in
+  // the same change, and tests/wiDorFamily.test.mjs asserts they are equal.
+  //
+  // ⛔ AND IT BELONGS IN *THIS* OBJECT, NOT THE ONE BELOW. The first draft of
+  // this entry was appended to the end of the FILE, which lands in
+  // EXPECTED_REPORTING_ENTITY_ROWS — a third table for a fourth axis, sharing
+  // this file with the basis one. The `reporting_entity` axis is NOT classified
+  // for Wisconsin and must not carry an expectation. ⭐ Caught immediately by
+  // tests/wiDorFamily.test.mjs, which reads EXPECTED_BASIS_ROWS BY NAME rather
+  // than trusting that an edit to this file reached the right object — the
+  // cheap guard against the mistake this whole file is a monument to.
+  'wi-dor-cmreb': 19212,
 });
 
 export const EXPECTED_REPORTING_ENTITY_ROWS = Object.freeze({

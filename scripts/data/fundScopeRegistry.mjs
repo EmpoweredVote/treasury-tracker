@@ -36,6 +36,7 @@ import { SCOPE } from '../lib/fundScope.mjs';
 import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
 import { IA_DOM_COUNTY_FAMILIES } from './iaDomCountyFamilies.mjs';
 import { US_FEDERAL_FAMILY, US_FEDERAL_EVIDENCE } from './usFederalFamilies.mjs';
+import { WI_DOR_CMREB_FAMILY, WI_DOR_CMREB_EVIDENCE } from './wiDorFamilies.mjs';
 
 /** @type {import('../lib/fundScope.mjs').RegistryEntry[]} */
 export const FUND_SCOPE_REGISTRY = [
@@ -2525,6 +2526,35 @@ export const FUND_SCOPE_REGISTRY = [
     evidence: {
       document: US_FEDERAL_FAMILY.document,
       figures: US_FEDERAL_EVIDENCE.scope,
+    },
+  },
+
+  // ⭐⭐ WISCONSIN DOR CMREB — 19,212 rows, the whole state, `unknown` on all
+  // five axes from the #440/#441 statewide load until 2026-12-16, and the last
+  // red entry on `npm run verify:provenance`.
+  //
+  // ⚠⚠ `total_governmental` IS THE PUBLISHER'S OWN SENTENCE, not an inference
+  // from the loader's column list. Bulletin No. 124 §II: "Line data for each
+  // county and municipality are the amounts in the governmental fund types",
+  // "Contains the activities of the capital project and special assessment
+  // funds", "Does not include county enterprises".
+  //
+  // ⛔ Capital projects AND debt service are both inside the published total,
+  // which is what separates this from `governmental_operating` — the value this
+  // vocabulary added for Virginia, where D and E are reported separately and
+  // excluded. Read SCOPE-01-RECON.md §16.4 before touching this: the claim has
+  // three named limits (expendable trusts ride along; two proprietary items are
+  // folded in by the publisher; the boundary follows each filer's own GPFS).
+  //
+  // ⚠⚠ Pattern and evidence live in scripts/data/wiDorFamilies.mjs, shared
+  // BYTE-FOR-BYTE with the basis and audit-grade registries.
+  {
+    id: WI_DOR_CMREB_FAMILY.id,
+    match: WI_DOR_CMREB_FAMILY.match,
+    scope: WI_DOR_CMREB_FAMILY.scope,
+    evidence: {
+      document: WI_DOR_CMREB_FAMILY.document,
+      figures: WI_DOR_CMREB_EVIDENCE.scope,
     },
   },
 ];

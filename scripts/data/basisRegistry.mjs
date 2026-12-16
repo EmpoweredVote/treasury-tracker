@@ -16,6 +16,7 @@
 import { BASIS } from '../lib/budgetAxes.mjs';
 import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
 import { US_FEDERAL_FAMILY, US_FEDERAL_EVIDENCE } from './usFederalFamilies.mjs';
+import { WI_DOR_CMREB_FAMILY, WI_DOR_CMREB_EVIDENCE } from './wiDorFamilies.mjs';
 import { IA_DOM_COUNTY_FAMILIES } from './iaDomCountyFamilies.mjs';
 
 /** @type {import('../lib/budgetAxes.mjs').AxisEntry[]} */
@@ -1164,6 +1165,27 @@ export const BASIS_REGISTRY = [
     evidence: {
       document: US_FEDERAL_FAMILY.document,
       figures: US_FEDERAL_EVIDENCE.basis,
+    },
+  },
+
+  // ⭐⭐ WISCONSIN DOR CMREB. `actual`, CHECKED rather than assumed: neither
+  // 2025 instruction PDF has a budget, estimate or adopted column anywhere, and
+  // "budget" occurs in Form C/CT exactly once — inside the General Government
+  // activity definition ("budget preparation"), never as a column. What the MFR
+  // reports is a CLOSED CALENDAR YEAR: fund balances run "as of January 1" to
+  // "as of December 31", the opening line "auto-fills from prior year Line
+  // 151-34000", and the report is filed the FOLLOWING year (March 31 at 2,500
+  // population or less, May 1 otherwise, extended to May 15). See
+  // SCOPE-01-RECON.md §16.5.
+  // ⚠⚠ Pattern shared BYTE-FOR-BYTE with the fund-scope and audit-grade
+  // registries via scripts/data/wiDorFamilies.mjs.
+  {
+    id: WI_DOR_CMREB_FAMILY.id,
+    match: WI_DOR_CMREB_FAMILY.match,
+    value: WI_DOR_CMREB_FAMILY.basis,
+    evidence: {
+      document: WI_DOR_CMREB_FAMILY.document,
+      figures: WI_DOR_CMREB_EVIDENCE.basis,
     },
   },
 ];
