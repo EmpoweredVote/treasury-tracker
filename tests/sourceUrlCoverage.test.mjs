@@ -20,9 +20,19 @@ import { familyOf } from '../scripts/lib/sourceUrlProbe.mjs';
 describe('the uncited baseline as shipped', () => {
   const total = Object.values(UNCITED_BASELINE.families).reduce((a, b) => a + b, 0);
 
-  it('carries 298 uncited budgets across 50 families', () => {
-    expect(total).toBe(298);
-    expect(Object.keys(UNCITED_BASELINE.families)).toHaveLength(50);
+  it('carries 145 uncited budgets across 42 families', () => {
+    // ⭐ 298/50 → 145/42 on 2026-12-16: all eight US federal families, 153
+    // budgets, cited at once. See the baseline's own header — the pay-down was
+    // forced by `budgets_graded_rows_need_a_source_url`, a CHECK constraint
+    // that makes an audit grade unwritable without a retrievable document, so
+    // the citation debt and the provenance debt turned out to be one debt.
+    expect(total).toBe(145);
+    expect(Object.keys(UNCITED_BASELINE.families)).toHaveLength(42);
+  });
+
+  it('⛔ does not carry any US federal family — all eight were paid 2026-12-16', () => {
+    const federal = Object.keys(UNCITED_BASELINE.families).filter((k) => k.startsWith('US Federal'));
+    expect(federal).toEqual([]);
   });
 
   it('⛔ does not carry the four families 20261113140000 cited', () => {

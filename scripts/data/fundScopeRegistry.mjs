@@ -35,6 +35,7 @@
 import { SCOPE } from '../lib/fundScope.mjs';
 import { IA_DOM_BY_FUND_FAMILIES } from './iaDomByFundFamilies.mjs';
 import { IA_DOM_COUNTY_FAMILIES } from './iaDomCountyFamilies.mjs';
+import { US_FEDERAL_FAMILY, US_FEDERAL_EVIDENCE } from './usFederalFamilies.mjs';
 
 /** @type {import('../lib/fundScope.mjs').RegistryEntry[]} */
 export const FUND_SCOPE_REGISTRY = [
@@ -2500,6 +2501,30 @@ export const FUND_SCOPE_REGISTRY = [
         + 'one fund. ⚠ These three counties ALSO file a government-wide statement carrying '
         + 'business-type activities, which this scope excludes and which is NOT what is '
         + 'published here; Douglas FY2011 measures the gap at 11%.',
+    },
+  },
+
+  // ⭐⭐ THE US FEDERAL UNIFIED BUDGET — 153 rows that were `unknown` on all
+  // three axes from the day they were loaded, until 2026-12-16.
+  //
+  // ⚠⚠ `all_funds` IS MEASURED. MTS Table 4 prints On-Budget and Off-Budget as
+  // subtotals of Total Receipts and they tie to the cent; off-budget — Social
+  // Security's trust funds and the Postal Service — is 24.8% of the figure
+  // this repo publishes. `total_governmental` would tell a reader that a
+  // quarter of the money is not there. See SCOPE-01-RECON.md §15.3 for the
+  // limit of the claim: the unified budget does exclude the GSEs and the Fed,
+  // and the vocabulary has no value that says "unified budget".
+  //
+  // ⚠⚠ Pattern and evidence live in scripts/data/usFederalFamilies.mjs, shared
+  // BYTE-FOR-BYTE with the basis and audit-grade registries, so the three axes
+  // cannot disagree about who is in the family.
+  {
+    id: US_FEDERAL_FAMILY.id,
+    match: US_FEDERAL_FAMILY.match,
+    scope: US_FEDERAL_FAMILY.scope,
+    evidence: {
+      document: US_FEDERAL_FAMILY.document,
+      figures: US_FEDERAL_EVIDENCE.scope,
     },
   },
 ];

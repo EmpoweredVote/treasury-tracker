@@ -722,8 +722,45 @@ export const EXPECTED_BASIS_ROWS = Object.freeze({
   //                                              1,678 by 12-11, +38 on 12-12 (#468),
   //                                              +260 on 12-14 (#470))
   'ne-apa-audit-data-query': 23050,
-  'ne-apa-municipal-actual': 3774,
-  'ne-apa-county-audit-actual': 1976,
+  //
+  // ⛔⛔⛔ RE-MEASURED 2026-12-16, AND THE REASON IS THE WHOLE POINT OF THIS
+  // BLOCK: THE SAME MISTAKE THE COMMENT ABOVE DESCRIBES HAPPENED AGAIN, TWO
+  // DAYS LATER. #490 (Dawes FY2016) and #491 (the municipal re-measurement)
+  // each re-measured their entry in scripts/data/fundScopeExpectations.mjs and
+  // left the BASIS expectation here untouched. There are two expectation
+  // tables, a load touches both families, and updating one looks complete.
+  //
+  // ⚠⚠ So this gate has been RED since 12-14 and the basis stamper has not run
+  // since. Found only because the federal classification had to run it.
+  //
+  // ⭐ NEITHER DELTA NEEDED A NEW MEASUREMENT — both are arithmetic on figures
+  // already measured and attributed in those two PRs:
+  //
+  //   ne-apa-municipal-actual   3,774 -> 4,424
+  //     = 2,940 (ne-apa-municipal-audit-tg, re-measured in #491, where the
+  //              +650 was attributed id-by-id to the OCR sweep's own
+  //              neMunicipalOcrFy20132025CreatedIds.json)
+  //     + 1,484 (ne-apa-municipal-waiver-all-funds, unmoved)
+  //     and 4,424 is exactly what the stamper's own pattern claims.
+  //
+  //   ne-apa-county-audit-actual  1,976 -> 1,978
+  //     = ne-apa-county-audit-tg after #490, the +2 being the Dawes County
+  //       FY2016 revenue and operating rows (neDawesFy2016CreatedIds.json).
+  //
+  // ⚠ A FUTURE LOAD MUST RE-MEASURE BOTH TABLES. Grepping an entry id finds
+  // only the table it sits in; the basis id ('…-actual') and the scope id
+  // ('…-tg') are DIFFERENT STRINGS for the same rows, so a grep for one will
+  // never surface the other.
+  'ne-apa-municipal-actual': 4424,
+  'ne-apa-county-audit-actual': 1978,
+
+  // ⭐⭐ THE US FEDERAL UNIFIED BUDGET — `actual`, 153 rows, classified
+  // 2026-12-16 after being `unknown` on all three axes since it was loaded.
+  // Evidence: docs/superpowers/plans/SCOPE-01-RECON.md Task 15 §15.4, and
+  // scripts/data/usFederalFamilies.mjs, which holds the one pattern all three
+  // axes share. ⚠ Moves to 156 when FY2026 loads — see the matching note in
+  // fundScopeExpectations.mjs, which is the OTHER table that has to move.
+  'us-federal-unified-budget': 153,
 });
 
 export const EXPECTED_REPORTING_ENTITY_ROWS = Object.freeze({
