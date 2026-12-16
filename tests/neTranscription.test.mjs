@@ -197,23 +197,29 @@ describe('planStamps — what gets written', () => {
  * two must never be allowed to blur, which is what these tests are for.
  */
 describe('the query route — rows whose figures never touched a page', () => {
-  it('classifies both NE county query families as born_digital', () => {
+  it('classifies ALL FOUR NE query families as born_digital', () => {
+    // ⚠ Was two. The municipal pair was added 2026-12-16 (Chris) on the same
+    // argument, after the county pair had been written and verified. Naming
+    // them here means a family quietly dropped from the map fails this test.
+    const BASE = 'Nebraska Auditor of Public Accounts — Audit (Actual) Data Query';
+    expect(new Set(Object.keys(QUERY_ROUTE_TRANSCRIPTION))).toEqual(new Set([
+      `${BASE} (county audit filing)`,
+      `${BASE} (county audit filing, GAAP filer)`,
+      `${BASE} (audit filing)`,
+      `${BASE} (waiver filing)`,
+    ]));
     for (const family of Object.keys(QUERY_ROUTE_TRANSCRIPTION)) {
       expect(transcriptionForFamily(family)).toBe(TRANSCRIPTION.BORN_DIGITAL);
     }
-    expect(Object.keys(QUERY_ROUTE_TRANSCRIPTION)).toHaveLength(2);
   });
 
-  it('⛔⛔ claims NOTHING about a family nobody decided — including the municipal ones', () => {
-    // The municipal and waiver query families (341 + 735 governments, 21,004
-    // rows) have the same shape and the same argument available, and are
-    // deliberately NOT here: the decision taken was counties (Chris,
-    // 2026-12-16). An undecided family must read as undecided.
-    expect(transcriptionForFamily(
-      'Nebraska Auditor of Public Accounts — Audit (Actual) Data Query (audit filing)')).toBeNull();
-    expect(transcriptionForFamily(
-      'Nebraska Auditor of Public Accounts — Audit (Actual) Data Query (waiver filing)')).toBeNull();
+  it('⛔⛔ claims NOTHING about a family nobody decided', () => {
+    // An undecided family must read as undecided. ⚠ The municipal `(audit
+    // filing)` and `(waiver filing)` families used to be the example here;
+    // they are now decided, so the principle needs a family that is not.
     expect(transcriptionForFamily('Some Other Publisher — Whatever')).toBeNull();
+    expect(transcriptionForFamily(
+      'Nebraska Auditor of Public Accounts — Audit (Actual) Budget Query (adopted)')).toBeNull();
     expect(transcriptionForFamily(null)).toBeNull();
     expect(transcriptionForFamily(undefined)).toBeNull();
   });

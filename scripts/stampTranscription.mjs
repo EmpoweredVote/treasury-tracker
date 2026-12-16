@@ -26,10 +26,10 @@
  * A row that somehow had BOTH kinds of evidence, disagreeing, makes planStamps
  * throw rather than let the argument order decide.
  *
- * ── ⚠⚠ WHY THE DEFAULT FILTER IS THE ELEVEN FAMILIES ───────────────────────
+ * ── ⚠⚠ WHY THE DEFAULT FILTER IS THE THIRTEEN FAMILIES ───────────────────────
  *
  * Every row this script can classify is a Nebraska APA filing, so a run with no
- * filter would read a rationed table end to end to stamp at most 8,500 rows.
+ * filter would read a rationed table end to end to stamp at most 29,500 rows.
  * The default narrows the READ only; the decision stays in `planStamps`, so a
  * narrowed run can stamp no row a full run would not — only fewer.
  *
@@ -59,7 +59,8 @@ const CHUNK = 500;
 
 /**
  * Every family this script can classify: nine read document by document, plus
- * the two FY2001-11 county query families decided by their ROUTE.
+ * the four FY2001-11 query families — two county, two municipal — decided by
+ * their ROUTE.
  *
  * ⚠ The route families must be in the DEFAULT filter, not just reachable by
  * `--source=`. A classified family outside the default read is one `--verify`
