@@ -225,10 +225,78 @@ async function fetchPage(baseUrl: string, did: string, off: number, lim: number,
   if (!r.ok) throw new Error(`Socrata ${r.status}`);
   return await r.json();
 }
-async function fetchAll(baseUrl: string, did: string, f: SocrataFilters, ord?: string): Promise<SocrataRow[]> {
+/**
+ * ⛔⛔ `$offset` WITH NO `$order` IS UNDEFINED, AND THIS FUNCTION USED TO DO IT.
+ *
+ * The order was a 4th parameter and the one caller — the budget/salary path —
+ * never passed it, so every `operating`, `revenue` and `salaries` Socrata source
+ * paged by `$offset` alone while the `transactions` path next door did it
+ * correctly. Socrata may order page N and page N+1 differently, so a row comes
+ * back twice and another is never read.
+ *
+ * ⚠⚠ THE ROW COUNT STAYS RIGHT — ONLY THE MEMBERSHIP IS WRONG, which is what
+ * kept it invisible for as long as it was. Measured on LA City Payroll
+ * pay_year 2026 (`g9h8-fvhu`), 2026-12-16:
+ *
+ *     ORDERED ($order=:id)  73,107 rows  73,107 distinct :id  $5,347,612,942.18
+ *     unordered, run 1      73,107 rows  60,654 distinct      $5,109,437,823.92
+ *     unordered, run 2      73,107 rows  61,443 distinct      different again
+ *     published figure                                        $5,368,680,157.13
+ *
+ * About 16% of the rows were duplicates of other rows, a different 16% each
+ * run, so the published total was neither the true one nor reproducible.
+ * ⚠ pay_year 2024 tied EXACTLY three ways: a clean year proves nothing, because
+ * whether a shuffle bites depends on the draw.
+ *
+ * So the order is no longer a parameter a caller can forget. `:id` is a Socrata
+ * SYSTEM column present on every dataset whether or not `column_mapping`
+ * declares a `source_row_id_column`, and it is only returned when explicitly
+ * selected — hence `selectFor`. Verified to serve `$order=:id` + `$select=:*,*`
+ * on all 14 Socrata budget/salary datasets, enabled and disabled, before this
+ * landed. See scripts/lib/socrataRowId.mjs and
+ * reference_paged_reads_need_total_order occurrence #7.
+ */
+async function fetchAll(baseUrl: string, did: string, f: SocrataFilters, label: string): Promise<SocrataRow[]> {
+  const PAGE = 10000;
   let off = 0, all: SocrataRow[] = [];
-  while (true) { const pg = await fetchPage(baseUrl, did, off, 10000, f, ord); all = all.concat(pg); if (pg.length < 10000) break; off += 10000; }
+  while (true) {
+    const pg = await fetchPage(baseUrl, did, off, PAGE, f, orderFor(SYSTEM_ROW_ID), selectFor(SYSTEM_ROW_ID));
+    all = all.concat(pg);
+    if (pg.length < PAGE) break;
+    off += PAGE;
+  }
+  assertPagedReadIsWhole(label, all, PAGE);
   return all;
+}
+
+/**
+ * ⭐ THE DIAGNOSTIC IS DISTINCT IDS, NOT THE ROW COUNT.
+ *
+ * `rows.length` is N pages x the page size whether the read was whole or
+ * shuffled — the duplicate and the miss cancel out. Only the distinct count
+ * moves, so this is the one measurement that can tell a complete read from a
+ * merely plausible one. It belongs beside the read it wraps: a guard protects
+ * the read it is attached to, not the file it lives in.
+ *
+ * ⚠ Nothing to check below one page: a single request cannot return the same
+ * row twice, so a short read is whole by construction and demanding `:id` of
+ * it would fail a source for no reason.
+ *
+ * ⚠⚠⚠ MIRRORS assertPagedReadIsWhole() in scripts/lib/socrataRowId.mjs —
+ * KEEP THE TWO IN STEP. tests/socrataOffsetOrdering.test.mjs pins both copies.
+ */
+function assertPagedReadIsWhole(label: string, rows: SocrataRow[], pageSize: number) {
+  if (rows.length <= pageSize) return;
+  const distinct = new Set(rows.map((r) => r[SYSTEM_ROW_ID])).size;
+  if (distinct === rows.length) {
+    console.log(`  ${rows.length} rows, ${distinct} distinct :id — the paged read is whole`);
+    return;
+  }
+  throw new Error(
+    `Refusing to sync ${label}: the paged read returned ${rows.length} rows carrying only ` +
+    `${distinct} distinct :id values, so ${rows.length - distinct} row(s) were read twice and ` +
+    `as many were never read at all. The COUNT would have looked right either way — only the ` +
+    `membership is wrong — so this would have published a plausible, unreproducible total.`);
 }
 function amt(v: unknown): number {
   if (v == null || v === "") return 0; if (typeof v === "number") return v;
@@ -660,7 +728,7 @@ Deno.serve(async (req: Request) => {
           }
           res = await syncTxnPaginated(ds, fy, triggered_by, offset);
         } else {
-          const rows = await fetchAll(ds.base_url, ds.dataset_id, filters);
+          const rows = await fetchAll(ds.base_url, ds.dataset_id, filters, `${ds.name} FY${fy}`);
           if (rows.length === 0) {
             // Zero rows for a fiscal year the source claims to cover is almost always
             // a fiscal_year_column / filter mistake. Record it as 'empty' — not an
