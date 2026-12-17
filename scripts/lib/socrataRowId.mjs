@@ -86,6 +86,40 @@ export function orderFor(ridCol) {
 }
 
 /**
+ * Refuse a paged read whose pages overlap.
+ *
+ * ⭐ THE DIAGNOSTIC IS DISTINCT IDS, NOT THE ROW COUNT. Page by `$offset` over
+ * an undefined order and the publisher may break ties differently between the
+ * request for page N and the request for page N+1, so one row comes back twice
+ * and another is never read. The two cancel: `rows.length` stays exactly right
+ * while the row SET is wrong, a different wrong set each run. Measured on LA
+ * City Payroll pay_year 2026 — 73,107 rows every time, 60,654 then 61,443
+ * distinct `:id`, and a different total on each pass.
+ *
+ * ⚠ Nothing to check below one page: a single request cannot return the same
+ * row twice, so a short read is whole by construction and demanding `:id` of
+ * it would fail a source for no reason.
+ *
+ * ⚠⚠⚠ MIRRORED in supabase/functions/treasury-sync/index.ts — KEEP THE TWO IN
+ * STEP. tests/socrataOffsetOrdering.test.mjs pins both copies.
+ */
+export function assertPagedReadIsWhole(label, rows, pageSize) {
+  if (rows.length <= pageSize) return;
+  const distinct = new Set(rows.map((r) => r[SYSTEM_ROW_ID])).size;
+  if (distinct === rows.length) {
+    console.log(`  ${rows.length.toLocaleString()} rows, ${distinct.toLocaleString()} distinct :id — the paged read is whole`);
+    return;
+  }
+  throw new Error(
+    `Refusing to load ${label}: the paged read returned ${rows.length.toLocaleString()} rows ` +
+    `carrying only ${distinct.toLocaleString()} distinct :id values, so ` +
+    `${(rows.length - distinct).toLocaleString()} row(s) were read twice and as many were ` +
+    `never read at all. The COUNT would have looked right either way — only the membership ` +
+    `is wrong — so this would have published a plausible, unreproducible total.`,
+  );
+}
+
+/**
  * Refuse a source whose declared row id is not actually one.
  *
  * ⚠⚠ THIS IS THE GATE THAT WOULD HAVE CAUGHT IT ON DAY ONE, and it costs a
