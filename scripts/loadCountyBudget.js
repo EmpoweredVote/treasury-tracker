@@ -162,7 +162,14 @@ async function fetchAllForYear(datasetId, countyFilter, year) {
     $where:  where,
     $limit:  String(PAGE_SIZE),
     $offset: '0',
-    $order:  'category,subcategory_1,subcategory_2',
+    // ⚠ `:id`, not the category columns. This request sends `$offset` and is
+    // therefore paging by the publisher's definition, so its order must be
+    // TOTAL — `category,subcategory_1,subcategory_2` is wildly non-unique.
+    // Nothing moves today: the largest county-year on these datasets is 687
+    // expenditure rows and 964 revenue rows against a 5,000 `$limit`
+    // (measured at the publisher 2026-12-16), so one request returns the whole
+    // set whatever the order. The tree builder groups the rows itself.
+    $order:  ':id',
   });
   const url = `${SOCRATA_BASE}/resource/${datasetId}.json?${params}`;
   const resp = await fetch(url, { headers: { Accept: 'application/json' } });
