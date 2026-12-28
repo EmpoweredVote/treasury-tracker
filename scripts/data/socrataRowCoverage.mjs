@@ -72,16 +72,31 @@ export const SOCRATA_ROW_COVERAGE = [
   { source: 'LA City Checkbook', fiscalYear: 2025, rows: 749295 },
   { source: 'LA City Checkbook', fiscalYear: 2026, rows: 747363 },
 
-  // ⚠⚠ ONE YEAR THE PUBLISHER HAS AND TT DOES NOT, and it is a DECISION:
+  // ⭐⭐ THE DELIBERATE CHOICE, MADE — Chris, 2026-12-28.
   //
-  //     FY2027   ~209,812 rows — the CURRENT fiscal year, partial and growing
+  // This line used to be a comment explaining why FY2027 was NOT loaded: a
+  // live year grows weekly, and loading it was "a choice somebody should make
+  // deliberately, not inherit". It has now been made, and FY2027 is loaded.
   //
-  // LA's fiscal year starts in July, so FY2026 closed 2026-06-30 and FY2027
-  // is in progress. TT now holds every CLOSED year the publisher serves
-  // (FY2018-FY2026). FY2027 stays out because a live year grows weekly and
-  // would re-trigger `verify:out-of-period` every month, the way West
-  // Hollywood FY2025-26 does — that is a choice somebody should make
-  // deliberately, not inherit.
+  //     FY2027   281,628 rows / $5,711,618,307.59 through 2026-12-24,
+  //              measured at the publisher 2026-12-28 — SIX of twelve months
+  //
+  // ⚠⚠ EXPECT THIS BASELINE TO GO STALE FASTER THAN ANY OTHER LINE HERE, and
+  // expect that to be a NOTICE rather than a failure: the gate hard-fails only
+  // when STORED ≠ PUBLISHED. The weekly cron is what keeps those two equal; a
+  // stale number here means the publisher moved and TT kept up.
+  //
+  // ⭐ What makes the live year safe to publish is not this registry — it is
+  // the year-in-progress banner (`treasury.transaction_year_in_progress`,
+  // 20261228120000), which tells a reader that a six-month figure drawn beside
+  // FY2026's twelve-month $14.21bn is a part-year and not a collapse in
+  // spending. Without that sentence this line should not exist.
+  { source: 'LA City Checkbook', fiscalYear: 2027, rows: 281628 },
+
+  // ⚠ Nothing in `verify:out-of-period` needs an entry for FY2027: asked
+  // directly on 2026-12-28, the publisher returns ZERO rows dated outside
+  // 2026-07-01 – 2027-06-30 for that year. The 38 December-2024 rows that make
+  // FY2026 an exception are particular to FY2026, exactly as that entry says.
   //
   // ⚠ The publisher also carries 6 rows outside any year it serves: FY2006
   // (3), FY2007 (2), FY2011 (1), $121,312.98 all told. No declared year
