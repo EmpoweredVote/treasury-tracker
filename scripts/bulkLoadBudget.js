@@ -26,6 +26,7 @@ import { parseArgs } from 'node:util';
 import { buildBudgetTree } from './buildBudgetTree.mjs';
 import { buildSocrataWhere } from './lib/socrataFilter.mjs';
 import { resolveYearColumns } from './lib/yearColumnMapping.mjs';
+import { SYSTEM_ROW_ID, orderFor, selectFor, assertPagedReadIsWhole } from './lib/socrataRowId.mjs';
 
 // ── Config ──────────────────────────────────────────────────────────────
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -51,12 +52,14 @@ async function fetchSocrataCount(baseUrl, datasetId, where) {
   return parseInt(data[0]?.count || '0');
 }
 
-async function fetchSocrataPage(baseUrl, datasetId, offset, limit, where, order) {
+async function fetchSocrataPage(baseUrl, datasetId, offset, limit, where, order, select) {
   const params = new URLSearchParams({
     $limit: String(limit),
     $offset: String(offset),
     $where: where,
   });
+  // ⚠⚠ System fields such as `:id` are ONLY returned when asked for.
+  if (select) params.set('$select', select);
   if (order) params.set('$order', order);
   const url = `${baseUrl}/resource/${datasetId}.json?${params}`;
   const resp = await fetch(url, { headers: { Accept: 'application/json' } });
@@ -99,8 +102,14 @@ async function syncBudgetSource(ds, fiscalYear, opts = {}) {
   const allRows = [];
   let offset = 0;
 
+  // ⚠⚠ Page by a TOTAL order (`:id`), never none. This loop used to pass `null`
+  // as the order, which is the same defect the treasury-sync edge function
+  // carried: `$offset` over an undefined order returns the right COUNT while
+  // the row SET is wrong, a different wrong set each run. See
+  // scripts/lib/socrataRowId.mjs and tests/socrataOffsetOrdering.test.mjs.
   while (offset < totalCount) {
-    const rows = await fetchSocrataPage(ds.base_url, ds.dataset_id, offset, PAGE_SIZE, where, null);
+    const rows = await fetchSocrataPage(ds.base_url, ds.dataset_id, offset, PAGE_SIZE, where,
+      orderFor(SYSTEM_ROW_ID), selectFor(SYSTEM_ROW_ID));
     if (rows.length === 0) break;
     allRows.push(...rows);
     offset += rows.length;
@@ -108,6 +117,10 @@ async function syncBudgetSource(ds, fiscalYear, opts = {}) {
     if (rows.length < PAGE_SIZE) break;
   }
   console.log('');
+
+  // ⭐ Distinct ids, not the row count: `allRows.length` is right whether the
+  // read was whole or shuffled, so only this can tell the two apart.
+  assertPagedReadIsWhole(`${ds.name} FY${fiscalYear}`, allRows, PAGE_SIZE);
 
   const { jsonTree, total, kept, droppedZero } = buildBudgetTree(allRows, cm);
   console.log(`  built tree: ${kept} kept, ${droppedZero} zero-amount rows dropped, total $${Math.round(total).toLocaleString()}`);

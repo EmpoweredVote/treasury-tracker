@@ -46,7 +46,12 @@ async function fetchAllForYear(year) {
     $where: where,
     $limit: String(PAGE_SIZE),
     $offset: '0',
-    $order: 'category,subcategory_1,subcategory_2',
+    // ⚠ `:id`, not the category columns — a request that sends `$offset` must
+    // order TOTALLY. Nothing moves today: LA County's largest year on
+    // uctr-c2j8 is 687 rows against a 5,000 `$limit` (measured at the
+    // publisher 2026-12-16), so one request returns the whole set whatever the
+    // order, and buildTree() groups the rows itself.
+    $order: ':id',
   });
   const url = `${SOCRATA_BASE}/resource/${DATASET_ID}.json?${params}`;
   const resp = await fetch(url, { headers: { Accept: 'application/json' } });

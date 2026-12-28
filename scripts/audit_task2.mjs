@@ -32,11 +32,16 @@ for (let i = 0; i < allCaIds.length; i += CHUNK) {
   let offset = 0;
   const PAGE = 1000;
   while (true) {
+    // ⚠⚠ `.order('id')` LAST, or this is not a total order and the pages
+    // overlap: a row comes back twice while another is never read. This read
+    // had no ordering at all, and the guard in tests/pagedReadOrdering.test.mjs
+    // could not see it because its derivation matched only `.range(from,`.
     const {data: d} = await s.from('budgets')
-      .select('source_url')
+      .select('id, source_url')
       .in('municipality_id', chunk)
       .in('dataset_type',['operating','revenue','salaries'])
       .not('source_url','is',null)
+      .order('id')
       .range(offset, offset+PAGE-1);
     if (!d || d.length === 0) break;
     for (const r of d) if (r.source_url) allDistinctUrls.add(r.source_url);

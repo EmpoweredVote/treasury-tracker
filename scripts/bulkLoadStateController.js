@@ -40,6 +40,7 @@ import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
 // publisher's own per-entity, per-year view, whose totals tie to ours.
 import { scoEntityUrl } from './lib/scoEntityCitation.mjs';
 import { preflightFamilies } from './lib/registeredFamilies.mjs';
+import { SYSTEM_ROW_ID, orderFor, selectFor, assertPagedReadIsWhole } from './lib/socrataRowId.mjs';
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPABASE_KEY) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
@@ -58,11 +59,21 @@ function amt(v) {
   return parseFloat(String(v).replace(/[,$]/g, '').replace(/\((.+)\)/, '-$1')) || 0;
 }
 
+/**
+ * ⚠⚠ Page by a TOTAL order (`:id`), never none. This loop used to send
+ * `$offset` with no `$order` at all — the same defect the treasury-sync edge
+ * function carried, where it was measured returning the right COUNT over a
+ * different wrong row SET on every run. `:id` is a Socrata system column and is
+ * only returned when explicitly selected, hence the `$select`. See
+ * scripts/lib/socrataRowId.mjs and tests/socrataOffsetOrdering.test.mjs.
+ */
 async function fetchAllPages(datasetId, where) {
   const PAGE = 10000;
   let offset = 0, all = [];
   while (true) {
     const params = new URLSearchParams({ $limit: String(PAGE), $offset: String(offset), $where: where });
+    params.set('$select', selectFor(SYSTEM_ROW_ID));
+    params.set('$order', orderFor(SYSTEM_ROW_ID));
     const url = `https://bythenumbers.sco.ca.gov/resource/${datasetId}.json?${params}`;
     if (offset === 0) console.log(`  Fetching: ${url.substring(0, 120)}...`);
     const resp = await fetch(url, { headers: { Accept: 'application/json' } });
@@ -74,6 +85,7 @@ async function fetchAllPages(datasetId, where) {
     process.stdout.write(`\r  Fetched ${all.length.toLocaleString()} rows...`);
   }
   console.log(`\r  Fetched ${all.length.toLocaleString()} rows total`);
+  assertPagedReadIsWhole(`${datasetId} (${where})`, all, PAGE);
   return all;
 }
 

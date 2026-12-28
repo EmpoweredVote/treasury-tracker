@@ -30,6 +30,18 @@ import { fileURLToPath } from 'node:url';
 describe('every paged read orders by a total key', () => {
   const root = fileURLToPath(new URL('..', import.meta.url));
 
+  /**
+   * ⚠⚠ THE DERIVATION USED TO SAY `from`, AND THAT NAME WAS THE WHOLE GUARD.
+   *
+   * It read `/\.range\(\s*from\s*,/`, so a paged read whose cursor happened to
+   * be called anything else was invisible to this file — not exempted, just
+   * never looked at. `scripts/audit_task2.mjs` paged `.range(offset, offset +
+   * PAGE - 1)` over `budgets` with NO ordering at all and sat outside the list
+   * for as long as it existed. A guard keyed on a variable NAME is a guard on
+   * spelling; this one is keyed on the shape.
+   */
+  const PAGED_RANGE = /\.range\(\s*[A-Za-z_$][\w$]*\s*,/g;
+
   /** Files that page with .range(...) in a loop. Derived, not hard-coded. */
   function pagedFiles() {
     const out = [];
@@ -39,7 +51,7 @@ describe('every paged read orders by a total key', () => {
         if (!/\.(mjs|js)$/.test(f)) continue;
         const p = path.join(d, f);
         const src = readFileSync(p, 'utf8');
-        if (/\.range\(\s*from\s*,/.test(src)) out.push({ rel: [...dir, f].join('/'), src });
+        if (new RegExp(PAGED_RANGE.source).test(src)) out.push({ rel: [...dir, f].join('/'), src });
       }
     }
     return out;
@@ -129,7 +141,7 @@ describe('every paged read orders by a total key', () => {
       // must not be able to stand in for the code that would make it true.
       // `.` does not match a newline, so this is exactly a line comment.
       const bare = src.replace(/\/\/.*/g, '');
-      for (const m of bare.matchAll(/\.range\(\s*from\s*,/g)) {
+      for (const m of bare.matchAll(new RegExp(PAGED_RANGE.source, 'g'))) {
         const prefix = bare.slice(0, m.index).trimEnd();
         // The ordering chain must END on the primary key, with or without an
         // options object: `.order('id')` and `.order('id', { ascending: true })`.
