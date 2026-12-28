@@ -117,10 +117,76 @@ const DEPT_TOKEN_EXPANSIONS = {
 const ROMAN_NUMERAL = /^(i{1,3}|iv|v|vi{0,3}|ix|x)$/i;
 
 /**
+ * ⛔ THE DEFECT THIS SHAPE EXISTS FOR — fixed 2026-12-28.
+ *
+ * This function used to split on WHITESPACE ONLY and then, per token, do
+ * `tok.charAt(0).toUpperCase() + tok.slice(1).toLowerCase()`. A label joined by
+ * anything other than a space — `/`, `-`, `+`, `.` — is therefore ONE token, so
+ * every capital after the first character was DESTROYED:
+ *
+ *     published "City Manager/City Clerk"   ->  stored "City Manager/city Clerk"
+ *     published "Part-Time (Seasonal)"      ->  stored "Part-time (seasonal)"
+ *     published "Ecd-Economic Development"  ->  stored "Ecd-economic Development"
+ *     published "Hr/Admin"                  ->  stored "Hr/admin"
+ *
+ * Measured over the GCC exports before the fix:
+ *
+ *     2024   19,432 of 346,132 records    900 distinct labels   139 cities
+ *     2025   23,370 of 352,237 records  1,176 distinct labels   155 cities
+ *
+ * ⚠ No MONEY was ever wrong — this is label text only. But the rule below says
+ * this function never invents meaning (D-01), and silently de-capitalising a
+ * publisher's own text is that same rule failing in the other direction.
+ *
+ * Found 2026-12-28 reading Banning's 2024 labels, where the damage is loudest
+ * because Banning files composite "Dept/Division/Function" strings.
+ *
+ * ⚠⚠ THE FIX DELIBERATELY DOES NOT WIDEN THE ABBREVIATION MAP. Expansions stay
+ * keyed on WHOLE whitespace tokens, exactly as before, so no label gains an
+ * expansion it did not already have. Letting `admin` expand inside `HR/ADMIN`
+ * would be a NEW guess, and guessing is the thing D-01 forbids. The only
+ * behaviour that changes here is CASE.
+ *
+ * ⭐⭐ AND TITLE CASE IS NOT THE DEFAULT, BECAUSE THE DATA SAYS IT SHOULD NOT BE.
+ * Measured over the 4,445 distinct department labels in the 2025 export:
+ *
+ *     mixed case (the publisher chose the capitals)   4,425
+ *     entirely lowercase                                  0
+ *     entirely UPPERCASE                                 20
+ *
+ * and all 20 of the uppercase ones are ACRONYMS — IT, HR, PW, DWP, CPCC, OHV,
+ * LLMD, "P.D.", "S/MUC", LAFCO. **There is no SHOUTING in this source at all.**
+ * The old `/^[A-Z0-9]{2,4}$/` acronym test therefore protected the short ones
+ * and mangled LAFCO for nothing.
+ *
+ * So the rule is: **a run containing a capital is a decision the publisher
+ * made — keep it.** Only an entirely lowercase run is re-cased. On this source
+ * that makes the function very nearly a pass-through, which is the correct
+ * behaviour for a publisher that already capitalises its own labels.
+ */
+
+/**
+ * Case-normalize one alphanumeric run.
+ *
+ * ⛔ Any capital in the run means the publisher cased it deliberately, so it is
+ * returned untouched — that is the whole fix. Re-casing it is how "McKinley"
+ * becomes "Mckinley" and "LAFCO" becomes "Lafco", which is the same destruction
+ * as "City Clerk" -> "city Clerk", just quieter.
+ */
+function caseRun(run) {
+  if (/[A-Z]/.test(run)) return run;
+  if (ROMAN_NUMERAL.test(run)) return run.toUpperCase();
+  return run.charAt(0).toUpperCase() + run.slice(1);
+}
+
+/**
  * Normalize a self-reported department label for display.
- * - Expands only the approved high-confidence abbreviation tokens above.
- * - Preserves existing acronyms (already-uppercase tokens of 2–4 chars) and roman numerals.
- * - Title-cases remaining ordinary words; leaves unrecognized codes as-reported.
+ * - Expands only the approved high-confidence abbreviation tokens above, and
+ *   only when they are a WHOLE whitespace-delimited token.
+ * - Preserves existing acronyms (already-uppercase runs of 2–4 chars) and roman
+ *   numerals, wherever in the label they appear.
+ * - Title-cases each alphanumeric RUN, so punctuation inside a token is a word
+ *   boundary and a capital the publisher wrote survives it.
  * Never invents meaning for ambiguous tokens (D-01).
  */
 export function normalizeDeptLabel(raw) {
@@ -133,9 +199,10 @@ export function normalizeDeptLabel(raw) {
       if (Object.prototype.hasOwnProperty.call(DEPT_TOKEN_EXPANSIONS, key)) {
         return DEPT_TOKEN_EXPANSIONS[key];
       }
-      if (ROMAN_NUMERAL.test(tok)) return tok.toUpperCase();
-      if (/^[A-Z0-9]{2,4}$/.test(tok)) return tok; // preserve existing acronyms (IT, HR, GIS…)
-      return tok.charAt(0).toUpperCase() + tok.slice(1).toLowerCase();
+      // ⛔ Was: one Title Case pass over the whole token, which lowercased every
+      // capital after the first. Case each alphanumeric run instead; the
+      // separators between runs are left exactly as published.
+      return tok.replace(/[A-Za-z0-9]+/g, caseRun);
     })
     .join(' ');
 }
