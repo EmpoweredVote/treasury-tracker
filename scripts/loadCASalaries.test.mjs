@@ -113,6 +113,141 @@ describe('normalizeDeptLabel — preserves roman numerals and short all-caps acr
 
 });
 
+/**
+ * ⛔⛔ PUNCTUATION IS A WORD BOUNDARY — THE CAPITALS AFTER IT ARE THE PUBLISHER'S.
+ *
+ * The old implementation split on whitespace only and Title Cased each token as
+ * a single word, so `/`, `-` and `+` did not end a word and every capital after
+ * the first character was lowercased. Measured over the GCC exports before the
+ * fix: 23,370 of 352,237 records in 2025, 1,176 distinct labels, 155 cities.
+ *
+ * ⚠ No total was ever wrong — this is display text. The reason it still matters
+ * is that this function's whole contract is to leave what the publisher wrote
+ * alone unless an APPROVED expansion applies (D-01).
+ *
+ * Every `published` string below is a real value from a real export, not a
+ * shape I invented to pass.
+ */
+describe('normalizeDeptLabel — a capital the publisher wrote survives punctuation', () => {
+
+  it('⭐ keeps the capitals in "City Manager/City Clerk" (Anderson, 2024 + 2025)', () => {
+    assert.equal(normalizeDeptLabel('City Manager/City Clerk'), 'City Manager/City Clerk');
+  });
+
+  it('⭐ keeps the capitals in "Police/Police/Public Safe" (Banning, 51 records in 2024)', () => {
+    // ⚠ Truncated mid-word by the PUBLISHER's field width, not by us. We store
+    // what was filed; what we must not do is also de-capitalise it.
+    assert.equal(normalizeDeptLabel('Police/Police/Public Safe'), 'Police/Police/Public Safe');
+  });
+
+  it('⭐ keeps the capital after a hyphen: "Part-Time (Seasonal)" (Alturas)', () => {
+    assert.equal(normalizeDeptLabel('Part-Time (Seasonal)'), 'Part-Time (Seasonal)');
+  });
+
+  it('⭐ keeps the capital after a hyphen: "Ecd-Economic Development" (Apple Valley)', () => {
+    assert.equal(normalizeDeptLabel('Ecd-Economic Development'), 'Ecd-Economic Development');
+  });
+
+  it('⭐ keeps the capital after a plus: "Recreation Services - Temp+N1225" (Alhambra)', () => {
+    assert.equal(
+      normalizeDeptLabel('Recreation Services - Temp+N1225'),
+      'Recreation Services - Temp+N1225',
+    );
+  });
+
+  it('⭐ keeps capitals through dots and slashes: Azusa\'s compound label', () => {
+    assert.equal(
+      normalizeDeptLabel('Cons.Svcs.-Customer Service/Meter Reader'),
+      'Cons.Svcs.-Customer Service/Meter Reader',
+    );
+  });
+
+  it('⭐⭐ leaves an ALL-CAPS label alone, because every one in this source is an acronym', () => {
+    // ⚠ I first wrote this test the other way round — asserting that a shouted
+    // label gets Title Cased — and it FAILED, which sent me to the data. Of the
+    // 4,445 distinct labels in the 2025 export, 4,425 are mixed case, ZERO are
+    // all-lowercase, and all 20 all-caps ones are acronyms. There is no
+    // shouting here to normalise, so re-casing all-caps only ever does damage.
+    assert.equal(normalizeDeptLabel('IT'), 'IT');
+    assert.equal(normalizeDeptLabel('DWP'), 'DWP');
+    assert.equal(normalizeDeptLabel('P.D.'), 'P.D.');
+    assert.equal(normalizeDeptLabel('S/MUC'), 'S/MUC');
+    // ⚠ "PW FP&B" is NOT in this list: `pw` is an APPROVED whole-token
+    // expansion that long predates this fix, so it becomes "Public Works FP&B"
+    // — and the acronym after the space still survives untouched.
+    assert.equal(normalizeDeptLabel('PW FP&B'), 'Public Works FP&B');
+  });
+
+  it('⛔ "LAFCO" survives — the old 2-to-4-char acronym test mangled it to "Lafco"', () => {
+    // A real 2025 label, and the single all-caps one longer than four
+    // characters. /^[A-Z0-9]{2,4}$/ did not match it, so it was Title Cased.
+    assert.equal(normalizeDeptLabel('LAFCO'), 'LAFCO');
+  });
+
+  it('⛔ an internal capital survives: "McKinley", "MacArthur"', () => {
+    // Title Case would give "Mckinley"/"Macarthur". Same defect as the slash
+    // case, quieter: a capital the publisher wrote, removed.
+    assert.equal(normalizeDeptLabel('McKinley Park'), 'McKinley Park');
+    assert.equal(normalizeDeptLabel('MacArthur Annex'), 'MacArthur Annex');
+  });
+
+  it('still re-cases a run that is entirely lowercase', () => {
+    // The one case where the publisher expressed no preference.
+    assert.equal(normalizeDeptLabel('parks and recreation'), 'Parks And Recreation');
+    assert.equal(normalizeDeptLabel('police/fire'), 'Police/Fire');
+  });
+
+  it('preserves an acronym that sits AFTER a separator, not just at the start', () => {
+    assert.equal(normalizeDeptLabel('Records/HR'), 'Records/HR');
+    assert.equal(normalizeDeptLabel('HR/GIS'), 'HR/GIS');
+  });
+
+  it('preserves a roman numeral after a separator', () => {
+    assert.equal(normalizeDeptLabel('Dispatcher-II'), 'Dispatcher-II');
+  });
+
+  it('leaves the separators themselves exactly as published, including doubles', () => {
+    // Azusa files "Finance/Purchasing & A//G" — the empty segment is theirs.
+    assert.equal(
+      normalizeDeptLabel('Finance/Purchasing & A//G'),
+      'Finance/Purchasing & A//G',
+    );
+  });
+
+  it('⛔⛔ does NOT widen the abbreviation map to sub-tokens', () => {
+    // `admin` expands only as a WHOLE whitespace token. Expanding it inside
+    // "Hr/Admin" would be a NEW guess about what the publisher meant, which is
+    // exactly what D-01 forbids — so the case is fixed and nothing else is.
+    assert.equal(normalizeDeptLabel('Hr/Admin'), 'Hr/Admin');
+    assert.equal(normalizeDeptLabel('Pw/Sust'), 'Pw/Sust');
+    // …while the whole-token expansions are untouched.
+    assert.equal(normalizeDeptLabel('Admin Services'), 'Administrative Services');
+    assert.equal(normalizeDeptLabel('Pw Sust'), 'Public Works Sustainability');
+  });
+
+  it('⚠⚠ rejects the exact output the OLD implementation produced', () => {
+    // A mutation guard. If someone restores the whole-token Title Case pass,
+    // these are the strings that would come back, and this test goes red.
+    const oldBehaviour = (raw) => raw.trim().split(/\s+/)
+      .map((t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()).join(' ');
+
+    for (const published of [
+      'City Manager/City Clerk',
+      'Part-Time (Seasonal)',
+      'Ecd-Economic Development',
+      'Police/Police/Public Safe',
+    ]) {
+      assert.notEqual(
+        normalizeDeptLabel(published),
+        oldBehaviour(published),
+        `${published}: still producing the old mangled form`,
+      );
+      assert.equal(normalizeDeptLabel(published), published);
+    }
+  });
+
+});
+
 describe('normalizeDeptLabel — empty / whitespace / null input returns "UNKNOWN"', () => {
 
   it('empty string "" → "UNKNOWN"', () => {
