@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { chunkForIn, IN_MAX_COUNT, IN_MAX_ENCODED } from '../scripts/lib/inChunks.mjs';
 
@@ -83,4 +86,118 @@ describe('chunkForIn — a chunk is bounded by ENCODED LENGTH, not member count'
     expect(chunkForIn(SHORT(10), 3).map((c) => c.length)).toEqual([3, 3, 3, 1]);
     expect(chunkForIn(SHORT(10), 100, 1).length).toBe(10);
   });
+});
+
+/**
+ * ⭐⭐ AND THE HELPER ONLY HELPS WHERE IT IS CALLED.
+ *
+ * ⛔ `scripts/sweepCASalaries.js` sent its whole cohort in ONE `.in()` —
+ * 449 municipality UUIDs, an ~18 KB request line — and the proxy in front of
+ * PostgREST dropped it. Measured against production on 2026-12-28:
+ *
+ *     300 ids  ~11.2 KB  ok
+ *     400 ids  ~14.9 KB  TypeError: fetch failed
+ *     483 ids  ~18.0 KB  TypeError: fetch failed
+ *
+ * ⚠⚠ IT FAILS AS A `TypeError`, NOT A 4xx, so the message does not say what
+ * is wrong, and a statewide run of that sweep could not work for ANY year.
+ * The `--county` runs that built the existing fleet never hit it, because one
+ * county's cohort is small — the bug waited for the first whole-state ask.
+ *
+ * This file already existed, already tested, already used by three other
+ * scripts, and its header already said the bound is ENCODED LENGTH rather
+ * than member count. The sweep simply never called it. So the guard below is
+ * not about chunking being hard; it is about a helper being easy to not use.
+ */
+describe('every cohort-sized .in() goes through the chunker', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+
+  /**
+   * ⚠ Keyed on the SHAPE: `.in(<column>, <identifier>)`, where the identifier
+   * is a variable rather than an inline literal. An inline array is visibly
+   * bounded at the call site; a variable is where an unbounded cohort hides.
+   */
+  const COHORT_IN = /\.in\(\s*['"][\w]+['"]\s*,\s*([A-Za-z_$][\w$]*)\s*\)/g;
+
+  /**
+   * ⚠⚠ SCOPED TO THE GCC WRITERS, AND THE SCOPE IS AN ADMISSION.
+   *
+   * Run over all of `scripts/`, this scan returns 72 call sites. Most pass a
+   * variable called `chunk`, `batch` or `slice` — they ARE bounded, by a
+   * hand-rolled loop rather than by `chunkForIn`, and rewriting seventy
+   * scripts is a separate piece of work with its own risk. Widening this guard
+   * without doing that work would just teach the next person to add a file to
+   * an ignore list.
+   *
+   * ⬜ So what is NOT covered: every other paginated `.in()` in this repo.
+   * They are bounded today by code nothing checks.
+   */
+  const SCOPE = new Set([
+    'scripts/sweepCASalaries.js',
+    'scripts/sweepOCSalaries.js',
+    'scripts/loadCASalaries.js',
+  ]);
+
+  function scriptsWithCohortIn() {
+    const out = [];
+    for (const dir of [['scripts'], ['scripts', 'lib']]) {
+      const d = path.join(root, ...dir);
+      for (const f of readdirSync(d)) {
+        if (!/\.(mjs|js)$/.test(f)) continue;
+        if (!SCOPE.has([...dir, f].join('/'))) continue;
+        const raw = readFileSync(path.join(d, f), 'utf8');
+        const src = raw.replace(/\/\/.*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+        const vars = [...src.matchAll(new RegExp(COHORT_IN.source, 'g'))].map((m) => m[1]);
+        if (vars.length) out.push({ rel: [...dir, f].join('/'), src, vars });
+      }
+    }
+    return out;
+  }
+
+  it('finds the cohort queries at all, so this cannot pass vacuously', () => {
+    const found = scriptsWithCohortIn();
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.map((f) => f.rel)).toContain('scripts/sweepCASalaries.js');
+  }, 30_000);
+
+  /**
+   * ⚠ A VISIBLY BOUNDED LIST IS NOT A COHORT. `auditFederalSources.mjs` passes
+   * `FEDERAL_REGISTRY_KEYS`, five short strings declared as a literal three
+   * lines up — chunking that would be ceremony, and a guard that demanded it
+   * would train people to silence this file. What this catches is the list
+   * whose SIZE IS NOT VISIBLE AT THE CALL SITE, which is where 449 hid.
+   */
+  const boundedLiteral = (src, name) =>
+    new RegExp(`const\\s+${name}\\s*=\\s*\\[`).test(src);
+
+  const chunkLoop = (src, name) =>
+    new RegExp(`for\\s*\\(\\s*const\\s+${name}\\s+of\\s+chunkForIn\\(`).test(src);
+
+  it('⛔ each one is a chunk, or a list whose size you can see', () => {
+    const offenders = [];
+    for (const { rel, src, vars } of scriptsWithCohortIn()) {
+      for (const v of new Set(vars)) {
+        if (chunkLoop(src, v) || boundedLiteral(src, v)) continue;
+        offenders.push(`${rel}: .in(..., ${v}) is neither chunked nor a bounded literal`);
+      }
+    }
+    expect(offenders, `unchunked cohort queries: ${offenders.join(' | ')}`).toEqual([]);
+  }, 30_000);
+
+  it('⚠⚠ and the guard must reject the call exactly as it shipped', () => {
+    // scripts/sweepCASalaries.js, before 2026-12-28.
+    const shipped = [
+      "  const cohortIds = cities.map(c => c.id);",
+      "  const { data: existingSal, error: exErr } = await supabase",
+      "    .schema('treasury')",
+      "    .from('budgets')",
+      "    .in('municipality_id', cohortIds);",
+    ].join('\n');
+    const vars = [...shipped.matchAll(new RegExp(COHORT_IN.source, 'g'))].map((m) => m[1]);
+    expect(vars).toEqual(['cohortIds']);
+    // Neither escape hatch applies: it is not chunked, and `cities.map(...)`
+    // is not a literal whose length a reader can see.
+    expect(chunkLoop(shipped, 'cohortIds')).toBe(false);
+    expect(boundedLiteral(shipped, 'cohortIds')).toBe(false);
+  }, 30_000);
 });

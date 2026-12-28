@@ -47,6 +47,7 @@ import {
   parseCSV, assertEveryRecordIsWhole, GCC_FIELD_COUNT, GCC_YEARS, GCC_NEWEST_YEAR,
 } from './loadCASalaries.js';
 import { preflightFamilies } from './lib/registeredFamilies.mjs';
+import { chunkForIn } from './lib/inChunks.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 
 // ── Env / Supabase setup ─────────────────────────────────────────────────────
@@ -369,16 +370,47 @@ async function main() {
   // SKIP any (municipality_id, fiscal_year) that already has a row from a DIFFERENT source
   // (e.g. Los Angeles FY2017–2026 'LA City Payroll'). Same-source (GCC) rows are re-writable
   // (idempotent). The protected set is keyed `${municipality_id}|${fiscal_year}`.
+  //
+  // ⛔⛔ THIS QUERY SENT 449 UUIDs IN ONE `.in()` AND NEVER COMPLETED.
+  //
+  // supabase-js puts `.in()` in the URL QUERY STRING, so the cohort becomes a
+  // request line of ~18 KB and the proxy in front of PostgREST drops it — as
+  // `TypeError: fetch failed`, not as a 4xx, so the message does not even say
+  // what went wrong. Measured 2026-12-28 against production:
+  //
+  //     300 ids  ~11.2 KB  ok
+  //     400 ids  ~14.9 KB  TypeError: fetch failed
+  //     483 ids  ~18.0 KB  TypeError: fetch failed
+  //
+  // ⚠ So a STATEWIDE run of this sweep could not work at all, for any year,
+  // and the `--county` runs that built the existing fleet never hit it because
+  // a single county's cohort is small. The 2025 load is simply the first time
+  // anyone asked for all of California at once.
+  //
+  // ⭐ `scripts/lib/inChunks.mjs` already existed for exactly this, already
+  // tested, already used by three other scripts — and it says in its own
+  // header that the bound is ENCODED LENGTH, not member count. This file just
+  // never called it.
   const cohortIds = cities.map(c => c.id);
-  const { data: existingSal, error: exErr } = await supabase
-    .schema('treasury')
-    .from('budgets')
-    .select('municipality_id,fiscal_year,data_source')
-    .eq('dataset_type', 'salaries')
-    .in('municipality_id', cohortIds);
-  if (exErr) { console.error('Failed to load existing salaries rows:', exErr.message); process.exit(1); }
+  const existingSal = [];
+  for (const chunk of chunkForIn(cohortIds)) {
+    const { data, error: exErr } = await supabase
+      .schema('treasury')
+      .from('budgets')
+      .select('municipality_id,fiscal_year,data_source')
+      .eq('dataset_type', 'salaries')
+      .in('municipality_id', chunk);
+    // ⚠ Still fail CLOSED. The never-overwrite guard is built from this
+    // answer, so a partial read would quietly un-protect whichever cities sat
+    // in the chunk that failed — and Los Angeles is in this cohort.
+    if (exErr) {
+      console.error(`Failed to load existing salaries rows (chunk of ${chunk.length}):`, exErr.message);
+      process.exit(1);
+    }
+    existingSal.push(...(data || []));
+  }
   const protectedKeys = new Set();
-  for (const row of existingSal || []) {
+  for (const row of existingSal) {
     if (row.data_source !== DATA_SOURCE_NAME) {
       protectedKeys.add(`${row.municipality_id}|${row.fiscal_year}`);
     }
