@@ -9,12 +9,14 @@ import {
   bondFinancedRevenueFlags,
   bondSharePct,
   ABSENT_MONTH_YEARS,
+  YEAR_IN_PROGRESS_YEARS,
   FISCAL_PERIOD_DISTORTION_YEARS,
   PERIOD_DISTORTION_THRESHOLD,
   PERIOD_FLEET_SIZE,
   distortionPctText,
   nearestCompleteYear,
   fiscalPeriodFlags,
+  yearInProgressFlag,
   perMonth,
   NE_SCANNED_SOURCE_YEARS,
 } from '../src/data/figureFlagRules';
@@ -62,6 +64,13 @@ const AUTHOR_FACING_REGISTERS = [
   // optional bookkeeping.
   ...FISCAL_PERIOD_DISTORTION_YEARS,
   ...ABSENT_MONTH_YEARS,
+  // ⭐ THE THIRD PERIOD RULE, written when Los Angeles FY2027 became the first
+  // in-progress transactions year TT holds. 20261111120000_transaction_period_facts.sql
+  // argued against ever flagging a live year, and was right about the
+  // ABSENT-MONTH claim — "nothing accounts for these months" is false of
+  // months that have not happened. This one says only that the period has not
+  // closed, which is a calendar fact and retires itself on a known date.
+  ...YEAR_IN_PROGRESS_YEARS,
   // ⛔⛔⛔ THE REGISTER FOR A FLAG THAT WAS ASSERTED IN PROSE AND NEVER BUILT.
   // `loadNeMunicipalFy2012.mjs` printed that scanned-page rows "carry that note
   // with the figure" and `auditGradeRegistry.mjs` said they carry it "to the
@@ -130,7 +139,11 @@ describe('figure flags — reader-facing surfacing', () => {
    * mechanical terms, when to take it down.
    */
   it('⚠⚠ a period flag says when it must be retired', () => {
-    const periodFlags = AUTHOR_FACING_REGISTERS.filter((f) => f.severity === 'incomplete-period');
+    // ⚠ BOTH period severities. `period-in-progress` needs this at least as
+    // badly as `incomplete-period`: its banner becomes false on a known date,
+    // the day the fiscal year closes.
+    const periodFlags = AUTHOR_FACING_REGISTERS.filter(
+      (f) => f.severity === 'incomplete-period' || f.severity === 'period-in-progress');
     expect(periodFlags.length).toBeGreaterThan(0);
     for (const f of periodFlags) {
       expect(f.retireWhen, `${f.id} has no retirement condition`).toBeTruthy();
@@ -495,11 +508,21 @@ describe('fiscal-period rules', () => {
     // hypothetical: West Hollywood FY2025 has no July 2024 payment of its own
     // and would be an absent-month year, except that the month sits in the
     // FY2022-24 register — displaced, not absent.
-    const distorted = new Set(FISCAL_PERIOD_DISTORTION_YEARS.map(keyOf));
-    const both = ABSENT_MONTH_YEARS.map(keyOf).filter((k) => distorted.has(k));
-    expect(both, `both period rules claim: ${both.join(', ')}`).toEqual([]);
-    expect(Object.keys(emitted).length)
-      .toBe(FISCAL_PERIOD_DISTORTION_YEARS.length + ABSENT_MONTH_YEARS.length);
+    //
+    // ⚠⚠ NOW THREE RULES, so a pairwise check is not enough: count the keys.
+    // An open period is excluded from the absent-month rule by
+    // `p.pe <= current_date` in the SQL, but nothing in the TYPES stops a
+    // third register from claiming a key the other two already hold, and
+    // `fiscalPeriodFlags()` writes them in order — the last one in would win
+    // in silence.
+    const all = [
+      ...FISCAL_PERIOD_DISTORTION_YEARS,
+      ...ABSENT_MONTH_YEARS,
+      ...YEAR_IN_PROGRESS_YEARS,
+    ].map(keyOf);
+    const dupes = all.filter((k, i) => all.indexOf(k) !== i);
+    expect(dupes, `more than one period rule claims: ${dupes.join(', ')}`).toEqual([]);
+    expect(Object.keys(emitted).length).toBe(all.length);
   });
 
   it('⭐⭐ asks the whole series, not the cities somebody visited', () => {
@@ -507,7 +530,9 @@ describe('fiscal-period rules', () => {
     // be bigger than the set it found — otherwise the rule only ever looked at
     // the years that were already flagged.
     expect(PERIOD_FLEET_SIZE).toBeGreaterThan(
-      FISCAL_PERIOD_DISTORTION_YEARS.length + ABSENT_MONTH_YEARS.length);
+      FISCAL_PERIOD_DISTORTION_YEARS.length
+      + ABSENT_MONTH_YEARS.length
+      + YEAR_IN_PROGRESS_YEARS.length);
 
     // ⭐⭐⭐ THE YEAR NOBODY HAD FLAGGED. Frisco FY2021 holds ten months: its
     // file stops on 2021-07-29 and is drawn beside two complete years. Frisco
@@ -674,6 +699,136 @@ describe('fiscal-period rules', () => {
       if (!measured.has(e.id)) continue;
       expect(measured.get(e.id), `${e.id}: register says stillGrowing=${e.stillGrowing === true}`)
         .toBe(e.stillGrowing === true);
+    }
+  });
+});
+
+/**
+ * ⭐⭐⭐ THE THIRD PERIOD RULE — A YEAR THAT HAS NOT FINISHED.
+ *
+ * ⚠⚠ THESE RUN AGAINST A SYNTHETIC ROW, ON PURPOSE. The register is empty
+ * until Los Angeles FY2027 is loaded, and a rule whose tests only exist once
+ * its first subject is live is a rule nobody can review before it ships. The
+ * row below is the measured FY2027 shape as of 2026-12-28, so what is asserted
+ * is the copy the first real banner will carry.
+ *
+ * ⚠ The register-wide guards above (retirement condition, still-growing copy,
+ * id traceability, no collisions) cover the real rows the moment they exist;
+ * these cover the SENTENCE.
+ */
+describe('a fiscal year still in progress', () => {
+  /** Los Angeles FY2027 as the publisher served it on 2026-12-28. */
+  const la = {
+    id: 'los-angeles-ca-fy2027-year-in-progress',
+    entity: 'Los Angeles',
+    state: 'CA',
+    fiscalYear: 2027,
+    datasetType: 'transactions',
+    severity: 'period-in-progress' as const,
+    total: 5711618307.59,
+    rowCount: 281628,
+    periodStart: '2026-07-01',
+    periodEnd: '2027-07-01',
+    firstPayment: '2026-07-01',
+    lastPayment: '2026-12-24',
+    monthsInPeriod: 12,
+    monthsCovered: 6,
+    monthsElapsed: 6,
+    completeYears: [2024, 2025, 2026],
+    completeYearTotals: [11282681551.97, 13223890843.35, 14214487556.41],
+    stillGrowing: true,
+    sourceName: 'LA City Checkbook',
+    sourceUrl: 'https://controllerdata.lacity.org/resource/pggv-e4fn.json',
+    loaded: true,
+    readerFacing: true,
+    retireWhen: '2027-07-01 arrives and the period closes, and the row leaves on the next run.',
+  };
+
+  it('says the year is running, and never that anything is missing', () => {
+    const f = yearInProgressFlag(la);
+    expect(f.headline).toContain('still running');
+    expect(f.headline).toContain('6 of its 12 months');
+
+    // ⛔⛔ THE CLAIMS THIS BANNER MUST NOT MAKE. The publisher has done nothing
+    // wrong: a half-finished year is half-finished because it is December.
+    // Borrowing the absent-month vocabulary would turn a calendar fact into an
+    // accusation, which is exactly what 20261111120000 warned against.
+    //
+    // ⚠⚠ THE FIRST VERSION OF THIS TEST BANNED THE WORDS, not the claims, and
+    // it failed on the sentence that does the work — "Nothing is missing from
+    // it". A negation is the opposite of the assertion it contains, and a
+    // guard that cannot tell them apart would have forced the copy to stop
+    // saying the one thing a reader of a part-year most needs to hear.
+    const prose = `${f.headline} ${f.summary} ${f.whatThisMeans} `
+      + f.entries.map((e) => `${e.title} ${e.text}`).join(' ');
+    //
+    // ⚠ So the patterns need a POSITIVE SUBJECT. "nothing is missing" and "the
+    // file is missing" share three words and mean opposite things; only the
+    // subject tells them apart.
+    for (const claim of [
+      /\b(?:it|this|the (?:year|file|register|total))\s+is\s+(?:missing|incomplete)\b/,
+      /\bmonths?\s+(?:are|is)\s+(?:missing|absent)\b/,
+      /\bnothing accounts for\b/,
+      /\bno payment in it is dated\b/,
+      /\bhas gaps\b/,
+    ]) {
+      expect(prose.toLowerCase(), `the banner accuses a live year: ${claim}`)
+        .not.toMatch(claim);
+    }
+    // And it must say so positively, not merely avoid saying the opposite.
+    expect(prose).toContain('Nothing is missing from it and nothing is withheld');
+  });
+
+  it('⚠⚠ dates its figures and says they rise, because the period is open', () => {
+    const f = yearInProgressFlag(la);
+    // The same requirement the register-wide still-growing guard enforces —
+    // asserted here too, because this rule's rows are ALL still growing and a
+    // banner that disagrees with the figure beside it is worse than none.
+    expect(f.summary).toMatch(/As of \d+ \w+ \d{4}/);
+    expect(f.summary).toContain('rises');
+  });
+
+  it('⭐ compares per month against the NEAREST complete year, not the biggest', () => {
+    const f = yearInProgressFlag(la);
+    const compare = f.entries.find((e) => e.title === 'What a full year looks like here');
+    expect(compare, 'the comparison entry is missing').toBeTruthy();
+    // FY2026 is both nearest and largest here; the assertion that matters is
+    // that the figure quoted is a MEASURED one from the row.
+    expect(compare!.text).toContain('FY2026');
+    expect(compare!.text).toContain(formatMoneyExact(la.total));
+    expect(compare!.text).toContain(formatMoneyExact(perMonth(la.total, la.monthsCovered)));
+    expect(compare!.text).toContain(formatMoneyExact(perMonth(14214487556.41, 12)));
+  });
+
+  it('⚠ states no figure that is not in the row', () => {
+    // The structural rule this whole module exists for: a number in prose that
+    // is not interpolated from the measured row WILL drift from the chart.
+    const f = yearInProgressFlag(la);
+    const prose = `${f.headline} ${f.summary} ${f.whatThisMeans} `
+      + f.entries.map((e) => e.text).join(' ');
+    const allowed = new Set([
+      '6', '12', '2027', '2026', '2024', '2025', '281,628', '1',
+      ...[la.total, perMonth(la.total, la.monthsCovered), 14214487556.41,
+        perMonth(14214487556.41, 12)].map((n) => formatMoneyExact(n)),
+    ]);
+    // ⚠ The group separators have to be matched as GROUPS. `\$[\d,]+` is
+    // greedy across the comma that ENDS the figure ("$5,711,618,308, from
+    // 281,628 payments"), so the first version of this compared a string no
+    // formatter would ever produce and failed on correct copy.
+    for (const m of prose.match(/\$\d{1,3}(?:,\d{3})*(?:\.\d\d)?/g) ?? []) {
+      expect(allowed.has(m), `${m} appears in the copy but is not a measured figure`).toBe(true);
+    }
+  });
+
+  it('⚠⚠ a year whose period has closed is NOT this rule’s business', () => {
+    // The guard is in the SQL (`p.ps <= current_date and p.pe > current_date`),
+    // so this asserts the CONTRACT the copy depends on: every row handed to
+    // this builder describes a period that is still open, which is why the
+    // headline may say "still running" in the present tense at all.
+    for (const row of YEAR_IN_PROGRESS_YEARS) {
+      expect(new Date(`${row.periodEnd}T00:00:00Z`).getTime(),
+        `${row.id} is in the in-progress register but its period has ended`)
+        .toBeGreaterThan(Date.now());
     }
   });
 });

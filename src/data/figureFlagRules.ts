@@ -54,6 +54,7 @@ import { formatMoneyExact, formatMoneyProse } from '../utils/formatMoney';
 import register from './bondFinancedRevenueYears.json';
 import distortionRegister from './fiscalPeriodDistortionYears.json';
 import absentRegister from './absentMonthYears.json';
+import inProgressRegister from './yearInProgressYears.json';
 import scannedRegister from './neScannedSourceYears.json';
 
 /** One measured year, exactly as `generateBondFinancedRevenue.mjs` wrote it. */
@@ -241,9 +242,52 @@ export interface AbsentMonthYear {
   retireWhen: string;
 }
 
+/**
+ * One measured year whose fiscal period HAS NOT CLOSED YET.
+ *
+ * ⚠⚠ THE DIFFERENCE FROM `AbsentMonthYear` IS THE WHOLE JUSTIFICATION FOR A
+ * THIRD RULE, and 20261111120000_transaction_period_facts.sql wrote the
+ * objection down before this existed: flagging a live year for "missing"
+ * months would put a banner on every current year forever, and the claim would
+ * be false — those months have not happened.
+ *
+ * This says only that the period is open. It is a calendar fact, it cannot
+ * become wrong while it is emitted, and it retires on a known date.
+ *
+ * ⚠ `monthsElapsed` is NOT `monthsCovered`: elapsed is what the calendar has
+ * reached, covered is what the file holds a payment in. The gap between them
+ * is publisher lag, and a reader of a live figure needs both.
+ */
+export interface YearInProgressYear {
+  id: string;
+  entity: string;
+  state: string;
+  fiscalYear: number;
+  datasetType: string;
+  severity: 'period-in-progress';
+  total: number;
+  rowCount: number;
+  periodStart: string;
+  periodEnd: string;
+  firstPayment: string;
+  lastPayment: string;
+  monthsInPeriod: number;
+  monthsCovered: number;
+  monthsElapsed: number;
+  completeYears: number[];
+  completeYearTotals: number[];
+  stillGrowing: boolean;
+  sourceName: string;
+  sourceUrl: string;
+  loaded: boolean;
+  readerFacing: boolean;
+  retireWhen: string;
+}
+
 export const FISCAL_PERIOD_DISTORTION_YEARS =
   distortionRegister.rows as FiscalPeriodDistortionYear[];
 export const ABSENT_MONTH_YEARS = absentRegister.rows as AbsentMonthYear[];
+export const YEAR_IN_PROGRESS_YEARS = inProgressRegister.rows as YearInProgressYear[];
 
 /**
  * ⚠ THE ONE PUBLISHED THRESHOLD, read from the register rather than retyped.
@@ -252,6 +296,18 @@ export const ABSENT_MONTH_YEARS = absentRegister.rows as AbsentMonthYear[];
  */
 export const PERIOD_DISTORTION_THRESHOLD = distortionRegister.thresholdShare as number;
 export const PERIOD_MEASURED_ON = distortionRegister.measuredOn as string;
+/**
+ * ⚠⚠ THE IN-PROGRESS REGISTER CARRIES ITS OWN DATE, AND IT MUST BE USED.
+ *
+ * The three registers are written by one script but not necessarily on one
+ * day — a live year is re-measured far more often than a closed one, which is
+ * the whole reason this rule's rows move. Dating a growing figure with the
+ * distortion register's `measuredOn` would print "as of 11 November 2026"
+ * beside a total measured in December: the #364 defect exactly, a stated
+ * figure drifting from the figure beside it, with the date doing the drifting
+ * instead of the money.
+ */
+export const YEAR_IN_PROGRESS_MEASURED_ON = inProgressRegister.measuredOn as string;
 /** How many transaction budgets the rule was evaluated over — the denominator. */
 export const PERIOD_FLEET_SIZE = distortionRegister.evaluated as number;
 
@@ -455,7 +511,10 @@ export function perMonth(total: number, months: number): number {
  * longer wrote.
  */
 export function nearestCompleteYear(
-  row: AbsentMonthYear,
+  // ⚠ STRUCTURAL, not `AbsentMonthYear`: the year-in-progress rule needs the
+  // identical choice for the identical reason, and a second copy of this
+  // selection is how the test and the prose once came to disagree.
+  row: Pick<AbsentMonthYear, 'fiscalYear' | 'completeYears' | 'completeYearTotals'>,
 ): { year: number; total: number } | null {
   return row.completeYears
     .map((y, i) => ({ year: y, total: row.completeYearTotals[i] }))
@@ -562,7 +621,95 @@ export function absentMonthFlag(row: AbsentMonthYear): FigureFlag {
 }
 
 /**
- * Every flag these two rules emit, keyed the way `figureFlagFor` looks them up.
+ * The flag one open fiscal period emits. Every figure comes from `row`.
+ *
+ * ⭐⭐⭐ WHY THIS SENTENCE HAS TO EXIST AT ALL.
+ *
+ * `latestDatasetYear()` shows an entity's NEWEST year, so a live year is the
+ * first figure a reader meets, not a footnote at the end of a series. Los
+ * Angeles FY2027 is the case that forced the rule: six months of payments
+ * drawn beside FY2026's twelve reads as spending halved, and nothing else on
+ * the page says otherwise.
+ *
+ * ⚠⚠ WHAT THIS MUST NOT SAY. Not that anything is missing, absent,
+ * incomplete-as-a-defect, late, or unreliable. The publisher has done nothing
+ * wrong and the figure is exactly right for the period it covers. The only
+ * claim is the calendar's: the year has not finished.
+ */
+export function yearInProgressFlag(row: YearInProgressYear): FigureFlag {
+  const totalExact = formatMoneyExact(row.total);
+  const here = perMonth(row.total, row.monthsCovered);
+  const left = row.monthsInPeriod - row.monthsCovered;
+  const closes = lastDay(row.periodEnd);
+
+  const nearest = nearestCompleteYear(row);
+  const n = row.completeYears.length;
+
+  const entries = [
+    {
+      title: 'What this covers so far',
+      text:
+        `The ${row.fiscalYear} file holds ${row.rowCount.toLocaleString()} payments dated `
+        + `${row.firstPayment} to ${row.lastPayment}, across ${row.monthsCovered} of the `
+        + `${row.monthsInPeriod} months of ${row.periodStart} – ${closes}. `
+        + `${row.monthsElapsed} of those months have begun, so this is a year part-way through `
+        + `rather than a year with gaps in it.`
+        + (n > 0
+          ? ` ${row.entity} has ${n} complete ${n === 1 ? 'year' : 'years'} in this series `
+            + `(${yearList(row.completeYears)}) to compare it against.`
+          : ''),
+      source_name: row.sourceName,
+      source_url: row.sourceUrl,
+      source_date: YEAR_IN_PROGRESS_MEASURED_ON,
+    },
+  ];
+
+  if (nearest) {
+    const nearestPerMonth = perMonth(nearest.total, row.monthsInPeriod);
+    entries.push({
+      title: 'What a full year looks like here',
+      text:
+        `This ${totalExact} is shown exactly as published, spread over the ${row.monthsCovered} `
+        + `months it covers: ${formatMoneyExact(here)} a month. ${row.entity}’s nearest complete `
+        + `year, FY${nearest.year}, totals ${formatMoneyExact(nearest.total)} over `
+        + `${row.monthsInPeriod} months, or ${formatMoneyExact(nearestPerMonth)} a month. The `
+        + `monthly rate is the comparison that survives an unfinished year; the totals are not.`,
+      source_name: row.sourceName,
+      source_url: row.sourceUrl,
+      source_date: YEAR_IN_PROGRESS_MEASURED_ON,
+    });
+  }
+
+  return {
+    /**
+     * ⚠ `not-comparable`, NOT the register's `period-in-progress` — the same
+     * split the absent-month rule makes. The register severity is what
+     * `tests/figureFlags.test.ts` keys the retirement requirement to; the UI
+     * union says what the reader is being told, and the figure here is
+     * CORRECT. Only the comparison breaks.
+     */
+    severity: 'not-comparable',
+    id: row.id,
+    headline:
+      `${row.entity}’s ${row.fiscalYear} fiscal year is still running — this covers `
+      + `${row.monthsCovered} of its ${row.monthsInPeriod} months`,
+    summary:
+      `${row.entity}’s fiscal year runs ${longDate(row.periodStart)} to ${longDate(closes)}, and it `
+      + `has not closed. As of ${longDate(YEAR_IN_PROGRESS_MEASURED_ON)} this total is ${totalExact}, from `
+      + `${row.rowCount.toLocaleString()} payments dated ${row.firstPayment} to `
+      + `${row.lastPayment}. Nothing is missing from it and nothing is withheld: the year has `
+      + `${left === 1 ? 'a month' : `${left} months`} still to run, and the figure rises as `
+      + `${row.entity} posts them.`,
+    whatThisMeans:
+      `Read this as a part-year, not as a fall in spending. To compare it with a complete year, `
+      + `use what each period covers — or wait until after ${longDate(closes)}, when this becomes `
+      + `a full year.`,
+    entries,
+  };
+}
+
+/**
+ * Every flag these three rules emit, keyed the way `figureFlagFor` looks them up.
  *
  * ⚠⚠ THE TWO RULES MUST NOT BOTH CLAIM A KEY — only one banner can render, so
  * a collision silently costs a reader whichever sentence lost. West Hollywood
@@ -580,6 +727,13 @@ export function fiscalPeriodFlags(): Record<string, FigureFlag> {
   }
   for (const row of ABSENT_MONTH_YEARS) {
     out[`${row.entity}|${row.state}|${row.fiscalYear}|${row.datasetType}`] = absentMonthFlag(row);
+  }
+  // ⚠ THIRD, and it cannot collide with either: an open period is excluded
+  // from the absent-month rule by `p.pe <= current_date` in the SQL, and
+  // `generateFiscalPeriodFlags.mjs` refuses to write registers that claim the
+  // same key twice. This loop running last would otherwise silently win.
+  for (const row of YEAR_IN_PROGRESS_YEARS) {
+    out[`${row.entity}|${row.state}|${row.fiscalYear}|${row.datasetType}`] = yearInProgressFlag(row);
   }
   return out;
 }

@@ -84,6 +84,7 @@ export const PERIOD_DISTORTION_THRESHOLD = 0.10;
 
 const DISTORTION_REGISTER = path.join(process.cwd(), 'src', 'data', 'fiscalPeriodDistortionYears.json');
 const ABSENT_REGISTER = path.join(process.cwd(), 'src', 'data', 'absentMonthYears.json');
+const IN_PROGRESS_REGISTER = path.join(process.cwd(), 'src', 'data', 'yearInProgressYears.json');
 
 function slugify(entity, state) {
   const slug = String(entity).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -111,6 +112,16 @@ export function distortionFlagId(entity, state, fiscalYear) {
  */
 export function absentMonthFlagId(entity, state, fiscalYear) {
   return `${slugify(entity, state)}-fy${fiscalYear}-absent-months`;
+}
+
+/**
+ * ⚠ NOT `-six-of-twelve-months`, for the reason directly above: the count is
+ * the thing most certain to change, since this id names a year that is
+ * CURRENTLY RUNNING. The id has to survive every re-measure until the period
+ * closes and the row retires itself.
+ */
+export function yearInProgressFlagId(entity, state, fiscalYear) {
+  return `${slugify(entity, state)}-fy${fiscalYear}-year-in-progress`;
 }
 
 /**
@@ -238,6 +249,78 @@ export async function measureAbsentMonths(db) {
   }));
 }
 
+/**
+ * ⭐⭐⭐ THE THIRD RULE: A YEAR THAT HAS NOT FINISHED.
+ *
+ * ⚠⚠ 20261111120000_transaction_period_facts.sql ARGUED AGAINST THIS, and the
+ * objection was right about the claim it was made about:
+ *
+ *   "A year still in progress is missing months because it has not happened
+ *    yet. Flagging that would put a banner on every current year forever."
+ *
+ * "Nothing accounts for these months" IS false of a year that has not reached
+ * them. This rule says something else, and it is a calendar fact rather than a
+ * finding about the publisher: the period has not closed. It cannot be wrong
+ * while it is emitted, and it retires the day the year ends — at which point
+ * the absent-month rule takes over and asks the harder question.
+ *
+ * ⚠ It is needed because `latestDatasetYear()` promotes an entity's NEWEST
+ * year to the headline. A live year is not a quiet extra row at the end of a
+ * series; it is the first figure a reader sees. Los Angeles FY2027 is the case
+ * that forced it: six months of payments drawn beside FY2026's twelve, which
+ * reads as spending halved.
+ *
+ * ⚠⚠ EVERY ROW HERE IS `stillGrowing` BY DEFINITION — the period is open — so
+ * `tests/figureFlags.test.ts` requires the copy to date its figures and say
+ * they move. That is not a formality here; it is the whole substance.
+ */
+export async function measureYearInProgress(db) {
+  const { data, error } = await db.schema('treasury').rpc('transaction_year_in_progress');
+  if (error) throw new Error(`transaction_year_in_progress failed: ${error.message}`);
+  refuse(data, 'year-in-progress');
+
+  return data.map((r) => ({
+    id: yearInProgressFlagId(r.entity, r.state, r.fiscal_year),
+    entity: r.entity,
+    state: r.state,
+    fiscalYear: r.fiscal_year,
+    datasetType: r.dataset_type,
+    severity: 'period-in-progress',
+    total: Number(r.total),
+    rowCount: Number(r.row_count),
+    periodStart: r.period_start,
+    periodEnd: r.period_end,
+    firstPayment: r.first_payment,
+    lastPayment: r.last_payment,
+    monthsInPeriod: Number(r.months_in_period),
+    monthsCovered: Number(r.months_covered),
+    monthsElapsed: Number(r.months_elapsed),
+    completeYears: r.complete_years ?? [],
+    completeYearTotals: (r.complete_year_totals ?? []).map(Number),
+    // ⚠ Not a measurement of the sync schedule — a statement about the
+    // CALENDAR. An open period keeps receiving payments whatever TT does, so
+    // this is true even of a source nobody syncs again.
+    stillGrowing: true,
+    sourceName: r.data_source,
+    sourceUrl: r.source_url,
+    loaded: true,
+    readerFacing: true,
+    /**
+     * ⭐ THE RETIREMENT CONDITION IS A DATE, which makes it the most mechanical
+     * of the three: nobody has to decide anything, and nobody has to notice.
+     * The day after the period ends this row stops being emitted, and the same
+     * year is re-asked as an absent-month question — which it may well answer
+     * differently, because by then "missing" means something.
+     */
+    retireWhen:
+      `${r.period_end} arrives and the period closes. On the next run this row leaves `
+      + `and ${r.entity} FY${r.fiscal_year} is re-asked as an absent-month year instead, `
+      + 'which is a different question with a different answer. Re-run '
+      + 'scripts/generateFiscalPeriodFlags.mjs; the row and its banner leave together, '
+      + 'with no edit to make.',
+  }));
+}
+
 function refuse(rows, what) {
   const clash = siblingConflicts(rows);
   if (clash.length) {
@@ -267,10 +350,20 @@ function refuse(rows, what) {
  * do, which is why that year is a distortion row instead. The check lives in
  * the SQL; this proves it held.
  */
-export function ruleCollisions(distortion, absent) {
+export function ruleCollisions(...registers) {
   const keyOf = (r) => `${r.entity}|${r.state}|${r.fiscalYear}|${r.datasetType}`;
-  const seen = new Set(distortion.map(keyOf));
-  return absent.filter((r) => seen.has(keyOf(r))).map(keyOf);
+  const seen = new Map();
+  const clashes = [];
+  for (const rows of registers) {
+    for (const r of rows ?? []) {
+      const k = keyOf(r);
+      if (seen.has(k)) clashes.push(k);
+      else seen.set(k, r);
+    }
+  }
+  // ⚠ Distinct keys: three registers could in principle name the same one
+  // twice over, and a reader loses the same sentence either way.
+  return [...new Set(clashes)];
 }
 
 /** Differences that matter, in the order a reader of the output needs them. */
@@ -299,6 +392,18 @@ const ABSENT_FIELDS = [
   'entity', 'state', 'fiscalYear', 'datasetType', 'total', 'rowCount',
   'monthsCovered', 'absentMonths', 'firstPayment', 'lastPayment',
   'completeYears', 'completeYearTotals', 'stillGrowing', 'sourceName', 'sourceUrl',
+];
+/**
+ * ⚠⚠ `monthsElapsed` IS IN THIS LIST DELIBERATELY, AND IT GUARANTEES THE GATE
+ * GOES RED EVERY MONTH while a year is live — the row genuinely changes, and
+ * the banner quotes it. That is the same bargain the row-coverage gate makes
+ * with LA's weekly appends: a register describing a MOVING figure has to move
+ * with it, or the page ends up quoting a month that has passed.
+ */
+const IN_PROGRESS_FIELDS = [
+  'entity', 'state', 'fiscalYear', 'datasetType', 'total', 'rowCount',
+  'monthsCovered', 'monthsElapsed', 'firstPayment', 'lastPayment',
+  'completeYears', 'completeYearTotals', 'sourceName', 'sourceUrl',
 ];
 
 /**
@@ -355,14 +460,17 @@ async function main(argv = process.argv.slice(2)) {
 
   const distortion = await measureDistortion(db);
   const absent = await measureAbsentMonths(db);
+  const inProgress = await measureYearInProgress(db);
   const evaluated = await countTransactionBudgets(db);
 
-  const collisions = ruleCollisions(distortion, absent);
+  const collisions = ruleCollisions(distortion, absent, inProgress);
   if (collisions.length) {
     throw new Error(
-      `both period rules claim ${collisions.length} key(s), and only one banner can render: `
-      + `${collisions.join(', ')}. A month held by a sibling register is DISPLACED, not absent — `
-      + 'fix the sibling check in treasury.transaction_absent_months() rather than picking a winner.');
+      `the period rules claim ${collisions.length} key(s) more than once, and only one banner can `
+      + `render: ${collisions.join(', ')}. A month held by a sibling register is DISPLACED, not `
+      + 'absent, and an OPEN period is neither — fix the condition in the SQL '
+      + '(treasury.transaction_absent_months / treasury.transaction_year_in_progress) rather than '
+      + 'picking a winner here.');
   }
 
   if (!check) {
@@ -377,6 +485,12 @@ async function main(argv = process.argv.slice(2)) {
     for (const r of absent) {
       console.log(`  ${r.entity} FY${r.fiscalYear}  ${r.monthsCovered}/${r.monthsInPeriod} months — ${r.absentMonths.join(', ')}`);
     }
+    writeFileSync(IN_PROGRESS_REGISTER, `${JSON.stringify(payload('year-in-progress', inProgress, evaluated), null, 2)}\n`);
+    console.log(`wrote ${inProgress.length} open period(s) to ${IN_PROGRESS_REGISTER}`);
+    for (const r of inProgress) {
+      console.log(`  ${r.entity} FY${r.fiscalYear}  ${r.monthsCovered}/${r.monthsInPeriod} months covered, `
+        + `${r.monthsElapsed} elapsed — period ends ${r.periodEnd}`);
+    }
     return 0;
   }
 
@@ -386,6 +500,8 @@ async function main(argv = process.argv.slice(2)) {
       (r) => `(${(100 * Math.max(r.ownShare, r.displacedShare)).toFixed(2)}%, ${r.axis})`],
     ['absent-month', ABSENT_REGISTER, absent, ABSENT_FIELDS,
       (r) => `(${r.monthsCovered}/${r.monthsInPeriod} months)`],
+    ['year-in-progress', IN_PROGRESS_REGISTER, inProgress, IN_PROGRESS_FIELDS,
+      (r) => `(${r.monthsCovered}/${r.monthsInPeriod} months covered, period ends ${r.periodEnd})`],
   ]) {
     const stored = JSON.parse(readFileSync(file, 'utf8'));
     if (stored.thresholdShare !== PERIOD_DISTORTION_THRESHOLD) {
