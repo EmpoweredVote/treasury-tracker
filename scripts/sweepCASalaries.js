@@ -42,8 +42,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 // Shared helpers (single source of truth — see loadCASalaries.js).
-import { normalizeDeptLabel, parseMoney, gccCityExportUrl } from './loadCASalaries.js';
+import {
+  normalizeDeptLabel, parseMoney, gccCityExportUrl,
+  parseCSV, assertEveryRecordIsWhole, GCC_FIELD_COUNT, GCC_YEARS, GCC_NEWEST_YEAR,
+} from './loadCASalaries.js';
 import { preflightFamilies } from './lib/registeredFamilies.mjs';
+import { chunkForIn } from './lib/inChunks.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 
 // ── Env / Supabase setup ─────────────────────────────────────────────────────
@@ -57,7 +61,6 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const GCC_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
 const GCC_ZIP_URL = (year) => `https://gcc.sco.ca.gov/RawExport/${year}_City.zip`;
-const GCC_YEARS = [2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
 
 // OC County entity ID (Phase 54) — EXCLUDED from this sweep (already loaded in v2.2).
 const OC_COUNTY_ID = '65e7c643-5829-4821-9537-f8595bce61ab';
@@ -78,36 +81,16 @@ const COL_TOTAL_BENEFITS  = 20;
 
 // ── CSV parser ───────────────────────────────────────────────────────────────
 
-function parseCSVLine(line) {
-  const fields = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
-      else { inQuotes = !inQuotes; }
-    } else if (ch === ',' && !inQuotes) {
-      fields.push(current.trim());
-      current = '';
-    } else {
-      current += ch;
-    }
-  }
-  fields.push(current.trim());
-  return fields;
-}
-
-function parseCSV(csvText) {
-  const lines = csvText.split('\n');
-  const rows = [];
-  for (const line of lines) {
-    const trimmed = line.trimEnd();
-    if (trimmed.length === 0) continue;
-    rows.push(parseCSVLine(trimmed));
-  }
-  return rows;
-}
+// ⛔⛔ NO LOCAL COPY ANY MORE. This file and sweepOCSalaries.js each carried
+// their own line-splitting `parseCSV`, which is how ONE defect came to live in
+// THREE places: the 2025 export has newlines inside quoted fields, and a
+// line-splitting reader turns such a record into two fragments and then drops
+// both in silence. The measurement is in loadCASalaries.js, beside the reader
+// that replaced them.
+//
+// ⚠ `parseMoney`, `normalizeDeptLabel` and `gccCityExportUrl` were already
+// imported from there under a comment reading "single source of truth". The
+// parser was not, and nothing noticed.
 
 // ── ZIP extractor ─────────────────────────────────────────────────────────────
 
@@ -180,10 +163,14 @@ function downloadAndIndexYear(year, cacheDir) {
   const rows = parseCSV(csvText);
   if (rows.length < 2) return new Map();
 
+  // ⛔ Before indexing anything: a short row is a parse failure, not a quirk.
+  // The silent `row.length < 21` skip that used to sit here is what let two
+  // Brisbane positions leave the 2025 file with nothing to show for it.
+  assertEveryRecordIsWhole(String(year), rows, GCC_FIELD_COUNT);
+
   const cityMap = new Map();
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
-    if (row.length < 21) continue;
     const name = (row[COL_EMPLOYER_NAME] || '').trim().toLowerCase();
     if (!name) continue;
     if (!cityMap.has(name)) cityMap.set(name, []);
@@ -307,7 +294,7 @@ async function main() {
 
   const dryRun    = values['dry-run'] ?? false;
   const startYear = values['start-year'] ? Number(values['start-year']) : 2009;
-  const endYear   = values['end-year']   ? Number(values['end-year'])   : 2024;
+  const endYear   = values['end-year']   ? Number(values['end-year'])   : GCC_NEWEST_YEAR;
   const countyFilter = values['county'] || null;
   if (!Number.isInteger(startYear) || !Number.isInteger(endYear) || startYear > endYear) {
     console.error('Invalid --start-year/--end-year range (must be integers, start <= end)');
@@ -383,16 +370,47 @@ async function main() {
   // SKIP any (municipality_id, fiscal_year) that already has a row from a DIFFERENT source
   // (e.g. Los Angeles FY2017–2026 'LA City Payroll'). Same-source (GCC) rows are re-writable
   // (idempotent). The protected set is keyed `${municipality_id}|${fiscal_year}`.
+  //
+  // ⛔⛔ THIS QUERY SENT 449 UUIDs IN ONE `.in()` AND NEVER COMPLETED.
+  //
+  // supabase-js puts `.in()` in the URL QUERY STRING, so the cohort becomes a
+  // request line of ~18 KB and the proxy in front of PostgREST drops it — as
+  // `TypeError: fetch failed`, not as a 4xx, so the message does not even say
+  // what went wrong. Measured 2026-12-28 against production:
+  //
+  //     300 ids  ~11.2 KB  ok
+  //     400 ids  ~14.9 KB  TypeError: fetch failed
+  //     483 ids  ~18.0 KB  TypeError: fetch failed
+  //
+  // ⚠ So a STATEWIDE run of this sweep could not work at all, for any year,
+  // and the `--county` runs that built the existing fleet never hit it because
+  // a single county's cohort is small. The 2025 load is simply the first time
+  // anyone asked for all of California at once.
+  //
+  // ⭐ `scripts/lib/inChunks.mjs` already existed for exactly this, already
+  // tested, already used by three other scripts — and it says in its own
+  // header that the bound is ENCODED LENGTH, not member count. This file just
+  // never called it.
   const cohortIds = cities.map(c => c.id);
-  const { data: existingSal, error: exErr } = await supabase
-    .schema('treasury')
-    .from('budgets')
-    .select('municipality_id,fiscal_year,data_source')
-    .eq('dataset_type', 'salaries')
-    .in('municipality_id', cohortIds);
-  if (exErr) { console.error('Failed to load existing salaries rows:', exErr.message); process.exit(1); }
+  const existingSal = [];
+  for (const chunk of chunkForIn(cohortIds)) {
+    const { data, error: exErr } = await supabase
+      .schema('treasury')
+      .from('budgets')
+      .select('municipality_id,fiscal_year,data_source')
+      .eq('dataset_type', 'salaries')
+      .in('municipality_id', chunk);
+    // ⚠ Still fail CLOSED. The never-overwrite guard is built from this
+    // answer, so a partial read would quietly un-protect whichever cities sat
+    // in the chunk that failed — and Los Angeles is in this cohort.
+    if (exErr) {
+      console.error(`Failed to load existing salaries rows (chunk of ${chunk.length}):`, exErr.message);
+      process.exit(1);
+    }
+    existingSal.push(...(data || []));
+  }
   const protectedKeys = new Set();
-  for (const row of existingSal || []) {
+  for (const row of existingSal) {
     if (row.data_source !== DATA_SOURCE_NAME) {
       protectedKeys.add(`${row.municipality_id}|${row.fiscal_year}`);
     }
