@@ -42,7 +42,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 // Shared helpers (single source of truth — see loadCASalaries.js).
-import { normalizeDeptLabel, parseMoney, gccCityExportUrl } from './loadCASalaries.js';
+import {
+  normalizeDeptLabel, parseMoney, gccCityExportUrl,
+  parseCSV, assertEveryRecordIsWhole, GCC_FIELD_COUNT, GCC_YEARS, GCC_NEWEST_YEAR,
+} from './loadCASalaries.js';
 import { preflightFamilies } from './lib/registeredFamilies.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 
@@ -57,7 +60,6 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const GCC_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
 const GCC_ZIP_URL = (year) => `https://gcc.sco.ca.gov/RawExport/${year}_City.zip`;
-const GCC_YEARS = [2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
 
 // OC County entity ID (Phase 54) — EXCLUDED from this sweep (already loaded in v2.2).
 const OC_COUNTY_ID = '65e7c643-5829-4821-9537-f8595bce61ab';
@@ -78,36 +80,16 @@ const COL_TOTAL_BENEFITS  = 20;
 
 // ── CSV parser ───────────────────────────────────────────────────────────────
 
-function parseCSVLine(line) {
-  const fields = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
-      else { inQuotes = !inQuotes; }
-    } else if (ch === ',' && !inQuotes) {
-      fields.push(current.trim());
-      current = '';
-    } else {
-      current += ch;
-    }
-  }
-  fields.push(current.trim());
-  return fields;
-}
-
-function parseCSV(csvText) {
-  const lines = csvText.split('\n');
-  const rows = [];
-  for (const line of lines) {
-    const trimmed = line.trimEnd();
-    if (trimmed.length === 0) continue;
-    rows.push(parseCSVLine(trimmed));
-  }
-  return rows;
-}
+// ⛔⛔ NO LOCAL COPY ANY MORE. This file and sweepOCSalaries.js each carried
+// their own line-splitting `parseCSV`, which is how ONE defect came to live in
+// THREE places: the 2025 export has newlines inside quoted fields, and a
+// line-splitting reader turns such a record into two fragments and then drops
+// both in silence. The measurement is in loadCASalaries.js, beside the reader
+// that replaced them.
+//
+// ⚠ `parseMoney`, `normalizeDeptLabel` and `gccCityExportUrl` were already
+// imported from there under a comment reading "single source of truth". The
+// parser was not, and nothing noticed.
 
 // ── ZIP extractor ─────────────────────────────────────────────────────────────
 
@@ -180,10 +162,14 @@ function downloadAndIndexYear(year, cacheDir) {
   const rows = parseCSV(csvText);
   if (rows.length < 2) return new Map();
 
+  // ⛔ Before indexing anything: a short row is a parse failure, not a quirk.
+  // The silent `row.length < 21` skip that used to sit here is what let two
+  // Brisbane positions leave the 2025 file with nothing to show for it.
+  assertEveryRecordIsWhole(String(year), rows, GCC_FIELD_COUNT);
+
   const cityMap = new Map();
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
-    if (row.length < 21) continue;
     const name = (row[COL_EMPLOYER_NAME] || '').trim().toLowerCase();
     if (!name) continue;
     if (!cityMap.has(name)) cityMap.set(name, []);
@@ -307,7 +293,7 @@ async function main() {
 
   const dryRun    = values['dry-run'] ?? false;
   const startYear = values['start-year'] ? Number(values['start-year']) : 2009;
-  const endYear   = values['end-year']   ? Number(values['end-year'])   : 2024;
+  const endYear   = values['end-year']   ? Number(values['end-year'])   : GCC_NEWEST_YEAR;
   const countyFilter = values['county'] || null;
   if (!Number.isInteger(startYear) || !Number.isInteger(endYear) || startYear > endYear) {
     console.error('Invalid --start-year/--end-year range (must be integers, start <= end)');

@@ -23,7 +23,7 @@
  *         The GCC statewide source contains no name columns (confirmed spike).
  *   D-02: Total Compensation = TotalWages + TotalRetirementAndHealthContribution.
  *   D-03: Per-position metadata carries avg base / avg overtime+other / avg benefits.
- *   D-04: Multi-year capable (repeatable --fy). Default: [2024].
+ *   D-04: Multi-year capable (repeatable --fy). Default: [GCC_NEWEST_YEAR].
  *   D-06: Cities missing for a year simply produce no salaries row for that year.
  *
  * Multi-employer-row handling (Claude's Discretion):
@@ -160,52 +160,130 @@ export function parseMoney(raw) {
   return n;
 }
 
-// ── CSV parser (handles quoted fields with embedded commas/newlines) ──────────
+// ── CSV parser ───────────────────────────────────────────────────────────────
 
-/**
- * Parse a single CSV line, handling RFC 4180 quoting.
- * Returns an array of field strings (quotes stripped, trimmed).
- */
-function parseCSVLine(line) {
-  const fields = [];
-  let current = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        // Escaped quote inside quoted field
-        current += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === ',' && !inQuotes) {
-      fields.push(current.trim());
-      current = '';
-    } else {
-      current += ch;
-    }
-  }
-  fields.push(current.trim());
-  return fields;
-}
+// ⛔ A PER-LINE PARSER LIVED HERE, AND IT WAS THE DEFECT. A reader shown one
+// line at a time cannot see a record that spans two, so it cannot even know it
+// lost one. `parseCSV` below reads the file, not the line.
 
 /**
  * Parse a full CSV string into an array of string-array rows.
- * Skips blank lines. First row is the header (returned as row 0).
+ * First row is the header (returned as row 0).
+ *
+ * ⛔⛔⛔ THIS USED TO SPLIT ON `\n`, AND THE 2025 EXPORT HAS NEWLINES INSIDE
+ * QUOTED FIELDS. Measured 2026-12-28 against gcc.sco.ca.gov's own files:
+ *
+ *     2025_City.csv   352,237 records   352,239 physical lines   2 records split
+ *     2024_City.csv   346,132 records   346,132 physical lines   0
+ *
+ * Both split records are Brisbane — "Head Lifeguard" ($9,195) and "Facility
+ * Attendant" ($20,208), $29,403 of a $19,892,242 city — and the old reader
+ * dropped BOTH IN SILENCE, by two different routes:
+ *
+ *   fragment A  the quote opens and never closes, so the rest of the line
+ *               collapses into one field and `row.length < 21` discards it
+ *   fragment B  starts mid-field, so EmployerName lands on a number
+ *               ("62962") and matches no city at all
+ *
+ * ⚠⚠ NOTE WHICH YEAR IS CLEAN. 2024 has none, so nothing already published is
+ * wrong — this defect arrived with the 2025 file. A loader that has worked for
+ * sixteen years is not thereby correct; it had not met this input yet.
+ *
+ * ⚠ The guard below is possible because the shape is uniform: every logical
+ * record in both files has exactly 29 fields. So a short row is a PARSE
+ * FAILURE, never a publisher quirk, and `assertEveryRecordIsWhole` refuses
+ * rather than skipping — the silent skip is what made this cost two days of
+ * nobody noticing.
  */
-function parseCSV(csvText) {
-  const lines = csvText.split('\n');
+export function parseCSV(csvText) {
   const rows = [];
-  for (const line of lines) {
-    const trimmed = line.trimEnd(); // preserve internal spaces
-    if (trimmed.length === 0) continue;
-    rows.push(parseCSVLine(trimmed));
+  let row = [];
+  let cur = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < csvText.length; i++) {
+    const ch = csvText[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (csvText[i + 1] === '"') { cur += '"'; i++; } else { inQuotes = false; }
+      } else {
+        cur += ch;
+      }
+      continue;
+    }
+    if (ch === '"') { inQuotes = true; continue; }
+    if (ch === ',') { row.push(cur.trim()); cur = ''; continue; }
+    if (ch === '\r') continue;
+    if (ch === '\n') {
+      row.push(cur.trim());
+      // ⚠ A blank line is one empty field, not a record. Skipping them here
+      // preserves the old behaviour for trailing newlines.
+      if (row.length > 1 || row[0] !== '') rows.push(row);
+      row = []; cur = '';
+      continue;
+    }
+    cur += ch;
+  }
+  if (cur.length > 0 || row.length > 0) {
+    row.push(cur.trim());
+    if (row.length > 1 || row[0] !== '') rows.push(row);
   }
   return rows;
 }
+
+/**
+ * Refuse a parse that dropped part of a record.
+ *
+ * ⭐ THE DIAGNOSTIC IS THE FIELD COUNT, NOT THE ROW COUNT — the row count is
+ * exactly what stayed plausible while two Brisbane positions went missing.
+ * Every record in every GCC city export carries 29 fields; a row with fewer
+ * means the reader lost its place, and continuing would publish a city short
+ * by however much the lost rows were paid.
+ */
+export function assertEveryRecordIsWhole(label, rows, expectedFields) {
+  const short = [];
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i].length !== expectedFields) short.push({ i, got: rows[i].length });
+  }
+  if (short.length === 0) return;
+  const sample = short.slice(0, 3)
+    .map((s) => `row ${s.i} has ${s.got}`).join(', ');
+  throw new Error(
+    `Refusing to load ${label}: ${short.length.toLocaleString()} of ${(rows.length - 1).toLocaleString()} `
+    + `records do not carry ${expectedFields} fields (${sample}). Every record in this export has `
+    + `${expectedFields}, so a short one means the CSV reader lost its place — and a row it then `
+    + `skips is a position whose pay vanishes from its city's total with nothing to show for it.`,
+  );
+}
+
+/** Every GCC city export carries these, header and data alike. */
+export const GCC_FIELD_COUNT = 29;
+
+/**
+ * The newest reporting year the publisher serves, and THE ONE PLACE IT IS
+ * WRITTEN.
+ *
+ * ⛔⛔ IT WAS WRITTEN IN TWO PLACES, AND THAT IS WHY TT SAT A YEAR BEHIND.
+ * `sweepCASalaries.js` and `sweepOCSalaries.js` each hard-coded
+ * `GCC_YEARS = [2009…2024]` and each defaulted `--end-year` to 2024, so
+ * `2025_City.zip` could be published, downloaded and read by hand and the
+ * sweeps would still refuse to load it — `GCC_YEARS.filter(y => y <= endYear)`
+ * returns nothing for a year that is not in the array. The data was free and
+ * public the whole time; the fleet was pinned by a literal.
+ *
+ * ⚠ TO BUMP IT: ask the publisher, do not assume. A HEAD on
+ * `gccCityExportUrl(year)` answering 200 is the whole check — the exports are
+ * static ZIPs at a predictable path, and a year that is not published 404s.
+ * `2025_City.zip` measured 2026-12-28: 200, 8,301,751 bytes, 352,237 records,
+ * 482 employers.
+ */
+export const GCC_NEWEST_YEAR = 2025;
+
+/** Every reporting year the publisher serves, derived rather than typed. */
+export const GCC_YEARS = Array.from(
+  { length: GCC_NEWEST_YEAR - 2009 + 1 },
+  (_, i) => 2009 + i,
+);
 
 // ── ZIP extractor (node built-in: zlib) ─────────────────────────────────────
 
@@ -271,7 +349,7 @@ function extractCsvFromZipSync(zipBuffer) {
  * Cloudflare TLS fingerprint filtering (curl returns 200 with the same UA).
  * We use curl via execSync — same User-Agent, same URL, $0 cost, no new dep.
  *
- * @param {number} year  Calendar year (2009–2024)
+ * @param {number} year  Calendar year (2009 - GCC_NEWEST_YEAR)
  * @param {string} city  City name as it appears in EmployerName (e.g. "Irvine")
  * @returns {Array}      Filtered row arrays (one per employee-position record)
  */
@@ -311,12 +389,14 @@ async function fetchCityRows(year, city) {
     return [];
   }
 
+  // ⛔ Before any filtering: a short row is a parse failure, not a quirk.
+  assertEveryRecordIsWhole(`${city} ${year}`, rows, GCC_FIELD_COUNT);
+
   // Row 0 is header; skip it. Filter by EmployerName (case-insensitive exact match).
   const cityNorm = city.trim().toLowerCase();
   const filtered = [];
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
-    if (row.length < 21) continue; // Malformed / short row
     const employerName = (row[COL_EMPLOYER_NAME] || '').trim().toLowerCase();
     if (employerName === cityNorm) {
       filtered.push(row);
@@ -493,12 +573,12 @@ async function main() {
   if (!city) {
     console.error('\nUsage: node scripts/loadCASalaries.js --city <name> [--fy <year>] [--dry-run]');
     console.error('  --city     (required) California city name, e.g. "Irvine"');
-    console.error('  --fy       Fiscal/calendar year(s) to load (repeatable); default: 2024');
+    console.error(`  --fy       Fiscal/calendar year(s) to load (repeatable); default: ${GCC_NEWEST_YEAR}`);
     console.error('  --dry-run  Print computed totals without writing to Supabase\n');
     process.exit(1);
   }
 
-  const fiscalYears = values.fy ? values.fy.map(Number) : [2024];
+  const fiscalYears = values.fy ? values.fy.map(Number) : [GCC_NEWEST_YEAR];
   // Reject non-numeric --fy up front (e.g. a letter-O typo) so a NaN year can't flow
   // into the GCC URL and surface as a confusing generic "Fetch error" (WR-04).
   if (fiscalYears.some(y => !Number.isInteger(y))) {

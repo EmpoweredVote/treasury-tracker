@@ -15,7 +15,10 @@ process.env.SUPABASE_SERVICE_KEY =
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 
-import { normalizeDeptLabel, parseMoney } from './loadCASalaries.js';
+import {
+  normalizeDeptLabel, parseMoney, parseCSV, assertEveryRecordIsWhole,
+  GCC_FIELD_COUNT, GCC_NEWEST_YEAR, GCC_YEARS, gccCityExportUrl,
+} from './loadCASalaries.js';
 
 // ── normalizeDeptLabel ─────────────────────────────────────────────────────────
 //
@@ -174,4 +177,115 @@ describe('parseMoney — non-numeric input returns 0', () => {
     assert.equal(parseMoney('abc'), 0);
   });
 
+});
+
+// ── parseCSV — the newline inside a quoted field ─────────────────────────────
+//
+// ⛔⛔ THE DEFECT THESE PIN. `parseCSV` split on `\n` and parsed each line on
+// its own, so a record with a newline inside a quoted field became two
+// fragments, and BOTH were dropped without a word:
+//
+//   fragment A  the quote opens and never closes, so the rest of the line
+//               collapses into one field and `row.length < 21` discards it
+//   fragment B  starts mid-field, so EmployerName lands on a number and
+//               matches no city
+//
+// Measured against gcc.sco.ca.gov's own files on 2026-12-28:
+//
+//   2025_City.csv  352,237 records  352,239 physical lines  2 split records
+//   2024_City.csv  346,132 records  346,132 physical lines  0
+//
+// Both are Brisbane — "Head Lifeguard" ($9,195) and "Facility Attendant"
+// ($20,208), $29,403 of a $19,892,242 city. ⚠ 2024 being clean is the point:
+// nothing already published is wrong, and a loader that worked for sixteen
+// years was not thereby correct. It had not met this input yet.
+
+/** The real shape, cut down: a quoted field carrying a newline. */
+const EMBEDDED = [
+  'Year,EmployerType,EmployerName,DepartmentOrSubdivision,Position',
+  '2025,City,Brisbane,Aquatics,"Head Lifeguard (Part',
+  'Time)"',
+  '2025,City,Brisbane,Parks And Recreation,Lifeguard',
+].join('\n');
+
+describe('parseCSV reads records, not lines', () => {
+  it('a newline inside a quoted field stays inside the record', () => {
+    const rows = parseCSV(EMBEDDED);
+    // 1 header + 2 data records, NOT 1 + 3 lines.
+    assert.equal(rows.length, 3);
+    assert.deepEqual(rows[1], ['2025', 'City', 'Brisbane', 'Aquatics', 'Head Lifeguard (Part\nTime)']);
+    assert.deepEqual(rows[2], ['2025', 'City', 'Brisbane', 'Parks And Recreation', 'Lifeguard']);
+  });
+
+  it('⚠ the record keeps its EmployerName, which is how the city is matched', () => {
+    // Fragment B used to put a NUMBER here, so the row matched no city at all
+    // and its pay left the file in silence.
+    for (const row of parseCSV(EMBEDDED).slice(1)) {
+      assert.equal(row[2], 'Brisbane');
+    }
+  });
+
+  it('still handles the ordinary cases: quoted commas and escaped quotes', () => {
+    const rows = parseCSV('a,b\n"1,234.56","he said ""hi"""\n');
+    assert.deepEqual(rows[1], ['1,234.56', 'he said "hi"']);
+  });
+
+  it('a blank line is not a record', () => {
+    assert.equal(parseCSV('a,b\n1,2\n\n3,4\n').length, 3);
+  });
+
+  it('⭐ and the money in a wrapped record survives the round trip', () => {
+    // The whole point: $9,195 that used to vanish.
+    const csv = 'Year,T,EmployerName,D,P,e,j,o,mn,mx,b,reg,ot,lump,other,TotalWages'
+      + '\n2025,City,Brisbane,Aquatics,"Head Lifeguard (Part\nTime)",,,,,,,8415,780,0,0,9195\n';
+    const row = parseCSV(csv)[1];
+    assert.equal(parseMoney(row[15]), 9195);
+  });
+});
+
+describe('assertEveryRecordIsWhole', () => {
+  const whole = [Array(GCC_FIELD_COUNT).fill('h'), Array(GCC_FIELD_COUNT).fill('x')];
+
+  it('passes a file whose records all carry 29 fields', () => {
+    assert.doesNotThrow(() => assertEveryRecordIsWhole('2025', whole, GCC_FIELD_COUNT));
+  });
+
+  it('⛔ REFUSES a short row instead of skipping it', () => {
+    // `row.length < 21` used to `continue` here. Measured on both exports:
+    // every logical record has exactly 29 fields, so a short one is a parse
+    // failure and never a publisher quirk.
+    const torn = [...whole, Array(5).fill('frag')];
+    assert.throws(
+      () => assertEveryRecordIsWhole('2025', torn, GCC_FIELD_COUNT),
+      /1 of 2 records do not carry 29 fields/,
+    );
+  });
+
+  it('⚠ names what it costs, not just that it failed', () => {
+    try {
+      assertEveryRecordIsWhole('2025', [...whole, ['a']], GCC_FIELD_COUNT);
+      assert.fail('expected a refusal');
+    } catch (e) {
+      assert.match(e.message, /pay vanishes from its city's total/);
+    }
+  });
+});
+
+describe('the newest GCC year is written in ONE place', () => {
+  it('⛔ the year list is derived from it, never typed', () => {
+    // Two hard-coded `[2009…2024]` arrays — one per sweep — are why TT sat a
+    // year behind while 2025_City.zip was public: `GCC_YEARS.filter(y => y <=
+    // endYear)` returns nothing for a year that is not in the array.
+    assert.equal(GCC_YEARS[0], 2009);
+    assert.equal(GCC_YEARS.at(-1), GCC_NEWEST_YEAR);
+    assert.equal(GCC_YEARS.length, GCC_NEWEST_YEAR - 2009 + 1);
+    assert.ok(GCC_YEARS.includes(2025), 'the 2025 export is published and must be loadable');
+  });
+
+  it('the citation URL follows the year', () => {
+    assert.equal(
+      gccCityExportUrl(GCC_NEWEST_YEAR),
+      'https://gcc.sco.ca.gov/RawExport/2025_City.zip',
+    );
+  });
 });
