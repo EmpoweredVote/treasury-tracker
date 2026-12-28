@@ -38,9 +38,11 @@ import { fileURLToPath } from 'node:url';
  * what kept this invisible.
  *
  * ⚠ WHAT THIS FILE DOES NOT COVER. Only Socrata's `$offset`. ArcGIS
- * (`resultOffset` + `orderByFields`) and bespoke portal paging are the same
- * fault in another transport and need their own guard; see
- * `scripts/loadLACountySalaries.js`.
+ * (`resultOffset` + `orderByFields`) is now guarded separately by
+ * `tests/arcgisPagedReadIsWhole.test.mjs` — the order there turned out to be
+ * total already (the service tie-breaks on its own OBJECTID), so that guard
+ * demands the WITNESS instead: select the id and check it is distinct. Bespoke
+ * portal paging still has no guard at all.
  */
 describe('every Socrata $offset read pages by a total order', () => {
   const root = fileURLToPath(new URL('..', import.meta.url));

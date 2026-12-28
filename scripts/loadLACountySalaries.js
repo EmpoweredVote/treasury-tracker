@@ -23,6 +23,7 @@ import { parseArgs } from 'node:util';
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
 import { classifySyncResult } from './lib/rpcResult.mjs';
 import { preflightFamilies } from './lib/registeredFamilies.mjs';
+import { assertArcgisPagedReadIsWhole, withObjectId } from './lib/arcgisPagedRead.mjs';
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPABASE_KEY) { console.error('Missing SUPABASE_SERVICE_KEY'); process.exit(1); }
@@ -50,12 +51,14 @@ async function fetchPage(year, offset) {
   const params = new URLSearchParams({
     f: 'json',
     where: `Year='${year}'`,
-    outFields: [
+    // ⚠ OBJECTID is the WITNESS, not a payload field: without it the paged
+    // read below cannot be checked. See lib/arcgisPagedRead.mjs.
+    outFields: withObjectId([
       'Department', 'Position_Title',
       'Base_Earnings', 'Overtime_Earnings', 'Other_Earnings',
       'Total_Earnings', 'Total_Benefits', 'Total_Compensation',
       'Employee_Last_Name', 'Employee_First_Name',
-    ].join(','),
+    ]).join(','),
     resultRecordCount: String(PAGE_SIZE),
     resultOffset: String(offset),
     orderByFields: 'Department,Position_Title',
@@ -84,6 +87,11 @@ async function fetchAllForYear(year) {
     if (page.length < PAGE_SIZE) break;
   }
   console.log(`\r  Fetched ${all.length.toLocaleString()} records total`);
+  // ⭐ `resultOffset` over a non-unique `orderByFields` is the seventh-time
+  // bug in another transport. This read measures clean because the service
+  // tie-breaks on OBJECTID underneath — which is its choice, not our request,
+  // so check it on every run rather than trusting it.
+  assertArcgisPagedReadIsWhole(`LA County salaries FY${year}`, all, total);
   return all;
 }
 
