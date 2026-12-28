@@ -699,7 +699,8 @@ export function yearInProgressFlag(row: YearInProgressYear): FigureFlag {
       + `${row.rowCount.toLocaleString()} payments dated ${row.firstPayment} to `
       + `${row.lastPayment}. Nothing is missing from it and nothing is withheld: the year has `
       + `${left === 1 ? 'a month' : `${left} months`} still to run, and the figure rises as `
-      + `${row.entity} posts them.`,
+      + `${row.entity} posts them. What a part-year breaks is the comparison with a complete `
+      + `year, not the figure itself.`,
     whatThisMeans:
       `Read this as a part-year, not as a fall in spending. To compare it with a complete year, `
       + `use what each period covers — or wait until after ${longDate(closes)}, when this becomes `
