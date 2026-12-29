@@ -57,7 +57,7 @@ export const PUBLISHER_OUTAGES = [
     // ⭐ RECHECKED 2026-11-13 (day 19) — STILL DOWN, and the measurement is
     // below. `observedOn` is the last date a person confirmed it, not the date
     // it was first believed.
-    observedOn: '2026-12-03',
+    observedOn: '2026-12-29',
     // ⚠ A month from the FIRST observation. Long enough not to churn on a
     // recovery that is plainly not imminent — no stated return date — and
     // short enough that nobody inherits this as settled fact. ⛔ Do NOT extend
@@ -84,6 +84,22 @@ export const PUBLISHER_OUTAGES = [
     // the files return; nobody has said. It is keyed to the only date the
     // publisher has put in writing, plus a margin, and it is short enough that
     // the next person still inherits a question rather than a settled fact.
+    //
+    // ⭐⭐ DELIBERATELY *NOT* EXTENDED BY THE 2026-12-29 RECHECK (day 65), and the
+    // reason is the one this fence keeps re-learning. The 2026-12-03 extension was
+    // keyed to the only forward date the publisher had put in writing — the
+    // 2026-12-11 filing extension. THAT DATE HAS PASSED. What the publisher says
+    // today is the OPPOSITE of a date:
+    //
+    //   "The service will remain unavailable until further notice."
+    //   "We do not have an estimated restoration date at this time."
+    //
+    // ⛔ "Until further notice" keys NOTHING. Picking a new month off the back of
+    // it would be exactly the vibe-based extension that 2026-11-13 refused, only
+    // dressed in the publisher's own words instead of ours. So the fence stands
+    // where it is and a person looks again on 2027-01-05. ⚠ One week out, and it
+    // is MEANT to be: nobody has told us anything, so nobody inherits this as
+    // settled.
     recheckAfter: '2027-01-05',
     // ── ⛔⛔ WHAT THE 2026-12-01 RECHECK MEASURED — THE SHAPE CHANGED ─────
     //
@@ -198,6 +214,67 @@ export const PUBLISHER_OUTAGES = [
     // ⚠ The publisher's own announcements page (service-unavailable.html) has
     // NOTHING newer than 2026-11-20 as of today: 13 days stale, and still no
     // stated restoration date for the reference section.
+    //
+    // ══════════════════════════════════════════════════════════════════════
+    // ⭐⭐⭐ 2026-12-29 (day 65) — THE SECTION CAME BACK. OUR PAGE DID NOT,
+    //     AND THE PUBLISHER NOW SAYS SO ITSELF.
+    // ══════════════════════════════════════════════════════════════════════
+    //
+    //   www.ohioauditor.gov/                  200  74,203 B  "Ohio Auditor of
+    //                                         State Keith Faber"
+    //   /financialreporting/default.html      200  61,983 B  "HINKLE Annual
+    //                                         Financial Reporting"
+    //   /references.html                      200  40,304 B  "Reference
+    //                                         Materials"   ⬅ BACK (was in the
+    //                                         dead zone on day 39)
+    //   /references/gaap.html                 200  "GAAP"
+    //   /references/practiceaids.html         200  "Single Audit Practice Aids"
+    //   /references/compliancemanuals.html    200  "Ohio Compliance Supplement"
+    //   /references/laws.html                 200  "Ohio Laws & Rules"
+    //   /references/faqs.html                 200  "Frequently Asked Questions"
+    //   /references/web-gaap.html             200  "WebGAAP"
+    //   /references/shells-regulatory.html    200  "AOS Regulatory Basis …"
+    //   /references/SummarizedAnnualFinancialReports    200  28,323 B  THEMED 404
+    //   the stored .XLSX citations                      200  28,323 B  THEMED 404
+    //                                         text/html, body opens `<!DO`,
+    //                                         NOT the `PK\x03\x04` of an XLSX
+    //   /AuditReleases/                       403  ⬅ unchanged
+    //
+    // ⭐⭐ SO THE SHAPE CHANGED AGAIN, AND THIS TIME IN OUR FAVOUR AS EVIDENCE.
+    // Every sibling under /references/ is restored. Diffing the pre-outage hub
+    // (Wayback 20260814165425) against the live one, 17 of its 18 /references/
+    // links are back VERBATIM and exactly ONE is gone — ours.
+    //
+    // ⭐⭐⭐ AND IT WAS NOT DROPPED. The entry is still in the list; the publisher
+    // REPLACED ITS HREF with the site's service-unavailable notice:
+    //
+    //   <a href="#serviceNotice" data-bs-toggle="modal" role="button">
+    //     Summarized Annual Financial Reports</a>
+    //
+    // Four entries on that restored page carry that modal — Summarized Annual
+    // Financial Reports, IPA Portal, Contact LGS Form, UAN Filing Status — so it
+    // is a MAINTAINED list of what is still down, and ours is ON it. That is the
+    // difference between "we infer the files are coming back" and "the publisher
+    // says this service is unavailable": ours is now the latter.
+    //
+    // ⚠⚠ BUT READ WHAT IS AND IS NOT DATASET-SPECIFIC. The modal is GLOBAL
+    // boilerplate (`<!-- Global Service Unavailable Modal -->`), embedded on
+    // several pages. The publisher did NOT write a sentence about the Summarized
+    // reports. What is specific is the ATTACHMENT — they pointed THIS entry at
+    // THAT notice, and left every other /references/ entry's real link alone.
+    // ⛔ Do not quote the modal as though they wrote it about this dataset.
+    //
+    // ⭐ FENCE CONDITION 2 RE-TESTED PROPERLY, not by sampling: a host-scoped
+    // `verify:source-urls --host www.ohioauditor.gov` asked all 60 in 28s and
+    // reported **live: 0**. Zero of the sixty resolve, day 65.
+    //
+    // ⚠ Announcements page: newest dated entry is December 3, 2026 — 26 days
+    // stale — and the FAQ still answers the restoration question with "we do not
+    // have an estimated restoration date at this time".
+    //
+    // ⭐ Probed with curl and `www.` throughout. ⚠ The apex STILL does not
+    // resolve (exit 6), unchanged since 2026-11-01 and still a fact about DNS,
+    // not about the outage.
     evidence:
       'On Sunday Oct. 25, the web server of the Ohio Auditor of State’s office was attacked '
       + 'by overseas cybercriminals and potentially foreign state actors … we took the web '
@@ -212,7 +289,20 @@ export const PUBLISHER_OUTAGES = [
       // the only forward date it has put in writing. ⚠ Quoted, never summarised.
       + ' ‖ Due to the cybersecurity incident affecting the Auditor of State’s office, a '
       + 'two-week filing extension has been granted to all June 30 GAAP filers. New Filing '
-      + 'Deadline December 11, 2026.',
+      + 'Deadline December 11, 2026.'
+      // ⭐⭐ Read off the RESTORED Reference Materials page on 2026-12-29. This is
+      // the notice the publisher attached to the "Summarized Annual Financial
+      // Reports" entry itself, in place of its link. ⚠ The sentence is the site's
+      // GLOBAL service-unavailable text, not words written about this dataset —
+      // what is dataset-specific is that they pointed this entry at it.
+      + ' ‖ This service is temporarily unavailable due to the cybersecurity incident '
+      + 'affecting the Ohio Auditor of State\'s office. The service will remain unavailable '
+      + 'until further notice.'
+      // ⭐ Read off the announcements page the same day. It is the publisher's own
+      // answer to "when does this come back", and it is why the fence was not
+      // pushed out. ⚠ Quoted, never summarised.
+      + ' ‖ We do not have an estimated restoration date at this time. Services will be '
+      + 'restored as systems become operational.',
     evidenceUrl: 'https://www.ohioauditor.gov/',
     citations: 60,
     budgets: 6616,
