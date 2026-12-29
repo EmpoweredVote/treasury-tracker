@@ -33,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 
 import { resolvePython } from './lib/pythonBin.mjs';
 import { fyEndDate } from './lib/federalMtsTree.mjs';
+import { fetchFiscalDataAll } from './lib/fiscalDataPagedRead.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -97,13 +98,10 @@ const HUMAN_SRC_MTS = 'https://fiscaldata.treasury.gov/datasets/monthly-treasury
 async function loadFromMTS() {
   const fy = Number.parseInt(opts.fy ?? '', 10);
   const date = fyEndDate(fy); // throws on a malformed year rather than fetching an empty 200
-  const url = `${FISCAL_API}/v1/accounting/mts/mts_table_9?filter=record_date:eq:${date}&page%5Bsize%5D=300`;
+  const url = `${FISCAL_API}/v1/accounting/mts/mts_table_9?filter=record_date:eq:${date}`;
   console.log(`\n=== Annual summary from the MTS: FY${fy} (record_date ${date}) ===`);
   console.log(`Fetching T9: ${url}`);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  const body = await res.json();
-  const rows = body.data ?? [];
+  const rows = await fetchFiscalDataAll(url, { label: `MTS Table 9 FY${fy}` });
   if (!rows.length) throw new Error(`No T9 rows for ${date} — the statement may not be filed yet`);
 
   const sorted = [...rows].sort((a, b) => Number(a.src_line_nbr) - Number(b.src_line_nbr));
@@ -125,10 +123,12 @@ async function loadFromMTS() {
   console.log(`  deficit   $${(deficit / 1e9).toFixed(1)}B`);
 
   // Cross-table check: Table 3 prints both totals independently of Table 9.
-  const t3Res = await fetch(`${FISCAL_API}/v1/accounting/mts/mts_table_3?filter=record_date:eq:${date}&page%5Bsize%5D=400`);
-  const t3 = await t3Res.json();
+  const t3Rows = await fetchFiscalDataAll(
+    `${FISCAL_API}/v1/accounting/mts/mts_table_3?filter=record_date:eq:${date}`,
+    { label: `MTS Table 3 FY${fy}` },
+  );
   for (const [desc, mine] of [['Total Receipts', receipts], ['Total Outlays', outlays]]) {
-    const row = (t3.data ?? []).find(r => r.classification_desc.trim() === desc);
+    const row = t3Rows.find(r => r.classification_desc.trim() === desc);
     if (!row) { console.log(`  ⚠ Table 3 has no '${desc}' row — cross-check skipped`); continue; }
     const theirs = Number(row.current_fytd_rcpt_outly_amt);
     const delta = Math.abs(theirs - mine) / theirs;

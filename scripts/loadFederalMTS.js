@@ -45,6 +45,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { fyEndDate, buildReceiptsTree } from './lib/federalMtsTree.mjs';
+import { fetchFiscalDataAll, fetchFiscalDataLatest } from './lib/fiscalDataPagedRead.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -90,14 +91,18 @@ const FY = Number.parseInt(opts.fy, 10);
 const FY_DATE = fyEndDate(FY);
 const dataset = opts.dataset;
 
+// ⚠ NO `page[size]` HERE ANY MORE. It used to read 200 against a table of 33
+// rows -- a margin nothing compared to the publisher's own `total-count`. The
+// size is now `fetchFiscalDataAll`'s business; see scripts/lib/fiscalDataPagedRead.mjs.
 const t9Url = (filter) =>
-  `${API}/v1/accounting/mts/mts_table_9?filter=${filter}&page%5Bsize%5D=200`;
+  `${API}/v1/accounting/mts/mts_table_9?filter=${filter}`;
 
-async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  return res.json();
-}
+// ⭐ `fetchJson` is gone on purpose. Every Fiscal Data read in this file now
+// goes through fiscalDataPagedRead.mjs, which owns the paging AND the sort on
+// the single-row probes. A bare JSON fetch sitting beside them is the call site
+// a later edit reaches for by accident -- and a mutation test proved exactly
+// that: swapping ONE guarded read back to a bare fetch went unnoticed while the
+// file still called the helper elsewhere.
 
 const amt = (r, f = 'current_fytd_rcpt_outly_amt') =>
   r[f] === 'null' || r[f] == null ? null : Number(r[f]);
@@ -198,10 +203,10 @@ async function upsertMetric(supabase, key, value, asOf, label, sourceUrl) {
 async function loadRevenue(supabase, muniId) {
   const url = t9Url(`record_date:eq:${FY_DATE}`);
   console.log(`Fetching FY${FY} T9: ${url}`);
-  const d = await fetchJson(url);
-  if (!d.data?.length) throw new Error(`No T9 rows for ${FY_DATE} — check available record_dates`);
+  const t9Rows = await fetchFiscalDataAll(url, { label: `MTS Table 9 FY${FY}` });
+  if (!t9Rows.length) throw new Error(`No T9 rows for ${FY_DATE} — check available record_dates`);
 
-  const { tree, total, mtsTotal, excluded } = buildReceiptsTree(d.data);
+  const { tree, total, mtsTotal, excluded } = buildReceiptsTree(t9Rows);
 
   console.log(`  Receipts tree: ${tree.length} roots, total $${(total / 1e9).toFixed(1)}B (MTS section total incl. negatives: $${(mtsTotal / 1e9).toFixed(1)}B)`);
   for (const n of tree) {
@@ -209,7 +214,7 @@ async function loadRevenue(supabase, muniId) {
   }
   for (const e of excluded) console.log(`    ⚠ EXCLUDED (≤0): ${e.name} $${(e.value / 1e9).toFixed(1)}B`);
 
-  const anchor = await receiptsAnchor(supabase, d.data, FY);
+  const anchor = await receiptsAnchor(supabase, t9Rows, FY);
   const delta = Math.abs(total - anchor.value) / anchor.value;
   console.log(`  Anchor (${anchor.kind}): ${anchor.label} = $${(anchor.value / 1e9).toFixed(1)}B`);
   console.log(`  Delta vs anchor: ${(delta * 100).toFixed(4)}%`);
@@ -257,12 +262,13 @@ async function loadRevenue(supabase, muniId) {
 // ── Context metrics ───────────────────────────────────────────────────────────
 async function loadMetrics(supabase) {
   // Latest T9 month: FYTD receipts + outlays
-  const latestUrl = `${API}/v1/accounting/mts/mts_table_9?sort=-record_date&page%5Bsize%5D=1`;
-  const latest = await fetchJson(latestUrl);
-  const latestDate = latest.data[0].record_date;
+  const latestRow = await fetchFiscalDataLatest(
+    `${API}/v1/accounting/mts/mts_table_9`, { label: 'latest MTS Table 9 month' },
+  );
+  const latestDate = latestRow.record_date;
   const monthUrl = t9Url(`record_date:eq:${latestDate}`);
-  const month = await fetchJson(monthUrl);
-  const sorted = month.data.sort((a, b) => Number(a.src_line_nbr) - Number(b.src_line_nbr));
+  const monthRows = await fetchFiscalDataAll(monthUrl, { label: `MTS Table 9 ${latestDate}` });
+  const sorted = monthRows.sort((a, b) => Number(a.src_line_nbr) - Number(b.src_line_nbr));
   const recIdx = sorted.findIndex(r => r.sequence_level_nbr === '1' && r.classification_desc === 'Receipts');
   const outIdx = sorted.findIndex(r => r.sequence_level_nbr === '1' && r.classification_desc === 'Net Outlays');
   const recTotal = sorted.slice(recIdx, outIdx).find(r => r.classification_desc === 'Total');
@@ -275,18 +281,26 @@ async function loadMetrics(supabase) {
     `FY${fy} net outlays, fiscal year to date through ${latestDate}`, HUMAN_SRC_MTS);
 
   // Debt to the Penny
-  const dtpUrl = `${API}/v2/accounting/od/debt_to_penny?sort=-record_date&page%5Bsize%5D=1`;
-  const dtp = await fetchJson(dtpUrl);
-  await upsertMetric(supabase, 'total_public_debt', Number(dtp.data[0].tot_pub_debt_out_amt),
-    dtp.data[0].record_date, `Total public debt outstanding as of ${dtp.data[0].record_date}`, HUMAN_SRC_DEBT);
+  const dtp = await fetchFiscalDataLatest(
+    `${API}/v2/accounting/od/debt_to_penny`, { label: 'debt to the penny' },
+  );
+  await upsertMetric(supabase, 'total_public_debt', Number(dtp.tot_pub_debt_out_amt),
+    dtp.record_date, `Total public debt outstanding as of ${dtp.record_date}`, HUMAN_SRC_DEBT);
 
   // Gross interest expense FYTD: sum all security-type rows at the latest date.
   // NOTE: 'gross interest expense' ≠ the MTS 'Net Interest' budget function.
-  const ieLatest = await fetchJson(`${API}/v2/accounting/od/interest_expense?sort=-record_date&page%5Bsize%5D=1`);
-  const ieDate = ieLatest.data[0].record_date;
-  const ieUrl = `${API}/v2/accounting/od/interest_expense?filter=record_date:eq:${ieDate}&page%5Bsize%5D=900`;
-  const ie = await fetchJson(ieUrl);
-  const ieSum = ie.data.reduce((s, r) => s + (amt(r, 'fytd_expense_amt') ?? 0), 0);
+  const ieLatest = await fetchFiscalDataLatest(
+    `${API}/v2/accounting/od/interest_expense`, { label: 'latest interest expense date' },
+  );
+  const ieDate = ieLatest.record_date;
+  // ⛔⛔ THIS READ IS SUMMED, WHICH MAKES A CAPPED PAGE THE WORST CASE: a short
+  // read does not fail, it just makes the published figure smaller, and nothing
+  // downstream can tell. 38 rows against the old `page[size]=900` today.
+  // ⚠ `interest_expense` carries no `classification_id`; `src_line_nbr` is the
+  // key here, measured unique 38/38 on 2026-12-29.
+  const ieUrl = `${API}/v2/accounting/od/interest_expense?filter=record_date:eq:${ieDate}`;
+  const ieRows = await fetchFiscalDataAll(ieUrl, { label: `interest expense ${ieDate}`, key: 'src_line_nbr' });
+  const ieSum = ieRows.reduce((s, r) => s + (amt(r, 'fytd_expense_amt') ?? 0), 0);
   await upsertMetric(supabase, 'fytd_interest_expense', ieSum, ieDate,
     `Gross federal interest expense, fiscal year to date through ${ieDate} (sum of all security types; not the same measure as the Net Interest budget function)`, HUMAN_SRC_INTEREST);
 }

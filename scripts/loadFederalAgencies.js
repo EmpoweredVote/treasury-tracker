@@ -43,6 +43,7 @@ import { fileURLToPath } from 'node:url';
 import { resolvePython } from './lib/pythonBin.mjs';
 
 import { fyEndDate } from './lib/federalMtsTree.mjs';
+import { fetchFiscalDataAll } from './lib/fiscalDataPagedRead.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -89,11 +90,10 @@ const SOURCE = opts.source;
 const MTS_FY = opts.fy ? Number.parseInt(opts.fy, 10) : 2025;
 const MTS_DATE = fyEndDate(MTS_FY);
 
-async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  return res.json();
-}
+// ⭐ `fetchJson` is gone on purpose. Every Fiscal Data read in this file now
+// goes through `fetchFiscalDataAll`, which owns the paging and refuses a read
+// that does not match the publisher's own `total-count`. A bare JSON fetch
+// sitting beside it is the call site a later edit reaches for by accident.
 async function fetchText(url) {
   const res = await fetch(url, { headers: { 'User-Agent': UA } });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
@@ -207,9 +207,13 @@ function depthStats(nodes, d = 0, acc = {}) {
 
 /** The net-outlay total Table 9 prints for a fiscal year — the agency tree's cross-check. */
 async function fetchT9NetOutlays(fy) {
-  const url = `${API}/v1/accounting/mts/mts_table_9?filter=record_date:eq:${fyEndDate(fy)}&page%5Bsize%5D=200`;
-  const d = await fetchJson(url);
-  const sorted = (d.data ?? []).sort((a, b) => Number(a.src_line_nbr) - Number(b.src_line_nbr));
+  // ⚠ This used to carry `page[size]=200` against a table of 33 rows. The
+  // margin was fine and nothing checked it; see scripts/lib/fiscalDataPagedRead.mjs
+  // for why a cap nobody compares to `total-count` is the same fault as a
+  // paging loop with no order.
+  const url = `${API}/v1/accounting/mts/mts_table_9?filter=record_date:eq:${fyEndDate(fy)}`;
+  const data = await fetchFiscalDataAll(url, { label: `MTS Table 9 FY${fy}` });
+  const sorted = data.sort((a, b) => Number(a.src_line_nbr) - Number(b.src_line_nbr));
   const from = sorted.findIndex(r => r.sequence_level_nbr === '1' && r.classification_desc === 'Net Outlays');
   if (from === -1) throw new Error(`No T9 'Net Outlays' section for FY${fy}`);
   const totalRow = sorted.slice(from).find(r => r.classification_desc === 'Total');
@@ -218,18 +222,18 @@ async function fetchT9NetOutlays(fy) {
 }
 
 async function loadFromMTS() {
-  const baseUrl = `${API}/v1/accounting/mts/mts_table_5?filter=record_date:eq:${MTS_DATE}&page%5Bsize%5D=900`;
+  // ⛔⛔ THIS LOOP HAD NO `sort` AND NO WITNESS, AND IT NEVER RAN. Table 5
+  // holds ~811 rows against the old hand-picked `page[size]=900`, so
+  // `rows.length < totalCount` was false on the first check and the paging code
+  // was dead in production — fault type (b), the silently-capped single read.
+  // Measured clean on 2026-12-29 (three probes, including one on a sort key
+  // where every row ties); the reasoning and the numbers are in
+  // scripts/lib/fiscalDataPagedRead.mjs. The read is now compared to the
+  // publisher's own `total-count` and its rows to their distinct ids, every run.
+  const baseUrl = `${API}/v1/accounting/mts/mts_table_5?filter=record_date:eq:${MTS_DATE}`;
   console.log(`Fetching FY${MTS_FY} T5: ${baseUrl}`);
-  const first = await fetchJson(baseUrl);
-  let rows = first.data ?? [];
-  const totalCount = first.meta['total-count'];
-  for (let page = 2; rows.length < totalCount; page++) {
-    const d = await fetchJson(`${baseUrl}&page%5Bnumber%5D=${page}`);
-    if (!d.data?.length) break;
-    rows = rows.concat(d.data);
-  }
+  const rows = await fetchFiscalDataAll(baseUrl, { label: `MTS Table 5 FY${MTS_FY}` });
   if (!rows.length) throw new Error(`No T5 rows for ${MTS_DATE}`);
-  console.log(`  ${rows.length}/${totalCount} rows fetched`);
 
   const { roots, droppedByDept, discrepancies, excludedNames } = buildForest(rows);
   const total = roots.reduce((s, n) => s + n.a, 0);
