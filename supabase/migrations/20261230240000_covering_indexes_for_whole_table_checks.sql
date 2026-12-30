@@ -12,15 +12,15 @@
 --
 -- ── THE INDEXES ─────────────────────────────────────────────────────────────
 --
--- Expected sizes, from the bytes per row on a local copy of the shape: about 450 MB and 330 MB. With them,
--- the same GROUP BY queries plan as index-only scans locally. No function changes.
+-- Built on production on 2026-12-30: 384 MB and 379 MB, both valid. The same GROUP BY queries now plan as
+-- index-only scans there. No function changes.
 --
 -- `idx_transaction_date` (72 MB, budget_id + payment_date) stays: it is smaller, and queries that need only
 -- the dates still use it.
 --
--- ⚠ BUILD THEM WITH `CREATE INDEX CONCURRENTLY` OUTSIDE THIS MIGRATION FIRST, so loads are not blocked;
--- CONCURRENTLY cannot run inside a migration's transaction. IF NOT EXISTS then records them here and builds
--- them on a fresh database. Same pattern as 20261113120000. Then VACUUM both tables, because an index-only
+-- ⚠ Built with CREATE INDEX CONCURRENTLY OUTSIDE this migration, so loads were never blocked; CONCURRENTLY
+-- cannot run inside a migration's transaction. IF NOT EXISTS records them here and builds them on a fresh
+-- database. Same pattern as 20261113120000. Both tables were vacuumed afterwards, because an index-only
 -- scan is only cheap on pages marked all-visible.
 
 create index if not exists idx_transaction_date_amount
