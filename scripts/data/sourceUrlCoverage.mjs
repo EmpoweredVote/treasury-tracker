@@ -4,10 +4,12 @@
  * ⚠⚠⚠ THIS IS THE DEGENERATE CASE OF THE DEAD-CITATION DEFECT. A budget with a
  * broken `source_url` asks the reader to believe a figure and hands them a link
  * that fails; a budget with no `source_url` asks them to believe it and hands
- * them nothing. This table records 117 budgets in the second state, and as of
- * 2026-12-29 that is EXACTLY the live count — Sacramento's 28 were claimed
- * (see the note on the table below) and the baseline no longer sits above the
- * measurement. Either way it is around 0.02% of the
+ * them nothing. This table records 103 budgets in the second state, and that
+ * number takes effect on the stamp that follows this PR's merge — production
+ * writes wait for merge, so until then the live count is 117. ⚠ A baseline
+ * that sits ABOVE the live figure still "holds", it just carries credit
+ * nobody claimed and hides the next regression by exactly that much, which is
+ * what Sacramento's 28 did for 13 days. Either way it is around 0.02% of the
  * fleet (~585,300 rows: `pg_class.reltuples` for `treasury.budgets`, read
  * 2026-11-13) — so `verify:source-urls` failing on their EXISTENCE would be
  * red from the first run, and a gate that is red by design is a gate nobody
@@ -133,7 +135,7 @@
  * families carry one `data_source` per town, 351 of them, three times over) and
  * the fiscal year is stripped wherever it sits, including the middle of the
  * federal names. That collapses every distinct `data_source` string still
- * carrying an uncited budget to these 42 families — small enough that every
+ * carrying an uncited budget to these 36 families — small enough that every
  * one is named here rather than hidden in a tail bucket, so a new uncited year
  * moves a COUNT a reviewer can see.
  *
@@ -166,16 +168,103 @@
  * Both Sacramento families, every member cited, so they too are gone from the
  * table rather than lowered. 145 → 117 budgets, 42 → 40 families.
  *
- * ⚠ What is left is 117 budgets across 40 families, none of them over 24, so
+ * ── ⭐⭐ AND FOURTEEN MORE, ON 2026-12-29 ──────────────────────────────────
+ *
+ * San Francisco 8, Prosper 6 — four families, every member cited, so they
+ * leave the table rather than being lowered. 117 → 103 budgets, 40 → 36
+ * families. See 20261229120000_cite_sf_prosper.sql.
+ *
+ * ⛔⛔ MCKINNEY REVENUE'S 5 WERE IN THIS PAY-DOWN AND WERE TAKEN BACK OUT, AND
+ * THE REASON IS NOT A MISSING URL — IT IS THE FIGURE. The address was never in
+ * question: `treasury.data_sources.base_url` already holds the same five
+ * mckinneytexas.org ArchiveCenter URLs that `scripts/processRevenuePDF.js`
+ * declares in its own SOURCES catalogue, and all five answer 200 with a real
+ * PDF while a bogus-id control 404s. Citing them would have been a one-line
+ * copy. ⚠⚠ IT WAS THE RE-DERIVATION THAT FAILED, AND IT FAILED IN THE
+ * DIRECTION A TIE CANNOT SEE: run the loader's OWN parser over those five
+ * PDFs today and it reproduces every stored total to the dollar, 5/5 — because
+ * the stored total IS that parser's output, so the tie proves only that the
+ * loader is deterministic. Read the same page by WORD COORDINATES instead and
+ * McKinney's own printed "Total Revenues" line disagrees with all five:
+ *
+ *     FY2021  TT 150,820,268   printed 155,226,214    −4,405,946   −2.84%
+ *     FY2022  TT 162,651,516   printed 167,415,055    −4,763,539   −2.85%
+ *     FY2023  TT 180,131,511   printed 186,230,214    −6,098,703   −3.27%
+ *     FY2024  TT 201,754,523   printed 198,067,778    +3,686,745   +1.86%
+ *     FY2025  TT 210,337,749   printed 214,220,960    −3,883,211   −1.81%
+ *
+ * The printed column cross-foots three ways in every year — detail rows to
+ * their category subtotal, the five subtotals to Total Revenues, and Total
+ * Revenues plus Transfers to Total Revenues and Transfers — so the publisher's
+ * own arithmetic is what disagrees with TT, not a reading of it.
+ *
+ * ⭐⭐ AND A SECOND DOCUMENT CONFIRMS EACH YEAR. Every McKinney book restates
+ * the PRIOR year's adopted figure in its `Original Budget` column, so the five
+ * books chain against each other — four confirmations that do not depend on
+ * reading the same page twice: the FY2022 book carries 155,226,214 for FY20-21,
+ * FY2023 carries 167,415,055, FY2024 carries 186,230,214 and FY2025 carries
+ * 198,067,778, each equal to the prior book's adopted total. ⛔ NONE of TT's
+ * five stored totals appears anywhere in that chain — not as an adopted figure,
+ * an original budget, an estimate or an actual. They are not a different
+ * column, vintage or scope; they are sums built from an incomplete row set.
+ *
+ * ⚠⚠⚠ THE CAUSE IS THE TEXT LAYER, AND `pdftotext -layout` HIDES IT. In this
+ * statement the label column and the money columns do not land on the same
+ * extracted line: `-layout` prints "Total Charges and Fines" carrying what is
+ * really the Recreation row, and so on down the page. The parser's
+ * blank-label continuation rule then drops one detail row out of each of
+ * three categories (hence four years short), and in FY2024 it picked up the
+ * printed `Total Charges and Fines` SUBTOTAL, 9,253,120, as a leaf named
+ * "Intergovernmental" inside Other Revenues — a subtotal loaded as a line
+ * item, which is why that one year is HIGH. Several surviving leaves also
+ * carry the neighbouring row's label. Taxes and Franchise Fees are correct in
+ * all five years; nothing else is.
+ *
+ * ⛔ So these 5 stay in this table, and NOT because the link is missing. A
+ * citation would have put a reader one click from a document that contradicts
+ * the figure beside it, which is worse than no link at all. The repair is a
+ * figure repair — fix the parser against the coordinate read, re-derive, and
+ * flag the rows meanwhile — and the citation follows it. Measured 2026-12-29.
+ *
+ * ⚠⚠ SAN FRANCISCO WAS NEVER LAPTOP-PATH DEBT, AND THIS FILE SAID IT WAS.
+ * The note below used to list "San Francisco 8" as part of the laptop-path
+ * backlog. Measured 2026-12-29, its `data_sources` rows are a live Socrata
+ * registry entry (api_type socrata, dataset xdgd-c79v) — no `file://` path
+ * anywhere. The 8 went uncited because `citeNonStatementSources.mjs` only
+ * reaches salaries/transactions dataset types, so operating and revenue rows
+ * were never in its scope. ⛔ The registered host had ALSO moved:
+ * `data.sfgov.org` now serves an HTML meta-refresh rather than a 3xx, so it
+ * answers 200 while serving no data and a status-only probe would call it
+ * healthy. All 8 stored figures were re-derived from the publisher's API
+ * before citing. The `data_sources.base_url` still reads the stale host — a
+ * registry follow-up, deliberately not bundled into a source_url repair.
+ *
+ * ⚠ What is left is 103 budgets across 36 families, none of them over 24, so
  * the next pay-down is one-by-one rather than wholesale: Bloomington's blocked
  * checkbook (24 + 11), and what remains of the laptop-path backlog —
- * San Francisco 8, San José 8, Bakersfield 4, Fremont 4, Richardson 3.
+ * San José 8, Bakersfield 4, Fremont 4, Richardson 3.
  *
- * ⚠ FIVE OF THE 117 CANNOT BE PAID BY THE STAMPER AT ALL, and they are named
- * here so nobody re-surveys them: the 4 `ArcGIS: …LA_County_Employee_Salaries`
- * rows and the 1 `LA County Open Data - Employee Salaries` row have NO
- * `data_sources` row of that name, so `citeNonStatementSources.mjs` has nothing
- * to copy. Measured 2026-12-29. That is a registry gap, not citation debt.
+ * ⚠⚠ THIRTEEN OF THE 103 CANNOT BE PAID BY THE STAMPER AT ALL — it was five
+ * until 2026-12-29 — and they are named here so nobody re-surveys them. None
+ * has a `data_sources` row of its name, so `citeNonStatementSources.mjs` has
+ * nothing to copy:
+ *   · 4  `ArcGIS: …LA_County_Employee_Salaries`
+ *   · 1  `LA County Open Data - Employee Salaries`
+ *   · 8  `cambridge-open-data`   ⭐ ADDED 2026-12-29. The only Cambridge rows
+ *        in `data_sources` are the four MA DLS families, which are a different
+ *        name and already cited. These 8 are a REGISTRY GAP, not citation
+ *        debt, and the fix is to register the source — not to write a URL.
+ *
+ * ⛔⛔ LEONARDTOWN'S 6 ARE BLOCKED, NOT PENDING — AND A 200 IS WHY.
+ * `leonardtown.somd.com` now 302s EVERY path to the leonardtownmd.gov
+ * homepage, including `Budget-FY1899.pdf`, a control file that never existed,
+ * which returns the same 200 and the same 176,650 bytes as all three
+ * registered budget URLs. A status-only probe would have cited all six rows
+ * to a homepage. The new domain's /budget and /finance pages link no PDFs and
+ * /documents 404s. The Internet Archive holds captures, but FY2024 and FY2025
+ * are image-only (~22 characters of extractable text) and FY2023's archived
+ * document shows a $2,667,305 General Fund against TT's stored $6,094,754.
+ * Nothing confirmed an address, so nothing was published. Measured 2026-12-29.
  *
  * ⚠ A targeted UPDATE on `source_url` only, NEVER a re-load: re-running a
  * loader re-mints `budgets.id` and stales the id-keyed frozen registry.
@@ -226,14 +315,10 @@ export const UNCITED_BASELINE = {
     "cambridge-open-data": 8,
     "Leonardtown Operating Budget": 6,
     "McKinney Revenue": 5,
-    "ArcGIS: https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/LA_County_Employee_Salaries/FeatureServer/0": 4,
+    "ArcGIS:https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/LA_County_Employee_Salaries/FeatureServer/0": 4,
     "Empowered Vote Financial Records": 4,
-    "San Francisco Operating Budget": 4,
-    "San Francisco Revenue Budget": 4,
     "San Jose General Fund Operating Budget": 4,
     "San Jose General Fund Revenue Budget": 4,
-    "Prosper ACFR": 3,
-    "Prosper Revenue": 3,
     "Richardson Operating Budget": 3,
     "Bakersfield Operating Budget": 2,
     "Bakersfield Revenue Budget": 2,

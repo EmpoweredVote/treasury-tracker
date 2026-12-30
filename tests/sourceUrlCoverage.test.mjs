@@ -20,7 +20,7 @@ import { familyOf } from '../scripts/lib/sourceUrlProbe.mjs';
 describe('the uncited baseline as shipped', () => {
   const total = Object.values(UNCITED_BASELINE.families).reduce((a, b) => a + b, 0);
 
-  it('carries 117 uncited budgets across 40 families', () => {
+  it('carries 103 uncited budgets across 36 families', () => {
     // ⭐ 298/50 → 145/42 on 2026-12-16: all eight US federal families, 153
     // budgets, cited at once. See the baseline's own header — the pay-down was
     // forced by `budgets_graded_rows_need_a_source_url`, a CHECK constraint
@@ -34,8 +34,72 @@ describe('the uncited baseline as shipped', () => {
     // rows of regression it would have absorbed in silence. Verified on the
     // stored rows before editing: 14 + 14 budgets, FY2013–FY2026, 0 uncited,
     // 14 distinct URLs each (one per year, not one page repeated).
-    expect(total).toBe(117);
-    expect(Object.keys(UNCITED_BASELINE.families)).toHaveLength(40);
+    //
+    // ⭐ 117/40 → 103/36 on 2026-12-29: San Francisco 8, Prosper 6.
+    // ⚠⚠ THIS NUMBER IS TRUE ONLY AFTER THE STAMP THAT FOLLOWS THE MERGE.
+    // Production writes wait for merge, so while this PR is open the repo says
+    // 103 and the database still holds 117. That gap is declared here rather
+    // than closed by writing early to make the number true — which is the one
+    // thing `feedback_writes_wait_for_merge` forbids.
+    //
+    // ⚠ McKinney Revenue's 5 were in this pay-down and came back out. Their
+    // URLs probe clean and are already in `data_sources.base_url`; it is the
+    // FIGURE that fails. See the baseline's header for the five deltas.
+    expect(total).toBe(103);
+    expect(Object.keys(UNCITED_BASELINE.families)).toHaveLength(36);
+  });
+
+  it('⛔ does not carry the four families 20261229120000 cited', () => {
+    // 14 budgets. Re-adding one would not FAIL the gate — an observed 0
+    // against a baseline of 5 is a NOTICE, not an error — so a re-load that
+    // shipped these linkless again would pass in silence. That is the whole
+    // reason to name them, exactly as the #389 seven are named below.
+    //
+    // ⚠ San Francisco is listed here, NOT among the laptop paths. Its rows
+    // are a Socrata registry entry; the file used to call them laptop-path
+    // debt and that was wrong. See the baseline's header.
+    for (const family of [
+      'Prosper ACFR',
+      'Prosper Revenue',
+      'San Francisco Operating Budget',
+      'San Francisco Revenue Budget',
+    ]) {
+      expect(UNCITED_BASELINE.families[family], `${family} is cited — it may not carry debt`).toBeUndefined();
+    }
+  });
+
+  it('⛔ still carries the families that are BLOCKED, not paid', () => {
+    // ⚠⚠ A FAMILY LEAVING THIS TABLE MUST MEAN "CITED", NEVER "GIVEN UP ON".
+    // Leonardtown and Cambridge were both surveyed on 2026-12-29 and both
+    // came back unpayable — Leonardtown's host 302s every path to a homepage
+    // (a control file that never existed returns the same 200 and the same
+    // 176,650 bytes), and `cambridge-open-data` has no `data_sources` row at
+    // all. Neither is a reason to drop the debt; both stay, with the reason
+    // recorded in the baseline's header.
+    expect(UNCITED_BASELINE.families['Leonardtown Operating Budget']).toBe(6);
+    expect(UNCITED_BASELINE.families['cambridge-open-data']).toBe(8);
+  });
+
+  it('⛔⛔ still carries McKinney Revenue — a probed URL is not a cleared figure', () => {
+    // ⚠⚠ THE ONE ENTRY HERE THAT A FUTURE PASS WILL BE TEMPTED TO CLEAR IN A
+    // SINGLE LINE. These five already have their address: the same five
+    // mckinneytexas.org ArchiveCenter URLs sit in `data_sources.base_url` and
+    // in `scripts/processRevenuePDF.js`'s own SOURCES catalogue, all five
+    // answer 200 with a real PDF, and a bogus-id control 404s. Everything a
+    // citation needs is in hand.
+    //
+    // ⛔ It is the FIGURE that fails, and it fails in the direction a tie
+    // cannot see — re-running the loader's own parser reproduces all five
+    // stored totals exactly, because the stored total IS that parser's
+    // output. Against McKinney's printed "Total Revenues", read by word
+    // coordinates, every year is wrong: FY2021-23 and FY2025 short by
+    // $3.9M-$6.1M, FY2024 HIGH by $3,686,745 because a printed subtotal was
+    // loaded as a leaf. ⭐ Each year is confirmed by the NEXT year's book,
+    // which restates it in its Original Budget column, and no TT total appears
+    // anywhere in that chain. Citing these would point a reader at a document
+    // that contradicts the number beside it. Cite them after the figure repair,
+    // never before. Measured 2026-12-29; deltas in the baseline's header.
+    expect(UNCITED_BASELINE.families['McKinney Revenue']).toBe(5);
   });
 
   it('⛔ does not carry either Sacramento family — both were paid 2026-12-29', () => {
