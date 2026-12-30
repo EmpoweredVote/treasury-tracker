@@ -504,6 +504,42 @@ describe('federal per-capita scale', () => {
   });
 });
 
+/**
+ * ⛔⛔ THE WIRING, NOT THE COMPONENT.
+ *
+ * `MethodologyPanel.dom.test.tsx` proves the panel honours the period it is
+ * GIVEN. This proves App gives it one, and gives it the SAME one it gives
+ * FederalLanding — which is the half that was actually broken. Phase 50 made
+ * FederalLanding period-aware and simply never passed the period on, so the
+ * panel resolved its own year by array position and described FY2026 while the
+ * rest of the page described whatever the reader had selected.
+ *
+ * ⚠ Two components deriving the same period independently is the defect. The
+ * assertion is deliberately that they are EQUAL, not that each is right: an
+ * equality holds when the period logic changes again, and a pinned year does not.
+ */
+describe('the federal period reaches every component that states it', () => {
+  it('hands MethodologyPanel exactly the period FederalLanding gets', async () => {
+    await mountAt('?entity=united-states-us&year=2024');
+    const landing = h.props.FederalLanding;
+    const panel = h.props.MethodologyPanel;
+    expect(panel).toBeTruthy();
+    expect(panel.fiscalYear).toBe(landing.fiscalYear);
+    expect(panel.periodLabel).toBe(landing.periodLabel);
+    expect(panel.isCurrent).toBe(landing.isCurrent);
+  });
+
+  it('⭐ and keeps handing it the same one after the reader changes year', async () => {
+    await mountAt('?entity=united-states-us&year=2024');
+    const before = h.props.MethodologyPanel.fiscalYear;
+    await run(() => h.props.YearSelector.onYearChange('2023'));
+    expect(h.props.MethodologyPanel.fiscalYear).toBe(h.props.FederalLanding.fiscalYear);
+    // ⚠ The panel's year MOVED. Without this, a panel hard-wired to one year
+    // would satisfy the equality above on the very first render and never again.
+    expect(h.props.MethodologyPanel.fiscalYear).not.toBe(before);
+  });
+});
+
 describe('linked transactions', () => {
   it('spinner while loading, panel when found, cleared on leaving the category', async () => {
     const tx = deferred<any>();

@@ -50,13 +50,43 @@ function testFilesOnDisk(dir, out = []) {
   return out;
 }
 
-/** Minimal glob match for the shapes this config uses. */
+/**
+ * Minimal glob match for the shapes this config uses.
+ *
+ * ⛔⛔ THIS HELPER USED TO COLLAPSE `**` TO A SINGLE DIRECTORY, AND IT REPORTED
+ * A FALSE ORPHAN FOR IT — measured 2026-12-29 on the first test file anyone put
+ * two levels deep (`src/components/federal/MethodologyPanel.dom.test.tsx`).
+ *
+ * The substitutions ran in the wrong order. `**\/` was replaced with
+ * `(?:.*\/)?`, and the NEXT line then rewrote every `*` — including the one
+ * just inserted — so the built pattern came out as:
+ *
+ *     ^src/(?:.[^/]*\/)?[^/]*\.test\.tsx$      ⬅ one segment, at most
+ *
+ * Vitest itself collects the file perfectly well; only this guard thought
+ * otherwise. ⚠⚠ THAT IS THE WORSE DIRECTION FOR THIS PARTICULAR GUARD TO FAIL
+ * IN, and it is worth being precise about why. A false NEGATIVE here hides an
+ * uncollected test. A false POSITIVE tells an author their correctly-placed
+ * test is uncollected — so the fix they reach for is to MOVE the file out of
+ * the directory it belongs in, to satisfy a check that was wrong. The guard
+ * would have slowly flattened `src/` to appease itself.
+ *
+ * ⚠ The old matcher test only ever asked for ONE level (`src/a/b.test.ts`),
+ * which is exactly why this survived. The depth cases below are the fix to
+ * that, not an extra.
+ */
 function matches(pattern, path) {
+  // ⚠ The globstar becomes a sentinel with NO asterisk in it, so the `*` pass
+  // cannot reach inside what this pass just wrote. Substituted back last.
+  // ⚠ Plain ASCII on purpose — `noControlBytesInSource` guards this tree, and a
+  // sentinel is not a reason to make an exception to it.
+  const GLOBSTAR = '<<GLOBSTAR>>';
   const rx = new RegExp(
     '^' + pattern
       .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*\*\//g, '(?:.*/)?')
+      .replace(/\*\*\//g, GLOBSTAR)
       .replace(/\*/g, '[^/]*')
+      .split(GLOBSTAR).join('(?:[^/]+/)*')
     + '$',
   );
   return rx.test(path);
@@ -93,5 +123,21 @@ describe('vitest collects every test file that exists', () => {
     expect(matches('src/**/*.test.ts', 'src/a/b.test.ts')).toBe(true);
     expect(matches('src/**/*.test.ts', 'src/a/b.test.tsx')).toBe(false);
     expect(matches('src/**/*.test.tsx', 'scripts/a.test.tsx')).toBe(false);
+  });
+
+  it('⛔ matches a test file at ANY depth — `**` is not one directory', () => {
+    // ⚠⚠ THE OLD MATCHER PASSED EVERY CASE ABOVE AND FAILED EVERY CASE HERE,
+    // because `**/` became `(?:.[^/]*/)?` — optional, and exactly one segment.
+    // The first test file anyone placed two levels deep was reported as an
+    // orphan although vitest collected it perfectly well.
+    expect(matches('src/**/*.test.tsx', 'src/App.test.tsx')).toBe(true);
+    expect(matches('src/**/*.test.tsx', 'src/a/b.test.tsx')).toBe(true);
+    expect(matches('src/**/*.test.tsx', 'src/a/b/c.test.tsx')).toBe(true);
+    expect(matches('src/**/*.test.tsx', 'src/a/b/c/d/e.test.tsx')).toBe(true);
+    // A real file, so this cannot rot into a test about invented paths.
+    expect(matches('src/**/*.test.tsx', 'src/components/federal/MethodologyPanel.dom.test.tsx'))
+      .toBe(true);
+    // ⚠ Depth must not buy a match across the ROOT the pattern names.
+    expect(matches('src/**/*.test.tsx', 'tests/a/b/c.test.tsx')).toBe(false);
   });
 });

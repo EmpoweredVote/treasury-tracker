@@ -2213,7 +2213,14 @@ function App() {
           {/* Federal methodology panel — VIZ-06 + Phase 44 owed disclosures */}
           {navigationPath.length === 0 && selectedEntity?.entity_type === 'federal' && (
             <div className="mt-6">
-              <MethodologyPanel />
+              {/* ⚠ The SAME period expressions FederalLanding is given above.
+                  This panel used to resolve its own year by array position and
+                  describe FY2026 while the page described something else. */}
+              <MethodologyPanel
+                fiscalYear={parsePeriod(selectedYear).fiscalYear}
+                periodLabel={parsePeriod(selectedYear).periodLabel}
+                isCurrent={selectedYear === availableYears[0]}
+              />
             </div>
           )}
 
