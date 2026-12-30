@@ -75,7 +75,7 @@ export const PUBLISHER_OUTAGES: PublisherOutage[] = [
     host: 'www.ohioauditor.gov',
     publisherName: 'Ohio Auditor of State',
     began: '2026-10-25',
-    observedOn: '2026-12-03',
+    observedOn: '2026-12-29',
     // ⚠ No verdict word, no alarm, and no accusation: the publisher is the
     // victim here, not the culprit. "Offline" is what their own page says.
     headline: 'The Ohio Auditor of State’s website is offline',
@@ -96,14 +96,25 @@ export const PUBLISHER_OUTAGES: PublisherOutage[] = [
     // not. ⭐ An outage notice decays TWICE OVER: once when the publisher's
     // state changes, and once when our reading of it turns out to have been
     // generous. Both times the reader is the one holding the stale sentence.
+    // ⭐⭐ REFRESHED 2026-12-29 (day 65), and the change is not just the date.
+    // On day 39 the whole reference section was dark, so "the section holding
+    // this document is not back" was the whole story. It is no longer: the
+    // Reference Materials page and every other page in it now load. What is
+    // down is THIS page — and the Auditor says so itself, by keeping the entry
+    // in its list and pointing it at a service-unavailable notice instead of at
+    // the files. That is a stronger thing to be able to tell a reader than
+    // anything we could infer, and it is checkable in one click.
     detail: 'This figure’s source document cannot be opened. The Auditor of State '
-      + 'reported that its web server was attacked on 25 October 2026. Parts of its '
-      + 'site are back — the home page and the annual financial reporting page both '
-      + 'load — but the section holding this document is not: opening this link '
-      + 'returns the site’s “page not found” notice, last checked 3 December 2026. '
-      + 'The figure shown here is unchanged: it was read from this document before '
-      + 'the outage, and the link should work again when the publisher restores '
-      + 'that section.',
+      + 'reported that its web server was attacked on 25 October 2026. Most of its '
+      + 'site is back — the home page, the annual financial reporting page and the '
+      + 'rest of its Reference Materials section all load — but the page holding '
+      + 'this document does not: opening this link returns the site’s “page not '
+      + 'found” notice, last checked 29 December 2026. On that restored Reference '
+      + 'Materials page the Auditor still lists “Summarized Annual Financial '
+      + 'Reports”, and points it at a notice saying the service is unavailable '
+      + 'rather than at the files. The figure shown here is unchanged: it was read '
+      + 'from this document before the outage, and the link should work again when '
+      + 'the publisher restores that page.',
     evidence: 'On Sunday Oct. 25, the web server of the Ohio Auditor of State’s office '
       + 'was attacked by overseas cybercriminals',
     evidenceUrl: 'https://www.ohioauditor.gov/',
