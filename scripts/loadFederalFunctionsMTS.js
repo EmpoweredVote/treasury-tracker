@@ -42,6 +42,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { fyEndDate, buildOutlayFunctionTree } from './lib/federalMtsTree.mjs';
+import { fetchFiscalDataAll } from './lib/fiscalDataPagedRead.mjs';
 import { claimDataSource } from './lib/federalDataSource.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -81,11 +82,10 @@ const FY_DATE = fyEndDate(FY); // throws on a malformed year rather than fetchin
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
-async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  return res.json();
-}
+// ⭐ `fetchJson` is gone on purpose. Every Fiscal Data read in this file now
+// goes through `fetchFiscalDataAll`, which owns the paging and refuses a read
+// that does not match the publisher's own `total-count`. A bare JSON fetch
+// sitting beside it is the call site a later edit reaches for by accident.
 
 /** The printed net-outlay Total from the same statement — the arithmetic check. */
 function printedNetOutlays(rows) {
@@ -103,9 +103,9 @@ function printedNetOutlays(rows) {
  * strongest check available for a year OMB has not published.
  */
 async function agencyTotalOutlays() {
-  const url = `${API}/v1/accounting/mts/mts_table_5?filter=record_date:eq:${FY_DATE}&page%5Bsize%5D=900`;
-  const d = await fetchJson(url);
-  const row = (d.data ?? []).find(r => r.classification_desc.trim() === 'Total Outlays');
+  const url = `${API}/v1/accounting/mts/mts_table_5?filter=record_date:eq:${FY_DATE}`;
+  const data = await fetchFiscalDataAll(url, { label: `MTS Table 5 FY${FY}` });
+  const row = data.find(r => r.classification_desc.trim() === 'Total Outlays');
   if (!row) return null;
   return Number(row.current_fytd_net_outly_amt);
 }
@@ -120,14 +120,14 @@ async function getUSMunicipality(supabase) {
 async function main() {
   console.log(`\n=== Function lens from the MTS: FY${FY} (record_date ${FY_DATE}) ===`);
 
-  const url = `${API}/v1/accounting/mts/mts_table_9?filter=record_date:eq:${FY_DATE}&page%5Bsize%5D=300`;
+  // ⭐ The hand-written short-read check that used to live here was RIGHT, and
+  // it was the only one of the eight federal reads that had one. It is now the
+  // module's job, so every read gets it — plus the distinct-id check it lacked,
+  // which is the half that catches overlap rather than truncation.
+  const url = `${API}/v1/accounting/mts/mts_table_9?filter=record_date:eq:${FY_DATE}`;
   console.log(`Fetching T9: ${url}`);
-  const d = await fetchJson(url);
-  const rows = d.data ?? [];
+  const rows = await fetchFiscalDataAll(url, { label: `MTS Table 9 FY${FY}` });
   if (!rows.length) throw new Error(`No T9 rows for ${FY_DATE} — the statement may not be filed yet`);
-  if (rows.length < d.meta['total-count']) {
-    throw new Error(`Short read: ${rows.length} of ${d.meta['total-count']} rows — raise page size`);
-  }
 
   const { tree, total, dropped } = buildOutlayFunctionTree(rows);
   const droppedTotal = dropped.reduce((s, x) => s + x.value, 0);
