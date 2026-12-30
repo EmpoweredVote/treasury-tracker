@@ -106,7 +106,21 @@ describe('the cursor-resume job is safe to schedule', () => {
 
   it('3 · will not resume a source that was synced in the last few minutes', () => {
     const f = flat(FN.body);
-    expect(f).toMatch(/last_synced_at < now\(\) - interval '\d+ minutes'/i);
+    const m = /last_synced_at < now\(\) - interval '(\d+) minutes'/i.exec(f);
+    expect(m, 'the staleness guard is gone').not.toBeNull();
+
+    // ⭐ PIN A FLOOR, NOT THE VALUE. The guard is tunable — it went 10 -> 3
+    // minutes once the gap was actually measured — but it must stay above the
+    // worst real inter-page gap or a resume tick can fire into a live
+    // orchestrator run. MEASURED 2026-12-30 over 20 pages of the biggest source
+    // in the fleet: avg gap 9.8s, MAX 56.5s. Two minutes is ~2x that worst case
+    // and is the lowest value this guard may take without a fresh measurement.
+    expect(
+      Number(m[1]),
+      `staleness guard is ${m[1]} minutes — the worst measured gap between pages `
+      + 'of a live run was 56.5s, so anything under 2 minutes needs a new measurement first',
+    ).toBeGreaterThanOrEqual(2);
+
     expect(
       f,
       'sync_status alone cannot tell "abandoned" from "between batches"',
@@ -118,10 +132,31 @@ describe('the cursor-resume job is safe to schedule', () => {
     expect(flat(FN.body)).toMatch(/ORDER BY ds\.priority DESC, ds\.name/i);
   });
 
-  it('the migration actually schedules the job', () => {
-    const f = flat(FN.text);
-    expect(f).toMatch(/cron\.schedule\('treasury-cursor-resume'/i);
-    // and proves the job is active rather than trusting the returned id
-    expect(f).toMatch(/from cron\.job where jobname = 'treasury-cursor-resume' and active/i);
+  // ⚠ SCOPE: scheduling happens ONCE, in its own migration, while the function
+  // is re-created by later ones (the guard interval was tuned 10 -> 3 minutes).
+  // An earlier version of this test read only the newest migration that creates
+  // the function, so it went red the moment the function was tuned without
+  // re-scheduling — the test was wrong, not the change. Look across the whole
+  // history instead.
+  describe('the job stays scheduled across the migration history', () => {
+    const texts = files.map((f) => ({ file: f, text: readFileSync(join(MIGRATIONS, f), 'utf8') }));
+    const schedulers = texts.filter((t) => /cron\.schedule\('treasury-cursor-resume'/i.test(t.text));
+    const unschedulers = texts.filter((t) => /cron\.unschedule\('treasury-cursor-resume'\)/i.test(t.text));
+
+    it('some migration schedules it, and proves it is ACTIVE', () => {
+      expect(schedulers.length, 'no migration schedules treasury-cursor-resume').toBeGreaterThan(0);
+      // `cron.schedule` returning an id is not the same as a job that will run.
+      const provesActive = schedulers.some((t) =>
+        /from cron\.job\s+where jobname = 'treasury-cursor-resume' and active/i.test(flat(t.text)));
+      expect(provesActive, 'nothing reads the job back to prove it is active').toBe(true);
+    });
+
+    it('nothing unschedules it without scheduling it again in the same migration', () => {
+      const orphaned = unschedulers
+        .filter((t) => !/cron\.schedule\('treasury-cursor-resume'/i.test(t.text))
+        .map((t) => t.file);
+      expect(orphaned, `these migrations unschedule the job and never restore it: ${orphaned.join(', ')}`)
+        .toEqual([]);
+    });
   });
 });
