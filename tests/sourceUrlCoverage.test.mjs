@@ -20,14 +20,27 @@ import { familyOf } from '../scripts/lib/sourceUrlProbe.mjs';
 describe('the uncited baseline as shipped', () => {
   const total = Object.values(UNCITED_BASELINE.families).reduce((a, b) => a + b, 0);
 
-  it('carries 145 uncited budgets across 42 families', () => {
+  it('carries 117 uncited budgets across 40 families', () => {
     // ⭐ 298/50 → 145/42 on 2026-12-16: all eight US federal families, 153
     // budgets, cited at once. See the baseline's own header — the pay-down was
     // forced by `budgets_graded_rows_need_a_source_url`, a CHECK constraint
     // that makes an audit grade unwritable without a retrievable document, so
     // the citation debt and the provenance debt turned out to be one debt.
-    expect(total).toBe(145);
-    expect(Object.keys(UNCITED_BASELINE.families)).toHaveLength(42);
+    //
+    // ⭐ 145/42 → 117/40 on 2026-12-29: both Sacramento families, 28 budgets.
+    // ⚠⚠ THIS ONE IS A PAY-DOWN BEING *CLAIMED*, NOT EARNED TODAY. The rows
+    // were cited before 2026-12-16 and the baseline was never lowered, so for
+    // 13 days the ratchet sat 28 above the live figure — which is exactly 28
+    // rows of regression it would have absorbed in silence. Verified on the
+    // stored rows before editing: 14 + 14 budgets, FY2013–FY2026, 0 uncited,
+    // 14 distinct URLs each (one per year, not one page repeated).
+    expect(total).toBe(117);
+    expect(Object.keys(UNCITED_BASELINE.families)).toHaveLength(40);
+  });
+
+  it('⛔ does not carry either Sacramento family — both were paid 2026-12-29', () => {
+    const sac = Object.keys(UNCITED_BASELINE.families).filter((k) => k.startsWith('Sacramento'));
+    expect(sac).toEqual([]);
   });
 
   it('⛔ does not carry any US federal family — all eight were paid 2026-12-16', () => {

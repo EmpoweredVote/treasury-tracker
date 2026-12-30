@@ -4,12 +4,10 @@
  * ⚠⚠⚠ THIS IS THE DEGENERATE CASE OF THE DEAD-CITATION DEFECT. A budget with a
  * broken `source_url` asks the reader to believe a figure and hands them a link
  * that fails; a budget with no `source_url` asks them to believe it and hands
- * them nothing. This table records 145 budgets in the second state — while the
- * LIVE count on 2026-12-16 is 117, because Sacramento's 28 were cited at some
- * point without either baseline being updated (verifyProvenanceGate reports
- * them as "better, linkless 14→0" twice). A ratchet whose baseline sits ABOVE
- * the live figure still holds; it just has 28 rows of credit nobody claimed.
- * Either way it is around 0.02% of the
+ * them nothing. This table records 117 budgets in the second state, and as of
+ * 2026-12-29 that is EXACTLY the live count — Sacramento's 28 were claimed
+ * (see the note on the table below) and the baseline no longer sits above the
+ * measurement. Either way it is around 0.02% of the
  * fleet (~585,300 rows: `pg_class.reltuples` for `treasury.budgets`, read
  * 2026-11-13) — so `verify:source-urls` failing on their EXISTENCE would be
  * red from the first run, and a gate that is red by design is a gate nobody
@@ -163,11 +161,21 @@
  * document. ⭐ The citation debt and the provenance debt were the same debt,
  * which is a thing to look for in the families still listed below.
  *
- * ⚠ What is left is 145 budgets across 42 families, none of them over 24, so
+ * ── ⭐⭐ AND SACRAMENTO'S 28, ON 2026-12-29 ────────────────────────────────
+ *
+ * Both Sacramento families, every member cited, so they too are gone from the
+ * table rather than lowered. 145 → 117 budgets, 42 → 40 families.
+ *
+ * ⚠ What is left is 117 budgets across 40 families, none of them over 24, so
  * the next pay-down is one-by-one rather than wholesale: Bloomington's blocked
  * checkbook (24 + 11), and what remains of the laptop-path backlog —
- * Sacramento 28, San Francisco 8, San José 8, Bakersfield 4, Fremont 4,
- * Richardson 3.
+ * San Francisco 8, San José 8, Bakersfield 4, Fremont 4, Richardson 3.
+ *
+ * ⚠ FIVE OF THE 117 CANNOT BE PAID BY THE STAMPER AT ALL, and they are named
+ * here so nobody re-surveys them: the 4 `ArcGIS: …LA_County_Employee_Salaries`
+ * rows and the 1 `LA County Open Data - Employee Salaries` row have NO
+ * `data_sources` row of that name, so `citeNonStatementSources.mjs` has nothing
+ * to copy. Measured 2026-12-29. That is a registry gap, not citation debt.
  *
  * ⚠ A targeted UPDATE on `source_url` only, NEVER a re-load: re-running a
  * loader re-mints `budgets.id` and stales the id-keyed frozen registry.
@@ -195,9 +203,25 @@ export const UNCITED_BASELINE = {
     //   101 → whitehouse.gov/omb/…/supplemental-materials/   (PBD, both lenses)
     //    50 → whitehouse.gov/omb/…/historical-tables/        (Hist 2.1)
     //     2 → fiscaldata.treasury.gov/datasets/monthly-treasury-statement/…
+    // ⭐⭐ SACRAMENTO'S 28 — BOTH FAMILIES — ARE PAID, and like the federal
+    // eight they are REMOVED rather than lowered, because every member of each
+    // is cited. Measured on the stored rows 2026-12-29, not taken from the
+    // gate's notice:
+    //
+    //   Sacramento Operating Budget   14 rows  FY2013–FY2026  0 uncited  14 distinct URLs
+    //   Sacramento Revenue Budget     14 rows  FY2013–FY2026  0 uncited  14 distinct URLs
+    //
+    // ⭐ 14 DISTINCT URLS, NOT ONE REPEATED — a citation per fiscal year, which
+    // is the shape this family should have. A single URL across 14 years would
+    // have been the laptop-path backlog paid with the wrong thing.
+    //
+    // ⚠⚠ THE CREDIT WAS 13 DAYS OLD. These rows were cited at some point before
+    // 2026-12-16; the header of this file has described the resulting 145-vs-117
+    // gap since then, and `verifyProvenanceGate` reported "better, linkless
+    // 14→0" twice on every run in between. A ratchet sitting ABOVE the live
+    // figure still holds — it just carries credit nobody claimed, and it hides
+    // the next regression by exactly that much.
     "bloomington-open-data": 24,
-    "Sacramento Operating Budget": 14,
-    "Sacramento Revenue Budget": 14,
     "Bloomington Public Contracts": 11,
     "cambridge-open-data": 8,
     "Leonardtown Operating Budget": 6,
