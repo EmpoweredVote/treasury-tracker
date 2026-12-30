@@ -20,7 +20,7 @@ import { familyOf } from '../scripts/lib/sourceUrlProbe.mjs';
 describe('the uncited baseline as shipped', () => {
   const total = Object.values(UNCITED_BASELINE.families).reduce((a, b) => a + b, 0);
 
-  it('carries 103 uncited budgets across 36 families', () => {
+  it('carries 98 uncited budgets across 35 families', () => {
     // ⭐ 298/50 → 145/42 on 2026-12-16: all eight US federal families, 153
     // budgets, cited at once. See the baseline's own header — the pay-down was
     // forced by `budgets_graded_rows_need_a_source_url`, a CHECK constraint
@@ -42,11 +42,15 @@ describe('the uncited baseline as shipped', () => {
     // than closed by writing early to make the number true — which is the one
     // thing `feedback_writes_wait_for_merge` forbids.
     //
-    // ⚠ McKinney Revenue's 5 were in this pay-down and came back out. Their
-    // URLs probe clean and are already in `data_sources.base_url`; it is the
-    // FIGURE that fails. See the baseline's header for the five deltas.
-    expect(total).toBe(103);
-    expect(Object.keys(UNCITED_BASELINE.families)).toHaveLength(36);
+    // ⚠ McKinney Revenue's 5 were in this pay-down and came back out, because
+    // their URLs probed clean while the FIGURE was wrong.
+    //
+    // ⭐ 103/36 → 98/35 on 2026-12-30: McKinney Revenue 5, after PR #522
+    // repaired all five figures and the reader that produced them. The repair
+    // was APPLIED to production before the citation was written, and the
+    // citing migration fences on the repaired totals rather than assuming it.
+    expect(total).toBe(98);
+    expect(Object.keys(UNCITED_BASELINE.families)).toHaveLength(35);
   });
 
   it('⛔ does not carry the four families 20261229120000 cited', () => {
@@ -80,26 +84,31 @@ describe('the uncited baseline as shipped', () => {
     expect(UNCITED_BASELINE.families['cambridge-open-data']).toBe(8);
   });
 
-  it('⛔⛔ still carries McKinney Revenue — a probed URL is not a cleared figure', () => {
-    // ⚠⚠ THE ONE ENTRY HERE THAT A FUTURE PASS WILL BE TEMPTED TO CLEAR IN A
-    // SINGLE LINE. These five already have their address: the same five
-    // mckinneytexas.org ArchiveCenter URLs sit in `data_sources.base_url` and
-    // in `scripts/processRevenuePDF.js`'s own SOURCES catalogue, all five
-    // answer 200 with a real PDF, and a bogus-id control 404s. Everything a
-    // citation needs is in hand.
+  it('⛔ does not carry McKinney Revenue — the figure was repaired FIRST', () => {
+    // ⚠⚠ THIS TEST USED TO ASSERT THE OPPOSITE, AND THE REVERSAL IS THE POINT.
+    // From 2026-12-29 it pinned this family at 5 and said "cite them after the
+    // figure repair, never before". That condition is now satisfied, so the
+    // pin is retired rather than worked around — but ONLY because the repair
+    // landed, not because the pin was inconvenient.
     //
-    // ⛔ It is the FIGURE that fails, and it fails in the direction a tie
-    // cannot see — re-running the loader's own parser reproduces all five
-    // stored totals exactly, because the stored total IS that parser's
-    // output. Against McKinney's printed "Total Revenues", read by word
-    // coordinates, every year is wrong: FY2021-23 and FY2025 short by
-    // $3.9M-$6.1M, FY2024 HIGH by $3,686,745 because a printed subtotal was
-    // loaded as a leaf. ⭐ Each year is confirmed by the NEXT year's book,
-    // which restates it in its Original Budget column, and no TT total appears
-    // anywhere in that chain. Citing these would point a reader at a document
-    // that contradicts the number beside it. Cite them after the figure repair,
-    // never before. Measured 2026-12-29; deltas in the baseline's header.
-    expect(UNCITED_BASELINE.families['McKinney Revenue']).toBe(5);
+    // ⛔ The five URLs were never the problem. They sat in
+    // `data_sources.base_url` and in `scripts/processRevenuePDF.js`'s own
+    // SOURCES catalogue the whole time, all five answered with a real PDF, and
+    // a bogus-id control 404'd. Everything a citation needs was in hand on day
+    // one, which is exactly why this was dangerous: it looked like a one-line
+    // job. It was the FIGURE that failed, in the direction a tie cannot see —
+    // re-running the loader's own parser reproduced all five stored totals
+    // exactly, because the stored total WAS that parser's output.
+    //
+    // ⭐ What actually cleared it: PR #522 replaced the `pdftotext` reader
+    // (whose text layer binds money to the PRECEDING printed row, so a parser
+    // patch was impossible) with a coordinate reader gated on the publisher's
+    // own three-way cross-foot, re-derived all five years, and repaired them in
+    // place. Then 20261230140000_cite_mckinney_revenue.sql cited them behind a
+    // fence that asserts each row's total_budget equals its REPAIRED value, so
+    // the ordering this test used to enforce by hand is now enforced by the
+    // migration itself.
+    expect(UNCITED_BASELINE.families['McKinney Revenue']).toBeUndefined();
   });
 
   it('⛔ does not carry either Sacramento family — both were paid 2026-12-29', () => {
