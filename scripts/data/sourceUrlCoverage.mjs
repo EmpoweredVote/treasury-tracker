@@ -4,9 +4,9 @@
  * ⚠⚠⚠ THIS IS THE DEGENERATE CASE OF THE DEAD-CITATION DEFECT. A budget with a
  * broken `source_url` asks the reader to believe a figure and hands them a link
  * that fails; a budget with no `source_url` asks them to believe it and hands
- * them nothing. This table records 103 budgets in the second state, and that
+ * them nothing. This table records 98 budgets in the second state, and that
  * number takes effect on the stamp that follows this PR's merge — production
- * writes wait for merge, so until then the live count is 117. ⚠ A baseline
+ * writes wait for merge, so until then the live count is 103. ⚠ A baseline
  * that sits ABOVE the live figure still "holds", it just carries credit
  * nobody claimed and hides the next regression by exactly that much, which is
  * what Sacramento's 28 did for 13 days. Either way it is around 0.02% of the
@@ -135,7 +135,7 @@
  * families carry one `data_source` per town, 351 of them, three times over) and
  * the fiscal year is stripped wherever it sits, including the middle of the
  * federal names. That collapses every distinct `data_source` string still
- * carrying an uncited budget to these 36 families — small enough that every
+ * carrying an uncited budget to these 35 families — small enough that every
  * one is named here rather than hidden in a tail bucket, so a new uncited year
  * moves a COUNT a reviewer can see.
  *
@@ -174,8 +174,16 @@
  * leave the table rather than being lowered. 117 → 103 budgets, 40 → 36
  * families. See 20261229120000_cite_sf_prosper.sql.
  *
- * ⛔⛔ MCKINNEY REVENUE'S 5 WERE IN THIS PAY-DOWN AND WERE TAKEN BACK OUT, AND
- * THE REASON IS NOT A MISSING URL — IT IS THE FIGURE. The address was never in
+ * ── ⭐⭐ AND FIVE MORE, ON 2026-12-30 ──────────────────────────────────────
+ *
+ * McKinney Revenue 5 — the whole family, so it leaves the table too.
+ * 103 → 98 budgets, 36 → 35 families. See
+ * 20261230140000_cite_mckinney_revenue.sql. ⚠ This one was NOT a stamping
+ * job; it took a figure repair first, and the story is below because the
+ * trap in it is the most expensive one this file records.
+ *
+ * ⛔⛔ MCKINNEY REVENUE'S 5 WERE IN THE 2026-12-29 PAY-DOWN AND WERE TAKEN
+ * BACK OUT, AND THE REASON WAS NOT A MISSING URL — IT WAS THE FIGURE. The address was never in
  * question: `treasury.data_sources.base_url` already holds the same five
  * mckinneytexas.org ArchiveCenter URLs that `scripts/processRevenuePDF.js`
  * declares in its own SOURCES catalogue, and all five answer 200 with a real
@@ -220,11 +228,29 @@
  * carry the neighbouring row's label. Taxes and Franchise Fees are correct in
  * all five years; nothing else is.
  *
- * ⛔ So these 5 stay in this table, and NOT because the link is missing. A
+ * ⛔ So these 5 stayed in this table, and NOT because the link was missing. A
  * citation would have put a reader one click from a document that contradicts
- * the figure beside it, which is worse than no link at all. The repair is a
- * figure repair — fix the parser against the coordinate read, re-derive, and
- * flag the rows meanwhile — and the citation follows it. Measured 2026-12-29.
+ * the figure beside it, which is worse than no link at all.
+ *
+ * ── ✅ RESOLVED, AND THEN CITED — 2026-12-30 ───────────────────────────────
+ *
+ * PR #522 repaired all five figures and DELETED the `pdftotext` reader that
+ * produced them (`parseMcKinneyFormat` is gone; `parsePDF` routes `mckinney`
+ * to `scripts/extractMcKinneyRevenue.py`, which reads word boxes and REFUSES
+ * to emit a tree the book's own arithmetic rejects). Applied to production the
+ * same day: 5 totals, 25 categories, 75 leaves, `budgets.id` preserved.
+ *
+ * ⚠ The remedy first written here — "fix the parser against the coordinate
+ * read" — was WRONG, and that is worth keeping. Poppler binds each money cell
+ * to the PRECEDING printed row and the shift RESETS at every category header,
+ * so the row association is destroyed before any JS sees it. There was nothing
+ * in the text layer left to repair; the extraction METHOD had to change.
+ *
+ * ⭐ Only then were the 5 cited, by 20261230140000_cite_mckinney_revenue.sql,
+ * which does not take the repair on trust: a fence asserts each row's
+ * `total_budget` equals its REPAIRED value before any URL is written, so
+ * citing these against the old figures is impossible rather than merely
+ * discouraged. 103 → 98 budgets, 36 → 35 families.
  *
  * ⚠⚠ SAN FRANCISCO WAS NEVER LAPTOP-PATH DEBT, AND THIS FILE SAID IT WAS.
  * The note below used to list "San Francisco 8" as part of the laptop-path
@@ -239,12 +265,12 @@
  * before citing. The `data_sources.base_url` still reads the stale host — a
  * registry follow-up, deliberately not bundled into a source_url repair.
  *
- * ⚠ What is left is 103 budgets across 36 families, none of them over 24, so
+ * ⚠ What is left is 98 budgets across 35 families, none of them over 24, so
  * the next pay-down is one-by-one rather than wholesale: Bloomington's blocked
  * checkbook (24 + 11), and what remains of the laptop-path backlog —
  * San José 8, Bakersfield 4, Fremont 4, Richardson 3.
  *
- * ⚠⚠ THIRTEEN OF THE 103 CANNOT BE PAID BY THE STAMPER AT ALL — it was five
+ * ⚠⚠ THIRTEEN OF THE 98 CANNOT BE PAID BY THE STAMPER AT ALL — it was five
  * until 2026-12-29 — and they are named here so nobody re-surveys them. None
  * has a `data_sources` row of its name, so `citeNonStatementSources.mjs` has
  * nothing to copy:
@@ -314,7 +340,6 @@ export const UNCITED_BASELINE = {
     "Bloomington Public Contracts": 11,
     "cambridge-open-data": 8,
     "Leonardtown Operating Budget": 6,
-    "McKinney Revenue": 5,
     "ArcGIS:https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/LA_County_Employee_Salaries/FeatureServer/0": 4,
     "Empowered Vote Financial Records": 4,
     "San Jose General Fund Operating Budget": 4,
