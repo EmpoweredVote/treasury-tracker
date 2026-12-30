@@ -66,6 +66,17 @@ const SUITES = [
   // ⚠ These decide whether a row may claim `audit_grade = audited_gaap`, which
   // is a public claim about a government's books. Both are stdlib-only and need
   // no PDF, so they run anywhere.
+  // ⛔⛔ THE McKINNEY REVENUE READER. For years `processRevenuePDF.js` read
+  // these books through `pdftotext -layout`, which binds each money cell to the
+  // PRECEDING printed row — so all five published McKinney revenue totals were
+  // wrong, and the surviving line items carried a NEIGHBOUR's money under their
+  // own name. Nothing caught it, because re-running the loader reproduced the
+  // stored figures exactly: the stored figure WAS that parser's output.
+  //
+  // ⚠ These tests pin the label-to-money binding on the exact rows the text
+  // layer got wrong, so a return to a line-oriented read fails here first. It
+  // imports pdfplumber at module load.
+  { name: 'extractMcKinneyRevenue', file: 'scripts/extractMcKinneyRevenue.selftest.py', requires: ['pdfplumber'] },
   { name: 'opinionPresence', file: 'scripts/verifyCoKsOpinions.py', args: ['--selftest'], requires: [] },
   { name: 'opinionType', file: 'scripts/checkOpinionType.py', args: ['--selftest'], requires: [] },
 ];
