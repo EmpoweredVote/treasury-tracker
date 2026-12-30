@@ -18,10 +18,12 @@
  *   node scripts/processRevenuePDF.js --dry-run
  */
 
-import { execSync } from 'node:child_process';
+import { execSync, spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { resolvePython } from './lib/pythonBin.mjs';
 import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 
@@ -72,161 +74,100 @@ async function downloadPDF(url, dest) {
   await pipeline(res.body, createWriteStream(dest));
 }
 
-// ── McKinney format parser ────────────────────────────────────────────────────
+// ── McKinney format reader ────────────────────────────────────────────────────
 // "STATEMENT OF GENERAL FUND REVENUES"
-// McKinney spreads column headers across 3 lines so we detect column positions
-// from the first full data row (4+ comma-grouped numbers) instead.
-// Some categories (Franchise Fees) have actuals on one line and budget values on
-// a blank-label continuation line — handled via a pendingRow pattern.
-function parseMcKinneyFormat(lines) {
-  // Find section (not TOC entry)
-  let start = -1;
-  for (let i = 0; i < lines.length; i++) {
-    if (!lines[i].includes('STATEMENT OF GENERAL FUND REVENUES')) continue;
-    for (let j = i + 1; j < Math.min(i + 12, lines.length); j++) {
-      if (/FY\s*\d{2}/.test(lines[j])) { start = i; break; }
-    }
-    if (start >= 0) break;
-  }
-  if (start < 0) return null;
+//
+// ⛔⛔ THERE IS NO `parseMcKinneyFormat` ANY MORE, AND THAT IS DELIBERATE.
+//
+// A `pdftotext -layout` parser lived here from the first load until
+// 2026-12-29, and all five published McKinney revenue figures were WRONG the
+// whole time — FY2021-23 and FY2025 short by $3.9M-$6.1M, FY2024 HIGH by
+// $3,686,745. Almost every line item under them was wrong too, carrying a
+// NEIGHBOURING row's money under its own name.
+//
+// ⚠⚠ THE TEXT LAYER IS NOT RECOVERABLE, SO A PARSER PATCH CANNOT FIX IT.
+// Poppler binds each money cell to the PRECEDING printed row, so inside every
+// category the amounts are shifted UP one line against their labels, and the
+// shift RESETS at each category header:
+//
+//     Licenses & Permits                 1,002,418 ...  1,405,445   <- Business Licenses'
+//           Business Licenses and Permits 8,247,734 ... 6,700,000   <- Building Permits'
+//           Building Permits                                        <- nothing at all
+//
+// The row association is destroyed before any JavaScript sees it. The old
+// parser's blank-label continuation rule was an attempt to cope with the
+// symptom, and it is what silently DROPPED one detail row from each of three
+// categories, every year.
+//
+// ⭐ The replacement reads WORD COORDINATES and refuses to emit anything the
+// publisher's own arithmetic rejects. See scripts/extractMcKinneyRevenue.py —
+// it carries the full evidence, including the cross-foot that decides between
+// the two readings without having to prefer one library over another.
+//
+// ⚠ DO NOT "restore" a pdftotext path for McKinney as a fallback. A fallback
+// that silently produces wrong figures is exactly the failure being removed.
 
-  // Collect section lines — stop before Transfers section or expenditures
-  const sectionLines = [];
-  for (let i = start; i < lines.length && sectionLines.length < 250; i++) {
-    const t = lines[i].trim();
-    if (sectionLines.length > 5 && (
-      /^STATEMENT OF GENERAL FUND EXPENDITURES/.test(t) ||
-      /^OVERVIEW OF GENERAL FUND/.test(t) ||
-      /^Total Revenues and Transfers/.test(t) ||
-      /^Transfers\b/.test(t)
-    )) break;
-    sectionLines.push(lines[i]);
-  }
+const MCKINNEY_EXTRACTOR = fileURLToPath(
+  new URL('./extractMcKinneyRevenue.py', import.meta.url));
 
-  // Detect column positions from first data row with 4+ comma-grouped numbers
-  const commaNumRe = /\d{1,3}(?:,\d{3})+/g;
-  let colPositions = null;
-  for (const line of sectionLines.slice(3, 50)) {
-    const matches = [...line.matchAll(commaNumRe)];
-    if (matches.length >= 4) {
-      colPositions = matches.map(m => m.index);
-      break;
-    }
-  }
-  if (!colPositions) return null;
+// ⚠⚠ THE INTERPRETER IS RESOLVED, NEVER NAMED. On Windows a bare `python`
+// is the Microsoft Store ALIAS STUB: it prints an install advert and exits
+// non-zero, which reads as a parse failure. `resolvePython()` probes for a
+// real version string, rejects that stub and honours $PYTHON; it is guarded by
+// tests/waSao.test.mjs and already used by ~15 scripts. A second copy of this
+// logic is how the two drift apart.
+//
+// ⚠ Several sibling loaders (processBakersfield.js, processFremont.js) still
+// hardcode `python` on win32 and therefore CANNOT run on a machine where the
+// alias stub is active. Not changed here — out of scope for this repair — but
+// it is the same trap.
 
-  // McKinney layout: [Actual FY-2, Actual FY-1, Orig Budget, EOY Estimate, Adopted Budget]
-  // (% change column at end does not have comma-grouped numbers so it's excluded)
-  const adoptedIdx = colPositions.length - 1;
-  const eoyIdx     = colPositions.length - 2;
-
-  // Midpoint-based zones for value assignment
-  const zones = colPositions.map((lo, i) => ({
-    lo: i === 0 ? 0 : Math.round((colPositions[i - 1] + lo) / 2),
-    hi: i + 1 < colPositions.length
-      ? Math.round((lo + colPositions[i + 1]) / 2)
-      : lo + 20,
-  }));
-
-  function extractCommaValues(line) {
-    const values = new Array(colPositions.length).fill(null);
-    for (const m of line.matchAll(/\(?\$? ?\d{1,3}(?:,\d{3})+\s*\)?/g)) {
-      const pos = m.index;
-      for (let i = 0; i < zones.length; i++) {
-        if (pos >= zones[i].lo && pos < zones[i].hi && values[i] === null) {
-          values[i] = parseMoney(m[0]);
-          break;
-        }
-      }
-    }
-    return values;
+function parseMcKinneyCoords(filePath) {
+  let raw;
+  try {
+    const out = spawnSync(resolvePython(),
+      [MCKINNEY_EXTRACTOR, filePath],
+      { maxBuffer: 8 * 1024 * 1024, encoding: 'utf8' });
+    if (out.status !== 0) throw Object.assign(new Error('extractor exited ' + out.status), { stderr: out.stderr });
+    raw = out.stdout;
+  } catch (e) {
+    // The extractor exits non-zero when the book's own cross-foots fail. That
+    // is a REFUSAL to publish an unverified figure, not a crash to work around.
+    console.error('  McKinney extractor refused this PDF:');
+    console.error('  ' + String(e.stderr || e.message).trim().split('\n').join('\n  '));
+    return null;
   }
 
-  // Label = everything before the first number indicator (dollar sign, paren, or comma-grouped digit)
-  // Also strip trailing percentage/numeric noise (e.g. "  -1.5%")
-  function getLabel(line) {
-    const m = /\$\s*\d|\(\s*\d|\d{1,3}(?:,\d{3})+/.exec(line);
-    return line.slice(0, m ? m.index : line.length)
-      .replace(/\s+[-\d.]+%?\s*$/, '').trim();
-  }
+  const data = JSON.parse(raw);
 
-  // Get fiscal year: max "FY XX-YY" year seen in the first 15 header lines
-  let adoptedFY = null;
-  for (const line of sectionLines.slice(0, 15)) {
-    for (const m of line.matchAll(/FY\s*\d{2}-(\d{2})/g)) {
-      const suffix = parseInt(m[1], 10);
-      const fy = suffix < 50 ? 2000 + suffix : 1900 + suffix;
-      if (!adoptedFY || fy > adoptedFY) adoptedFY = fy;
-    }
-  }
-
-  // Categories with sub-items: capture sub-items instead of the category total
-  const TOP_CATS = new Set(['Taxes', 'Licenses & Permits', 'Charges and Fines', 'Other Revenues']);
-  const SKIP_RE  = /^Total\b|^TOTAL\b|^BEGINNING\b|^REVENUES$/;
-
-  let currentDept = 'General Fund Revenue';
+  // Flatten to the row shape buildTree() consumes. `department` is the printed
+  // revenue category, `category` the line item beneath it — the same mapping
+  // the previous reader used, so the stored tree keeps its shape.
   const rows = [];
-  let pendingRow = null;
-
-  function flushPending() {
-    if (!pendingRow) return;
-    const adopted = pendingRow.values[adoptedIdx] ?? null;
-    const actual  = pendingRow.values[eoyIdx]     ?? null;
-    if ((adopted !== null || actual !== null) && !(adopted === 0 && actual === 0)) {
+  for (const cat of data.categories) {
+    for (const item of cat.items) {
       rows.push({
-        department:      pendingRow.dept,
-        category:        pendingRow.cat,
-        approved_amount: adopted,
-        actual_amount:   actual,
+        department:      cat.name,
+        category:        item.name,
+        approved_amount: item.amount,
+        actual_amount:   item.eoy,
         fund: 'General Fund',
       });
     }
-    pendingRow = null;
   }
 
-  for (const line of sectionLines) {
-    const t = line.trim();
-    if (!t) continue;
-    if (/^STATEMENT OF|City of McKinney|Annual Budget|^Page \d+|Return to Top/.test(t)) continue;
-    if (/\bActual\b|\bBudget\b|\bAdopted\b|\bEstimate\b/.test(t) && !/\d{5,}/.test(t)) continue;
-    if (/^FY\s*\d{2}/.test(t) && !/\d{5,}/.test(t)) continue;
-    if (/% of Chg|EOY\s*\//i.test(t)) continue;
-
-    const values  = extractCommaValues(line);
-    const hasData = values.some(v => v !== null);
-    const label   = getLabel(line);
-    const isSubItem = /^[ \t]{4}/.test(line);
-
-    // Blank-label continuation: merge into pending row
-    if (!label && hasData) {
-      if (pendingRow) {
-            for (let i = 0; i < values.length; i++) {
-          if (values[i] !== null && pendingRow.values[i] === null)
-            pendingRow.values[i] = values[i];
-        }
-      }
-      continue;
-    }
-
-    flushPending();
-
-    if (!label) continue;
-    if (SKIP_RE.test(label)) continue;
-    if (/^FY\s*\d{2}/.test(label)) continue;
-
-    // Non-indented labels update department
-    if (!isSubItem) currentDept = label;
-
-    if (!hasData) continue;
-
-    // Category totals (sub-items carry the real detail)
-    if (TOP_CATS.has(label) && !isSubItem) continue;
-
-    pendingRow = { dept: currentDept, cat: label, values };
-  }
-  flushPending();
-
-  return { rows, fiscalYear: adoptedFY, colInfo: { colCount: colPositions.length, adoptedIdx, eoyIdx } };
+  return {
+    rows,
+    fiscalYear: data.fiscal_year,
+    colInfo: {
+      colCount:   data.columns.count,
+      adoptedIdx: data.columns.adopted_index,
+      eoyIdx:     data.columns.end_of_year_index,
+    },
+    // Carried for the load log: the figure the book PRINTS, which buildTree's
+    // own total must equal. Checked at the call site.
+    printedTotal: data.total_revenues,
+  };
 }
 
 // ── Frisco format parser ──────────────────────────────────────────────────────
@@ -804,6 +745,12 @@ function parseLongviewFormat(lines) {
 
 // ── Parse a PDF file ──────────────────────────────────────────────────────────
 function parsePDF(filePath, format) {
+  // ⚠⚠ McKinney is read by WORD COORDINATES and never by pdftotext. Its
+  // text layer binds money cells to the wrong printed row; see the tombstone
+  // above parseMcKinneyCoords. Routed BEFORE the pdftotext call so no
+  // -layout text is produced for it even by accident.
+  if (format === 'mckinney') return parseMcKinneyCoords(filePath);
+
   let text;
   try {
     text = execSync('pdftotext -layout "' + filePath + '" -', {
@@ -818,7 +765,9 @@ function parsePDF(filePath, format) {
   if (format === 'longview') return parseLongviewFormat(lines);
   if (format === 'allen')    return parseAllenFormat(lines);
   if (format === 'frisco')   return parseFriscoFormat(lines);
-  return parseMcKinneyFormat(lines);
+  // ⚠ No silent default. An unknown format used to fall through to the
+  // McKinney parser, which is how a wrong reader reaches a new city.
+  throw new Error('parsePDF: unknown format ' + JSON.stringify(format));
 }
 
 // ── Build JSON tree ───────────────────────────────────────────────────────────
@@ -934,6 +883,19 @@ async function main() {
 
     const { rows, fiscalYear, colInfo } = parsed;
     const { jsonTree, total } = buildTree(rows);
+
+    // ⚠⚠ THE TREE MUST EQUAL THE FIGURE THE BOOK PRINTS.
+    // Where the reader knows the publisher's own total (McKinney), the number
+    // about to be published is checked against it rather than trusted. The
+    // defect this guards against published five wrong McKinney totals for
+    // years precisely because nothing ever compared the two.
+    if (parsed.printedTotal != null && total !== parsed.printedTotal) {
+      console.error('  REFUSING ' + src.city + ' FY' + (fiscalYear ?? src.fy)
+        + ': tree totals ' + total.toLocaleString()
+        + ' but the book prints ' + parsed.printedTotal.toLocaleString()
+        + ' (delta ' + (total - parsed.printedTotal).toLocaleString() + ')');
+      continue;
+    }
 
     // Use the fiscal year from the PDF, not the source catalogue (they may differ for multi-year PDFs)
     const loadFY = fiscalYear ?? src.fy;

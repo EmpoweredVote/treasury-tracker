@@ -1,8 +1,9 @@
 # Python dependencies for the extractor selftests (`npm run test:acfr`).
 #
-# ⚠ Only `acfrGfCoords` needs anything third-party — `acfrGF.selftest.py` is
-# stdlib-only, which is why its 183 tests can run anywhere. `acfrGfCoords`
-# imports pdfplumber at module load, so its 39 tests need this installed.
+# ⚠ Only the COORDINATE readers need anything third-party — `acfrGF.selftest.py`
+# and `nySchoolAcfrGF` are stdlib-only, which is why their tests can run
+# anywhere. `acfrGfCoords`, `extractSanJose` and `extractMcKinneyRevenue` each
+# import pdfplumber at module load, so they need this installed.
 #
 # ⚠ PINNED so CI and a developer machine agree. `acfrGfCoords` reads GLYPH
 # COORDINATES, and the coordinates a PDF library reports are its own answer, not
