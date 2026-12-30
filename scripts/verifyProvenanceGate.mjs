@@ -45,20 +45,34 @@ export async function measure(client) {
   for (let from = 0; ; from += 1000) {
     // ⚠ A paged read needs a total order — broken five times in this repo.
     const { data, error } = await client.schema('treasury').from('budgets')
-      .select('id,data_source,source_url,dataset_type,audit_grade').order('id').range(from, from + 999);
+      .select('id,data_source,source_url,source_date,dataset_type,audit_grade').order('id').range(from, from + 999);
     if (error) throw new Error(`budgets read failed: ${error.message}`);
     for (const r of data) {
-      const e = fam.get(r.data_source) ?? { rows: 0, linkless: 0, types: new Set(), decayed: 0 };
+      const e = fam.get(r.data_source)
+        ?? { rows: 0, linkless: 0, dateless: 0, types: new Set(), decayed: 0 };
       e.rows += 1;
-      if (r.source_url == null || String(r.source_url).trim() === '') e.linkless += 1;
+      const linkless = r.source_url == null || String(r.source_url).trim() === '';
+      if (linkless) e.linkless += 1;
+      // ⚠ CITED BUT UNDATED — a chip that renders the publisher's name and link
+      // with no "· as of <date>", so a reader cannot tell WHICH VINTAGE of the
+      // document they are being shown. Counted only where a link EXISTS: a
+      // linkless row's missing date is not a separate debt, it is the same one.
+      if (!linkless && r.source_date == null) e.dateless += 1;
       e.types.add(r.dataset_type);
       e.decayed += gradeDecayOf([r]);
       fam.set(r.data_source, e);
     }
     if (data.length < 1000) break;
   }
+  // ⚠ `dateless` is REPORTED, not ratcheted, and deliberately so. `toBaseline`
+  // records only {unregisteredRows, linkless}, so this field cannot reach
+  // scripts/data/provenanceDebtBaseline.json and cannot turn the gate red. It
+  // was 25,276 fleet-wide when first measured (2026-12-30) against 3,428
+  // sources — a ratchet seeded at that size would be a number nobody reads.
+  // Printing it keeps it visible until it has been surveyed properly.
   return [...fam.entries()].map(([data_source, e]) => ({
-    data_source, rows: e.rows, linkless: e.linkless, decayed: e.decayed,
+    data_source, rows: e.rows, linkless: e.linkless, dateless: e.dateless,
+    decayed: e.decayed,
     unregistered: missingAxes(data_source).length > 0,
     shapeAnswered: familyIsShapeAnswered(e.types),
   }));
@@ -92,6 +106,11 @@ async function main() {
   console.log(`families ${current.length.toLocaleString()}   rows ${r.totals.rows.toLocaleString()}`);
   console.log(`  unregistered rows ${r.totals.unregisteredRows.toLocaleString()}`);
   console.log(`  rows with no link ${r.totals.linkless.toLocaleString()}`);
+  // ⚠ Informational. See the note in measure(): this is NOT a ratchet, and a
+  // non-zero number here does not fail the gate. It is the count of rows whose
+  // chip renders a link but no "as of" date.
+  const dateless = current.reduce((n, s) => n + (s.dateless ?? 0), 0);
+  console.log(`  cited rows with no as-of date ${dateless.toLocaleString()}  (informational)`);
 
   for (const b of r.better.slice(0, 10)) {
     console.log(`  ✅ better  ${b.name}: unregistered ${b.wasUnregisteredRows}→${b.unregisteredRows}, linkless ${b.wasLinkless}→${b.linkless}`);
