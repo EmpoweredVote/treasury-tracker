@@ -23,27 +23,14 @@
  * CURATED_LOCAL object literals, which are code, not prose. banners.json carries neither a
  * geoid nor a focus, so this step cannot be skipped.
  *
- * 🔴🔴 `license_note` IS OVERLOADED, AND DROPPING IT WHOLESALE LOSES TWO THINGS THAT MATTER.
- * Measured across all 466 published assets on 2026-12-08:
+ * `license` is the complete licence identifier, "CC BY-SA 3.0 US" included. `modification` is
+ * an edit Essentials made to the picture, "brightened": CC BY and CC BY-SA ask that it be
+ * indicated, so it is carried as its own field. Both arrived with essentials#300, 2026-12-30.
+ * Until then they were tucked into `license_note` and the title, and this script guessed.
  *
- *     260  absent
- *     192  "( … )"   crop metadata — "(3941x2954, anchor 0.35)". Dropped: it describes
- *                    Essentials' crop, not the licensor's terms.
- *       6  "[ … ]"   A MODIFICATION — "[brightened]". CC BY and CC BY-SA ask that
- *                    modifications be indicated, so this is carried, as its own field.
- *       1  "US"      PART OF THE LICENCE NAME. states/WI.jpg is CC BY-SA 3.0 **US**, and
- *                    license_note is where the "US" ended up. Drop it and we publish the
- *                    wrong licence identifier.
- *       4  prose fragments — Essentials' own comment parser truncating a long note.
- *                    Allow-listed below by path, with the reason, so a NEW unrecognised
- *                    shape stops this run instead of being silently thrown away.
- *
- * ⚠ ESSENTIALS INDICATES A MODIFICATION IN TWO PLACES AND WE CAN ONLY READ ONE. Six assets
- * use "[brightened]" in the note; `cities/lynn.jpg` and `cities/newton.jpg` put "(horizon
- * leveled)" and "(leveled)" inside the TITLE instead. A title is free prose — it also holds
- * "(September 2023) 02" and "(6)" — so parsing parentheses out of it would manufacture
- * modification claims. Those two are therefore NOT carried. ▶ Worth asking Essentials to
- * move them into the note, where they can be read.
+ * `license_note` is now only Essentials' own crop notes, "( … )", and four prose fragments,
+ * allow-listed below by path. 🔴 ANY OTHER SHAPE STOPS THE RUN, "[ … ]" and a bare "US"
+ * included: each would be licence-bearing text in a field we do not publish.
  *
  * ── Why counties are keyed on geoid and cities on a name slug ─────────────────────────────
  *
@@ -110,25 +97,16 @@ const KNOWN_TRUNCATED_NOTES = new Map([
   ['cities/gary.jpg', '(own work,'],
 ]);
 
-/** A bare jurisdiction token on a Creative Commons licence: "CC BY-SA 3.0" + "US". */
-const JURISDICTION = /^[A-Z]{2,3}$/;
-
 /**
  * Splits a published asset into the credit the licence requires and, separately, any
  * modification that must be indicated.
  */
 function creditOf(a) {
   const note = a.license_note;
-  let license = a.license;
-  let modification = null;
 
   if (note !== undefined && note !== null && note !== '') {
     if (/^\(.*\)$/.test(note)) {
       // crop metadata — not the licensor's terms
-    } else if (/^\[.*\]$/.test(note)) {
-      modification = note.slice(1, -1).trim();
-    } else if (JURISDICTION.test(note)) {
-      license = `${license} ${note}`;
     } else if (KNOWN_TRUNCATED_NOTES.get(a.path) === note) {
       // a recorded Essentials parse artefact; carries nothing
     } else {
@@ -140,7 +118,7 @@ function creditOf(a) {
     }
   }
 
-  return { credit: `${a.author}, ${license}, via Wikimedia Commons`, modification };
+  return { credit: `${a.author}, ${a.license}, via Wikimedia Commons`, modification: a.modification ?? null };
 }
 
 /* ── the registry's structured tables ──────────────────────────────────────────────────── */
@@ -234,10 +212,11 @@ if (!federal) throw new Error('banners.json has no federal asset');
 
 /* ── emit ──────────────────────────────────────────────────────────────────────────────── */
 const q = (s) => JSON.stringify(s);
-const row = (k, v, quoteKey) =>
-  `  ${quoteKey ? q(k) : k}: { path: ${q(v.path)}, credit: ${q(v.credit)}` +
+const banner = (v) =>
+  `{ path: ${q(v.path)}, credit: ${q(v.credit)}` +
   `${v.modification ? `, modification: ${q(v.modification)}` : ''}` +
-  `${v.focus ? `, focus: ${q(v.focus)}` : ''} },`;
+  `${v.focus ? `, focus: ${q(v.focus)}` : ''} }`;
+const row = (k, v, quoteKey) => `  ${quoteKey ? q(k) : k}: ${banner(v)},`;
 
 const lines = [
   '/**',
@@ -268,7 +247,7 @@ const lines = [
   '  focus?: string;',
   '}',
   '',
-  `export const FEDERAL_BANNER: SharedBanner = { path: ${q(federal.path)}, credit: ${q(creditOf(federal).credit)} };`,
+  `export const FEDERAL_BANNER: SharedBanner = ${banner({ path: federal.path, ...creditOf(federal) })};`,
   '',
   '/** All 50 states, keyed by USPS abbreviation. Paths are whatever Essentials designates',
   "  * canonical, including -vN. DC is absent: there is no DC banner. */",
@@ -296,7 +275,7 @@ writeFileSync(OUT, `${lines.join('\n')}`);
 console.log(`wrote ${OUT}`);
 console.log(`  federal: 1   states: ${Object.keys(states).length}   counties: ${counties.size}   cities: ${cities.size}`);
 console.log(`  with a focus: counties ${[...counties.values()].filter((v) => v.focus).length}, cities ${[...cities.values()].filter((v) => v.focus).length}`);
-const mods = [...counties.values(), ...cities.values(), ...Object.values(states)].filter((v) => v.modification);
+const mods = [{ path: federal.path, ...creditOf(federal) }, ...counties.values(), ...cities.values(), ...Object.values(states)].filter((v) => v.modification);
 console.log(`  carrying a modification note: ${mods.length} — ${mods.map((v) => v.path).join(', ')}`);
 if (skipped.uncredited.length) console.log(`  skipped — Essentials publishes no author: ${skipped.uncredited.join('; ')}`);
 if (skipped.notPublished.length) console.log(`  skipped — in the registry, not in banners.json: ${skipped.notPublished.join('; ')}`);
