@@ -65,8 +65,25 @@
 import { createClient } from '@supabase/supabase-js';
 import { judgeScheduledChecks } from './lib/scheduledChecks.mjs';
 
-/** Every check that must have a verdict. One that vanishes is a failure. */
-const EXPECTED = ['frozen-invariant', 'anon-execute-sweep', 'transaction-trees', 'zero-baseline-tie'];
+/**
+ * Every check that must have a verdict. One that vanishes is a failure.
+ *
+ * ⚠⚠ BEING IN `scheduled_check_status()` IS NOT ENOUGH. `judgeScheduledChecks`
+ * reports an ABSENT fault only for a check named HERE, so a check that has never
+ * recorded a verdict is simply missing from a list nobody counts — the exact
+ * blindness this list exists to close, and the reason the module header calls
+ * absent INCONCLUSIVE rather than a pass.
+ *
+ * ⛔ `out-of-period` had been returned by the status function since
+ * 20261109100000 and was NOT listed here until 2026-12-30. It had a live verdict
+ * throughout, so nothing was actually unwatched — but nothing would have said so
+ * if it had stopped. ▶ When you add a row to `scheduled_check_status()`, add it
+ * here in the same migration.
+ */
+const EXPECTED = [
+  'frozen-invariant', 'anon-execute-sweep', 'transaction-trees', 'zero-baseline-tie',
+  'out-of-period', 'cursor-resume',
+];
 
 const db = createClient(
   process.env.SUPABASE_URL,
