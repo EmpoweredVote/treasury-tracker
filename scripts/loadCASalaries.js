@@ -41,7 +41,7 @@ import { parseArgs } from 'node:util';
 // so `monthForSource(...)` below threw a ReferenceError on every write. The
 // value is month 1, on the SCO GCC instructions — a W-2-based CALENDAR-year
 // report, which contain zero occurrences of "fiscal year" (PR #62).
-import { monthForSource } from './lib/loaderFiscalCalendars.mjs';
+import { monthForSource, periodEndFor } from './lib/loaderFiscalCalendars.mjs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { preflightFamilies } from './lib/registeredFamilies.mjs';
@@ -106,10 +106,11 @@ const GCC_ZIP_URL = gccCityExportUrl;
  * `tests/caGccAsOfDate.test.mjs` asserts all three call sites pass it.
  */
 export function gccAsOfDate(year, today = new Date()) {
-  const iso = `${year}-12-31`;
-  const asOf = new Date(`${iso}T00:00:00Z`);
-  const now = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
-  return asOf > now ? null : iso;
+  // ⚠ Delegates so the period-end rule lives in ONE place. Transparent Utah
+  // needs the same rule with a different fiscal calendar (its cities run
+  // July-June), and two copies of a date derivation is how they drift apart —
+  // the same reason parseCSV and gccCityExportUrl are shared, not duplicated.
+  return periodEndFor(year, 1, today);
 }
 
 // ── GCC CSV field indices (0-based, from spike findings Section 2.2) ─────────
