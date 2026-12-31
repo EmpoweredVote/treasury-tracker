@@ -77,6 +77,41 @@ const GCC_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KH
 export const gccCityExportUrl = (year) => `https://gcc.sco.ca.gov/RawExport/${year}_City.zip`;
 const GCC_ZIP_URL = gccCityExportUrl;
 
+/**
+ * The AS-OF DATE of a GCC year: 31 December of that year.
+ *
+ * GCC is W-2-based CALENDAR-year compensation — that is why this family's
+ * `fiscal_year_start_month` is 1 — so the figures for year N are complete at
+ * the end of 31 December N. That is the PERIOD END, which is the convention
+ * every dated salaries family in the fleet already keeps: Bloomington Annual
+ * Compensation (fysm 1) N-12-31, LA City Payroll (fysm 7) N-06-30, McKinney
+ * Payroll Register (fysm 10) N-09-30. PR #526 taught the salaries RPC the same
+ * rule for the registers it owns.
+ *
+ * ⛔ NOT the date the export was downloaded. `Transparent Utah` carries exactly
+ * that mistake — a fetch timestamp of 2026-06-20 sitting on FY2014 figures —
+ * and a fetch date answers "when did we look", not "what is this current to".
+ *
+ * ⚠ Returns null rather than a future date. GCC only publishes closed years, so
+ * this should never fire; it is here because a silent future as-of date is the
+ * one failure a reader cannot spot, and PR #526 made the same refusal for the
+ * salaries registers.
+ *
+ * ⚠ All three writers of this family — this loader, sweepCASalaries.js and
+ * sweepOCSalaries.js — must pass this as `p_source_date`, for the same reason
+ * they must all pass `p_source_url`. The RPC does
+ * `source_date = COALESCE(p_source_date, source_date)`, so an omission does not
+ * ERASE an existing date; it just means a NEW year ships dateless, and nothing
+ * turns red when it does (`dateless` is reported, never ratcheted).
+ * `tests/caGccAsOfDate.test.mjs` asserts all three call sites pass it.
+ */
+export function gccAsOfDate(year, today = new Date()) {
+  const iso = `${year}-12-31`;
+  const asOf = new Date(`${iso}T00:00:00Z`);
+  const now = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  return asOf > now ? null : iso;
+}
+
 // ── GCC CSV field indices (0-based, from spike findings Section 2.2) ─────────
 
 const COL_EMPLOYER_NAME   = 2;
@@ -606,6 +641,9 @@ async function syncYear(municipalityId, year, rows, dryRun) {
     p_data_source_name: DATA_SOURCE_NAME,
     // ⭐ The file this row was built from. See gccCityExportUrl.
     p_source_url:       gccCityExportUrl(year),
+    // ⭐ What the figure is CURRENT TO — the calendar year's end, not the day
+    // we fetched. See gccAsOfDate.
+    p_source_date:      gccAsOfDate(year),
     // GCC is a W-2-based CALENDAR-year report, so month 1 — not the 7 the
     // RPC used to hardcode. Authority in lib/loaderFiscalCalendars.mjs.
     p_fiscal_year_start_month: monthForSource(DATA_SOURCE_NAME),
