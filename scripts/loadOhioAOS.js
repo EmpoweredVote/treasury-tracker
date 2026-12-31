@@ -44,7 +44,9 @@
  *   CASH/MOD: Row 3 = headers; data row 4. Col 2: Entity, Col 3: County, Col 4: Pop
  *
  * Source stamping (D-05): data_source='Ohio Auditor of State Summarized Annual Financial
- * Reports'; source_url = per-FY+basis direct file URL (--source-url); source_date = fetch date.
+ * Reports'; source_url = per-FY+basis direct file URL (--source-url); source_date = the END
+ * OF THE PERIOD THE FIGURE COVERS, derived from the fiscal year and this entity's own
+ * calendar. It used to be the day the loader ran, which put 2026 on FY2016 figures.
  *
  * Usage:
  *   node scripts/loadOhioAOS.js --file <xlsx> --city Columbus --fy 2024 --basis GAAP --dry-run
@@ -53,7 +55,7 @@
  */
 
 import { parseArgs } from 'node:util';
-import { ohioMonthFor } from './lib/loaderFiscalCalendars.mjs';
+import { ohioMonthFor, periodEndFor } from './lib/loaderFiscalCalendars.mjs';
 import { buildOhioTree } from './lib/ohioTree.mjs';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -558,6 +560,20 @@ export async function importDataset(supabase, municipalityId, entityName, fiscal
     console.log(`  SKIP ${datasetType} FY${fiscalYear} — existing ${conflict.data_source} data preserved (never-overwrite)`);
     return null;
   }
+  // ⛔⛔ ONE derivation, computed BESIDE the month it depends on, because the two
+  // must never disagree. Ohio has TWO calendars — § 9.34 puts Cincinnati on
+  // July–June and everyone else on the calendar year — so a December period end
+  // is wrong for Cincinnati and a June one is wrong for everybody else. Reading
+  // the month twice is how that drifts; here `fiscalYearStartMonth` is the same
+  // value in both places by construction.
+  //
+  // ⚠ `sourceDate` is an OVERRIDE, not the normal path. It is left undefined by
+  // every caller, because the RPC does `COALESCE(p_source_date, source_date)`:
+  // a loader passing a non-NULL value OVERWRITES a corrected date, so the next
+  // batch run would re-stamp every row that migration 20261231080000 fixed.
+  const fiscalYearStartMonth = ohioMonthFor({ name: entityName, state: 'OH' });
+  const resolvedSourceDate = sourceDate || periodEndFor(fiscalYear, fiscalYearStartMonth);
+
   const { data, error } = await supabase.rpc('treasury_sync_city_budget', {
     p_municipality_id: municipalityId,
     p_fiscal_year: fiscalYear,
@@ -567,7 +583,7 @@ export async function importDataset(supabase, municipalityId, entityName, fiscal
     p_row_count: tree.length,
     p_data_source_name: DATA_SOURCE_NAME,
     p_source_url: sourceUrl,
-    p_source_date: sourceDate,
+    p_source_date: resolvedSourceDate,
     // ⚠⚠ THE RPC'S TARGET LOOKUP KEY INCLUDES fund_scope AND basis, and both
     // default to 'unknown'. Every row of this family is stamped total_governmental/actual,
     // so omitting these matches NOTHING on a re-run and the RPC takes its INSERT
@@ -577,7 +593,7 @@ export async function importDataset(supabase, municipalityId, entityName, fiscal
     // See tests/syncCityBudgetAxisKey.test.mjs.
     p_fund_scope: 'total_governmental',
     p_basis: 'actual',
-    p_fiscal_year_start_month: ohioMonthFor({ name: entityName, state: 'OH' }),
+    p_fiscal_year_start_month: fiscalYearStartMonth,
   });
   if (error) { console.error(`  RPC error (${datasetType}): ${error.message}`); return null; }
   // ⚠⚠ The transport error is not the refusal — see lib/rpcResult.mjs.
@@ -607,7 +623,9 @@ export async function importCity(supabase, workbook, opts) {
     fiscalYear,
     basis = 'GAAP',
     sourceUrl = null,
-    sourceDate = new Date().toISOString().slice(0, 10),
+    // ⛔ NOT a fetch date. importDataset derives the period end from the fiscal
+    // year and this entity's own Ohio calendar; passing a value here OVERRIDES it.
+    sourceDate = undefined,
     dryRun = false,
     // entityType defaults to 'city' to preserve all Phase 85 call behavior unchanged.
     // Pass entityType:'county' for county loads (auto-memory project_utah_loader_entity_type_and_display_names:
@@ -670,7 +688,7 @@ async function main() {
   await assertRegisteredFamily(await getSupabase(), DATA_SOURCE_NAME, { fiscalYears: [fiscalYear] });
   // Auto-resolve source_url from the manifest (D-05); --source-url overrides if provided
   const sourceUrl  = values['source-url'] || resolveSourceUrl(fiscalYear, basis) || null;
-  const sourceDate = values['source-date'] || new Date().toISOString().slice(0, 10);
+  const sourceDate = values['source-date'] || undefined;
   const dryRun     = values['dry-run'] || false;
 
   const wb = new ExcelJS.Workbook();
@@ -687,7 +705,9 @@ async function main() {
   console.log(`  Source: ${DATA_SOURCE_NAME}`);
   console.log(`  Basis: ${basis}`);
   console.log(`  Source URL: ${sourceUrl || '(none)'}`);
-  console.log(`  Source date: ${sourceDate}`);
+  console.log(`  Source date: ${sourceDate
+    ? `${sourceDate} (--source-date override)`
+    : `${periodEndFor(fiscalYear, ohioMonthFor({ name: values.city, state: 'OH' }))} (period end, derived)`}`);
   console.log(`  County: ${county || '(none)'}`);
   console.log(`  Population (OI_Demographics): ${pop == null ? '(none)' : pop.toLocaleString('en-US')}`);
   console.log(`\n  Operating (expenditure) total: ${fmt(exp.total)}  — ${exp.tree.length} functions`);

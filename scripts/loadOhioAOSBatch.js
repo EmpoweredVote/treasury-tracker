@@ -163,7 +163,11 @@ export async function loadOhioAOSBatch(opts) {
     fileMod = null,
     dryRun = false,
     limit = null,
-    sourceDate = new Date().toISOString().slice(0, 10),
+    // ⛔ NOT a fetch date. Left undefined so importDataset derives the period end
+    // from each entity's own Ohio calendar — Cincinnati's June, everyone else's
+    // December. A value here is an explicit override and OVERWRITES a corrected
+    // date, because the RPC does `COALESCE(p_source_date, source_date)`.
+    sourceDate = undefined,
   } = opts;
 
   const fiscalYear = Number(fy);
