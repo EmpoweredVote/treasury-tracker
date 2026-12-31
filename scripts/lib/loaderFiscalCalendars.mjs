@@ -264,3 +264,51 @@ export function neApaMonthFor(entity) {
     + 'and the townships from the APA\'s audit-waiver letters ("the fiscal year ended '
     + 'June 30, <Y>"). Any other type must be evidenced before it can load');
 }
+
+/**
+ * The LAST DAY of a fiscal year — the as-of date for a figure of PUBLISHED
+ * ACTUALS covering that year.
+ *
+ * ⛔ WHY THIS EXISTS: `source_date` is "what is this figure current to", and the
+ * easy wrong answer is the day the loader ran. `Transparent Utah` shipped
+ * exactly that — `fetchDate = new Date()...` stamped on all 539 rows, so FY2014
+ * figures claimed to be current as of 2026-06-20. A fetch timestamp answers
+ * "when did we look", which tells a reader nothing about the figure.
+ *
+ * ⚠ THIS IS THE RULE FOR PUBLISHED ACTUALS, NOT FOR EVERY ROW. An ADOPTED
+ * budget is as-of its ADOPTION, not its period end, and a figure taken from a
+ * dated report is as-of that report's filing date. Measured over a 1% sample of
+ * the dated fleet (2026-12-30): salaries 111 of 111 use period end, while
+ * operating and revenue use it in only ~6% of rows — the rest cite a document
+ * or a dataset date. Do not reach for this function without checking which kind
+ * of figure you have.
+ *
+ * ⚠ Mirrors the derivation PR #526 put in `treasury_sync_salary_tree`, so the
+ * RPC and the loaders cannot drift:
+ *     start = fysm === 1 ? Jan 1 of FY : month `fysm` of FY-1
+ *     end   = start + 1 year - 1 day
+ *
+ * Returns null rather than a future date — a silent future as-of date is the
+ * one error a reader cannot spot.
+ *
+ * @param {number} fiscalYear
+ * @param {number} fiscalYearStartMonth 1-12, from this module's own authorities
+ * @param {Date}   [today] injectable for tests
+ * @returns {string|null} ISO yyyy-mm-dd, or null if it has not happened yet
+ */
+export function periodEndFor(fiscalYear, fiscalYearStartMonth, today = new Date()) {
+  const fy = Number(fiscalYear);
+  const m = Number(fiscalYearStartMonth);
+  if (!Number.isInteger(fy) || !Number.isInteger(m) || m < 1 || m > 12) {
+    throw new Error(
+      `periodEndFor needs an integer fiscal year and a month 1-12, got (${fiscalYear}, ${fiscalYearStartMonth})`);
+  }
+  const startYear = m === 1 ? fy : fy - 1;
+  // One year on from the start, minus a day: Date handles the month rollover
+  // and leap years, which hand-built month arithmetic does not.
+  const end = new Date(Date.UTC(startYear + 1, m - 1, 1));
+  end.setUTCDate(end.getUTCDate() - 1);
+  const now = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  if (end > now) return null;
+  return end.toISOString().slice(0, 10);
+}

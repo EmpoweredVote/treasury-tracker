@@ -40,7 +40,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { parseArgs } from 'node:util';
-import { utahMonthFor } from './lib/loaderFiscalCalendars.mjs';
+import { utahMonthFor, periodEndFor } from './lib/loaderFiscalCalendars.mjs';
 import { fileURLToPath } from 'node:url';
 
 import { ensureMunicipality } from './lib/ensureMunicipality.mjs';
@@ -525,7 +525,7 @@ async function findConflictingBudget(municipalityId, fiscalYear, datasetType, so
   return neverOverwriteDecision(existing.data_source, sourceName) === 'skip' ? existing : null;
 }
 
-async function importEntityData(municipalityName, state, rows, fiscalYear, datasetType, fetchDate, entityType = 'city') {
+async function importEntityData(municipalityName, state, rows, fiscalYear, datasetType, sourceDateOverride, entityType = 'city') {
   const { id: municipalityId } = await ensureMunicipality(supabase, {
     name: municipalityName, state: state, entityType: entityType, population: 0,
   });
@@ -542,7 +542,13 @@ async function importEntityData(municipalityName, state, rows, fiscalYear, datas
     p_row_count: rows.length,
     p_data_source_name: DATA_SOURCE_NAME,
     p_source_url: entitySourceUrl(),
-    p_source_date: fetchDate,
+    // ⛔ NOT the day we ran the loader. This used to be `fetchDate`, which
+    // defaulted to `new Date()`, so all 539 stored rows claimed to be current
+    // as of 2026-06-20 — including FY2014 figures. The as-of date of a
+    // published actual is the END OF THE YEAR IT COVERS, and Utah's two
+    // calendars give two different answers, so it is derived per row.
+    p_source_date: sourceDateOverride
+      || periodEndFor(fiscalYear, utahMonthFor({ entity_type: entityType })),
     // ⚠ Utah splits by ENTITY TYPE inside this one source: counties run the
     // calendar year (Utah Code § 17-36-3.5) while municipalities run July–June
     // (§ 10-6-105). A constant here would be wrong for one of them.
@@ -576,7 +582,20 @@ async function main() {
   });
 
   const isRollup = values.rollup ?? false;
-  const fetchDate = values['source-date'] || new Date().toISOString().slice(0, 10);
+  // ⛔ NO DEFAULT TO TODAY. This flag used to fall back to the current date,
+  // which is how every stored Transparent Utah row came to claim it was current
+  // as of the day the rollup ran — FY2014 figures included. Left undefined,
+  // each write derives its own period end from its fiscal year and its entity's
+  // calendar; `--source-date` stays as an explicit override for the day the
+  // publisher states a date of its own.
+  //
+  // ⚠ tests/utahAsOfDate.test.mjs greps this file for the old shape, so do not
+  // quote it here even to explain it — the guard cannot tell code from a
+  // comment, and that is the right way round.
+  const sourceDateOverride = values['source-date'] || undefined;
+  const sourceDateLabel = sourceDateOverride
+    ? `${sourceDateOverride} (override)`
+    : 'per row: end of the fiscal year it covers';
   const state = 'UT';
 
   // ── ROLLUP MODE (Phase 71.1 — UETL-01) ─────────────────────────────────────
@@ -586,7 +605,7 @@ async function main() {
 
     console.log('\nUtah Transparency Loader — ROLLUP MODE (Phase 71.1 / UETL-01)');
     console.log(`  Entities: ${entityNames.length} mapped entities (FY2014-2025 x EX/RV/PY)`);
-    console.log(`  Source date: ${fetchDate}${values['source-date'] ? '' : ' (today)'}`);
+    console.log(`  Source date: ${sourceDateLabel}`);
     console.log(`  Rollup cap: ${ROLLUP_MAX_GIB} GiB`);
     if (!isConfirm) {
       console.log('  Mode: DRY-RUN PREVIEW (no --confirm — no writes, no billing)');
@@ -748,7 +767,9 @@ async function main() {
         ).length,
         p_data_source_name: DATA_SOURCE_NAME,
         p_source_url: entitySourceUrl(),
-        p_source_date: fetchDate,
+        // ⛔ Period end, not the run date — see the other call site.
+        p_source_date: sourceDateOverride
+          || periodEndFor(group.fiscalYear, utahMonthFor({ entity_type: group.entityType })),
         // Same split as the other call site: county -> 1, municipality -> 7.
         p_fiscal_year_start_month: utahMonthFor({ entity_type: group.entityType }),
       });
@@ -802,7 +823,7 @@ async function main() {
   } else {
     console.log(`   Tree: fund1 -> org1 -> cat1 (all-funds)`);
   }
-  console.log(`   Source date: ${fetchDate}${values['source-date'] ? '' : ' (today)'}\n`);
+  console.log(`   Source date: ${sourceDateLabel}\n`);
 
   for (const type of bqTypes) {
     const datasetType = typeToDataset(type);
@@ -838,7 +859,7 @@ async function main() {
           continue;
         }
       }
-      const result = await importEntityData(muniName, state, rows, fy, datasetType, fetchDate, entityType);
+      const result = await importEntityData(muniName, state, rows, fy, datasetType, sourceDateOverride, entityType);
       if (result) console.log(`  imported (${result.rows_inserted ?? '?'} items)`);
     }
   }
