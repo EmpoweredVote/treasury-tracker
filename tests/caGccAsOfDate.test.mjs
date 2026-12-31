@@ -108,8 +108,26 @@ describe('every GCC writer passes the as-of date', () => {
 });
 
 describe('the backfill migration dates the family by period end', () => {
+  /**
+   * ⛔⛔ READ THE ONE FILE, NOT THE WHOLE HISTORY. This block used to run against
+   * every migration concatenated. Once a SECOND as-of migration landed (MN OSA,
+   * which also contains `set source_date = make_date(fiscal_year::int, ...)`),
+   * replacing THIS file's derivation with a constant still matched — the
+   * sibling satisfied the test. Caught by mutation, 2026-12-30.
+   * ▶ A guard that reads a corpus proves something exists SOMEWHERE, which is
+   * rarely the claim being made.
+   */
   const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
-  const text = files.map((f) => readFileSync(join(MIGRATIONS, f), 'utf8')).join('\n');
+  // ⚠ The SOURCE NAME is not a unique marker — 20261113140000_ma_and_ca_citations
+  // names it too. Key on this migration's own fence message instead.
+  const own = files.filter((f) => readFileSync(join(MIGRATIONS, f), 'utf8')
+    .includes('CA GCC family holds % row(s), expected 8165'));
+  const text = own.length === 1 ? readFileSync(join(MIGRATIONS, own[0]), 'utf8') : '';
+
+  it('found exactly one migration for this family (positive control)', () => {
+    expect(own, `expected 1 CA GCC as-of migration, found ${own.length}`).toHaveLength(1);
+    expect(text.length).toBeGreaterThan(500);
+  });
 
   // ⚠ `fiscal_year` is BIGINT, and `make_date` takes integers — without the
   // cast the migration dies at apply time with 42883. A static text guard

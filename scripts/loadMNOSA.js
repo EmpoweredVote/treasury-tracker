@@ -43,7 +43,7 @@
  */
 
 import { parseArgs } from 'node:util';
-import { monthForSource } from './lib/loaderFiscalCalendars.mjs';
+import { monthForSource, periodEndFor } from './lib/loaderFiscalCalendars.mjs';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -559,10 +559,27 @@ export async function importEntity(supabase, workbook, opts) {
     municipalityName = null,
     fiscalYear,
     sourceUrl = null,
-    sourceDate = new Date().toISOString().slice(0, 10),
+    // ⛔ NO DEFAULT TO TODAY — see the note on `source_date` below. Undefined
+    // means "derive it"; a value means the caller is overriding deliberately.
+    sourceDate = undefined,
     dryRun = false,
     entityType = 'city',
   } = opts;
+
+  // ⭐ WHAT THE FIGURE IS CURRENT TO, not when we fetched it. These are final
+  // figures for a CLOSED calendar year, published in that year's own workbook
+  // (cired_<YY> / county_<YY>), so the as-of date is 31 December of the fiscal
+  // year. Minnesota runs the calendar year by statute — Minn. Stat. § 471.696
+  // for cities and towns, and the County Finances Report is published "For the
+  // Year Ended December 31" — which is the authority behind this source's
+  // entry in lib/loaderFiscalCalendars.mjs.
+  //
+  // ⛔ This defaulted to the current date until 2026-12-30, which is how all
+  // 21,794 stored rows came to claim they were current as of 2026-06-27 —
+  // FY2012 figures included. tests/mnOsaAsOfDate.test.mjs greps for that shape,
+  // so do not re-quote it here even to explain it.
+  const resolvedSourceDate = sourceDate
+    || periodEndFor(fiscalYear, monthForSource(DATA_SOURCE_NAME));
 
   const exp = buildExpenditureTree(workbook, entityName, entityType);
   const rev = buildRevenueTree(workbook, entityName, entityType);
@@ -598,8 +615,8 @@ export async function importEntity(supabase, workbook, opts) {
   });
 
   summary.municipalityId = municipalityId;
-  summary.operating = await importDataset(supabase, municipalityId, fiscalYear, 'operating', exp.tree, exp.total, sourceUrl, sourceDate);
-  summary.revenue   = await importDataset(supabase, municipalityId, fiscalYear, 'revenue',   rev.tree, rev.total,  sourceUrl, sourceDate);
+  summary.operating = await importDataset(supabase, municipalityId, fiscalYear, 'operating', exp.tree, exp.total, sourceUrl, resolvedSourceDate);
+  summary.revenue   = await importDataset(supabase, municipalityId, fiscalYear, 'revenue',   rev.tree, rev.total,  sourceUrl, resolvedSourceDate);
   return summary;
 }
 
@@ -636,7 +653,8 @@ async function main() {
   const fiscalYear = parseInt(values.fy, 10);
   const entityType = (values['entity-type'] || 'city').toLowerCase();
   const sourceUrl  = values['source-url'] || resolveSourceUrl(fiscalYear, entityType) || null;
-  const sourceDate = values['source-date'] || new Date().toISOString().slice(0, 10);
+  // ⛔ No fallback to today — undefined means importEntity derives the period end.
+  const sourceDate = values['source-date'] || undefined;
   const dryRun     = values['dry-run'] || false;
 
   const wb = new ExcelJS.Workbook();
@@ -654,7 +672,9 @@ async function main() {
   console.log(`  GovEntityID (identity key): ${govId ?? '(none — this layout prints no id; identity falls back to the NAME)'}`);
   console.log(`  Basis (GAAPInd): ${basis == null ? '(none — no GAAPInd column)' : basis}`);
   console.log(`  Source URL: ${sourceUrl || '(none)'}`);
-  console.log(`  Source date: ${sourceDate}`);
+  console.log(`  Source date: ${sourceDate
+    ? `${sourceDate} (override)`
+    : `${periodEndFor(fiscalYear, monthForSource(DATA_SOURCE_NAME))} (end of the fiscal year)`}`);
   console.log(`  Parent county (ParentEntityName): ${county || '(none)'}`);
   console.log(`  Population: ${pop == null ? '(none)' : pop.toLocaleString('en-US')}`);
   console.log(`\n  Revenue total: ${fmt(rev.total)}  — ${rev.tree.length} top-level groups`);

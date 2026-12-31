@@ -124,7 +124,9 @@ export async function loadMNOSABatch(opts) {
     file = null,
     dryRun = false,
     limit = null,
-    sourceDate = new Date().toISOString().slice(0, 10),
+    // ⛔ No fallback to today — undefined lets importEntity derive the period
+    // end per fiscal year. See loadMNOSA.js and tests/mnOsaAsOfDate.test.mjs.
+    sourceDate = undefined,
   } = opts;
 
   const fiscalYear = Number(fy);
