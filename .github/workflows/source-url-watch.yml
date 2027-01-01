@@ -1,0 +1,140 @@
+# Re-ask the PROVEN publisher URLs whether they still resolve.
+#
+# ── ⭐⭐⭐ WHY THIS WORKFLOW EXISTS ─────────────────────────────────────────
+#
+# `npm run verify:source-urls` works. It found two dead citations in four
+# seconds on 2026-12-31 — and it was in NO CI workflow and NO cron, so it ran
+# only when a person thought to run one. Plano deleted two Program of Service
+# books that `documentPublisherUrls.mjs` had PROVEN by sha256 on 2026-11-11,
+# five live budget rows went on citing them, and the 404s sat there for seven
+# weeks (#540).
+#
+# ▶ Before concluding "no gate caught X", check whether the gate exists and
+#   simply is not scheduled. Here it did exist. That was the whole defect.
+#
+# ── ⛔⛔ AND WHY THIS RUNS ONLY THE REGISTRY SLICE, NOT THE WHOLE GATE ──────
+#
+# The full gate reads the citation census (1,857 URLs) out of `treasury.budgets`
+# through RPCs granted to `service_role` ALONE — revoked from `anon` on purpose,
+# with `20261110150000_reader_link_census_serves_both_urls.sql` RAISING if the
+# revoke did not take, and they are the largest Disk IO consumers on the project
+# (ev-cto decision 0038).
+#
+# ⛔ So DO NOT "finish the job" by adding a SUPABASE_SERVICE_KEY secret here.
+#    That key bypasses RLS entirely. `frozen-invariant-watch.yml` disabled its
+#    own schedule rather than do it, because it would partly undo PR #90, where
+#    the sync key moved into Vault and the service-role fallback was deleted.
+#    ⛔ Nor by granting the census RPCs to `anon`: that publishes a whole-table
+#    scan to the internet to dodge a credential policy. Both trades are worse
+#    than the gap they close.
+#
+# ⛔ And DO NOT move it into the database either. The pg_cron gates
+#    (`npm run verify:watchdogs`) carry everything Postgres can do; this one
+#    ASKS PUBLISHERS, which Postgres cannot — `verifyScheduledChecks.mjs` says
+#    so in as many words about `verify:out-of-period`, the other gate caught in
+#    the same bind.
+#
+# ⭐ What is left is the part that needs NOTHING: `documentPublisherUrls.mjs` is
+#    a repo file. 41 URLs on 2026-12-31, each proven by sha256 against the file
+#    the strongest provenance rung this repo has, and demonstrably the one that
+#    decays silently. No key, no database, no API.
+#
+# ⚠ Not a pull-request check, deliberately. This asks ~20 government hosts and
+#   the Internet Archive, whose limiter answers 429 under load; a required check
+#   that flakes on somebody else's rate limiter is worse than no check, and
+#   build-check.yml already says so. A PR cannot change what a publisher serves
+#   anyway. This watches the WEB, on a clock.
+name: Source-URL watch
+
+on:
+  schedule:
+    # Weekly, Wednesday 11:19 UTC. Off-the-hour on purpose: :00 is the busiest
+    # minute on GitHub's scheduler and delays cron runs. Mid-week so a finding
+    # lands on a working day.
+    #
+    # ⚠ Weekly, not daily: ~41 requests a week to ~20 publishers is courteous,
+    # and seven days is two orders of magnitude better than the seven weeks this
+    # class of defect got last time. Daily would buy six days and cost the
+    # Archive's patience.
+    - cron: '19 11 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: source-url-watch
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+
+      # ⚠ `verify:proven-urls`, NOT `verify:source-urls`. The latter carries
+      # `--env-file=.env`, and node EXITS before running anything when that file
+      # is absent — which it is here, and must stay. The registry slice needs no
+      # environment at all.
+      - name: Re-ask every proven publisher URL
+        id: check
+        run: |
+          set +e
+          npm run --silent verify:proven-urls > out.txt 2>&1
+          code=$?
+          set -e
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          cat out.txt
+          {
+            echo '### Source-URL watch'
+            echo '```'
+            cat out.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open an issue when a proven URL decayed or came back
+        if: steps.check.outputs.exit_code == '10'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="A proven publisher URL changed state"
+          # Reuse the open issue so a weekly re-check does not pile up duplicates
+          # while a repair is pending.
+          existing=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')
+          body=$(printf 'The weekly registry watch found a PROVEN publisher URL in a state it was not in before. The run names which it is; read it before acting.\n\n```\n%s\n```\n\n- **A PROVEN DOCUMENT HAS GONE** — the publisher deleted or moved it. Find it again and prove the new URL by sha256 against the entry in `scripts/data/documentPublisherUrls.mjs`. If it is gone from the publisher AND from the Internet Archive, add `deadSince`, which makes `publisherUrlFor()` refuse it. Never delete the entry: the sha256 is the only way left to recognise the document.\n- **A DOCUMENT DECLARED DEAD IS ANSWERING AGAIN** — news, not a conclusion. These URLs carry no file extension, so a themed 200 looks the same. Download it and check the sha256 before believing it. If it matches, drop `deadSince` and repair the citations that were stranded on it.\n- **NOT A CITATION AT ALL** — a presigned or local URL reached the registry. It cannot be published whatever it answers (the 227-row Alaska defect).\n\n⚠⚠ **IF THE URL IS A `web.archive.org` REPLAY, ASK IT AGAIN BEFORE REPAIRING IT.** The Archive 404s a replay under load, and this very run asks it a dozen times. Its limiter is cumulative, IP-wide and drains only on SILENCE. Leave it an hour, probe that one URL, and only then believe it — #374: a gate whose repair list changes between runs is measuring itself, not the publishers. This happened on the first run this watch ever did.\n\n⚠ REFUSED (403/429) is NOT in this list and never fails the run: a host that declined to answer has not said the document is gone.\n\nRun: `%s`\n' \
+            "$(cat out.txt)" "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body" --label "data" || \
+              gh issue create --title "$title" --body "$body"
+          fi
+
+      # ⚠⚠ A check that could not reach its sources must NOT look like a clean
+      # pass. Every entry lands in "refused", nothing lands in a failing bucket,
+      # and the run would go green having checked nothing — this project's
+      # signature failure mode. The gate refuses to call it green unless at
+      # least one live URL actually answered: a zero is only evidence with a
+      # non-zero beside it.
+      - name: Fail loudly if the run was inconclusive
+        if: steps.check.outputs.exit_code == '2'
+        run: |
+          echo "::error::Source-URL watch was INCONCLUSIVE — not one proven URL answered. This is NOT 'every document is fine', and it is NOT a fleet of deletions either. Suspect this runner's network first."
+          exit 1
+
+      - name: Fail the run so a finding is visible
+        if: steps.check.outputs.exit_code == '10'
+        run: exit 1
+
+      - name: Report an unexpected exit code
+        if: steps.check.outputs.exit_code != '0' && steps.check.outputs.exit_code != '2' && steps.check.outputs.exit_code != '10'
+        run: |
+          echo "::error::Unexpected exit code ${{ steps.check.outputs.exit_code }} from verify:proven-urls — it crashed rather than reporting. Read the log above."
+          exit 1
