@@ -112,8 +112,15 @@ describe('publisherUrlFor', () => {
     // The other half of the rule, from scripts/lib/ncAcfrSources.mjs. Anaheim
     // and Santa Ana were proven against their own hosts on the same day, so an
     // archive link for either would be a shortcut, not a necessity.
+    //
+    // ⚠⚠ `deadSince` IS EXEMPT, AND THE EXEMPTION IS THE POINT. This rule reads
+    // "still serves". A document the publisher has DELETED is the one case
+    // where an archive citation is not a shortcut but the only honest option
+    // left — so excluding a whole city by name would have locked Plano's two
+    // 404s out of the only repair available to them.
     for (const [key, v] of Object.entries(PROVEN_DOCUMENT_URLS)) {
       if (!v.url.includes('web.archive.org')) continue;
+      if (v.deadSince) continue;
       expect(key, `${key} is archived but its host answers us`)
         .not.toMatch(/^docs\/(Anaheim|Santa Ana|Fresno|Long Beach|Oakland|Plano|Riverside)\//);
     }
@@ -126,6 +133,72 @@ describe('publisherUrlFor', () => {
     expect(msg).toMatch(/sha256/);
     expect(msg).toMatch(/documentPublisherUrls\.mjs/);
     expect(msg).toMatch(/may NOT fall back/);
+  });
+});
+
+/**
+ * ⛔⛔ A URL PROVEN ONCE IS NOT A URL THAT STILL RESOLVES.
+ *
+ * Plano deleted two Program of Service books between 2026-11-11, the day their
+ * sha256 was matched against the publisher's own bytes, and 2026-12-31, when a
+ * person happened to look. `provenOn` is a date, not a promise. Without the
+ * guard below, the next run of `processPlanoOperating.js` would write a 404
+ * into production as provenance — the #381 defect with a better-looking URL.
+ *
+ * ⚠ These pin BEHAVIOUR, not a comment. #484 is the case where a claim written
+ * into two files reached no reader at all; `deadSince` is read by
+ * `publisherUrlFor()` precisely so it cannot become that.
+ */
+describe('deadSince — a proven URL the publisher has since removed', () => {
+  const dead = Object.entries(PROVEN_DOCUMENT_URLS).filter(([, v]) => v.deadSince);
+
+  it('the registry currently records at least one (positive control)', () => {
+    // ⚠ Every assertion below iterates `dead`; an empty list passes vacuously,
+    // and this suite's whole subject would silently stop being tested.
+    expect(dead.length).toBeGreaterThan(0);
+  });
+
+  it('⛔⛔ REFUSES to hand a loader a URL known to be dead', () => {
+    for (const [key] of dead) {
+      expect(() => publisherUrlFor(key), key).toThrow(/is DEAD/);
+    }
+  });
+
+  it('names the date, the URL and the refusal to substitute', () => {
+    const [key, v] = dead[0];
+    let msg = '';
+    try { publisherUrlFor(key); } catch (e) { msg = e.message; }
+    expect(msg).toContain(v.deadSince);
+    expect(msg).toContain(v.url);
+    // ⚠ The two wrong ways out, both named so neither looks like initiative.
+    expect(msg).toMatch(/Do NOT delete deadSince/);
+    expect(msg).toMatch(/do NOT substitute a\s+different document/);
+  });
+
+  it('⭐ KEEPS the sha256 — it is the only way to recognise the document now', () => {
+    // The bytes are gone from the publisher and from the Internet Archive. If a
+    // copy ever surfaces, this hash is what proves it is the file TT parsed,
+    // and deleting it with the dead URL would throw that away for good.
+    for (const [key, v] of dead) {
+      expect(v.sha256, key).toMatch(/^[0-9a-f]{64}$/);
+      expect(v.bytes, key).toBeGreaterThan(0);
+    }
+  });
+
+  it('⚠ cannot claim a document died before it was proven', () => {
+    for (const [key, v] of dead) {
+      expect(v.deadSince, key).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(v.provenOn, key).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(v.deadSince >= v.provenOn, `${key}: deadSince precedes provenOn`).toBe(true);
+    }
+  });
+
+  it('⚠ a LIVE sibling on the same host still resolves (negative control)', () => {
+    // Without this, a bug that threw for every Plano document would pass every
+    // assertion above. The 2021-22 book was 200 and byte-identical on
+    // 2026-12-31, and it must keep working.
+    expect(publisherUrlFor('docs/Plano/2021-22 Program of Service - Operating Budget (PDF).pdf'))
+      .toMatch(/^https:\/\/content\.civicplus\.com\/api\/assets\/tx-plano\//);
   });
 });
 

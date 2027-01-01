@@ -172,17 +172,76 @@ export const PROVEN_DOCUMENT_URLS = Object.freeze({
     provenOn: '2026-11-11',
   },
 
+  // ══════════════════════════════════════════════════════════════════════════
+  // ⛔⛔ THE NEXT TWO URLS ARE DEAD — 404, MEASURED 2026-12-31 — AND THAT IS A
+  // FACT ABOUT THIS FILE, NOT ABOUT PLANO.
+  //
+  // Both were PROVEN on 2026-11-11 by the strongest test this file has: the
+  // publisher served bytes whose sha256 matched the parsed document. Seven
+  // weeks later the publisher had deleted them. ⭐⭐ NOTHING IN THIS REPO
+  // NOTICED, and nothing could have: `provenOn` is a date, not a promise, and
+  // no scheduled job re-asks. `verify:source-urls` catches it in 4 seconds
+  // (`--host content.civicplus.com`) and is in NO CI workflow and NO cron — it
+  // is run only when a person thinks to run it. That is the defect these two
+  // entries are evidence of, and it applies to all 36 entries below.
+  //
+  // ── WHY THEY CANNOT SIMPLY BE REPOINTED (all measured 2026-12-31) ─────────
+  //
+  //   · Plano publishes only the LAST FIVE budget books. plano.gov's
+  //     "Previous Operating Budgets" list runs 2021-22 → 2025-26. 2018-19 and
+  //     2019-20 are not on it, and the other five registry URLs still 200 with
+  //     byte counts matching this file — so the host is healthy and this is
+  //     the cg.sc.gov case, "THEY REALLY MOVED", not an outage.
+  //     ⛔ `publisherOutages.mjs` therefore MAY NOT be used here.
+  //   · THE INTERNET ARCHIVE HAS NO CAPTURE — and the control is what makes
+  //     that worth writing down. The availability API returns
+  //     `archived_snapshots: {}` for both. It returns the same for
+  //     5a4703dd-…, a Plano asset that is ALIVE AND 200 RIGHT NOW, while
+  //     returning a real capture for an unrelated URL asked the same way. So
+  //     the Archive has never crawled ANY `content.civicplus.com/api/assets/…`
+  //     URL: these are opaque-UUID API endpoints no crawler reaches by
+  //     following links. The zero is about the URL SHAPE, not about these two
+  //     documents being unlucky.
+  //   · THE ACFR CANNOT STAND IN, and this was checked rather than assumed.
+  //     Plano publishes ACFRs 2014–2025, including all three years we need.
+  //     None of the five stored figures appears in the matching ACFR text
+  //     (positive control: 3,764 comma-formatted figures extracted from the
+  //     FY2019 file, and its GF Budget-and-Actual schedule reads). They cannot
+  //     appear: this loader sums General Fund DEPARTMENT "Program
+  //     Expenditures" pages, so FY2019 operating is 189,725,477 against the
+  //     ACFR's 286,349,082 original-budget GF total. Citing the ACFR would be
+  //     a FALSE citation of exactly the kind #539 refused for Allen.
+  //
+  // ⚠ WHAT IS STILL UNTRIED: the Archive DOES hold plano.gov's pre-2021 site
+  // (root captures 2019-06-03 and 2020-06-01, plus /DocumentCenter). The old
+  // site's document URL for these books is unknown and may itself be
+  // captured. That check needs the Archive PLAYBACK path, which was returning
+  // 429 throughout 2026-12-31 — it is rate-limited cumulatively and IP-wide
+  // and drains only on silence, so it cannot be hurried. ⛔ Do not repoint
+  // these, or withdraw the five budgets that cite them, until that is tried.
+  //
+  // ⚠⚠ The five budgets still carrying these URLs are Plano operating FY2019
+  // and FY2020 and revenue FY2018, FY2019 and FY2020. They are LEFT AS THEY
+  // ARE on purpose: `provenanceLine.ts` is explicit that "silence is worse
+  // than a broken link" — nulling `source_url` drops the chip entirely and
+  // tells the reader nothing is missing.
+  // ══════════════════════════════════════════════════════════════════════════
   'docs/Plano/2018-19 Program of Service - Operating Budget (PDF).pdf': {
     url: 'https://content.civicplus.com/api/assets/tx-plano/4e5b3769-a935-4aee-8698-29e4d192ab98',
     sha256: 'd25c0d4c67698cdfc7f468a3103d3424d0917fe6193ab3aa2b4a06c1fb1b34e4',
     bytes: 42856906,
     provenOn: '2026-11-11',
+    // ⛔ 404 on 2026-12-31. The sha256 above is the ONLY remaining way to
+    // recognise this document if a copy is ever found — keep it.
+    deadSince: '2026-12-31',
   },
   'docs/Plano/2019-20 Program of Service - Operating Budget (PDF).pdf': {
     url: 'https://content.civicplus.com/api/assets/tx-plano/39ed8ea7-626b-4264-9465-f64a85c1244b',
     sha256: '341c229002546018fecde53b415601e99eeebfa77fe1ab2115f810108c8c6db3',
     bytes: 19531063,
     provenOn: '2026-11-11',
+    // ⛔ 404 on 2026-12-31. See the block above.
+    deadSince: '2026-12-31',
   },
   'docs/Plano/2021-22 Program of Service - Operating Budget (PDF).pdf': {
     url: 'https://content.civicplus.com/api/assets/tx-plano/5a4703dd-412b-4996-9d04-b7cf49eabedb',
@@ -381,6 +440,24 @@ export function documentKey(p) {
 export function publisherUrlFor(localPath) {
   const key = documentKey(localPath);
   const hit = PROVEN_DOCUMENT_URLS[key];
+  // ⛔⛔ A URL PROVEN ONCE IS NOT A URL THAT STILL RESOLVES. `provenOn` records
+  // the day the publisher served matching bytes; it promises nothing about
+  // today. Plano deleted two documents seven weeks after they were proven, and
+  // re-running a loader would have written those 404s straight back into
+  // production as provenance. `deadSince` is this file's way of refusing that,
+  // and it is READ HERE rather than left as a comment — a flag nothing reads is
+  // the #484 defect, where a claim made in two files reached no reader at all.
+  if (hit?.deadSince) {
+    throw new Error([
+      `The proven publisher URL for ${key} is DEAD (since ${hit.deadSince}).`,
+      `  ${hit.url}`,
+      '  It was proven on ' + hit.provenOn + ' and the publisher has since removed it,',
+      '  so writing it again would cite a 404 as if it were provenance.',
+      '  ⛔ Do NOT delete deadSince to get past this, and do NOT substitute a',
+      '  different document: the sha256 in this entry is what identifies the',
+      '  one that was actually parsed. Find a copy that matches it, or stop.',
+    ].join('\n'));
+  }
   if (hit) return hit.url;
   throw new Error([
     `No PROVEN publisher URL for ${key}.`,

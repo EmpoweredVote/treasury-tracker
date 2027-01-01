@@ -49,8 +49,56 @@ describe('the uncited baseline as shipped', () => {
     // repaired all five figures and the reader that produced them. The repair
     // was APPLIED to production before the citation was written, and the
     // citing migration fences on the repaired totals rather than assuming it.
-    expect(total).toBe(98);
-    expect(Object.keys(UNCITED_BASELINE.families)).toHaveLength(35);
+    //
+    // ⭐ 98/35 → 96/33 on 2026-12-31: Allen ACFR 1, Allen Revenue 1, after PR
+    // #539 cited both rows AND corrected the FY2026 revenue figure the cited
+    // document contradicted. ⚠ UNLIKE the 103/36 step above, this one is TRUE
+    // AS WRITTEN: #539 was merged and APPLIED before this line changed, and
+    // the live census was read back afterwards — 33 families, 96 budgets,
+    // key-for-key identical to the table in sourceUrlCoverage.mjs.
+    //
+    // ⚠⚠ THE SAME READ-BACK EXPOSED A KEY THAT HAD NEVER MATCHED ANYTHING.
+    // The ArcGIS LA County salaries family is stored as `ArcGIS: https://…`
+    // WITH a space; the baseline wrote `ArcGIS:https://…` without one. So it
+    // held 4 budgets of credit nobody could claim while the real family was
+    // reported as `never seen before` — a regression that did not exist. The
+    // count did not move; only the key was wrong.
+    expect(total).toBe(96);
+    expect(Object.keys(UNCITED_BASELINE.families)).toHaveLength(33);
+  });
+
+  /**
+   * ⛔⛔ A KEY THAT MATCHES NOTHING FAILS IN BOTH DIRECTIONS AT ONCE, AND THE
+   * TOTAL CANNOT SEE IT.
+   *
+   * `"ArcGIS:https://…"` sat in this table carrying 4 budgets. The stored
+   * `data_source` is `"ArcGIS: https://…"`, with a space. The count was right,
+   * the family count was right, the total was right — and the entry still
+   * matched no budget in production, so it held 4 budgets of credit nobody
+   * could claim AND made the live family report as `never seen before`, which
+   * is the gate's word for a regression.
+   *
+   * ⚠ The assertions above cannot catch this: mis-spelling a key changes
+   * neither the total nor the number of families. Mutation-tested 2026-12-31 —
+   * reverting the key escaped every other test in this file.
+   */
+  it('⚠⚠ a family key that embeds a URL keeps the space after the prefix', () => {
+    const keys = Object.keys(UNCITED_BASELINE.families);
+    const withUrls = keys.filter((k) => k.includes('://'));
+    // ⚠ POSITIVE CONTROL — this rule is vacuous if no key embeds a URL.
+    expect(withUrls.length).toBeGreaterThan(0);
+    for (const k of withUrls) {
+      expect(k, `"${k}" glues its prefix to the scheme — it will match no data_source`)
+        .toMatch(/^[^:]+: https?:\/\//);
+    }
+  });
+
+  it('⚠ pins the one key this defect was found on', () => {
+    // Read from treasury.budgets on 2026-12-31: one group, 4 budgets, 0 cited.
+    expect(UNCITED_BASELINE.families).toHaveProperty(
+      'ArcGIS: https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/LA_County_Employee_Salaries/FeatureServer/0',
+      4,
+    );
   });
 
   it('⛔ does not carry the four families 20261229120000 cited', () => {
