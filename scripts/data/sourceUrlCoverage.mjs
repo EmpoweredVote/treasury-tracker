@@ -265,9 +265,10 @@
  * before citing. The `data_sources.base_url` still reads the stale host — a
  * registry follow-up, deliberately not bundled into a source_url repair.
  *
- * ⚠ What is left is 98 budgets across 35 families, none of them over 24, so
- * the next pay-down is one-by-one rather than wholesale: Bloomington's blocked
- * checkbook (24 + 11), and what remains of the laptop-path backlog —
+ * ⚠ What is left is 96 budgets across 33 families (98/35 until Allen's two
+ * were paid on 2026-12-31), none of them over 24, so the next pay-down is
+ * one-by-one rather than wholesale: Bloomington's blocked checkbook (24 + 11),
+ * and what remains of the laptop-path backlog —
  * San José 8, Bakersfield 4, Fremont 4, Richardson 3.
  *
  * ⚠⚠ THIRTEEN OF THE 98 CANNOT BE PAID BY THE STAMPER AT ALL — it was five
@@ -340,7 +341,17 @@ export const UNCITED_BASELINE = {
     "Bloomington Public Contracts": 11,
     "cambridge-open-data": 8,
     "Leonardtown Operating Budget": 6,
-    "ArcGIS:https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/LA_County_Employee_Salaries/FeatureServer/0": 4,
+    // ⛔⛔ THE KEY USED TO BE WRITTEN `ArcGIS:https://…` — NO SPACE — AND SO IT
+    // MATCHED NOTHING. The stored `data_source` is `ArcGIS: https://…` with a
+    // space after the colon (read from `treasury.budgets` 2026-12-31: one row
+    // group, 4 budgets, 0 cited). A key that matches nothing does not fail
+    // loudly; it does BOTH halves of the wrong thing at once — it carries 4
+    // budgets of credit that nobody can claim, AND it makes the real family
+    // report as `never seen before`, which is the gate's word for a REGRESSION.
+    // So this line was simultaneously hiding 4 budgets and inventing an alarm.
+    // ⚠ The prose at the head of this file already wrote it WITH the space;
+    // the prose was right and the key was the typo.
+    "ArcGIS: https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/LA_County_Employee_Salaries/FeatureServer/0": 4,
     "Empowered Vote Financial Records": 4,
     "San Jose General Fund Operating Budget": 4,
     "San Jose General Fund Revenue Budget": 4,
@@ -349,8 +360,16 @@ export const UNCITED_BASELINE = {
     "Bakersfield Revenue Budget": 2,
     "Fremont Operating Budget": 2,
     "Fremont Revenue Budget": 2,
-    "Allen ACFR": 1,
-    "Allen Revenue": 1,
+    // ⭐ ALLEN'S TWO ARE PAID, 2026-12-31 (#539, applied the same day), and are
+    // REMOVED rather than lowered, because every member of each is cited:
+    //   Allen ACFR      1 row  FY2025 operating  → cityofallen.org ACFR, as of 2025-09-30
+    //   Allen Revenue   1 row  FY2026 revenue    → Archive capture, as of 2025-09-09
+    // ⚠⚠ AND READING THE DOCUMENT BEFORE CITING IT MOVED A FIGURE. Allen's own
+    // budget p43 states TOTAL OPERATING REVENUES $149,915,652; TT had stored
+    // $149,970,918, because two line items were read from the WRONG COLUMN of a
+    // four-column table wherever the BUDGET cell held a dash. The citation and
+    // the correction shipped together — citing a document while publishing a
+    // figure it contradicts is a FALSE citation, which is worse than none.
     "Barnstable County Operating Budget": 1,
     "Beneficial State Bank": 1,
     "Bristol County Operating Budget": 1,
