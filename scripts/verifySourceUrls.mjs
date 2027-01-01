@@ -112,6 +112,10 @@ import {
 import { curlProbe } from './lib/curlProbe.mjs';
 import { askWaybackAvailability, askWaybackCdx } from './lib/waybackCitation.mjs';
 import { judgeEndpoints, endpointsAreClean } from './lib/sourceEndpointJudge.mjs';
+import {
+  judgeProvenDocuments, provenDocumentsAreClean, provenDocumentExitCode,
+} from './lib/provenDocumentJudge.mjs';
+import { PROVEN_DOCUMENT_URLS } from './data/documentPublisherUrls.mjs';
 import { judgeDrift, pickDriftSample, sampleKey } from './lib/readerLinkDrift.mjs';
 import {
   SCO_ENTITY_HOSTS, scoCorpus, scoBranch, judgeScoTie, scoTotalsUrl, isScoEntityUrl,
@@ -519,6 +523,141 @@ const n = (x) => Number(x).toLocaleString('en-US');
 const where = (o) => `${o.sample_entity || o.sample_source || '?'}${o.sample_state ? `, ${o.sample_state}` : ''}`
   + `${o.sample_fiscal_year ? ` FY${o.sample_fiscal_year}` : ''}`;
 
+/**
+ * ⭐⭐⭐ THE ONE SLICE OF THIS GATE THAT CAN RUN ON A SCHEDULE.
+ *
+ * Re-ask every PROVEN publisher URL whether it still resolves. The registry
+ * is a REPO FILE, so this reads no database, holds no credential and calls no
+ * API — which is the whole reason it exists, because the rest of this gate
+ * cannot run anywhere a schedule can reach it. See
+ * `scripts/lib/provenDocumentJudge.mjs` for the full reasoning, PR #90 and
+ * `frozen-invariant-watch.yml` for why the service-role key may not go to
+ * GitHub Actions, and `.github/workflows/source-url-watch.yml` for the job.
+ *
+ * ⚠ A SLICE, AND THE NAME SAYS SO. 41 documents (2026-12-31), not the 1,857
+ * citations in `treasury.budgets`. Most of these URLs are also stored
+ * citations, so a full run covers them too — but a full run happens when a
+ * person thinks to run one, which on Plano's two 404s was seven weeks.
+ *
+ * ⚠⚠ RETURNS 0 / 2 / 10, NOT 0 / 1 — the `checkScoFleetFiscalYear.mjs`
+ * convention, so one watch workflow can tell "could not ask" from "go look at
+ * this". The database path below still returns 0/1 and is unchanged.
+ */
+export async function runRegistryOnly({ observeImpl = observeAll } = {}) {
+  const rows = Object.entries(PROVEN_DOCUMENT_URLS).map(([key, v]) => ({
+    key,
+    source_url: v.url,
+    deadSince: v.deadSince || null,
+    provenOn: v.provenOn,
+    archived: Boolean(v.archived),
+  }));
+
+  const declaredDead = rows.filter((r) => r.deadSince).length;
+  console.log(`asking ${n(rows.length)} PROVEN publisher URL(s) — ${n(rows.length - declaredDead)} expected live, ${n(declaredDead)} declared dead`);
+  console.log('⚠ This is the credential-free SLICE of verify:source-urls. It does not read');
+  console.log('  the citation census, so it speaks for these documents, not for the fleet.\n');
+
+  const { observations } = await observeImpl(rows);
+  // ⚠ Same ladder as the citations and the endpoints — one `judgeProbe`, so a
+  // registry URL cannot read dead here and live there from the same run.
+  const judged = observations.map((o) => ({ ...o, verdict: judgeProbe(o).verdict }));
+  const j = judgeProvenDocuments(judged);
+
+  console.log(`✅ live and answering: ${n(j.live.length)}`);
+  if (j.stillGone.length) {
+    console.log(`✅ declared dead, still dead (${n(j.stillGone.length)}) — the declaration holds:`);
+    for (const o of j.stillGone) console.log(`  ${o.key}\n     dead since ${o.deadSince} — ${o.detail || o.verdict}`);
+  }
+
+  // ⚠⚠ PRINTED IN FULL, NEVER FAILED. #373/#374: a host that declined to
+  // answer has not said the document is gone. Anaheim's WAF and the Internet
+  // Archive's limiter both live here.
+  if (j.refused.length || j.deadRefused.length) {
+    const all = [...j.refused, ...j.deadRefused];
+    console.log(`\nℹ️  REFUSED, NOT GONE (${n(all.length)}) — a host declined to answer:`);
+    for (const o of all) console.log(`  ${o.key}\n     ${o.detail || o.error || o.verdict}`);
+    console.log('  ⚠ Not a failure, and not agreement either. A document that is really gone');
+    console.log('    says 404 and fails the next run.');
+  }
+
+  if (j.inconclusive) {
+    console.error('\n❌ INCONCLUSIVE — not one of the live entries answered.');
+    console.error('   ⛔ This is NOT "every document is fine" and NOT "every document died".');
+    console.error('     ~20 publishers do not act in concert; the first suspect is this runner\'s');
+    console.error('     network. A zero is only evidence with a non-zero beside it.');
+    return provenDocumentExitCode(j);
+  }
+
+  if (j.uncitable.length) {
+    console.error(`\n⛔⛔ A REGISTRY ENTRY IS NOT A CITATION AT ALL (${j.uncitable.length}):`);
+    for (const o of j.uncitable) console.error(`  ${o.key}\n     ${o.source_url}`);
+    console.error('   A presigned or local URL cannot be published whatever it answers.');
+  }
+
+  if (j.decayed.length) {
+    console.error(`\n⛔⛔ A PROVEN DOCUMENT HAS GONE (${j.decayed.length}) — the publisher deleted or moved it:`);
+    for (const o of j.decayed) {
+      console.error(`  ${o.key}`);
+      console.error(`     ${o.source_url}`);
+      console.error(`     proven ${o.provenOn} — now ${o.detail || o.verdict}`);
+    }
+    console.error('   ⭐ Find it again on the publisher and prove the new URL by sha256 against');
+    console.error('     the entry. If the publisher really does not have it any more, and the');
+    console.error('     Internet Archive does not either, add `deadSince` — which makes');
+    console.error('     publisherUrlFor() refuse it, so no loader writes a 404 back as provenance.');
+    console.error('   ⛔ Do NOT delete the entry: the sha256 is the only way left to recognise');
+    console.error('     the document if a copy ever surfaces.');
+
+    // ⚠⚠⚠ FOUND ON THIS GATE'S VERY FIRST RUN, 2026-12-31. A web.archive.org
+    // entry (San José FY2021-22) reported `dead`, and a hand probe minutes
+    // later could not confirm it: the Archive had started answering 429 to
+    // everything — because THIS RUN had just asked it twelve times.
+    //
+    // ⛔ So the gate can trip the limiter it is then judged by, and a 404 from
+    // a replay under load is not the same sentence as a 404 from a publisher.
+    // #374 named this shape — "a gate whose repair list changes between runs is
+    // measuring itself, not the publishers" — and an archive replay is where it
+    // bites hardest, because these entries exist precisely for documents whose
+    // own hosts refuse every client we have.
+    //
+    // ⭐ It is still REPORTED, not downgraded: a 404 is an answer, and
+    // `publisherOutages.mjs`'s rule is that a 404 may never be declared away.
+    // The instruction is confirmation before repair, which is #376's HEAD→GET
+    // rule one rung out.
+    if (j.decayed.some((o) => o.archived)) {
+      console.error('\n   ⚠⚠ ONE OF THESE IS A web.archive.org REPLAY. ASK IT AGAIN BEFORE REPAIRING IT.');
+      console.error('     The Archive 404s a replay under load, and this run just asked it a dozen');
+      console.error('     times. Its limiter is cumulative, IP-wide, and drains only on SILENCE —');
+      console.error('     it cannot be hurried. Leave it alone for an hour, then probe that ONE URL.');
+      console.error('     If it answers, this was the gate measuring its own luck (#374), not a');
+      console.error('     deletion. ⛔ Do not add `deadSince` on the strength of a single run.');
+    }
+  }
+
+  if (j.returned.length) {
+    console.error(`\n⭐⭐ A DOCUMENT DECLARED DEAD IS ANSWERING AGAIN (${j.returned.length}):`);
+    for (const o of j.returned) {
+      console.error(`  ${o.key}`);
+      console.error(`     ${o.source_url}`);
+      console.error(`     declared dead ${o.deadSince} — now ${o.detail || o.verdict}`);
+    }
+    console.error('   ⚠ NEWS, NOT A CONCLUSION. These URLs carry no file extension, so a themed');
+    console.error('     200 lands here too. Download it and check the sha256 in the entry before');
+    console.error('     believing it is the same document.');
+    console.error('   ⭐ If it matches: drop `deadSince`, and the citations that were stranded on');
+    console.error('     it can be repaired. This is the only reason a dead entry is still asked.');
+  }
+
+  if (provenDocumentsAreClean(j)) {
+    console.log('\n✅ every proven publisher URL still resolves, and every dead declaration still holds.');
+    console.log('   ⚠ A green run says the links are LIVE, never that the bytes are unchanged —');
+    console.log('     this does not re-verify the sha256. See provenDocumentJudge.mjs.');
+  } else {
+    console.error(`\n❌ verify:source-urls --registry-only FAILED — ${n(j.findings)} finding(s) to act on.`);
+  }
+  return provenDocumentExitCode(j);
+}
+
 export async function main(argv = process.argv.slice(2)) {
   const { values } = parseArgs({
     args: argv,
@@ -526,18 +665,27 @@ export async function main(argv = process.argv.slice(2)) {
       census: { type: 'boolean', default: false },
       host: { type: 'string' },
       limit: { type: 'string' },
+      'registry-only': { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
     },
     allowPositionals: false,
   });
 
   if (values.help) {
-    console.log('verify:source-urls [--host <substring>] [--limit <n>] [--census]');
-    console.log('  --census  print the uncited-budget census as a pasteable baseline, ask nothing');
-    console.log('  --host    probe only URLs whose host contains this substring');
-    console.log('  --limit   probe only the first N distinct URLs (smoke run)');
+    console.log('verify:source-urls [--host <substring>] [--limit <n>] [--census] [--registry-only]');
+    console.log('  --census         print the uncited-budget census as a pasteable baseline, ask nothing');
+    console.log('  --host           probe only URLs whose host contains this substring');
+    console.log('  --limit          probe only the first N distinct URLs (smoke run)');
+    console.log('  --registry-only  re-ask ONLY the proven publisher URLs. NEEDS NO CREDENTIAL,');
+    console.log('                   reads no database — this is the slice that runs on a schedule.');
+    console.log('                   Exits 0 clean / 2 inconclusive / 10 a finding.');
     return 0;
   }
+
+  // ⚠ BEFORE ANY DATABASE READ. The whole point of this mode is that it runs
+  // where there is no `.env` and no service key — `db()` is lazy so that
+  // importing this module costs nothing, and this branch keeps that promise.
+  if (values['registry-only']) return runRegistryOnly();
 
   // ── The budgets that cite NOTHING ────────────────────────────────────────
   const uncitedRows = await fetchUncitedCensus();
