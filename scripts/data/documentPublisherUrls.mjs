@@ -386,6 +386,24 @@ export const PROVEN_DOCUMENT_URLS = Object.freeze({
     archived: true,
     publisher: 'https://www.cor.net/home/showpublisheddocument/21012/636650028366200000',
   },
+  // ⛔⛔ THE CAPTURE IS GONE, AND THIS IS THE ONE THE SCHEDULED WATCH FOUND.
+  // 404 on 2027-01-01 on BOTH replay forms, confirmed with a Fremont replay
+  // answering 200 in the same minute — the positive control is the only reason
+  // this is a declaration rather than another 429 (#374).
+  //
+  // ⚠⚠ KEPT AS `deadSince` RATHER THAN RE-POINTED, DELIBERATELY. The Archive's
+  // INDEX still lists this capture (`available: true`, CDX `application/pdf
+  // 200`) while playback 404s — the index knows the capture exists, not that it
+  // serves. That may be reversible at the Archive's end, and #540's guard is
+  // tested in both directions, so if this URL ever answers again the weekly
+  // watch reports it AS NEWS. Re-pointing `url` at the publisher would throw
+  // that away and would also claim a proof we do not have: sanjoseca.gov
+  // answers 403 AkamaiGHost to every client we own.
+  //
+  // ⭐ Production now cites the publisher URL below (20270101000000). That is a
+  // reader-facing repair — 403 is "our client is refused", 404 is "the document
+  // is gone" — and it is NOT a re-proof. The sha256 is still the only thing
+  // that identifies this document.
   'docs/SanJose/20212022 Adopted Operating Book MASTER.pdf': {
     url: 'https://web.archive.org/web/20250725223944id_/https://www.sanjoseca.gov/home/showpublisheddocument/78329/637837085648370000',
     sha256: 'fb1a5d44fa07bc36806d6f02c08b555e1d775b3fb8b9d987edfe67dd16ab1b7b',
@@ -393,6 +411,7 @@ export const PROVEN_DOCUMENT_URLS = Object.freeze({
     provenOn: '2026-11-11',
     archived: true,
     publisher: 'https://www.sanjoseca.gov/home/showpublisheddocument/78329/637837085648370000',
+    deadSince: '2027-01-01',
   },
   'docs/Santa Ana/fy2023-adopted-budget.pdf': {
     url: 'https://storage.googleapis.com/proudcity/santaanaca/uploads/2022/07/FY-22-23-Budget-Detail-Adopted-FINAL-WEB-v2.pdf',
